@@ -87,7 +87,7 @@ const deleteTrackerInTx = withTransaction(
     // pre-share semantics. Once the tracker row goes, FK CASCADE from `trackerId` would also
     // remove these — but the explicit destroy keeps the intent obvious in the diff.
     await TrackerTransactions.destroy({ where: { trackerId: id } });
-    if (tracker.logoImageId) await deleteLogoImage({ id: tracker.logoImageId });
+    await deleteLogoImage({ id: tracker.logoImageId });
     await tracker.destroy();
 
     return {

@@ -9,6 +9,7 @@ import {
   TRANSACTION_TYPES,
   USER_ROLES,
   VEHICLE_CLASS,
+  isCashCategory,
 } from '@bt/shared/types';
 import type { BudgetPlanCarryPolicy, BudgetPlanPeriod, BudgetPlanPeriodView } from '@bt/shared/types';
 import { ASSET_CLASS } from '@bt/shared/types/investments';
@@ -19,7 +20,10 @@ import { connection } from '@models/index';
 import Users from '@models/users.model';
 import { extractCookies, listAutomations, listGoals, makeAuthRequest, makeRequest } from '@tests/helpers';
 import { clearMockSession, registerMockSession } from '@tests/mocks/better-auth';
+import Big from 'big.js';
 
+import { DEMO_CONFIG } from './demo-config';
+import { getDemoTemplate } from './demo-template-cache.service';
 import { DEMO_ACCOUNT_GROUPS } from './seed-account-groups.service';
 import { allDemoPayeeMerchants } from './template/merchants';
 
@@ -238,19 +242,17 @@ describe('Demo Mode', () => {
       }
     });
 
-    it('seeds accounts, transactions, trackers, categories, crypto holdings, vehicles, venture deals and loans', async () => {
+    it('seeds accounts, transactions, trackers, categories, crypto holdings, vehicles, an asset, venture deals and loans', async () => {
       const accountsRes = await makeRequest({
         method: 'get',
         url: '/accounts',
         raw: true,
       });
 
-      // Vehicle assets (category 'vehicle') and loans (category 'loan') are both
-      // tracked as system accounts, so the accounts list also contains the 2
-      // seeded cars and 3 seeded loans.
-      const cashAccounts = accountsRes.filter(
-        (a: { accountCategory: string }) =>
-          a.accountCategory !== ACCOUNT_CATEGORIES.vehicle && a.accountCategory !== ACCOUNT_CATEGORIES.loan,
+      // Vehicles, loans and assets are system accounts too, so the accounts list
+      // also contains the 2 seeded cars, 3 seeded loans and 1 seeded asset.
+      const cashAccounts = accountsRes.filter((a: { accountCategory: string }) =>
+        isCashCategory({ category: a.accountCategory }),
       );
       const vehicleAccounts = accountsRes.filter(
         (a: { accountCategory: string }) => a.accountCategory === ACCOUNT_CATEGORIES.vehicle,
@@ -262,6 +264,20 @@ describe('Demo Mode', () => {
       expect(cashAccounts.length).toBe(4);
       expect(vehicleAccounts.length).toBe(2);
       expect(loanAccounts.length).toBe(3);
+
+      const assetAccounts = accountsRes.filter(
+        (a: { accountCategory: string }) => a.accountCategory === ACCOUNT_CATEGORIES.asset,
+      );
+      expect(assetAccounts.length).toBe(1);
+      expect(assetAccounts[0].currentBalance).toBe(9400);
+
+      const assetRows: { valueSetTo: number | null }[] = await makeRequest({
+        method: 'get',
+        url: '/transactions',
+        payload: { accountIds: [assetAccounts[0].id] },
+        raw: true,
+      });
+      expect(assetRows.map((row) => row.valueSetTo).toSorted((a, b) => a! - b!)).toEqual([7800, 9400]);
 
       // Verify currencies on the cash accounts
       const currencyCodes = cashAccounts.map((a: { currencyId: number }) => a.currencyId);
@@ -754,24 +770,20 @@ describe('Demo Mode', () => {
       const groupedAccountIds = new Set(typedGroups.flatMap((group) => group.accounts.map((account) => account.id)));
       expect(groupedAccountIds.size).toBe(4);
 
-      // Vehicles and loans are presented as their own entities (Vehicles section,
-      // /loans page) and the accounts UI filters them out of the manual list, so
-      // grouping them would leave the group rendering empty.
+      // Vehicles, loans and assets are presented as their own entities and the
+      // accounts UI filters them out of the manual list, so grouping them would
+      // leave the group rendering empty.
       const accountsRes = await makeRequest({
         method: 'get',
         url: '/accounts',
         raw: true,
       });
-      const dedicatedFlowAccountIds = accountsRes
-        .filter(
-          (account: { accountCategory: string }) =>
-            account.accountCategory === ACCOUNT_CATEGORIES.vehicle ||
-            account.accountCategory === ACCOUNT_CATEGORIES.loan,
-        )
+      const nonCashAccountIds = accountsRes
+        .filter((account: { accountCategory: string }) => !isCashCategory({ category: account.accountCategory }))
         .map((account: { id: string }) => account.id);
 
-      expect(dedicatedFlowAccountIds.length).toBeGreaterThan(0);
-      for (const accountId of dedicatedFlowAccountIds) {
+      expect(nonCashAccountIds.length).toBeGreaterThan(0);
+      for (const accountId of nonCashAccountIds) {
         expect(groupedAccountIds.has(accountId)).toBe(false);
       }
 
@@ -1129,32 +1141,31 @@ describe('Demo Mode', () => {
       });
 
       const accountIds = accountsRes.map((a: { id: number }) => a.id);
-      // 4 cash accounts + 2 vehicle accounts + 3 loan accounts
-      expect(accountIds.length).toBe(9);
+      // 4 cash accounts + 2 vehicle accounts + 3 loan accounts + 1 asset account
+      expect(accountIds.length).toBe(10);
 
       // Vehicle accounts are depreciation-driven and loan accounts are
       // balance-anchor-driven: neither balance is `initialBalance + Σtx`, so
-      // exclude them here.
-      const cashAccounts = accountsRes.filter(
-        (a: { accountCategory: string }) =>
-          a.accountCategory !== ACCOUNT_CATEGORIES.vehicle && a.accountCategory !== ACCOUNT_CATEGORIES.loan,
+      // only cash accounts are checked here.
+      const cashAccounts = accountsRes.filter((a: { accountCategory: string }) =>
+        isCashCategory({ category: a.accountCategory }),
       );
       expect(cashAccounts.length).toBe(4);
 
       // For each cash account, verify currentBalance = initialBalance + sum of transactions
       for (const account of cashAccounts) {
-        // Get all transactions for this account directly via SQL to get raw cents
+        // Get all transactions for this account directly via SQL; DECIMAL columns come back as strings
         const [txRows] = await connection.sequelize.query(
           `SELECT "transactionType", amount FROM "Transactions" WHERE "accountId" = :accountId`,
           { replacements: { accountId: account.id } },
         );
 
-        const txSum = (txRows as { transactionType: string; amount: number }[]).reduce((sum, tx) => {
+        const txSum = (txRows as { transactionType: string; amount: string }[]).reduce((sum, tx) => {
           if (tx.transactionType === TRANSACTION_TYPES.income) {
-            return sum + tx.amount;
+            return sum.plus(tx.amount);
           }
-          return sum - tx.amount;
-        }, 0);
+          return sum.minus(tx.amount);
+        }, new Big(0));
 
         // Get raw account balance values from DB
         const [accountRows] = await connection.sequelize.query(
@@ -1162,8 +1173,8 @@ describe('Demo Mode', () => {
           { replacements: { id: account.id } },
         );
 
-        const rawAccount = (accountRows as { currentBalance: number; initialBalance: number }[])[0]!;
-        expect(rawAccount.currentBalance).toBe(rawAccount.initialBalance + txSum);
+        const rawAccount = (accountRows as { currentBalance: string; initialBalance: string }[])[0]!;
+        expect(new Big(rawAccount.currentBalance).eq(new Big(rawAccount.initialBalance).plus(txSum))).toBe(true);
       }
 
       // Verify Balances records exist
@@ -1181,13 +1192,31 @@ describe('Demo Mode', () => {
       const mainChecking = accountsRes.find((a: { name: string }) => a.name === 'Main Checking');
       expect(mainChecking).toBeDefined();
 
+      // The config and the template speak cents; the stored amounts are decimals.
+      const mainCheckingConfig = DEMO_CONFIG.accounts.find((a) => a.key === 'main_checking')!;
+      expect(new Big(mainChecking.initialBalance).eq(new Big(mainCheckingConfig.initialBalance).div(100))).toBe(true);
+
+      const sample = getDemoTemplate().transactions.find((tx) => tx.accountKey === 'main_checking' && tx.amount > 0)!;
+      expect(sample).toBeDefined();
+      const [sampleRows] = await connection.sequelize.query(
+        `SELECT id FROM "Transactions" WHERE "accountId" = :accountId AND note = :note AND amount = :amount`,
+        {
+          replacements: {
+            accountId: mainChecking.id,
+            note: sample.note,
+            amount: new Big(sample.amount).div(100).toFixed(),
+          },
+        },
+      );
+      expect(sampleRows.length).toBeGreaterThanOrEqual(1);
+
       // Get the latest balance record for this account
       const [latestBalanceRows] = await connection.sequelize.query(
         `SELECT amount FROM "Balances" WHERE "accountId" = :accountId ORDER BY date DESC LIMIT 1`,
         { replacements: { accountId: mainChecking.id } },
       );
 
-      const latestBalance = (latestBalanceRows as { amount: number }[])[0];
+      const latestBalance = (latestBalanceRows as { amount: string }[])[0];
       expect(latestBalance).toBeDefined();
 
       // Get refCurrentBalance from the account
@@ -1196,11 +1225,11 @@ describe('Demo Mode', () => {
         { replacements: { id: mainChecking.id } },
       );
 
-      const refCurrentBalance = (mainCheckingRows as { refCurrentBalance: number }[])[0]!.refCurrentBalance;
+      const refCurrentBalance = (mainCheckingRows as { refCurrentBalance: string }[])[0]!.refCurrentBalance;
 
       // The latest balance record should match the account's refCurrentBalance
       // (since main checking is in USD which is the base currency)
-      expect(latestBalance!.amount).toBe(refCurrentBalance);
+      expect(new Big(latestBalance!.amount).eq(new Big(refCurrentBalance))).toBe(true);
     }, 60000);
   });
 

@@ -1,0 +1,95 @@
+{
+  "featureTour": {
+    "title": "What you can do with MoneyMatter",
+    "description": "A quick tour of the main features",
+    "position": "{current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Get started",
+    "sidebarToggle": "Show in sidebar",
+    "sidebarHint": "You hid this section during setup. Turn it on to add it back to the sidebar. You can change it any time in Settings → Appearance.",
+    "samples": {
+      "tags": {
+        "need": "Need",
+        "want": "Want",
+        "must": "Must"
+      },
+      "goals": {
+        "trip": "Trip to Japan",
+        "emergencyFund": "Emergency fund",
+        "laptop": "New laptop"
+      },
+      "loans": {
+        "mortgage": "Mortgage",
+        "carLoan": "Car loan"
+      },
+      "assets": {
+        "apartment": "Apartment",
+        "startup": "Startup shares"
+      }
+    },
+    "slides": {
+      "dashboard": {
+        "label": "Dashboard",
+        "title": "Build a dashboard that fits you",
+        "description": "Pick widgets for cash flow, spending, budgets and net worth, arrange them your way and explore trends over time."
+      },
+      "transactions": {
+        "label": "Bank sync and import",
+        "title": "Bring in your transactions",
+        "description": "Link your banks for automatic sync, or import CSV, OFX, bank statements and data from YNAB, Wallet or MS Money.",
+        "descriptionWithoutBanks": "Import CSV, OFX, bank statements and data from YNAB, Wallet or MS Money."
+      },
+      "organize": {
+        "label": "Categories and tags",
+        "title": "Keep every record in order",
+        "description": "Sort spending with categories and tags, and set up rules that categorize new records for you."
+      },
+      "budgets": {
+        "label": "Budgets",
+        "title": "Stay within your budgets",
+        "description": "Set spending limits and follow your spending pace, so you see trouble coming before you overspend."
+      },
+      "goals": {
+        "label": "Savings goals",
+        "title": "Save toward what matters",
+        "description": "Set a target for a trip, a car or a safety cushion and watch your progress grow."
+      },
+      "subscriptions": {
+        "label": "Subscriptions",
+        "title": "Never miss a recurring payment",
+        "description": "Track subscriptions and planned payments, see what they cost each month and get reminded before they're due."
+      },
+      "investments": {
+        "label": "Investments",
+        "title": "Follow your investments",
+        "description": "Track portfolios and holdings with up-to-date prices, returns and value history."
+      },
+      "loans": {
+        "label": "Loans",
+        "title": "Pay off your debts with a plan",
+        "description": "Track loans and debts, see what they cost you in interest and when you'll pay them off."
+      },
+      "net-worth": {
+        "label": "Net worth",
+        "title": "See everything you own",
+        "description": "Add property, vehicles and startup stakes to see your full net worth, with assets set against liabilities."
+      },
+      "fire": {
+        "label": "FIRE",
+        "title": "Find out when you can retire early",
+        "description": "Project when your savings and investments let you reach financial independence."
+      },
+      "ai": {
+        "label": "AI",
+        "title": "Let AI do the busywork",
+        "description": "AI categorizes your records and reads bank statements. Use your own model, or connect AI assistants through MCP."
+      },
+      "optimizations": {
+        "label": "Optimizations",
+        "title": "Keep your data clean",
+        "description": "Find transfers between your accounts, categorize leftover records with AI and reconcile balances with your bank."
+      }
+    }
+  }
+}

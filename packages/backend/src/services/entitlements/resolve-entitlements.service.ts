@@ -22,7 +22,15 @@ import { addDays } from 'date-fns';
 
 import { getFeatureTrials, getTrialUsage, isFeatureTrialActive } from './feature-trial.service';
 
-type EntitlementUser = Pick<Users, 'id' | 'role' | 'plan' | 'trialEndsAt' | 'firstBudgetPlanAt'>;
+export const ENTITLEMENT_USER_ATTRIBUTES = [
+  'id',
+  'role',
+  'plan',
+  'lifetimePlan',
+  'trialEndsAt',
+  'firstBudgetPlanAt',
+] as const satisfies readonly (keyof Users)[];
+export type EntitlementUser = Pick<Users, (typeof ENTITLEMENT_USER_ATTRIBUTES)[number]>;
 
 const ALL_FEATURES: readonly Feature[] = Object.values(FEATURES);
 const SELF_HOST_SEATS = 10;
@@ -54,7 +62,8 @@ const lookupPlan = ({ key }: { key: string }): { features: readonly Feature[]; s
  */
 export async function resolveEntitlements({ user }: { user: EntitlementUser }): Promise<Entitlements> {
   const base = {
-    plan: user.plan ?? null,
+    plan: user.plan ?? user.lifetimePlan ?? null,
+    lifetimePlan: user.lifetimePlan ?? null,
     trialEndsAt: toIso(user.trialEndsAt),
     budgetPlanTrialEndsAt: null as string | null,
     subscriptions: [] as Entitlements['subscriptions'],
@@ -98,11 +107,17 @@ export async function resolveEntitlements({ user }: { user: EntitlementUser }): 
     status: s.status,
     billingCycle: s.billingCycle,
     currentPeriodEndsAt: s.currentPeriodEndsAt.toISOString(),
+    currentPeriodStartsAt: s.currentPeriodStartsAt?.toISOString() ?? null,
     scheduledChange: s.scheduledChange,
   }));
 
   const entitled = subscriptions.filter((s) =>
-    isEntitledSubscription({ status: s.status, currentPeriodEndsAt: s.currentPeriodEndsAt, now }),
+    isEntitledSubscription({
+      status: s.status,
+      currentPeriodEndsAt: s.currentPeriodEndsAt,
+      currentPeriodStartsAt: s.currentPeriodStartsAt,
+      now,
+    }),
   );
   const features = new Set<Feature>();
   let seats = 0;
@@ -112,8 +127,9 @@ export async function resolveEntitlements({ user }: { user: EntitlementUser }): 
     owned.features.forEach((f) => features.add(f));
     seats = Math.max(seats, owned.seats);
   };
-  // A granted plan and a paid subscription are separate facts; the user holds the union.
+  // A granted plan, a lifetime purchase and paid subscriptions are separate facts; the user holds the union.
   if (user.plan) own({ key: user.plan });
+  if (user.lifetimePlan) own({ key: user.lifetimePlan });
   for (const s of entitled) own({ key: s.tier });
 
   // Budgeting stays open until a first plan starts the countdown.
@@ -146,7 +162,7 @@ export async function resolveEntitlements({ user }: { user: EntitlementUser }): 
 
 export async function getEntitlementsByUserId({ userId }: { userId: number }): Promise<Entitlements> {
   const user = await Users.findByPk(userId, {
-    attributes: ['id', 'role', 'plan', 'trialEndsAt', 'firstBudgetPlanAt'],
+    attributes: [...ENTITLEMENT_USER_ATTRIBUTES],
   });
   if (!user) throw new NotFoundError({ message: 'User not found.' });
   return resolveEntitlements({ user });

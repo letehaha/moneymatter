@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Týždenne",
         "biweekly": "Dvojtýždenne",
+        "semiMonthly": "Dvakrát mesačne",
         "monthly": "Mesačne",
         "quarterly": "Štvrťročne",
         "semiAnnual": "Polročne",
@@ -104,6 +105,28 @@
         "intervalUnitLabel": "Jednotka",
         "intervalUnitPlaceholder": "Vyberte jednotku",
         "validationIntervalCount": "Zadajte celé číslo od 1 do {max}",
+        "semiMonthly": {
+          "firstDayLabel": "Prvý deň platby",
+          "secondDayLabel": "Druhý deň platby",
+          "dayPlaceholder": "Vyberte deň",
+          "lastDay": "Posledný deň",
+          "validationTooClose": "Vyberte dni vzdialené od seba aspoň {days} dní, a to aj vo februári"
+        },
+        "weekendShift": {
+          "toggleLabel": "Presunúť platby z víkendu na pracovný deň",
+          "directionLabel": "Presunúť na",
+          "directionPlaceholder": "Vyberte pracovný deň",
+          "before": "Predchádzajúci piatok",
+          "after": "Nasledujúci pondelok",
+          "hint": "Ak termín splatnosti pripadne na sobotu alebo nedeľu, presunie sa na pracovný deň, ktorý vyberiete."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Dátum začiatku",
         "endDateLabel": "Dátum konca",
         "accountLabel": "Účet",
@@ -122,7 +145,7 @@
         "notesPlaceholder": "Voliteľné poznámky k tomuto predplatnému",
         "update": "Aktualizovať",
         "create": "Vytvoriť",
-        "rulesCount": "Nastavené pravidlá priraďovania: {count}",
+        "rulesCount": "{count} nastavené párovacie pravidlo | {count} nastavené párovacie pravidlá | {count} nastavených párovacích pravidiel",
         "validationAmountCurrency": "Sumu aj menu treba zadať spolu.",
         "validationSubscriptionRequiresAmount": "Predplatné vyžaduje sumu a menu.",
         "typeInstallmentDesc": "Financovaný nákup splácaný v pevne určenom počte splátok",
@@ -170,7 +193,8 @@
           "note": "Poznámka",
           "amount": "Suma",
           "transactionType": "Typ transakcie",
-          "account": "Účet"
+          "account": "Účet",
+          "payee": "Protistrana"
         },
         "transactionTypeOptions": {
           "income": "Príjem",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "Zatiaľ žiadne platobné obdobia.",
         "dueOn": "Splatné {date}",
         "paidAt": "Zaplatené {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Zobraziť transakciu",
         "paymentInTrash": "Platba v koši",
         "actions": {
           "markPaid": "Označiť ako zaplatené",
-          "skip": "Preskočiť"
+          "skip": "Preskočiť",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Označiť ako zaplatené",
           "skip": "Preskočiť",
           "unlinkTransaction": "Odpojiť transakciu",
-          "revert": "Vrátiť"
+          "revert": "Vrátiť",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Vrátiť späť na nezaplatené",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "Prepojená transakcia sa odpojí a toto obdobie sa označí ako nezaplatené.",
           "revertDescriptionDeletesTransaction": "Vygenerovaná transakcia sa zmaže a toto obdobie sa označí ako nezaplatené."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Obdobie preskočené",
           "skipFailed": "Obdobie sa nepodarilo preskočiť",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Transakciu sa nepodarilo odpojiť",
           "periodReverted": "Obdobie vrátené",
           "revertFailed": "Obdobie sa nepodarilo vrátiť",
-          "transactionLoadFailed": "Transakciu sa nepodarilo načítať"
+          "transactionLoadFailed": "Transakciu sa nepodarilo načítať",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

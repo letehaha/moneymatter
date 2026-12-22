@@ -325,7 +325,7 @@ const chipClass = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-
 </script>
 
 <template>
-  <div class="max-w-5xl">
+  <div>
     <Card class="divide-border @container/tracker divide-y overflow-clip">
       <div class="flex items-center gap-3 px-3 py-3 @md/tracker:px-4">
         <div class="flex min-w-0 flex-1 items-center gap-3">

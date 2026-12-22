@@ -4,7 +4,7 @@ import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { type FireMilestone, type FireWarning, UNREACHABLE_PMT_MONTHS } from '@/composable/fire/build-fire-plan';
-import { displayProgressPct } from '@/composable/fire/fire-display';
+import { displayProgressPct, formatPctNumber } from '@/composable/fire/fire-display';
 import { monthsToLabel } from '@/composable/fire/fire-math';
 import { PACE_TONE_CLASS, paceChip } from '@/composable/fire/fire-pace-display';
 import { useFirePace } from '@/composable/fire/use-fire-pace';
@@ -23,6 +23,7 @@ import { useI18n } from 'vue-i18n';
 
 import ErrorState from '../components/error-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import FirePath from './fire-path.vue';
 import FireRing from './fire-ring.vue';
 
@@ -30,6 +31,11 @@ defineOptions({ name: 'fire-progress-widget' });
 
 const LEDGER_ROW_CLASS = 'border-border flex items-baseline justify-between gap-3 border-t py-1.5';
 const HERO_WITH_PCT_CLASS = 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1';
+const PROGRESS_BAR_TONE_CLASS = {
+  primary: 'bg-primary-text',
+  success: 'bg-success-text',
+  warning: 'bg-warning-text',
+} as const;
 
 const { t } = useI18n();
 const { format } = useDateLocale();
@@ -37,8 +43,12 @@ const { formatWholeBaseCurrency, formatCompactBaseCurrency: compact } = useForma
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const isNumbers = computed(() => widgetConfigRef?.value?.config?.style === 'numbers');
-const isWide = computed(() => (widgetConfigRef?.value?.colSpan ?? 1) >= 2);
+// Grid columns from which the ring and the numbers fit side by side.
+const WIDE_MIN_W = 8;
+const isWide = computed(() => (widgetConfigRef?.value?.w ?? 0) >= WIDE_MIN_W);
 const showPath = computed(() => isNumbers.value && isWide.value);
+const showsMilestones = computed(() => isNumbers.value || isWide.value);
+const { isShort } = useDashboardWidgetSize();
 
 const userStore = useUserStore();
 const isGated = computed(() => userStore.isFeatureGated(FEATURES.fire_planner));
@@ -61,7 +71,7 @@ const {
   refetch: refetchPlan,
 } = useFirePlan({
   settings,
-  includeHistory: showPath,
+  includeHistory: showsMilestones,
   enabled: () => !isGated.value,
 });
 
@@ -91,11 +101,9 @@ const retry = () => {
 const needsSetup = computed(() => plan.value.status === 'no-data' || plan.value.status === 'needs-spending');
 
 const pct = computed(() =>
-  Math.min(
-    100,
-    Math.floor(displayProgressPct({ ratio: plan.value.progress ?? 0, reached: plan.value.status === 'reached' })),
-  ),
+  Math.min(100, displayProgressPct({ ratio: plan.value.progress ?? 0, reached: plan.value.status === 'reached' })),
 );
+const pctText = computed(() => formatPctNumber({ pct: pct.value }));
 const tone = computed<'primary' | 'success' | 'warning'>(() => {
   if (plan.value.status === 'reached') return 'success';
   if (plan.value.status === 'unreachable') return 'warning';
@@ -117,8 +125,8 @@ const ringLabel = computed(() => {
   const type = targetName.value;
   if (plan.value.status === 'reached') return t('widgets.fireProgress.ringLabelReachedFor', { type });
   if (plan.value.status === 'unreachable')
-    return t('widgets.fireProgress.ringLabelUnreachableFor', { pct: pct.value, type });
-  return t('widgets.fireProgress.ringLabelFor', { pct: pct.value, type, duration: durationLeft.value });
+    return t('widgets.fireProgress.ringLabelUnreachableFor', { pct: pctText.value, type });
+  return t('widgets.fireProgress.ringLabelFor', { pct: pctText.value, type, duration: durationLeft.value });
 });
 
 const nextMilestone = computed(() => {
@@ -187,10 +195,16 @@ const milestonesSummary = computed(() =>
 
 const pmtDuration = computed(() => formatDuration({ months: UNREACHABLE_PMT_MONTHS, t }));
 
-const [DefineHero, ReuseHero] = createReusableTemplate<{ numberClass: string; unitClass: string; withPct?: boolean }>();
+const [DefineHero, ReuseHero] = createReusableTemplate<{
+  numberClass: string;
+  unitClass: string;
+  withPct?: boolean;
+  isCompact?: boolean;
+}>();
 const [DefineHeroPct, ReuseHeroPct] = createReusableTemplate();
-const [DefinePace, ReusePace] = createReusableTemplate();
-const [DefineLedger, ReuseLedger] = createReusableTemplate();
+const [DefinePace, ReusePace] = createReusableTemplate<{ chipOnly?: boolean }>();
+const [DefineLedger, ReuseLedger] = createReusableTemplate<{ savedOnly?: boolean }>();
+const [DefineEtaLine, ReuseEtaLine] = createReusableTemplate();
 const [DefineTimeline, ReuseTimeline] = createReusableTemplate();
 const [DefineStepper, ReuseStepper] = createReusableTemplate();
 const [DefineSkeletonRows, ReuseSkeletonRows] = createReusableTemplate();
@@ -221,11 +235,11 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
         {{ $t('widgets.fireProgress.progress') }}
       </p>
       <p class="col-start-2 row-start-2 text-right text-3xl leading-none font-extrabold tracking-tight tabular-nums">
-        {{ pct }}<span class="text-muted-foreground text-lg font-semibold tracking-normal">%</span>
+        {{ pctText }}<span class="text-muted-foreground text-lg font-semibold tracking-normal">%</span>
       </p>
     </DefineHeroPct>
 
-    <DefinePace>
+    <DefinePace v-slot="{ chipOnly }">
       <span
         v-if="isPaceLoading"
         class="bg-muted col-span-full inline-block h-5 w-40 animate-pulse rounded-full"
@@ -244,13 +258,25 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
           <component :is="paceLine.icon" class="size-3.5" />
           {{ paceLine.label }}
         </span>
-        <span class="text-muted-foreground text-xs">{{
+        <span v-if="!chipOnly" class="text-muted-foreground text-xs">{{
           $t('widgets.fireProgress.paceVs', { month: paceLine.month })
         }}</span>
       </p>
     </DefinePace>
 
-    <DefineHero v-slot="{ numberClass, unitClass, withPct }">
+    <DefineEtaLine>
+      <p class="text-muted-foreground col-span-full text-sm">
+        {{ etaMonth }}
+        <template v-if="age !== null">· {{ $t('widgets.fireProgress.atAge', { age }) }}</template>
+        <DesktopOnlyTooltip v-if="returnWarning" :content="returnWarning">
+          <span class="inline-flex align-middle">
+            <TriangleAlertIcon class="text-warning-text size-3.5" role="img" :aria-label="returnWarning" />
+          </span>
+        </DesktopOnlyTooltip>
+      </p>
+    </DefineEtaLine>
+
+    <DefineHero v-slot="{ numberClass, unitClass, withPct, isCompact }">
       <div v-if="plan.status === 'reached' && plan.reached" class="flex flex-col gap-1">
         <p class="text-success-text flex items-center gap-1.5 text-lg font-extrabold">
           <CheckIcon class="size-5 shrink-0" :stroke-width="3" />
@@ -283,12 +309,13 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
           </template>
           <template #duration>{{ pmtDuration }}</template>
         </i18n-t>
-        <ReusePace />
+        <ReusePace v-if="!isCompact" />
         <ReuseHeroPct v-if="withPct" />
       </div>
 
       <div v-else-if="plan.eta" :class="withPct ? HERO_WITH_PCT_CLASS : 'flex flex-col gap-1'">
         <p
+          v-if="!isCompact"
           class="text-primary-text col-start-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-widest uppercase"
         >
           <FlameIcon class="size-3.5" />
@@ -325,34 +352,26 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
             </template>
           </i18n-t>
         </p>
-        <p class="text-muted-foreground col-span-full text-sm">
-          {{ etaMonth }}
-          <template v-if="age !== null">· {{ $t('widgets.fireProgress.atAge', { age }) }}</template>
-          <DesktopOnlyTooltip v-if="returnWarning" :content="returnWarning">
-            <span class="inline-flex align-middle">
-              <TriangleAlertIcon class="text-warning-text size-3.5" role="img" :aria-label="returnWarning" />
-            </span>
-          </DesktopOnlyTooltip>
-        </p>
-        <ReusePace />
+        <ReuseEtaLine />
+        <ReusePace v-if="!isCompact" />
         <ReuseHeroPct v-if="withPct" />
       </div>
     </DefineHero>
 
-    <DefineLedger>
+    <DefineLedger v-slot="{ savedOnly }">
       <dl class="text-xs tabular-nums">
         <div v-if="plan.target !== null" :class="LEDGER_ROW_CLASS">
           <dt class="text-muted-foreground">{{ $t('widgets.fireProgress.saved') }}</dt>
           <dd class="text-right font-bold">{{ balanceOfTarget }}</dd>
         </div>
-        <div v-if="nextMilestone" :class="LEDGER_ROW_CLASS">
+        <div v-if="nextMilestone && !savedOnly" :class="LEDGER_ROW_CLASS">
           <dt class="text-muted-foreground">{{ $t('widgets.fireProgress.nextMilestone') }}</dt>
           <dd class="text-right font-bold">
             {{ $t('widgets.fireProgress.milestoneIn', nextMilestone) }}
             <span class="text-muted-foreground font-medium">· {{ nextMilestone.month }}</span>
           </dd>
         </div>
-        <div v-if="plan.target !== null" :class="LEDGER_ROW_CLASS">
+        <div v-if="plan.target !== null && !savedOnly" :class="LEDGER_ROW_CLASS">
           <dt class="text-muted-foreground">{{ $t('widgets.fireProgress.typeNumber', { type: targetName }) }}</dt>
           <dd class="text-right font-bold">
             {{ compact({ amount: plan.target }) }}
@@ -361,7 +380,7 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
             </span>
           </dd>
         </div>
-        <div v-if="isCoastReached" :class="LEDGER_ROW_CLASS">
+        <div v-if="isCoastReached && !savedOnly" :class="LEDGER_ROW_CLASS">
           <dt class="text-muted-foreground">{{ $t('widgets.fireProgress.coastFire') }}</dt>
           <dd class="text-success-text inline-flex items-center gap-1 font-bold">
             <CheckIcon class="size-3.5" :stroke-width="3" />
@@ -383,7 +402,7 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
           <li class="absolute top-0 left-0 flex flex-col items-start gap-1.5">
             <span class="bg-primary-text border-primary-text size-2.5 rounded-full border-2" />
             <b class="text-foreground text-xs">{{ $t('widgets.fireProgress.chart.today') }}</b>
-            <span>{{ pct }}%</span>
+            <span>{{ pctText }}%</span>
           </li>
           <li
             v-for="(m, i) in milestoneNodes"
@@ -436,7 +455,7 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
           <span class="bg-primary-text border-primary-text mt-0.75 size-2.5 rounded-full border-2" />
           <span>
             <b class="block">{{ $t('widgets.fireProgress.chart.today') }}</b>
-            <span class="text-muted-foreground">{{ pct }}% · {{ balanceOfTarget }}</span>
+            <span class="text-muted-foreground">{{ pctText }}% · {{ balanceOfTarget }}</span>
           </span>
         </li>
         <li
@@ -549,11 +568,54 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
     </div>
 
     <RouterLink
+      v-else-if="isShort"
+      :to="fireRoute"
+      class="focus-visible:ring-ring/25 flex h-full flex-col justify-center gap-2 rounded-md outline-none focus-visible:ring-[3px]"
+    >
+      <template v-if="isNumbers">
+        <p class="flex flex-wrap items-baseline gap-x-2">
+          <span class="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
+            {{ pctText }}<span class="text-muted-foreground text-lg font-semibold tracking-normal">%</span>
+          </span>
+          <span class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+            {{ $t('widgets.fireProgress.toType', { type: targetName }) }}
+          </span>
+        </p>
+        <div class="bg-muted h-2 overflow-hidden rounded-full" role="img" :aria-label="ringLabel">
+          <div
+            :class="cn('h-full rounded-full transition-[width] duration-500', PROGRESS_BAR_TONE_CLASS[tone])"
+            :style="{ width: `${pct}%` }"
+          />
+        </div>
+        <ReuseEtaLine v-if="plan.eta" />
+        <ReuseHero v-else number-class="text-2xl" unit-class="text-sm" :is-compact="true" />
+      </template>
+
+      <div v-else class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
+        <FireRing :pct="pct" :tone="tone" :label="ringLabel" class="size-20">
+          <CheckIcon v-if="plan.status === 'reached'" class="text-success-text size-10" :stroke-width="3" />
+          <template v-else>
+            <span class="text-xl font-extrabold tabular-nums">{{ pctText }}%</span>
+            <span
+              class="text-muted-foreground text-center text-xs leading-tight font-semibold tracking-wider uppercase"
+            >
+              {{ $t('widgets.fireProgress.toType', { type: targetName }) }}
+            </span>
+          </template>
+        </FireRing>
+        <ReuseHero number-class="text-2xl" unit-class="text-sm" :is-compact="true" />
+      </div>
+
+      <ReusePace v-if="plan.eta" :chip-only="true" />
+      <ReuseLedger :saved-only="true" />
+    </RouterLink>
+
+    <RouterLink
       v-else-if="isNumbers"
       :to="fireRoute"
       :class="
         cn(
-          'focus-visible:ring-ring flex h-full flex-col justify-center gap-4 rounded-md outline-none focus-visible:ring-2',
+          'focus-visible:ring-ring/25 flex h-full flex-col justify-center gap-4 rounded-md outline-none focus-visible:ring-[3px]',
           showPath && '@2xl:grid @2xl:grid-cols-[18rem_minmax(0,1fr)] @2xl:gap-7',
         )
       "
@@ -601,7 +663,7 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
       :to="fireRoute"
       :class="
         cn(
-          'focus-visible:ring-ring flex h-full flex-col justify-center gap-4 rounded-md outline-none focus-visible:ring-2',
+          'focus-visible:ring-ring/25 flex h-full flex-col justify-center gap-4 rounded-md outline-none focus-visible:ring-[3px]',
           isWide && '@3xl:grid @3xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.1fr)] @3xl:items-center @3xl:gap-8',
         )
       "
@@ -610,7 +672,7 @@ const [DefineSkeletonDots, ReuseSkeletonDots] = createReusableTemplate();
         <FireRing :pct="pct" :tone="tone" :label="ringLabel" class="size-26 @sm:size-36 @3xl:size-44">
           <CheckIcon v-if="plan.status === 'reached'" class="text-success-text size-10 @sm:size-14" :stroke-width="3" />
           <template v-else>
-            <span class="text-xl font-extrabold tabular-nums @sm:text-3xl">{{ pct }}%</span>
+            <span class="text-xl font-extrabold tabular-nums @sm:text-3xl">{{ pctText }}%</span>
             <span class="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase @sm:text-[11px]">
               {{ $t('widgets.fireProgress.toType', { type: targetName }) }}
             </span>

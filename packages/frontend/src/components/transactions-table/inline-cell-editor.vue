@@ -1,12 +1,6 @@
 <template>
   <DefineBody>
-    <p v-if="mode !== 'edit'" class="text-sm leading-relaxed">
-      {{
-        mode === 'bank'
-          ? $t('transactions.inlineEdit.bankDescription')
-          : $t('transactions.inlineEdit.managedDescription')
-      }}
-    </p>
+    <p v-if="mode !== 'edit'" class="text-sm leading-relaxed">{{ description }}</p>
     <DateField v-else-if="column === TABLE_COLUMN.date" ref="dropdownFieldRef" v-model="form.date" />
     <AccountSelectField
       v-else-if="column === TABLE_COLUMN.account"
@@ -19,7 +13,7 @@
       <p v-if="categoriesStatus === 'error'" class="text-destructive-text text-sm">
         {{ $t('fields.categorySelect.sharedOwnerCategoriesLoadError') }}
       </p>
-      <div v-else-if="categoriesStatus === 'pending'" class="bg-muted/30 h-10 animate-pulse rounded-md md:h-9" />
+      <div v-else-if="categoriesStatus === 'pending'" class="bg-muted/30 h-10 animate-pulse rounded-md" />
       <CategorySelectField
         v-else
         ref="dropdownFieldRef"
@@ -43,9 +37,10 @@
     <div v-else-if="column === TABLE_COLUMN.amount" class="relative">
       <FormattedAmountField
         v-model="form.amount"
+        :decimals="amountDecimals"
         :placeholder="$t('dialogs.manageTransaction.form.amountPlaceholder')"
       />
-      <div v-if="isMobile && form.amount !== null" class="absolute top-0 right-1 flex h-10 items-center md:h-9">
+      <div v-if="isMobile && form.amount !== null" class="absolute top-0 right-1 flex h-10 items-center">
         <ClearButton />
       </div>
     </div>
@@ -122,6 +117,7 @@
     <PopoverContent
       align="start"
       class="w-72 animate-none! p-0"
+      :aria-label="title"
       @keydown.capture="onKeydown"
       @open-auto-focus="onOpenAutoFocus"
       @pointer-down-outside="onPointerDownOutside"
@@ -152,6 +148,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useAccountCategories } from '@/composable/data-queries/categories';
 import { useAccountAccess } from '@/composable/use-account-access';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { findFormattedCategoryById } from '@/stores/categories/helpers';
 import type { RecordId, TransactionModel, UpdateTransactionBody } from '@bt/shared/types';
@@ -217,6 +214,15 @@ const title = computed(() => {
   return props.label;
 });
 
+const description = computed(() => {
+  if (props.mode === 'bank') {
+    return props.tx.isLockedBalanceAdjustment
+      ? t('transactions.inlineEdit.lockedAdjustmentDescription')
+      : t('transactions.inlineEdit.bankDescription');
+  }
+  return t('transactions.inlineEdit.managedDescription');
+});
+
 const form = reactive({
   date: new Date(props.tx.time),
   account: accountsRecord.value[props.tx.accountId] ?? null,
@@ -231,6 +237,10 @@ const form = reactive({
 watch(categories, (list) => {
   if (!form.category) form.category = findFormattedCategoryById(list, props.tx.categoryId);
 });
+
+const amountDecimals = computed(() =>
+  getCurrencyDecimals({ code: props.tx.currencyCode, meta: props.tx.currencyMeta }),
+);
 
 const body = computed(() => buildInlineEditBody({ column: props.column, form }));
 const canSave = computed(() => canSaveInlineEdit({ tx: props.tx, body: body.value }));

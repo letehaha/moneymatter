@@ -73,7 +73,7 @@
             "orphanRowSkipped": "Пропущено транзакций: {count}",
             "transferCounterpartNotImported": "Частей перевода импортировано как «вне кошелька»: {count}",
             "rowLimitReached": "Транзакций сверх лимита отброшено: {count}",
-            "accountCurrencyMissing": "{count} account(s) had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
+            "accountCurrencyMissing": "{count} account had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong | {count} accounts had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
             "rowMissingDate": "Пропущено транзакций без распознаваемой даты: {count}",
             "accountNameMissing": "Счетов без названия: {count}",
             "accountNameDuplicated": "Счетов с одинаковым названием: {count}",

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  ALL_LOGO_TABS,
   type LogoSelection,
   pickLogoFields,
   toLogoPatch,
@@ -11,25 +10,21 @@ import AccountLogo from '@/components/common/account-logo.vue';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import FieldError from '@/components/fields/components/field-error.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Label } from '@/components/lib/ui/label';
 import { Switch } from '@/components/lib/ui/switch';
-import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useFormatCurrency } from '@/composable';
 import { useCreateGoal, useGoals, useUpdateGoal } from '@/composable/data-queries/goals';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { getCurrencyDecimals } from '@/js/helpers';
 import { cn } from '@/lib/utils';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import {
-  API_ERROR_CODES,
-  type CurrencyModel,
-  GOAL_NAME_MAX_LENGTH,
-  GOAL_REACHED_HOLD_DAYS_MAX,
-  type GoalModel,
-} from '@bt/shared/types';
+import { API_ERROR_CODES, GOAL_NAME_MAX_LENGTH, GOAL_REACHED_HOLD_DAYS_MAX, type GoalModel } from '@bt/shared/types';
 import { PencilIcon, PlusIcon } from '@lucide/vue';
 import { startOfTomorrow } from 'date-fns';
 import { storeToRefs } from 'pinia';
@@ -65,8 +60,8 @@ const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
 const { format } = useDateLocale();
-const { formatAmountByCurrencyCode, formatBaseCurrency } = useFormatCurrency();
-const { formatCurrencyLabel } = useCurrencyName();
+const { formatAmountByCurrencyCode, formatAccountAmount, formatBaseCurrency, baseCurrencyDecimals } =
+  useFormatCurrency();
 const { accountsRecord } = storeToRefs(useAccountsStore());
 const { baseCurrency, systemCurrenciesVerbose } = storeToRefs(useCurrenciesStore());
 const { data: goals, refetch: refetchGoals } = useGoals();
@@ -111,9 +106,19 @@ const errors = computed(() =>
     storedTargetDate: props.goal?.targetDate,
   }),
 );
-const hasErrors = computed(() => Object.values(errors.value).some(Boolean));
 const errorFor = (key: keyof GoalFormErrors) =>
   showErrors.value && errors.value[key] ? t(errors.value[key]!) : undefined;
+
+const amountDecimals = computed(() => getCurrencyDecimals({ code: state.value.currencyCode }));
+const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
+const isTargetAmountOverDecimals = computed(() => !currencyDecimal.isValid(state.value.targetAmount));
+const isPlannedMonthlyOverDecimals = computed(
+  () => state.value.hasPlannedMonthly && !currencyDecimal.isValid(state.value.plannedMonthly),
+);
+const hasErrors = computed(
+  () =>
+    Object.values(errors.value).some(Boolean) || isTargetAmountOverDecimals.value || isPlannedMonthlyOverDecimals.value,
+);
 
 const currencyError = computed(() =>
   serverError.value?.field === 'currencyCode' && serverError.value.currencyCode === state.value.currencyCode
@@ -131,11 +136,6 @@ const accountsError = computed(() => {
   return t('goals.form.errors.shareCapacity', { account: details.accountName, free: details.free });
 });
 
-const selectedCurrency = computed(
-  () => systemCurrenciesVerbose.value.linked.find((item) => item.code === state.value.currencyCode) ?? null,
-);
-const currencyLabel = (item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
-
 const selectedShares = computed(() =>
   state.value.accounts.map((share) => ({
     ...share,
@@ -149,6 +149,7 @@ const countedBase = computed(() => {
   if (!otherGoals) return null;
   return sumCountedAmount({
     shares: state.value.accounts,
+    baseDecimals: baseCurrencyDecimals.value,
     accountsById: accountsRecord.value,
     holdersOf: ({ accountId }) =>
       getAccountFixedHolders({ goals: otherGoals, accountId, editingGoalId: props.goal?.id }),
@@ -159,7 +160,7 @@ const shareLabel = ({ share }: { share: GoalFormState['accounts'][number] }) =>
   formatGoalLinkLabel({
     share,
     currencyCode: accountsRecord.value[share.accountId]?.currencyCode,
-    formatAmount: ({ amount, currencyCode }) => formatAmountByCurrencyCode(amount, currencyCode),
+    formatAmount: ({ amount }) => formatAccountAmount({ amount, account: accountsRecord.value[share.accountId]! }),
   });
 
 const rateToBase = computed(() => {
@@ -175,7 +176,8 @@ const summaryText = computed(() => {
   });
   if (!summary) return null;
 
-  const formatAmount = (amount: number) => formatAmountByCurrencyCode(amount, state.value.currencyCode);
+  const formatAmount = (amount: number) =>
+    formatAmountByCurrencyCode({ amount, currencyCode: state.value.currencyCode });
   const target = formatAmount(state.value.targetAmount!);
   const { targetDate, hasPlannedMonthly, plannedMonthly } = state.value;
   const sentences = [
@@ -245,7 +247,6 @@ const submit = async () => {
           v-model="logo"
           :name-for-search="state.name"
           :reset-label="$t('common.logo.remove')"
-          :tabs="ALL_LOGO_TABS"
           :disabled="isPending"
           align="with-labeled-field"
         >
@@ -268,21 +269,21 @@ const submit = async () => {
       <div class="grid grid-cols-1 items-start gap-3 @sm/goal-form:grid-cols-2">
         <FormattedAmountField
           v-model="state.targetAmount"
+          :decimals="amountDecimals"
           :label="$t('goals.form.targetAmountLabel')"
           :placeholder="$t('goals.form.targetAmountPlaceholder')"
-          :error-message="errorFor('targetAmount')"
+          :error-message="
+            errorFor('targetAmount') || (isTargetAmountOverDecimals ? currencyDecimal.message.value : undefined)
+          "
           :disabled="isPending"
         />
-        <SelectField
-          :model-value="selectedCurrency"
-          :values="systemCurrenciesVerbose.linked"
-          :label-key="currencyLabel"
-          value-key="code"
+        <CurrencySelectField
+          v-model="state.currencyCode"
+          :currencies="systemCurrenciesVerbose.linked"
           :label="$t('goals.form.currencyLabel')"
           :placeholder="$t('goals.form.currencyPlaceholder')"
           :error-message="currencyError"
           :disabled="isPending"
-          @update:model-value="(item) => item && (state.currencyCode = item.code)"
         />
       </div>
 
@@ -306,7 +307,7 @@ const submit = async () => {
         <div
           :class="
             cn(
-              'border-input bg-input-background grid gap-3 rounded-md border p-3',
+              'border-input grid gap-3 rounded-md border bg-(--color-input-background) p-3',
               accountsError && 'border-destructive',
             )
           "
@@ -376,9 +377,12 @@ const submit = async () => {
         <FormattedAmountField
           v-if="state.hasPlannedMonthly"
           v-model="state.plannedMonthly"
+          :decimals="amountDecimals"
           :placeholder="$t('goals.form.plannedMonthlyPlaceholder')"
           :aria-label="$t('goals.form.plannedMonthlyLabel')"
-          :error-message="errorFor('plannedMonthly')"
+          :error-message="
+            errorFor('plannedMonthly') || (isPlannedMonthlyOverDecimals ? currencyDecimal.message.value : undefined)
+          "
           :disabled="isPending"
         />
       </div>

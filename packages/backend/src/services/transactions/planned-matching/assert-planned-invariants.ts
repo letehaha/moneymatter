@@ -40,8 +40,7 @@ export const assertPlannedCreateAllowed = async ({
   accountId,
   amount,
   transferNature,
-  refundsTxId,
-  refundsSplitId,
+  hasRefundLink,
   originalId,
   destinationAccountId,
   destinationAmount,
@@ -51,8 +50,7 @@ export const assertPlannedCreateAllowed = async ({
   accountId: string;
   amount: Money;
   transferNature?: TRANSACTION_TRANSFER_NATURE;
-  refundsTxId?: string | null;
-  refundsSplitId?: string | null;
+  hasRefundLink: boolean;
   originalId?: string | null;
   destinationAccountId?: string;
   destinationAmount?: Money;
@@ -60,8 +58,7 @@ export const assertPlannedCreateAllowed = async ({
 }): Promise<void> => {
   const isStandalone =
     (transferNature ?? TRANSACTION_TRANSFER_NATURE.not_transfer) === TRANSACTION_TRANSFER_NATURE.not_transfer &&
-    !refundsTxId &&
-    !refundsSplitId &&
+    !hasRefundLink &&
     !originalId &&
     !destinationAccountId &&
     !destinationAmount &&

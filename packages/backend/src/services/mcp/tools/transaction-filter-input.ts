@@ -1,5 +1,6 @@
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   BLANK_FILTER_VALUE,
   CATEGORIZATION_SOURCE,
   FILTER_OPERATION,
@@ -40,6 +41,12 @@ export const transactionFilterInput = {
   trackerIds: z.array(recordId()).optional().describe('Only rows linked to these tracker IDs'),
   excludedTrackerIds: z.array(recordId()).optional().describe('Leave out rows linked to these tracker IDs'),
   categoryIds: z.array(recordId()).optional().describe('Only rows in these category IDs'),
+  excludedCategoryIds: z
+    .array(recordId())
+    .optional()
+    .describe(
+      'Leave out rows whose main category is one of these IDs (a parent hides its subcategories; split parts are not checked)',
+    ),
   tagIds: z
     .array(idOrBlank)
     .optional()
@@ -51,14 +58,22 @@ export const transactionFilterInput = {
     .describe(
       `Only rows with these payee (merchant) IDs; "${BLANK_FILTER_VALUE}" matches rows with no payee. get_payees resolves a name to an id`,
     ),
-  amountGte: z.number().optional().describe('Minimum amount (positive decimal, in the original currency)'),
-  amountLte: z.number().optional().describe('Maximum amount (positive decimal, in the original currency)'),
+  amountGte: z.number().optional().describe('Minimum amount (positive decimal, see amountCurrency)'),
+  amountLte: z.number().optional().describe('Maximum amount (positive decimal, see amountCurrency)'),
+  amountCurrency: z
+    .enum(AMOUNT_FILTER_CURRENCY)
+    .optional()
+    .describe(
+      'Currency of the amount bounds: original (each row in its own currency, default) or base (your base currency)',
+    ),
   noteSearch: z.string().optional().describe('Search the note: comma-separated terms'),
   search: z
     .string()
     .max(200)
     .optional()
-    .describe('Free text matched against note, payee name and tag names; every word must match'),
+    .describe(
+      'Free text matched against note, payee name and tag names; a number also matches the exact amount, original or base currency. Every word must match',
+    ),
   isPlanned: z
     .boolean()
     .optional()
@@ -93,6 +108,7 @@ export const transactionFilterInput = {
   categorizationSource: z.enum(CATEGORIZATION_SOURCE).optional().describe('How the category was assigned'),
   categorizedAt: z.string().optional().describe('Only rows categorized at this ISO 8601 datetime'),
   batchId: recordId().optional().describe('Only rows from this import batch'),
+  linkedAssetId: recordId().optional().describe('Only rows linked to this asset or vehicle account of yours'),
 };
 
 /** The filters, validated by the schema the REST list and summary use and mapped for the service. */
@@ -127,6 +143,7 @@ export function hasNarrowingFilter({ filters }: { filters: ReturnType<typeof par
     filters.trackerIds,
     filters.excludedTrackerIds,
     filters.categoryIds,
+    filters.excludedCategoryIds,
     filters.tagIds,
     filters.excludedTagIds,
     filters.payeeIds,
@@ -138,11 +155,14 @@ export function hasNarrowingFilter({ filters }: { filters: ReturnType<typeof par
     filters.endDate,
     filters.amountGte,
     filters.amountLte,
+    filters.refAmountGte,
+    filters.refAmountLte,
     filters.transactionType,
     filters.accountType,
     filters.categorizationSource,
     filters.categorizedAt,
     filters.batchId,
+    filters.linkedAssetId,
     filters.search,
   ].some((value) => value !== undefined && value !== null);
 

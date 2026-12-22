@@ -32,13 +32,13 @@ describe('the currency of an amount on a card without a preview', () => {
     jest.restoreAllMocks();
   });
 
-  describe('pay_subscription_period', () => {
+  describe('pay_recurring_payment_period', () => {
     it('books the amount in the currency of the account of a subscription of the user', async () => {
       const subscription = jest.spyOn(Subscriptions, 'findOne').mockResolvedValue({ accountId: OTHER } as never);
       const account = jest.spyOn(Accounts, 'findOne').mockResolvedValue({ currencyCode: 'EUR' } as never);
 
       const currencies = await resolve({
-        toolName: 'pay_subscription_period',
+        toolName: 'pay_recurring_payment_period',
         args: { subscriptionId: ID, periodId: OTHER, amount: 9 },
       });
 
@@ -55,8 +55,8 @@ describe('the currency of an amount on a card without a preview', () => {
       const account = jest.spyOn(Accounts, 'findOne');
       const args = { subscriptionId: ID, periodId: OTHER, amount: 9 };
 
-      expect(await resolve({ toolName: 'pay_subscription_period', args })).toBeNull();
-      expect(await resolve({ toolName: 'pay_subscription_period', args })).toBeNull();
+      expect(await resolve({ toolName: 'pay_recurring_payment_period', args })).toBeNull();
+      expect(await resolve({ toolName: 'pay_recurring_payment_period', args })).toBeNull();
       expect(account).not.toHaveBeenCalled();
     });
 
@@ -64,11 +64,11 @@ describe('the currency of an amount on a card without a preview', () => {
       const subscription = jest.spyOn(Subscriptions, 'findOne');
 
       expect(
-        await resolve({ toolName: 'pay_subscription_period', args: { subscriptionId: ID, periodId: OTHER } }),
+        await resolve({ toolName: 'pay_recurring_payment_period', args: { subscriptionId: ID, periodId: OTHER } }),
       ).toBeNull();
       expect(
         await resolve({
-          toolName: 'pay_subscription_period',
+          toolName: 'pay_recurring_payment_period',
           args: { subscriptionId: ID, periodId: OTHER, amount: 9, accountId: OTHER },
         }),
       ).toBeNull();

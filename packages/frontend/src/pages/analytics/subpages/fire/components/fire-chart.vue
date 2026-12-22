@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
@@ -51,6 +51,7 @@ import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-p
 import type { FireChart, FireChartPoint } from '@/composable/fire/build-fire-plan';
 import { type FireChartPace, PACE_SWATCH_CLASS } from '@/composable/fire/fire-pace-display';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { areAmountsHidden } from '@/js/helpers/formatters';
 import { useResizeObserver } from '@vueuse/core';
 import * as d3 from 'd3';
 import { cn } from '@/lib/utils';
@@ -402,5 +403,5 @@ const renderChart = () => {
 
 useResizeObserver(containerRef, renderChart);
 
-watch([() => props.chart, () => props.pace, currentTheme, locale], renderChart, { flush: 'post' });
+watch([() => props.chart, () => props.pace, themeSignature, locale, areAmountsHidden], renderChart, { flush: 'post' });
 </script>

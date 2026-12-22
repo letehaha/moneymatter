@@ -1,10 +1,13 @@
 import type { BackupRestoreProgress, BackupRestoreSummary, BackupRestoreWarning } from '@bt/shared/types';
+import { invalidateCurrencyDecimalsCache } from '@common/lib/currency-decimals-cache';
 import { logger } from '@js/utils/logger';
 import { trackBackupRestored } from '@js/utils/posthog';
 import UserSettings, { type SettingsSchema, ZodSettingsSchema } from '@models/user-settings.model';
 import Users from '@models/users.model';
 import { unifyAiConnections } from '@root/migrations/utils/unify-ai-connections';
 import { recordFirstBudgetPlan } from '@services/budget-plans/create-plan';
+import { backfillMissingPriceHistory } from '@services/investments/securities-price/backfill-missing-history.service';
+import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 import { runUserDestroyLifecycle } from '@services/user/user-destroy-lifecycle';
 import { destroyUserOwnedData } from '@services/user/wipe-user-data.service';
 
@@ -13,7 +16,6 @@ import { BACKUP_TABLES } from '../registry';
 import { type ParsedArchive } from './load-archive';
 import { loadValidatedArchive } from './load-validated-archive';
 import { USER_ROW_GUARDED_FK } from './owned-reference-guard';
-import { triggerPostRestorePriceSync } from './post-restore-price-sync';
 import {
   remapCategoryOrderIds,
   remapFireSettingsIds,
@@ -22,6 +24,7 @@ import {
   remapSavedPivotViewIds,
   remapSavedTransactionViewIds,
 } from './remap-embedded-references';
+import { restoreCustomCurrencies } from './resolve-custom-currencies';
 import { resolveSecurities } from './resolve-securities';
 import { insertRestoreTables } from './restore-tables';
 
@@ -162,13 +165,17 @@ export async function restoreUserBackup({
   onProgress?: ProgressCallback;
 }): Promise<BackupRestoreSummary> {
   await onProgress?.({ phase: 'validating' });
-  const { archive, analysis } = await loadValidatedArchive({ fileContent });
+  const { archive, analysis, currencyCodes, customDefinitions } = await loadValidatedArchive({ fileContent });
 
   await onProgress?.({ phase: 'preparing-securities' });
   const securities = await resolveSecurities({ archive, analysis });
 
   const insertedByTable: Record<string, number> = { ...securities.insertedByTable };
   const warnings = [...analysis.warnings];
+  const headersDropped = [...customDefinitions.values()].filter((definition) => definition.headersDropped).length;
+  if (headersDropped > 0) {
+    warnings.push({ code: 'rate_source_headers_dropped', table: 'users-currencies', count: headersDropped });
+  }
 
   await onProgress?.({ phase: 'wiping' });
   const destroyRan = await runUserDestroyLifecycle({
@@ -179,11 +186,15 @@ export async function restoreUserBackup({
     destroyInTx: async ({ user, transaction }) => {
       await destroyUserOwnedData({ user });
 
+      await restoreCustomCurrencies({ codes: [...customDefinitions.keys()], transaction });
+
       const tableResult = await insertRestoreTables({
         archive,
         analysis,
         targetUserId: user.id,
         securitiesRemap: securities.remap,
+        currencyCodes,
+        customDefinitions,
         transaction,
         onProgress: ({ tier, table, insertedRows }) => onProgress?.({ phase: 'restoring', tier, table, insertedRows }),
       });
@@ -207,18 +218,21 @@ export async function restoreUserBackup({
 
   await onProgress?.({ phase: 'finalizing' });
 
-  // Self-host only: backfill historical prices for the restored securities now
-  // that the restore transaction has committed. `runUserDestroyLifecycle` scopes
-  // and commits its own transaction internally, and `restoreUserBackup` runs with
-  // no ambient transaction (the BullMQ worker calls it directly), so each
-  // fire-and-forget `syncHistoricalPrices` opens its own fresh transaction rather
-  // than joining a committed one.
-  triggerPostRestorePriceSync({ securityIds: securities.resolvedSecurityIds });
+  // The restore writes UsersCurrencies without model hooks, and a read during it may have cached
+  // the pre-restore decimals.
+  invalidateCurrencyDecimalsCache({ userId });
 
+  // Runs in the background, and only after the restore has committed: each price sync needs its own
+  // transaction, and the check for missing history reads the restored trades.
+  backfillMissingPriceHistory({ securityIds: securities.resolvedSecurityIds }).catch((error) =>
+    logger.error({ message: 'Price history backfill failed after restore', error: error as Error }),
+  );
+
+  const sourceEmail = archive.manifest.user?.email;
+  const restoringEmail = sourceEmail ? await getEmailForUser({ userId }).catch(() => null) : null;
   trackBackupRestored({
     userId,
-    sourceUsername: archive.manifest.user?.username,
-    sourceEmail: archive.manifest.user?.email,
+    sourceIsSameAccount: sourceEmail && restoringEmail ? sourceEmail === restoringEmail : null,
     backupExportedAt: archive.manifest.exportedAt,
   });
 

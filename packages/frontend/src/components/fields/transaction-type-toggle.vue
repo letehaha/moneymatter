@@ -12,7 +12,7 @@ defineProps<{
 }>();
 
 const BASE_CLASSES =
-  'focus-visible:ring-ring flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-all duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50';
+  'focus-visible:border-ring focus-visible:ring-ring/25 flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-all duration-200 focus-visible:ring-[3px] focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50';
 </script>
 
 <template>
@@ -26,7 +26,7 @@ const BASE_CLASSES =
           BASE_CLASSES,
           model === TRANSACTION_TYPES.expense
             ? 'bg-app-expense-color/15 text-app-expense-color font-semibold shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+            : 'text-muted-foreground hover:text-foreground hover:bg-hover',
         )
       "
       @click="model = TRANSACTION_TYPES.expense"
@@ -43,7 +43,7 @@ const BASE_CLASSES =
           BASE_CLASSES,
           model === TRANSACTION_TYPES.income
             ? 'bg-app-income-color/15 text-app-income-color font-semibold shadow-sm'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+            : 'text-muted-foreground hover:text-foreground hover:bg-hover',
         )
       "
       @click="model = TRANSACTION_TYPES.income"

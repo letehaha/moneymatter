@@ -133,6 +133,7 @@ import { buildPeriodChatContext } from '@/composable/chat/period-context';
 import { provideChatPageContext } from '@/composable/chat/use-chat-page-context';
 import { getNetWorthDrivers } from '@/api';
 import { QUERY_CACHE_STALE_TIME, VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { formatSecurityList } from '@/common/utils/format-security-list';
 import { Callout } from '@/components/lib/ui/callout';
 import { useDateLocale } from '@/composable/use-date-locale';
 import type { Period } from '@/composable/use-period-navigation';
@@ -257,15 +258,8 @@ const MAX_LISTED_SECURITIES = 5;
 
 const unpricedSecurities = computed(() => degraded.value?.unpricedSecurities ?? []);
 
-/**
- * Both label columns are nullable, so the id is the last resort — it identifies
- * nothing to the user, but it beats rendering an empty entry.
- */
-const unpricedSecuritiesLabel = computed(() =>
-  unpricedSecurities.value
-    .slice(0, MAX_LISTED_SECURITIES)
-    .map((security) => security.symbol ?? security.name ?? String(security.securityId))
-    .join(', '),
+const unpricedSecuritiesLabel = computed(
+  () => formatSecurityList({ securities: unpricedSecurities.value, max: MAX_LISTED_SECURITIES }).label,
 );
 
 const fxFallbackCurrenciesLabel = computed(() => (degraded.value?.fxFallbackCurrencies ?? []).join(', '));

@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Général",
-      "description": "Gérez le calcul et l'affichage de vos données financières dans l'application.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Inclure les plafonds de crédit dans le solde",
         "description": "Lorsque cette option est activée, les plafonds de crédit sont déduits des soldes de compte dans les statistiques et le graphique d'évolution du solde. Cela affiche votre situation financière réelle plutôt que le crédit disponible.",
@@ -14,6 +19,13 @@
         "description": "Day of the month your pay cycle starts. The dashboard's default period runs from this day to the day before it next month.",
         "placeholder": "Select day",
         "successNotification": "Pay cycle start updated"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Unrealized loss alerts",
@@ -85,11 +97,31 @@
         "successNotification": "Paramètres des listes déroulantes de comptes mis à jour",
         "errorNotification": "Échec de la mise à jour des paramètres des listes déroulantes de comptes"
       },
+      "iosAddExpense": {
+        "label": "iPhone Add Expense",
+        "description": "Settings for the Add Expense shortcut on iPhone (Siri, Spotlight and the Action button).",
+        "showBankAccounts": {
+          "label": "Show bank-connected accounts",
+          "description": "Off by default: transactions on bank-connected accounts arrive through sync."
+        },
+        "hiddenCategories": {
+          "label": "Hidden categories",
+          "description": "Checked categories, with their subcategories, are hidden from the shortcut's category list.",
+          "placeholder": "None"
+        },
+        "successNotification": "iPhone Add Expense settings updated",
+        "errorNotification": "Failed to update iPhone Add Expense settings"
+      },
       "showUpcomingTransactions": {
         "label": "Afficher les opérations à venir",
         "description": "Épingler en haut de la liste des opérations une section avec les paiements récurrents en retard et ceux prévus dans les 3 prochains jours.",
         "successNotification": "Paramètre des opérations à venir mis à jour",
         "errorNotification": "Échec de la mise à jour du paramètre des opérations à venir"
+      },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
       },
       "transactionFields": {
         "label": "Champs facultatifs de l'opération",
@@ -125,6 +157,43 @@
         "placeholder": "Sélectionner un moyen de paiement",
         "successNotification": "Moyen de paiement par défaut mis à jour",
         "errorNotification": "Échec de la mise à jour du moyen de paiement par défaut"
+      }
+    },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Choose which alerts reach you, and where.",
+      "successNotification": "Notification settings saved",
+      "channels": {
+        "inApp": "In-app",
+        "push": "Push (iOS app)",
+        "email": "Email",
+        "browser": "Browser"
+      },
+      "categories": {
+        "watchlistAlerts": {
+          "label": "Watchlist alerts",
+          "description": "Price alerts on securities in your portfolio watchlists. Each alert can also turn its own channels off."
+        },
+        "subscriptionReminders": {
+          "label": "Payment reminders",
+          "description": "Reminders before a recurring payment is due. Email also needs the email option on the payment itself."
+        },
+        "invitations": {
+          "label": "Invitations",
+          "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
+        }
       }
     }
   }

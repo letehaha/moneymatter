@@ -1,27 +1,32 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE,
+  NON_CASH_ACCOUNT_CATEGORIES,
+  isRealAssetCategory,
+} from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
-import ExchangeRates from '@models/exchange-rates.model';
 import InvestmentTransaction from '@models/investments/investment-transaction.model';
 import PortfolioBalances from '@models/investments/portfolio-balances.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Portfolios from '@models/investments/portfolios.model';
 import Securities from '@models/investments/securities.model';
-import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
-import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
-import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
 import { calculateVehiclesBalanceHistory } from '@services/stats/calculate-vehicles-balance-history';
 import { calculateVentureBalanceHistory } from '@services/stats/calculate-venture-balance-history';
-import { getAggregatedBalanceHistory } from '@services/stats/get-balance-history';
-import { getCreditLimitAdjustment } from '@services/stats/get-credit-limit-adjustment';
-import { eachDayOfInterval, endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
+import {
+  aggregateBalanceTrendData,
+  getBalanceHistoryRows,
+  getLoanDebtStartByAccount,
+} from '@services/stats/get-balance-history';
+import { nettedCreditLimitMinorByAccount } from '@services/stats/get-credit-limit-adjustment';
+import { loadHistoricalFxLookup } from '@services/stats/load-historical-fx-lookup';
+import { eachDayOfInterval, format, parseISO, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { resolveOldestEventDate } from './date-range';
-import { buildUserRatesMap, createFindLatestUsdRate, createGetExchangeRate } from './exchange-rate-lookup';
 import { computeHoldingsValueByDate } from './holdings-replay';
 import { accumulateCashDeltas, computePortfolioCashByDate } from './portfolio-cash-replay';
 import { buildPriceLookupWithPreWindowAnchors, loadDailySecurityPrices } from './security-price-anchors';
@@ -29,6 +34,8 @@ import { createFindPriceForDate } from './security-price-lookup';
 import type { CombinedBalanceHistoryItem, CurrentBalanceRow, SecurityRow, TransactionRow, TransferRow } from './types';
 
 export type { CombinedBalanceHistoryItem } from './types';
+
+const REAL_ASSET_CATEGORIES = Object.values(ACCOUNT_CATEGORIES).filter((category) => isRealAssetCategory({ category }));
 
 /**
  * Portfolio slice of the combined history. Runs independently of the accounts
@@ -40,13 +47,16 @@ const calculatePortfolioBalanceHistory = async ({
   maxDate,
   uniqueDates,
   userBaseCurrencyPromise,
+  decimals,
 }: {
   userId: number;
   minDate: string;
   maxDate: string;
   uniqueDates: string[];
   userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
-}): Promise<Map<string, number> | null> => {
+  /** Decimals of the base currency: the scale the per-day values are rounded to. */
+  decimals: number;
+}): Promise<{ valuesByDate: Map<string, number>; unpricedDates: Set<string> } | null> => {
   const [userBaseCurrency, portfolios] = await Promise.all([
     userBaseCurrencyPromise,
     Portfolios.findAll({
@@ -153,7 +163,7 @@ const calculatePortfolioBalanceHistory = async ({
   // Every currency needing a base-conversion rate: security currencies plus
   // cash-leg currencies of transactions, transfers, and stored balances (a
   // direct-write seeded currency may have no tx/transfer row). Missing one
-  // here means the USD-pivot loader skips it and it silently converts 1:1.
+  // here means the rate loader skips it and it silently converts 1:1.
   const cashCurrencyCodes: string[] = [];
   for (const tx of transactions) cashCurrencyCodes.push(tx.settlementCurrencyCode);
   for (const tr of portfolioTransfers) {
@@ -167,40 +177,19 @@ const calculatePortfolioBalanceHistory = async ({
   // trading-day data available for weekends/holidays.
   const dataFetchMinDate = format(subDays(parseISO(minDate), 7), 'yyyy-MM-dd');
 
-  // Currencies we need a `USD → X` rate for: every cash/security currency PLUS
-  // the user's base currency (used as the numerator in the cross-rate). USD
-  // itself is excluded because `findLatestUsdRate` short-circuits to 1 for it.
-  const usdRateQuoteCodes = [...new Set([userBaseCurrency.currencyCode, ...currencyCodes])].filter(
-    (code) => code !== API_LAYER_BASE_CURRENCY_CODE,
-  );
+  const missingRateCurrencies = new Set<string>();
+  const approximatedRateCurrencies = new Set<string>();
 
-  const [securityPrices, userCustomExchangeRates, systemExchangeRates] = await Promise.all([
+  const [securityPrices, getExchangeRate] = await Promise.all([
     loadDailySecurityPrices({ securityIds, fromDate: dataFetchMinDate, toDate: maxDate }),
-    UserExchangeRates.findAll({
-      where: {
-        userId,
-        baseCode: { [Op.in]: currencyCodes },
-        quoteCode: userBaseCurrency.currencyCode,
-        date: { [Op.between]: [dataFetchMinDate, maxDate] },
-      },
-      attributes: ['baseCode', 'quoteCode', 'date', 'rate'],
-      raw: true,
-    }),
-    // System rates are stored only canonically: `baseCode = USD, quoteCode = X`
-    // (1 USD = N X). Fetch that direction for every needed currency plus the
-    // user's base; `createGetExchangeRate` computes the cross-rate (see its
-    // doc for the sync constraint with the main FX service).
-    ExchangeRates.findAll({
-      where: {
-        baseCode: API_LAYER_BASE_CURRENCY_CODE,
-        quoteCode: { [Op.in]: usdRateQuoteCodes },
-        date: { [Op.between]: [startOfDay(parseISO(dataFetchMinDate)), endOfDay(parseISO(maxDate))] },
-      },
-      order: [
-        ['quoteCode', 'ASC'],
-        ['date', 'ASC'],
-      ],
-      raw: true,
+    loadHistoricalFxLookup({
+      userId,
+      baseCurrencyCode: userBaseCurrency.currencyCode,
+      currencyCodes,
+      fromDate: dataFetchMinDate,
+      toDate: maxDate,
+      onMissingRate: ({ currencyCode, approximated }) =>
+        (approximated ? approximatedRateCurrencies : missingRateCurrencies).add(currencyCode),
     }),
   ]);
 
@@ -214,28 +203,6 @@ const calculatePortfolioBalanceHistory = async ({
       windowStart: dataFetchMinDate,
     }),
   );
-
-  const userRatesMap = buildUserRatesMap(userCustomExchangeRates);
-
-  // The lookup is seeded with one rate from before the window so a currency
-  // whose latest stored rate predates the chart range still resolves instead
-  // of collapsing to 1:1.
-  const { usdRatesMap, usdRateDatesByQuote } = await buildUsdRateLookup({
-    systemRates: systemExchangeRates,
-    quoteCodes: usdRateQuoteCodes,
-    windowStart: dataFetchMinDate,
-  });
-
-  const missingRateCurrencies = new Set<string>();
-  const approximatedRateCurrencies = new Set<string>();
-  const findLatestUsdRate = createFindLatestUsdRate({ usdRatesMap, usdRateDatesByQuote });
-  const getExchangeRate = createGetExchangeRate({
-    userBaseCurrencyCode: userBaseCurrency.currencyCode,
-    userRatesMap,
-    findLatestUsdRate,
-    onMissingRate: ({ currencyCode, approximated }) =>
-      (approximated ? approximatedRateCurrencies : missingRateCurrencies).add(currencyCode),
-  });
 
   const transactionsByPortfolio = Map.groupBy(transactions, (tx) => tx.portfolioId);
 
@@ -260,7 +227,8 @@ const calculatePortfolioBalanceHistory = async ({
   });
 
   // A holding with no price on a day is carried at cost basis by the replay, understating
-  // its price movement; collect which securities and which days so the fallback is logged.
+  // its price movement; collect which securities and which days so the fallback is logged
+  // and the days are flagged.
   const unpricedSecurityIds = new Set<string>();
   const unpricedDates = new Set<string>();
 
@@ -281,7 +249,7 @@ const calculatePortfolioBalanceHistory = async ({
   for (const dateStr of uniqueDates) {
     const holdingsForDate = holdingsValueByDate.get(dateStr) ?? 0;
     const cashForDate = cashInBaseByDate.get(dateStr) ?? 0;
-    portfolioValuesByDate.set(dateStr, Money.fromDecimal(holdingsForDate + cashForDate).toCents());
+    portfolioValuesByDate.set(dateStr, Money.fromDecimal(holdingsForDate + cashForDate).toMinorUnits({ decimals }));
   }
 
   // Error (not warn) so the fallback reaches Sentry: silent 1:1 conversion is
@@ -320,11 +288,98 @@ const calculatePortfolioBalanceHistory = async ({
     });
   }
 
-  return portfolioValuesByDate;
+  return { valuesByDate: portfolioValuesByDate, unpricedDates };
 };
 
 /**
- * Daily balance snapshots (accounts, portfolios, ventures, vehicles, total)
+ * Cash, real-asset and loan balance series from one accounts read and one Balances read.
+ * Each partition is filled on its own, so a loan's anchor dates never forward-fill into the
+ * cash series. An account in none of the partitions stays out.
+ */
+const getAccountBalancePartitions = async ({
+  userId,
+  from,
+  to,
+  includeCreditLimit,
+  decimals,
+  timezone,
+}: {
+  userId: number;
+  from: string;
+  to: string;
+  includeCreditLimit: boolean;
+  decimals: number;
+  timezone?: string;
+}) => {
+  const accounts = await Accounts.findAll({
+    where: { userId, excludeFromStats: false },
+    attributes: ['id', 'accountCategory', 'type', 'creditLimit', 'refCreditLimit', 'refInitialBalance'],
+  });
+
+  const cashIds = new Set<string>();
+  const realAssetIds = new Set<string>();
+  const liabilityIds = new Set<string>();
+  const loanCategoryIds = new Set<string>();
+  const openingMinorByLiability = new Map<string, number>();
+
+  for (const account of accounts) {
+    if (!NON_CASH_ACCOUNT_CATEGORIES.includes(account.accountCategory)) cashIds.add(account.id);
+    if (REAL_ASSET_CATEGORIES.includes(account.accountCategory)) realAssetIds.add(account.id);
+    if (ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE.liability.includes(account.accountCategory)) {
+      liabilityIds.add(account.id);
+      // Days before the loan's first row read the opening balance, so a payoff dated on the
+      // anchor day can't move the loan balance shown on earlier days.
+      openingMinorByLiability.set(account.id, account.refInitialBalance.toMinorUnits({ decimals }));
+    }
+    if (account.accountCategory === ACCOUNT_CATEGORIES.loan) loanCategoryIds.add(account.id);
+  }
+
+  const creditLimitSum = includeCreditLimit
+    ? [...nettedCreditLimitMinorByAccount({ accounts, decimals }).values()].reduce((sum, minor) => sum + minor, 0)
+    : 0;
+
+  const rows = await getBalanceHistoryRows({
+    userId,
+    from,
+    to,
+    decimals,
+    timezone,
+    resolvedAccountIds: [...new Set([...cashIds, ...realAssetIds, ...liabilityIds])],
+  });
+
+  // Only loan-category accounts own a `LoanDetails` row.
+  const debtStartByAccount = await getLoanDebtStartByAccount({
+    rows: rows.filter((row) => loanCategoryIds.has(row.accountId)),
+  });
+
+  const aggregatePartition = ({
+    accountIds,
+    openingMinorByAccount,
+  }: {
+    accountIds: Set<string>;
+    openingMinorByAccount?: Map<string, number>;
+  }) =>
+    aggregateBalanceTrendData({
+      data: rows.filter((row) => accountIds.has(row.accountId)),
+      from,
+      to,
+      openingMinorByAccount,
+      debtStartByAccount,
+    });
+
+  return {
+    accountsBalanceHistory: aggregatePartition({ accountIds: cashIds }),
+    realAssetsBalanceHistory: aggregatePartition({ accountIds: realAssetIds }),
+    loansBalanceHistory: aggregatePartition({
+      accountIds: liabilityIds,
+      openingMinorByAccount: openingMinorByLiability,
+    }),
+    creditLimitSum,
+  };
+};
+
+/**
+ * Daily balance snapshots (accounts, real assets, portfolios, ventures, vehicles, loans, total)
  * for a user within an inclusive `yyyy-MM-dd` date range. Portfolio values
  * are replayed from transaction history against daily prices. When `from` is
  * omitted the window extends back to the oldest recorded event
@@ -335,11 +390,19 @@ export const getCombinedBalanceHistory = async ({
   from,
   to,
   includeCreditLimit = false,
+  decimals,
+  baseCurrencyCode,
+  timezone,
 }: {
   userId: number;
   from?: string;
   to?: string;
+  timezone?: string;
   includeCreditLimit?: boolean;
+  /** Decimals of the base currency: the minor-unit scale every series is summed at. */
+  decimals: number;
+  /** User's base currency code, or null when unset. */
+  baseCurrencyCode: string | null;
 }): Promise<CombinedBalanceHistoryItem[]> => {
   try {
     const maxDate = to || format(new Date(), 'yyyy-MM-dd');
@@ -358,65 +421,29 @@ export const getCombinedBalanceHistory = async ({
     // pool's warm connections and pay slow physical `pg.connect` + session
     // setup in the middle of the request.
     const [
-      accountsBalanceHistory,
-      loansBalanceHistory,
+      { accountsBalanceHistory, realAssetsBalanceHistory, loansBalanceHistory, creditLimitSum },
       vehicleValuesByDate,
-      portfolioValuesByDate,
+      portfolioValuation,
       ventureValuesByDate,
-      creditLimitSum,
     ] = await withTransaction(async () => {
-      // Shared by every sub-calculator that converts to base currency — fetch once.
-      const userBaseCurrencyPromise = UsersCurrencies.findOne({
-        where: { userId, isDefaultCurrency: true },
-        raw: true,
-        attributes: ['currencyCode'],
-      }) as Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
+      const userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null> = Promise.resolve(
+        baseCurrencyCode !== null ? { currencyCode: baseCurrencyCode } : null,
+      );
 
-      // Split accounts/vehicles/loans into separate filtered aggregations so each
-      // keeps its own forward-fill partition (otherwise vehicle/loan anchor dates
-      // would forward-fill into the cash-accounts series).
       return Promise.all([
-        getAggregatedBalanceHistory({
-          userId,
-          accountScope: 'owned',
-          from: minDate,
-          to: maxDate,
-          categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.loan] },
-        }),
-        (async () => {
-          // Back-fill each loan's pre-anchor days from its opening balance
-          // (`refInitialBalance` — the outstanding as-of the anchor date) rather than
-          // from the anchor-day Balances row. A payment only ever writes
-          // `currentBalance`, so the opening is immutable; this stops a payoff dated
-          // on the anchor day (which folds the anchor row toward zero) from
-          // retroactively rewriting the loan balance shown on earlier days.
-          const loanAccounts = await Accounts.findAll({
-            where: { userId, accountCategory: ACCOUNT_CATEGORIES.loan, excludeFromStats: false },
-            attributes: ['id', 'refInitialBalance'],
-          });
-          const openingCentsByAccount = new Map(loanAccounts.map((a) => [a.id, a.refInitialBalance.toCents()]));
-
-          return getAggregatedBalanceHistory({
-            userId,
-            accountScope: 'owned',
-            from: minDate,
-            to: maxDate,
-            categoryFilter: { only: [ACCOUNT_CATEGORIES.loan] },
-            openingCentsByAccount,
-          });
-        })(),
-        calculateVehiclesBalanceHistory({ userId, maxDate, uniqueDates, userBaseCurrencyPromise }),
-        calculatePortfolioBalanceHistory({ userId, minDate, maxDate, uniqueDates, userBaseCurrencyPromise }),
-        calculateVentureBalanceHistory({ userId, minDate, maxDate, uniqueDates, userBaseCurrencyPromise }),
-        includeCreditLimit ? getCreditLimitAdjustment({ userId, accountScope: 'owned' }) : Promise.resolve(0),
+        getAccountBalancePartitions({ userId, from: minDate, to: maxDate, includeCreditLimit, decimals, timezone }),
+        calculateVehiclesBalanceHistory({ userId, maxDate, uniqueDates, userBaseCurrencyPromise, decimals }),
+        calculatePortfolioBalanceHistory({ userId, minDate, maxDate, uniqueDates, userBaseCurrencyPromise, decimals }),
+        calculateVentureBalanceHistory({ userId, minDate, maxDate, uniqueDates, userBaseCurrencyPromise, decimals }),
       ]);
     })();
 
     if (
       (!accountsBalanceHistory || accountsBalanceHistory.length === 0) &&
+      (!realAssetsBalanceHistory || realAssetsBalanceHistory.length === 0) &&
       (!loansBalanceHistory || loansBalanceHistory.length === 0) &&
       (!vehicleValuesByDate || vehicleValuesByDate.size === 0) &&
-      (!portfolioValuesByDate || portfolioValuesByDate.size === 0) &&
+      (!portfolioValuation || portfolioValuation.valuesByDate.size === 0) &&
       (!ventureValuesByDate || ventureValuesByDate.size === 0)
     ) {
       return [];
@@ -428,26 +455,33 @@ export const getCombinedBalanceHistory = async ({
       accountsBalanceByDate.set(item.date, item.amount);
     }
 
+    const realAssetsBalanceByDate = new Map(realAssetsBalanceHistory.map((item) => [item.date, item.amount]));
+
     const loansBalanceByDate = new Map<string, number>();
     for (const item of loansBalanceHistory) {
       loansBalanceByDate.set(item.date, item.amount);
     }
 
     const combinedHistory: CombinedBalanceHistoryItem[] = uniqueDates.map((dateStr) => {
-      const accountsBalance = (accountsBalanceByDate.get(dateStr) ?? 0) - creditLimitSum;
+      const cashBalance = (accountsBalanceByDate.get(dateStr) ?? 0) - creditLimitSum;
+      const realAssetsBalance = realAssetsBalanceByDate.get(dateStr) ?? 0;
       const vehiclesBalance = vehicleValuesByDate?.get(dateStr) ?? 0;
-      const portfoliosBalance = portfolioValuesByDate?.get(dateStr) ?? 0;
+      const portfoliosBalance = portfolioValuation?.valuesByDate.get(dateStr) ?? 0;
       const venturesBalance = ventureValuesByDate?.get(dateStr) ?? 0;
       const loansBalance = loansBalanceByDate.get(dateStr) ?? 0;
 
       return {
         date: dateStr,
-        accountsBalance,
+        accountsBalance: cashBalance + realAssetsBalance,
+        cashBalance,
+        realAssetsBalance,
         portfoliosBalance,
         venturesBalance,
         vehiclesBalance,
         loansBalance,
-        totalBalance: accountsBalance + portfoliosBalance + venturesBalance + vehiclesBalance + loansBalance,
+        totalBalance:
+          cashBalance + realAssetsBalance + portfoliosBalance + venturesBalance + vehiclesBalance + loansBalance,
+        ...(portfolioValuation?.unpricedDates.has(dateStr) ? { hasEstimatedPrices: true as const } : {}),
       };
     });
 

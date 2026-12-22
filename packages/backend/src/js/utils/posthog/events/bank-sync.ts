@@ -1,6 +1,14 @@
 import { trackEvent } from '../index';
 
-export type BankProvider = 'monobank' | 'enable_banking' | 'lunchflow' | 'walutomat' | 'simplefin' | 'akahu';
+export type BankProvider =
+  | 'monobank'
+  | 'enable_banking'
+  | 'lunchflow'
+  | 'walutomat'
+  | 'simplefin'
+  | 'akahu'
+  | 'plaid'
+  | 'synci';
 
 /**
  * Track bank connection completion.

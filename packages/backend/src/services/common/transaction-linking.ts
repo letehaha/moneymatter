@@ -25,9 +25,9 @@ import { calculateRefAmount } from '@services/calculate-ref-amount.service';
  * Exact set of fields captured on link and restored on unlink. Stored on
  * the link row's `metaData.originalTransactionState`.
  *
- * `amount` and `refAmount` are kept in cents (BIGINT) so the snapshot is
- * deterministic across Money getter changes. They are not modified at link
- * time — they're only here so a future drift check can detect amount edits.
+ * `amount` and `refAmount` are kept as decimals (the unit the money columns
+ * store). Unlinking a venture event restores `refAmount`; the portfolio path
+ * only records them.
  */
 export interface OriginalTransactionStateSnapshot {
   transferNature: TRANSACTION_TRANSFER_NATURE;
@@ -42,6 +42,9 @@ export interface OriginalTransactionStateSnapshot {
   refCurrencyCode: string;
   time: Date;
   note: string | null;
+  /** Absent on snapshots taken before asset links existed. */
+  linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
 }
 
 export function snapshotOriginalTransactionState(tx: Transactions): OriginalTransactionStateSnapshot {
@@ -49,8 +52,8 @@ export function snapshotOriginalTransactionState(tx: Transactions): OriginalTran
     transferNature: tx.transferNature,
     transferId: tx.transferId,
     categoryId: tx.categoryId,
-    amount: tx.amount.toCents(),
-    refAmount: tx.refAmount.toCents(),
+    amount: tx.amount.toNumber(),
+    refAmount: tx.refAmount.toNumber(),
     accountId: tx.accountId,
     transactionType: tx.transactionType,
     paymentType: tx.paymentType,
@@ -58,6 +61,8 @@ export function snapshotOriginalTransactionState(tx: Transactions): OriginalTran
     refCurrencyCode: tx.refCurrencyCode,
     time: tx.time,
     note: tx.note,
+    linkedAssetId: tx.linkedAssetId,
+    excludeFromAssetTotals: tx.excludeFromAssetTotals,
   };
 }
 
@@ -146,6 +151,7 @@ export async function restampForExistingTransaction({
     baseCode: tx.currencyCode,
     quoteCode: refCurrencyCode,
     userId,
+    definitionOwnerUserId: userId,
     date: tx.time,
   });
   return { refCurrencyCode, refAmount };

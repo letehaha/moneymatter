@@ -1,5 +1,6 @@
 import type { NotificationStruct } from '@/api/notifications';
 import { isHttpsUrl } from '@/common/utils/external-url';
+import { PORTFOLIO_TABS } from '@/pages/portfolios/portfolio-tabs';
 import { ROUTES_NAMES } from '@/routes/constants';
 import {
   type GoalReachedNotificationPayload,
@@ -11,6 +12,7 @@ import {
   type SystemNotificationPayload,
   type TrackerAiMatchesNotificationPayload,
   type UnrealizedLossAlertNotificationPayload,
+  type WatchlistAlertNotificationPayload,
 } from '@bt/shared/types';
 
 /**
@@ -74,7 +76,7 @@ export const buildNotificationRoute = (notification: NotificationStruct): Notifi
       if (!payload?.token) return null;
       return {
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsSharedWithMe, query: { invitation_token: payload.token } },
+        to: { name: ROUTES_NAMES.settingsSharing, query: { invitation_token: payload.token } },
       };
     }
 
@@ -84,19 +86,12 @@ export const buildNotificationRoute = (notification: NotificationStruct): Notifi
     case NOTIFICATION_TYPES.householdExpired:
     case NOTIFICATION_TYPES.householdLeft:
     case NOTIFICATION_TYPES.householdMemberAccountDeleted:
-      return {
-        kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsHousehold },
-      };
-
     case NOTIFICATION_TYPES.householdPermissionChanged:
     case NOTIFICATION_TYPES.householdRevoked:
     case NOTIFICATION_TYPES.householdOwnerAccountDeleted:
-      // Recipient-side notifications — land on /shared-with-me where the recipient
-      // sees the household row (or its absence after revoke/owner-delete).
       return {
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsSharedWithMe },
+        to: { name: ROUTES_NAMES.settingsSharing },
       };
 
     case NOTIFICATION_TYPES.trackerAlert: {
@@ -152,6 +147,15 @@ export const buildNotificationRoute = (notification: NotificationStruct): Notifi
         return { kind: 'spa', to: { name: ROUTES_NAMES.portfolioDetail, params: { portfolioId } } };
       }
       return { kind: 'spa', to: { name: ROUTES_NAMES.investments } };
+    }
+
+    case NOTIFICATION_TYPES.watchlistAlert: {
+      const portfolioId = (notification.payload as WatchlistAlertNotificationPayload | undefined)?.portfolioId;
+      if (!portfolioId) return { kind: 'spa', to: { name: ROUTES_NAMES.investments } };
+      return {
+        kind: 'spa',
+        to: { name: ROUTES_NAMES.portfolioDetail, params: { portfolioId }, query: { tab: PORTFOLIO_TABS.watchlist } },
+      };
     }
 
     case NOTIFICATION_TYPES.plannedConfirmed: {

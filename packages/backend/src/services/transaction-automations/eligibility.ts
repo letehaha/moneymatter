@@ -30,16 +30,22 @@ export const isAutomationEligible = ({
 
 /**
  * SQL twin of the account-type half of `isAutomationEligible` for the preview scan (the
- * transfer/planned halves are `findTransactions` policy). Keyed on the account row, not
- * `Transactions.accountType`: unlinking rewrites that column to `system` on every row, and relinking
- * restores it only on rows the same provider synced.
+ * transfer/planned halves are `findTransactions` policy): a bank row on a bank account, or an
+ * imported or API row anywhere. On a bank account a `system` row is the user's own, unless it
+ * carries `originalSource`: a bank row an unlink retyped that the relinked provider did not take back.
  * Split parents are dropped too: their category is derived from their split rows.
  */
 export const buildEligibilityWhere = ({ bankAccountIds }: { bankAccountIds: string[] }) => ({
   [Op.and]: [
     {
       [Op.or]: [
-        { accountId: { [Op.in]: bankAccountIds } },
+        {
+          accountId: { [Op.in]: bankAccountIds },
+          [Op.or]: [
+            { accountType: { [Op.ne]: ACCOUNT_TYPES.system } },
+            literal(`"Transactions"."externalData"->'originalSource' IS NOT NULL`),
+          ],
+        },
         literal(`"Transactions"."externalData"->'importDetails' IS NOT NULL`),
         literal(`"Transactions"."externalData"->'applyAutomations' IS NOT NULL`),
       ],

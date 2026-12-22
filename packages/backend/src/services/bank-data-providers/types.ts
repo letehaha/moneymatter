@@ -3,7 +3,8 @@
  * This system allows users to connect multiple bank accounts from various providers
  * (Monobank, Enable Banking, etc.) in a unified, modular way.
  */
-import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE, Cents, type DeactivationReason } from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, type DeactivationReason } from '@bt/shared/types';
+import type { Money } from '@common/types/money';
 
 /**
  * Connection-metadata fields used by the shared auth-failure tracking in
@@ -64,21 +65,17 @@ export interface ProviderMetadata {
   redirectUrl?: string;
 }
 
-export const PROVIDER_TO_ACCOUNT_TYPE: Record<BANK_PROVIDER_TYPE, ACCOUNT_TYPES> = {
-  [BANK_PROVIDER_TYPE.MONOBANK]: ACCOUNT_TYPES.monobank,
-  [BANK_PROVIDER_TYPE.ENABLE_BANKING]: ACCOUNT_TYPES.enableBanking,
-  [BANK_PROVIDER_TYPE.LUNCHFLOW]: ACCOUNT_TYPES.lunchflow,
-  [BANK_PROVIDER_TYPE.WALUTOMAT]: ACCOUNT_TYPES.walutomat,
-  [BANK_PROVIDER_TYPE.SIMPLEFIN]: ACCOUNT_TYPES.simplefin,
-  [BANK_PROVIDER_TYPE.AKAHU]: ACCOUNT_TYPES.akahu,
-};
+export { PROVIDER_TO_ACCOUNT_TYPE } from '@bt/shared/types';
 
 // ============================================================================
 // Provider Data Types
 // ============================================================================
 
 /**
- * Bank account from external provider
+ * Bank account from external provider.
+ *
+ * Amounts are `Money` at the precision the bank reports: decimal-speaking providers keep the
+ * bank's decimal, Monobank converts its minor units.
  */
 export interface ProviderAccount {
   /** Provider's unique identifier for this account */
@@ -87,8 +84,10 @@ export interface ProviderAccount {
   name: string;
   /** Account type (e.g., 'debit', 'credit', 'savings') */
   type: string;
-  /** Current account balance (in cents) */
-  balance: Cents;
+  /** Current account balance; null when the provider could not report it */
+  balance: Money | null;
+  /** Credit limit as a decimal at bank precision; absent means no limit */
+  creditLimit?: Money;
   /** Currency code (e.g., 'UAH', 'USD') */
   currency: string;
   /** Additional provider-specific data */

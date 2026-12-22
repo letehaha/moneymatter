@@ -73,7 +73,7 @@
             "orphanRowSkipped": "{count} transaksi dilewati",
             "transferCounterpartNotImported": "{count} sisi transfer diimpor sebagai di luar dompet",
             "rowLimitReached": "{count} transaksi melebihi batas dihapus",
-            "accountCurrencyMissing": "{count} account(s) had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
+            "accountCurrencyMissing": "{count} account had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong | {count} accounts had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
             "rowMissingDate": "{count} transaksi tanpa tanggal yang dapat dibaca dilewati",
             "accountNameMissing": "{count} akun tidak memiliki nama",
             "accountNameDuplicated": "{count} akun memiliki nama yang sama",

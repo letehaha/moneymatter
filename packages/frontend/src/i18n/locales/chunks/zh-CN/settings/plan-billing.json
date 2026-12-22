@@ -17,6 +17,23 @@
       "voteOnRoadmap": "在未来规划投票",
       "roadmapNote": "无收费。投票后我们会让你知道几时能达到目标。",
       "saveUpTo": "最高可省 {percent}%",
+      "promotion": {
+        "title": "{name}: {percent}% off your first payment",
+        "subtitle": "Applied automatically at checkout, no code needed. Ends {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ first year",
+          "month": "/ first month"
+        },
+        "renews": {
+          "year": "Then {amount}/year",
+          "month": "Then {amount}/month"
+        },
+        "billedToday": "Billed today: {amount}. Cancel anytime.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "无法打开支付页面。请重试。",
       "pastDueNote": "Your last payment failed. Stripe will retry your card automatically over the next few days. Update your payment method via Manage billing to keep access after {date}.",
       "priceNote": "Prices are in USD, excluding tax. Your local currency and any applicable tax are shown at checkout.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} · lifetime",
         "lifetimeMeta": "Everything in Plus. No renewal, no card on file.",
+        "lifetimePurchaseMeta": "No renewal, no card on file.",
         "earlyAdopterNote": "Thank you for being here early. Everything in Plus as it exists today is yours for life. Features we add from here on, and anything that costs us per user to run, belong to the paid plans. Want them? 50% off any plan, forever, applied automatically at checkout.",
         "seats": "1 household seat | {count} household seats",
         "subscription": "{tier} · {cycle}",
@@ -57,7 +75,8 @@
         "cancelNote": "Changed your mind? Renew in the billing portal and your renewal date stays the same.",
         "monthlyHint": "Switch to yearly and save {amount} a year.",
         "noCard": "No card on file",
-        "readOnlyHelp": "What does read-only mean?"
+        "readOnlyHelp": "What does read-only mean?",
+        "gift": "{tier} gift"
       },
       "status": {
         "pastDue": "Payment failed",
@@ -67,21 +86,42 @@
         "trial": "Plus features",
         "processing": "Processing",
         "earlyAdopter": "Early adopter",
-        "endsOn": "Ends {date}"
+        "endsOn": "Ends {date}",
+        "gift": "Gift"
       },
       "cta": {
         "activating": "Activating…",
         "switchTo": "Switch to {tier}",
         "switchToCycle": "Switch to {cycle} billing",
         "subscribeAgain": "Subscribe again",
-        "getTier": "Get {tier}"
+        "getTier": "Get {tier}",
+        "ownedForLife": "Yours for life"
       },
       "ctaNote": {
         "keepIt": "Update your payment method to keep it.",
         "viaPortal": "Changed in the billing portal.",
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Billed today. Cancel anytime.",
-        "earlyAdopter": "50% off for life, applied at checkout"
+        "earlyAdopter": "50% off for life, applied at checkout",
+        "afterGift": "Available after your gift ends on {date}"
+      },
+      "gift": {
+        "title": "Redeem a gift code",
+        "description": "Got a gift subscription? Enter the code from your email.",
+        "placeholder": "Enter your gift code",
+        "redeem": "Redeem",
+        "redeemed": "Gift redeemed: {tier} until {date}",
+        "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
+        "redeemFailed": "Couldn't redeem the gift code. Try again."
+      },
+      "lifetime": {
+        "title": "Rather pay once? Essential for life",
+        "note": "One payment. Every future Essential update included.",
+        "earlyAdopterNote": "Your 50% early adopter discount is applied at checkout.",
+        "once": "once",
+        "buy": "Buy lifetime",
+        "stopsRenewal": "Buying this stops your {tier} subscription from renewing. You keep it until {date}, then Essential stays yours for life.",
+        "success": "Essential is yours for life"
       },
       "plans": {
         "essential": "Essential",
@@ -115,9 +155,10 @@
           "tagline": "Everything around bring-your-own bank connections.",
           "features": {
             "everythingInEssential": "Everything in Essential",
-            "bankProviders": "Bank connections (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
+            "bankProviders": "Bank connections (Monobank, Enable Banking, SimpleFIN, LunchFlow, Synci, Walutomat)",
             "ourAiKey": "AI features on our key, fair-use capped",
             "firePlanner": "FIRE planner",
+            "customCurrencies": "Custom currencies",
             "seats": "5 household seats"
           }
         },

@@ -66,6 +66,8 @@
       "displayCurrencyPlaceholder": "Sélectionner la devise d'affichage",
       "displayCurrencyBaseOption": "Devise de référence ({code})",
       "displayCurrencyDescription": "La valeur et les statistiques du portefeuille sont converties dans cette devise au taux de change actuel.",
+      "externalUrlLabel": "External URL (optional)",
+      "externalUrlPlaceholder": "https://broker.example.com",
       "cancelButton": "Annuler",
       "submitButton": "Enregistrer les modifications",
       "submitButtonLoading": "Enregistrement...",
@@ -131,12 +133,18 @@
       "addCurrencyButton": "Ajouter une devise",
       "initialBalanceLabel": "Solde initial",
       "initialBalancePlaceholder": "Solde initial",
+      "currentValueLabel": "Current value",
+      "currentValuePlaceholder": "Enter the current value",
+      "valueAsOfLabel": "As of",
       "initialBalanceHelpLink": "Que dois-je saisir ?",
       "accountCategoryLabel": "Catégorie de compte",
-      "accountCategoryPlaceholder": "Sélectionner une catégorie",
+      "accountCategoryDedicatedHint": "Loans have their own form on the Loans page.",
+      "changeCategoryButton": "Change",
       "creditLimitLabel": "Plafond de crédit",
       "creditLimitPlaceholder": "Plafond de crédit",
       "defaultPaymentTypeLabel": "Default payment type",
+      "externalUrlLabel": "External URL (optional)",
+      "externalUrlPlaceholder": "https://bank.example.com",
       "submitButton": "Créer",
       "submitButtonLoading": "Création en cours...",
       "notifications": {
@@ -190,7 +198,10 @@
     },
     "validators": {
       "invalidCurrencyDecimal": "Saisissez un montant valide (jusqu'à 2 décimales)",
-      "mustBePositive": "Le montant doit être positif"
+      "invalidCurrencyWholeAmount": "Enter a whole amount",
+      "mustBePositive": "Le montant doit être positif",
+      "httpUrl": "Enter a valid http(s) URL",
+      "maxLength": "Must not exceed {max} characters"
     },
     "exchangeCurrency": {
       "fromCurrencyLabel": "Devise source",
@@ -221,17 +232,40 @@
       "namePlaceholder": "ex. Ma Camry",
       "currencyLabel": "Devise",
       "makeLabel": "Marque",
+      "makePlaceholder": "e.g. Toyota",
       "modelLabel": "Modèle",
+      "modelPlaceholder": "e.g. Camry",
       "trimLabel": "Finition (facultatif)",
+      "trimPlaceholder": "e.g. XLE",
       "yearLabel": "Année",
       "vehicleClassLabel": "Catégorie de véhicule",
+      "vehicleClassHint": "Sets the default depreciation curve. Luxury cars lose value fastest, trucks slowest.",
       "purchasePriceLabel": "Prix d'achat",
+      "purchasePricePlaceholder": "e.g. 32000",
       "purchaseDateLabel": "Date d'achat",
+      "purchaseHint": "The value estimate starts from this price on this date.",
+      "depreciationTitle": "Depreciation",
+      "depreciationDescription": "How the estimated value of the vehicle drops over time. You can change this later.",
       "depreciationPresetLabel": "Profil d'amortissement",
+      "presetHints": {
+        "classDefault": "The typical curve for this vehicle class: steepest in the first years, flatter later.",
+        "slow": "The class curve, {slowPct}% slower. For models that hold their value well.",
+        "average": "The class curve as is, same as Class default.",
+        "fast": "The class curve, {fastPct}% faster. For models that lose value quickly.",
+        "custom": "One fixed rate every year, whatever the vehicle class."
+      },
       "customAnnualRatePctLabel": "Taux d'amortissement annuel personnalisé (%)",
+      "customAnnualRatePctPlaceholder": "e.g. 15",
       "salvageFloorPctLabel": "Valeur résiduelle plancher (% du prix d'achat)",
+      "salvageFloorPctPlaceholder": "e.g. 10",
+      "salvageFloorHint": "The estimate never drops below this share of the purchase price.",
+      "previewTitle": "Estimated value over time",
+      "previewEmpty": "Enter the purchase price to see how the value changes over time.",
+      "previewNeedsCustomRate": "Enter a custom rate between 0 and 100 to see the preview.",
+      "previewNeedsSalvageFloor": "Set a salvage floor between 0 and 100 to see the preview.",
       "currentMileageLabel": "Kilométrage actuel (facultatif)",
       "currentMileagePlaceholder": "ex. 45000",
+      "currentMileageHint": "For your records. It doesn't change the estimated value.",
       "submitButton": "Ajouter le véhicule",
       "submitButtonLoading": "Ajout en cours...",
       "notifications": {
@@ -250,8 +284,6 @@
     "loan": {
       "nameLabel": "Nom du prêt",
       "namePlaceholder": "ex. Prêt immobilier principal",
-      "loanTypeLabel": "Type de prêt",
-      "loanTypePlaceholder": "Sélectionner un type de prêt",
       "currencyLabel": "Devise",
       "currencyPlaceholder": "Sélectionner une devise",
       "originalPrincipalLabel": "Capital initial emprunté",
@@ -273,6 +305,9 @@
       "startDateTooltip": "Date de souscription du prêt. Elle est purement informative et ne modifie ni le capital restant dû ni l'échéancier prévisionnel.",
       "plannedPaymentLabel": "Mensualité prévisionnelle",
       "plannedPaymentPlaceholder": "Ce que vous payez réellement",
+      "fixedPrincipalLabel": "Fixed monthly principal",
+      "fixedPrincipalPlaceholder": "Optional",
+      "fixedPrincipalHint": "For loans that pay off the same principal every month, like Swedish mortgages. Payments pre-fill this principal and put the rest into interest.",
       "minPaymentLabel": "Mensualité minimale",
       "minPaymentPlaceholder": "Optionnel, indiquée par votre prêteur",
       "paymentDayLabel": "Jour de prélèvement du mois",
@@ -284,6 +319,17 @@
       "currentBalanceLabel": "Capital restant dû actuel",
       "balanceAsOfLabel": "Solde au",
       "balanceAsOfPlaceholder": "JJ/MM/AAAA",
+      "balanceAsOfHint": "The balance on this date, before that day's payments. Linked payments from this date on reduce it.",
+      "securedByLabel": "What does it pay for?",
+      "securedByPlaceholder": "Not linked",
+      "applyToPaymentsTitle": "Apply to existing payments?",
+      "applyToPaymentsDescription": "This loan has 1 payment in its currency. Apply the new setting to it too? | This loan has {count} payments in its currency. Apply the new setting to them too?",
+      "applyToPaymentsConfirm": "Apply to 1 payment | Apply to {count} payments",
+      "applyToPaymentsOnlyNew": "Only new payments",
+      "recategorizePaymentsTitle": "Move past payments to the new category?",
+      "recategorizePaymentsDescription": "{count} past payment of this loan is in {from}. Move it to {to}? Payments you categorized yourself stay as they are. | {count} past payments of this loan are in {from}. Move them to {to}? Payments you categorized yourself stay as they are.",
+      "recategorizePaymentsConfirm": "Move {count} payment | Move {count} payments",
+      "recategorizePaymentsOnlyNew": "Only new payments",
       "saveButton": "Enregistrer les modifications",
       "submitButton": "Créer le prêt",
       "submitButtonLoading": "Création…",
@@ -304,7 +350,58 @@
         "asOfInFuture": "La date ne peut pas être dans le futur",
         "startDateInFuture": "Start date can't be in the future"
       },
-      "balanceExceedsPrincipalWarning": "Le capital restant dû est supérieur au capital initial : veuillez vérifier ces montants."
+      "balanceExceedsPrincipalWarning": "Le capital restant dû est supérieur au capital initial : veuillez vérifier ces montants.",
+      "wizard": {
+        "steps": {
+          "basics": "Basics",
+          "amount": "Amount",
+          "schedule": "Schedule",
+          "spending": "Spending"
+        },
+        "basicsTitle": "What kind of loan is it?",
+        "basicsSubtitle": "We'll set it up to match.",
+        "amountTitle": "How much is it?",
+        "amountSubtitle": "Check your latest loan statement.",
+        "scheduleTitle": "Rate and schedule",
+        "scheduleSubtitle": "From your loan agreement, then how you actually pay.",
+        "spendingTitle": "How should payments count?",
+        "spendingSubtitle": "This decides what shows up as spending in your stats and budgets. You can change it later.",
+        "termsGroup": "Loan terms",
+        "paymentsGroup": "Your payments",
+        "paidOffSoFar": "paid off so far",
+        "securedByHint": "Link the home or car this loan bought, so you can see what you own against what you owe.",
+        "securedByEmptyHint": "You can add an asset that this loan pays for, then link it here to see your equity.",
+        "securedByEmptyPlaceholder": "No homes or vehicles yet",
+        "addExtraDetails": "Add lender or account number",
+        "continueButton": "Continue",
+        "backButton": "Back",
+        "spending": {
+          "wholeTitle": "Count the whole payment",
+          "wholeDescription": "The money left your account, so all of it is spending.",
+          "interestTitle": "Count only the interest",
+          "interestDescription": "Principal pays down your debt and isn't counted as spending.",
+          "spendingAmount": "{amount} spending",
+          "toLoanAmount": "{amount} to loan",
+          "paymentTagsLabel": "Tags for payments",
+          "paymentTagsHint": "Added to each new payment on this loan.",
+          "defaultCategoryLabel": "Payment category",
+          "defaultCategoryPlaceholder": "App default ({name})",
+          "defaultCategoryHint": "Payments to this loan are filed under this category. Leave empty to use the app's default category.",
+          "howItWorks": "How it works",
+          "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
+        }
+      }
+    },
+    "assetPurchase": {
+      "sectionTitle": "Purchase details",
+      "subtitle": "Optional. With an earlier purchase date, the value history starts at the purchase price.",
+      "priceLabel": "Purchase price",
+      "pricePlaceholder": "Enter the purchase price",
+      "dateLabel": "Purchase date",
+      "otherCostsLabel": "Other purchase costs",
+      "otherCostsPlaceholder": "Enter other costs",
+      "otherCostsHint": "Fees, taxes, renovation",
+      "collapsedHint": "Optional · price, date, other costs"
     }
   },
   "fields": {
@@ -328,6 +425,10 @@
       "yourCurrencies": "Vos devises",
       "otherCurrencies": "Autres devises"
     },
+    "accountSelect": {
+      "manualAccounts": "Manual accounts",
+      "connectedAccounts": "Connected accounts"
+    },
     "comboboxAccounts": {
       "allAccounts": "Tous les comptes",
       "account": "compte",
@@ -350,7 +451,9 @@
     },
     "tagSelect": {
       "placeholder": "Sélectionner des étiquettes...",
-      "noTagsAvailable": "Aucune étiquette disponible"
+      "noTagsAvailable": "Aucune étiquette disponible",
+      "addTag": "Tag",
+      "removeTag": "Remove tag {name}"
     },
     "categoryMultiSelect": {
       "placeholder": "Sélectionner des catégories...",

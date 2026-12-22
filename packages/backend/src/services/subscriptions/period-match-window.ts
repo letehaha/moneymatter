@@ -1,5 +1,9 @@
-import { resolveRecurrenceStep, type RecurrenceInput } from '@bt/shared/subscriptions/recurrence';
-import { SUBSCRIPTION_INTERVAL_UNITS } from '@bt/shared/types';
+import {
+  SEMI_MONTHLY_MIN_GAP_DAYS,
+  resolveRecurrenceStep,
+  type RecurrenceInput,
+} from '@bt/shared/subscriptions/recurrence';
+import { SUBSCRIPTION_FREQUENCIES, SUBSCRIPTION_INTERVAL_UNITS } from '@bt/shared/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -13,9 +17,11 @@ const UNIT_INTERVAL_DAYS: Record<SUBSCRIPTION_INTERVAL_UNITS, number> = {
 
 /**
  * Half the recurrence interval, at least one day: how far from its dueDate a payment may
- * land and still settle the period.
+ * land and still settle the period. Semi-monthly days can sit as close as the minimum gap,
+ * so it gets half of that.
  */
 export const matchToleranceDays = (recurrence: RecurrenceInput): number => {
+  if (recurrence.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly) return Math.floor(SEMI_MONTHLY_MIN_GAP_DAYS / 2);
   const step = resolveRecurrenceStep(recurrence);
   return Math.max(1, Math.floor((UNIT_INTERVAL_DAYS[step.unit] * step.count) / 2));
 };

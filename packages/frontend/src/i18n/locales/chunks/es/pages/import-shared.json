@@ -17,7 +17,8 @@
         "categoryNameTooLong": "El nombre de categoría \"{name}\" es demasiado largo ({length} caracteres); el máximo es {max}.",
         "payeeNameTooLong": "El nombre del beneficiario \"{name}\" es demasiado largo ({length} caracteres); el máximo es {max}.",
         "accountMappingMissing": "Estas cuentas del archivo no tienen mapeo: {accounts}. Vuelve y mapea cada una de ellas.",
-        "linkedAccountNotFound": "La cuenta vinculada a \"{account}\" ya no existe. Vuelve y elige otra cuenta o crea una nueva."
+        "linkedAccountNotFound": "La cuenta vinculada a \"{account}\" ya no existe. Vuelve y elige otra cuenta o crea una nueva.",
+        "targetFirstSyncPending": "{account} is waiting for its first bank sync. Try again once the sync finishes."
       },
       "importResults": {
         "findTransfers": "Encontrar transferencias"
@@ -108,6 +109,8 @@
       "renameAria": "Renombrar mapeo",
       "deleteAria": "Eliminar mapeo",
       "confirmRenameAria": "Guardar nombre"
-    }
+    },
+    "bankBalanceHint": "Your bank sets this account's balance, so importing won't change it.",
+    "bankBalanceMixedHint": "This doesn't apply to bank-connected accounts. Your bank sets their balance."
   }
 }

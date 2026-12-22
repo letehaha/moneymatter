@@ -9,8 +9,10 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
-import { roundHalfToEven } from '@common/utils/round-half-to-even';
+import { toMoneyColumnValue } from '@common/types/money-column';
+import { parseProviderDate } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
@@ -21,21 +23,26 @@ import { countTransactions, findOneTransaction, findTransactions } from '@models
 import Transactions from '@models/transactions.model';
 import { getUserDefaultCategory } from '@models/users.model';
 import { FRONTEND_BASE_URL } from '@root/config';
+import { getLinkDayStart, getSeamStart } from '@services/accounts/seam';
 import { BaseBankDataProvider, ProviderAccount, ProviderMetadata } from '@services/bank-data-providers';
 import { createTransaction } from '@services/transactions';
 import { syncLegsOfMains } from '@services/transactions/payment-legs';
 import { accountHasPlannedRows } from '@services/transactions/planned-matching';
+import { restoreMatchedRow } from '@services/transactions/planned-matching/manual-match';
 import { getExchangeRate } from '@services/user-exchange-rate/get-exchange-rate.service';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { addDays, subDays } from 'date-fns';
 import { Op, Sequelize } from 'sequelize';
 
+import { clampSyncStartToLink } from '../utils/clamp-sync-start-to-link';
 import { encryptCredentials } from '../utils/credential-encryption';
+import { findSyncAnchor } from '../utils/find-sync-anchor';
+import { mergeAccountExternalData } from '../utils/merge-account-external-data';
 import { notifyPlannedConfirmations } from '../utils/notify-planned-confirmations';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
-import { EnableBankingApiClient, isAspspDateRangeRejection } from './api-client';
+import { EnableBankingApiClient, isAspspAccountInaccessible, isAspspDateRangeRejection } from './api-client';
 import {
-  AmountType,
   CreditDebitIndicator,
   DateRange,
   EnableBankingAccount,
@@ -50,7 +57,7 @@ import {
   TransactionStatus,
   TransactionsFetchStrategy,
 } from './types';
-import { balancesForLog, correctInvertedSavingsBalance, pickAccountBalance } from './utils/balances';
+import { correctInvertedSavingsBalance, pickAccountBalance } from './utils/balances';
 import { filterIbanCompatible, haveSameParties, pickNearestByDate } from './utils/candidate-selection';
 import { calculateConsentValidUntil } from './utils/consent';
 import {
@@ -59,7 +66,7 @@ import {
   MS_PER_DAY,
   PENDING_UPGRADE_WINDOW_DAYS,
 } from './utils/constants';
-import { type ClosingBalanceRow, findClosingRowId } from './utils/daily-closing-balance';
+import { parseBalanceAmount, resolveDailyClosingBalances } from './utils/daily-closing-balance';
 import { hasDependentRows } from './utils/has-dependent-rows';
 import { generateState, validatePrivateKey, validateState } from './utils/jwt-utils';
 import { generateTransactionHash, getTransactionDateString } from './utils/transaction-hash';
@@ -339,7 +346,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
       // Update externalData with fresh account data (including uid for API calls)
       const updatedMetadata = {
-        ...existingMetadata,
         iban: matchingNewAccount.account_id?.iban,
         product: matchingNewAccount.product,
         accountServicer: matchingNewAccount.account_servicer?.name,
@@ -348,9 +354,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
         rawAccountData: matchingNewAccount, // Full account data
       };
 
-      await existingAccount.update({
-        externalData: updatedMetadata,
-      });
+      await mergeAccountExternalData({ accountId: existingAccount.id, patch: updatedMetadata });
     }
   }
 
@@ -529,35 +533,51 @@ export class EnableBankingProvider extends BaseBankDataProvider {
       const apiClient = new EnableBankingApiClient(credentials);
       const session = await apiClient.getSession(credentials.sessionId);
 
-      // Fetch all account details and balances in parallel
+      // Some ASPSPs list accounts in the session that their account endpoints then
+      // reject as inaccessible. Skip only those, so the rest can still be listed.
+      let inaccessibleError: unknown;
       const accountsData = await Promise.all(
         session.accounts.map(async (accountId) => {
-          const [details, balances] = await Promise.all([
-            apiClient.getAccountDetails(accountId),
-            apiClient.getAccountBalances(accountId),
-          ]);
+          const requests = [apiClient.getAccountDetails(accountId), apiClient.getAccountBalances(accountId)] as const;
 
+          // Wait for both: an inaccessible account can fail its other request with
+          // a different error, and the faster one must not decide the outcome.
+          const inaccessible = (await Promise.allSettled(requests)).find(
+            (result): result is PromiseRejectedResult =>
+              result.status === 'rejected' && isAspspAccountInaccessible(result.reason),
+          );
+          if (inaccessible) {
+            inaccessibleError = inaccessible.reason;
+            logger.info('Skipping an Enable Banking account marked inaccessible by the bank', {
+              connectionId,
+              userId: connection.userId,
+            });
+            return null;
+          }
+
+          const [details, balances] = await Promise.all(requests);
           const primaryBalance = pickAccountBalance({ balances });
 
-          logger.info('[balance-diag] Enable Banking fetchAccounts balances', {
-            connectionId,
-            userId: connection.userId,
-            selectedType: primaryBalance?.balance_type ?? null,
-            balances: balancesForLog({ balances }),
-          });
-
-          const balanceFloat = primaryBalance?.balance_amount ? parseFloat(primaryBalance.balance_amount.amount) : 0;
+          const balanceAmount = primaryBalance?.balance_amount
+            ? parseBalanceAmount({ amount: primaryBalance.balance_amount.amount })
+            : null;
+          if (primaryBalance?.balance_amount && !balanceAmount) {
+            logger.warn('Enable Banking balance ignored: unparsable amount', {
+              connectionId,
+              identificationHash: details.identification_hash,
+            });
+          }
           const creditLimitCurrencyMatches = Boolean(
             details.currency &&
             details.credit_limit?.currency &&
             details.credit_limit.currency.toUpperCase() === details.currency.toUpperCase(),
           );
-          const creditLimitFloat = parseFloat(details.credit_limit?.amount ?? '');
-          const creditLimitCents =
-            creditLimitCurrencyMatches && Number.isFinite(creditLimitFloat) && creditLimitFloat > 0
-              ? Money.fromDecimal(creditLimitFloat).toCents()
-              : 0;
-          if (details.credit_limit && (!creditLimitCurrencyMatches || !Number.isFinite(creditLimitFloat))) {
+          const creditLimitAmount = details.credit_limit
+            ? parseBalanceAmount({ amount: details.credit_limit.amount })
+            : null;
+          const creditLimit =
+            creditLimitCurrencyMatches && creditLimitAmount?.isPositive() ? creditLimitAmount : Money.zero();
+          if (details.credit_limit && (!creditLimitCurrencyMatches || !creditLimitAmount)) {
             logger.info(
               creditLimitCurrencyMatches
                 ? 'Enable Banking credit limit ignored: unparsable amount'
@@ -565,7 +585,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
               {
                 connectionId,
                 identificationHash: details.identification_hash,
-                creditLimit: details.credit_limit,
               },
             );
           }
@@ -578,16 +597,19 @@ export class EnableBankingProvider extends BaseBankDataProvider {
               details.product ||
               `Account ${details.account_id?.iban?.slice(-4) || accountId.slice(-4)}`,
             type: 'debit' as const, // Enable Banking doesn't distinguish, default to debit
-            balance: correctInvertedSavingsBalance({
-              balance: Money.fromDecimal(balanceFloat),
-              cashAccountType: details.cash_account_type,
-              creditLimitCents,
-            }).toCents(),
+            balance:
+              balanceAmount === null
+                ? null
+                : correctInvertedSavingsBalance({
+                    balance: balanceAmount,
+                    cashAccountType: details.cash_account_type,
+                    creditLimit,
+                  }),
+            creditLimit,
             // Empty/missing currency → ISO "XXX" (no currency), so connect
             // requires an explicit user choice instead of failing downstream.
             currency: details.currency?.toUpperCase() || NO_CURRENCY_CODE,
             metadata: {
-              creditLimit: creditLimitCents,
               iban: details.account_id?.iban,
               product: details.product,
               accountServicer: details.account_servicer?.name,
@@ -601,7 +623,11 @@ export class EnableBankingProvider extends BaseBankDataProvider {
         }),
       );
 
-      return accountsData;
+      const accounts = accountsData.filter((account) => account !== null);
+      // An empty list would read as "nothing to connect" and hide the bank's refusal.
+      if (accounts.length === 0 && inaccessibleError) throw inaccessibleError;
+
+      return accounts;
     } catch (error) {
       return this.handleProviderError({ error, connectionId });
     }
@@ -634,6 +660,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     }
 
     const apiClient = new EnableBankingApiClient(credentials);
+    const timezone = await getUserTimezone({ userId: (await this.getConnection(connectionId)).userId });
 
     // Get all transactions for the date range
     const transactions = await apiClient.getAllTransactions(accountApiUid, {
@@ -659,8 +686,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
     return importable.map((tx) => {
       const isExpense = tx.credit_debit_indicator === CreditDebitIndicator.DBIT;
-      const amountFloat = parseFloat(tx.transaction_amount.amount);
-      const amountSystemAmount = Money.fromDecimal(amountFloat).toCents();
       const merchantName = (isExpense ? tx.creditor?.name : tx.debtor?.name) || 'Unknown';
 
       // Generate unique hash from transaction data
@@ -669,11 +694,23 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
       // Get the transaction date using priority-based selection
       const transactionDateString = getTransactionDateString({ tx });
-      const transactionDate = transactionDateString ? new Date(transactionDateString) : new Date();
+      const transactionDate = transactionDateString
+        ? parseProviderDate({ value: transactionDateString, timezone })
+        : new Date();
+
+      let amount: Money;
+      try {
+        amount = Money.fromDecimal(tx.transaction_amount.amount);
+      } catch (error) {
+        throw new Error(
+          `Enable Banking transaction ${uniqueId} on account ${accountExternalIdForHash}: unparsable amount "${tx.transaction_amount.amount}"`,
+          { cause: error },
+        );
+      }
 
       return {
         externalId: uniqueId,
-        amount: amountSystemAmount,
+        amount,
         currency: tx.transaction_amount.currency,
         date: transactionDate,
         description: deriveNoteFromRaw({ rawTransaction: tx }),
@@ -753,28 +790,21 @@ export class EnableBankingProvider extends BaseBankDataProvider {
           const apiUid = (metadata?.uid as string) || account.externalId;
 
           // Find the most recent transaction
-          const latestTransaction = await findOneTransaction({
-            planned: 'exclude',
-            access: 'unscoped-internal',
-            balanceAdjustments: 'include',
-            where: { accountId: account.id },
-            order: [['time', 'DESC']],
-          });
-
           const to = new Date();
+          const anchor = await findSyncAnchor({ account, to });
 
           // Incremental: `from` anchored to last tx, pulled back to the oldest payment the
           // previous sync saw pending. That payment books under its original date, so a
           // newer stored row must not push it out of range.
           // Initial: no anchor, must negotiate window with bank.
-          // Anchor capped at `to`: it is a MAX over every row on the account, so one
+          // Anchor capped at `to`: it is a MAX over the account's bank rows, so one
           // future-dated entry – a value_date past today – would ask for a date_from
           // the bank rejects on every sync.
           const storedOldestPendingDate = account.externalData?.oldestPendingDate;
           // A bank may stop listing a payment as pending before it lists the booked copy,
           // so the stored pending row keeps the range open too. Older rows are skipped:
           // their booked copy could no longer upgrade them.
-          const oldestStoredPendingRow = latestTransaction
+          const oldestStoredPendingRow = anchor
             ? await findOneTransaction({
                 planned: 'exclude',
                 access: 'unscoped-internal',
@@ -787,19 +817,23 @@ export class EnableBankingProvider extends BaseBankDataProvider {
                 order: [['time', 'ASC']],
               })
             : null;
-          const fetchedTransactions = latestTransaction
+          const fetchedTransactions = anchor
             ? await this.fetchTransactions({
                 connectionId,
                 accountApiUid: apiUid,
                 dateRange: {
-                  from: new Date(
-                    Math.min(
-                      latestTransaction.time.getTime(),
-                      to.getTime(),
-                      (typeof storedOldestPendingDate === 'string' && Date.parse(storedOldestPendingDate)) || Infinity,
-                      oldestStoredPendingRow?.time.getTime() ?? Infinity,
+                  from: clampSyncStartToLink({
+                    account,
+                    from: new Date(
+                      Math.min(
+                        anchor.getTime(),
+                        to.getTime(),
+                        (typeof storedOldestPendingDate === 'string' && Date.parse(storedOldestPendingDate)) ||
+                          Infinity,
+                        oldestStoredPendingRow?.time.getTime() ?? Infinity,
+                      ),
                     ),
-                  ),
+                  }),
                   to,
                 },
                 accountExternalIdForHash: account.externalId,
@@ -822,9 +856,12 @@ export class EnableBankingProvider extends BaseBankDataProvider {
           // A skipped pending payload returns as BOOK on a later sync. Rows stored while
           // the setting was on still get booked or revoked through the matcher below.
           const { importPendingBankTransactions } = await getUserSettings({ userId: connection.userId });
-          const providerTransactions = importPendingBankTransactions
+          // Rounded once here so matching and the stored row see the same amount.
+          const amountDecimals = await getCurrencyDecimals({ userId, code: account.currencyCode });
+          const importable = importPendingBankTransactions
             ? fetchedTransactions
             : fetchedTransactions.filter((tx) => !isPendingPayload(tx));
+          const providerTransactions = importable.map((tx) => ({ ...tx, amount: tx.amount.round(amountDecimals) }));
 
           // Sort transactions by date (ascending) so the last transaction for each day
           // will have the correct end-of-day balance in balance_after_transaction.
@@ -847,7 +884,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
           const mergedPlannedIds: string[] = [];
           // Only the incremental branch may confirm a plan: the initial history fetch
           // reaches years back, where a same-amount charge would eat an unrelated plan.
-          const matchPlanned = Boolean(latestTransaction) && (await accountHasPlannedRows({ accountId: account.id }));
+          const matchPlanned = anchor !== null && (await accountHasPlannedRows({ accountId: account.id }));
           // Tier 4 costs one extra query per unmatched row, and on an initial 3-year
           // sync every row is unmatched. Flips to true as soon as this run stores a
           // pending row so a same-batch booked copy can still upgrade it.
@@ -861,7 +898,9 @@ export class EnableBankingProvider extends BaseBankDataProvider {
           let revokedRemovedCount = 0;
           let revokedKeptCount = 0;
           let softDeletedSkippedCount = 0;
+          let skippedPreLinkCount = 0;
           const checkpoint = this.createBaseCurrencyLockCheckpoint({ userId });
+          const linkDayStart = anchor ? getLinkDayStart({ externalData: account.externalData }) : null;
 
           for (const tx of providerTransactions) {
             await checkpoint();
@@ -883,7 +922,10 @@ export class EnableBankingProvider extends BaseBankDataProvider {
             if (isRevokedStatus({ status: incomingStatus })) {
               const storedStatus = getRawTransactionStatus({ externalData: existingTx?.externalData });
               if (existingTx && !existingTx.deletedAt && isPreBookingStatus({ status: storedStatus })) {
-                if (await hasDependentRows({ tx: existingTx })) {
+                // A merged row hands the payment back to the row the user typed.
+                if (existingTx.externalData?.manualMatch) {
+                  await restoreMatchedRow({ row: existingTx });
+                } else if (await hasDependentRows({ tx: existingTx })) {
                   revokedKeptCount++;
                   logger.info(
                     `Enable Banking sync: account ${account.id} kept ${incomingStatus} tx ${existingTx.id} – dependent_rows`,
@@ -1028,6 +1070,11 @@ export class EnableBankingProvider extends BaseBankDataProvider {
                 if (incomingNote !== storedSyncNote) updates.note = incomingNote;
               }
 
+              // An Unmatch may have committed since the read above; its user row must not take bank fields.
+              if (Object.keys(updates).length > 0 && existingTx.externalData?.manualMatch) {
+                await existingTx.reload({ lock: true });
+                if (existingTx.accountType === ACCOUNT_TYPES.system) continue;
+              }
               if (Object.keys(updates).length > 0) {
                 await existingTx.update(updates);
                 await syncLegsOfMains({ mainIds: [existingTx.id] });
@@ -1036,6 +1083,12 @@ export class EnableBankingProvider extends BaseBankDataProvider {
               if (pendingBecameBooked) {
                 bookedUpgradedTransactionIds.push(existingTx.id);
               }
+              continue;
+            }
+
+            // Only after matching: a booked copy dated before the link must still upgrade its stored pending row.
+            if (linkDayStart && tx.date < linkDayStart) {
+              skippedPreLinkCount++;
               continue;
             }
 
@@ -1055,7 +1108,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
               originalId: tx.externalId,
               note: tx.description,
               externalReference: getReferenceNumber({ externalData: tx.metadata }),
-              amount: Money.fromCents(Math.abs(tx.amount)), // Ensure positive value
+              amount: tx.amount.abs(),
               time: tx.date,
               externalData: {
                 ...tx.metadata,
@@ -1079,7 +1132,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
             // the post-sync listeners on the emitted ids would overwrite.
             if (createResult.mergedIntoPlanned) {
               mergedPlannedIds.push(createdTx.id);
-            } else {
+            } else if (!createResult.mergedIntoManual) {
               createdTransactionIds.push(createdTx.id);
             }
 
@@ -1096,15 +1149,16 @@ export class EnableBankingProvider extends BaseBankDataProvider {
             stalePendingIgnoredCount > 0 ||
             revokedRemovedCount > 0 ||
             revokedKeptCount > 0 ||
-            softDeletedSkippedCount > 0
+            softDeletedSkippedCount > 0 ||
+            skippedPreLinkCount > 0
           ) {
             logger.info(
-              `Enable Banking sync: ${createdTransactionIds.length} created, ${updatedCount} updated, ${mergedPlannedIds.length} planned confirmed, ${stalePendingIgnoredCount} stale pending ignored, ${revokedRemovedCount} revoked removed, ${revokedKeptCount} revoked kept, ${softDeletedSkippedCount} soft-deleted skipped for account ${account.id}`,
+              `Enable Banking sync: ${createdTransactionIds.length} created, ${updatedCount} updated, ${mergedPlannedIds.length} planned confirmed, ${stalePendingIgnoredCount} stale pending ignored, ${revokedRemovedCount} revoked removed, ${revokedKeptCount} revoked kept, ${softDeletedSkippedCount} soft-deleted skipped, ${skippedPreLinkCount} before the link skipped for account ${account.id}`,
             );
           }
 
           if (oldestPendingDate !== storedOldestPendingDate) {
-            await account.update({ externalData: { ...account.externalData, oldestPendingDate } });
+            await mergeAccountExternalData({ accountId: account.id, patch: { oldestPendingDate } });
           }
 
           await notifyPlannedConfirmations({
@@ -1171,68 +1225,19 @@ export class EnableBankingProvider extends BaseBankDataProvider {
       },
     });
 
-    const rowsByBookingDate = new Map<string, Transactions[]>();
-    for (const row of storedRows) {
-      const bookingDate = getBookingDate({ externalData: row.externalData });
-      if (!bookingDate) continue;
-      const dayRows = rowsByBookingDate.get(bookingDate);
-      if (dayRows) dayRows.push(row);
-      else rowsByBookingDate.set(bookingDate, [row]);
-    }
-
-    let unresolvedDays = 0;
     let ratelessDays = 0;
+    const decimals = await getCurrencyDecimals({ userId: account.userId, code: account.currencyCode });
+    const { closings, unresolvedDays } = resolveDailyClosingBalances({ rows: storedRows, decimals });
+    // The days before the seam (or a link day not yet sealed by one) belong to the derived history.
+    const seamStart = getLinkDayStart({ externalData: account.externalData }) ?? getSeamStart({ account });
 
     // Ascending, so concurrent syncs of one account take the same `Balances` rows
-    // in the same order. Map iteration would follow whatever order Postgres
-    // returned, and these row locks are held until the sync transaction commits.
-    for (const bookingDate of [...rowsByBookingDate.keys()].toSorted()) {
-      const dayRows = rowsByBookingDate.get(bookingDate)!;
-      const ladder: ClosingBalanceRow[] = [];
-      const rowsById = new Map<string, Transactions>();
-      let dayHasUnusableRow = false;
-
-      for (const row of dayRows) {
-        // A pre-booking row reports available funds, a ladder of its own, so its
-        // absence from this one is not a hole in the day.
-        if (isPreBookingStatus({ status: getRawTransactionStatus({ externalData: row.externalData }) })) continue;
-
-        const balanceAfter = (row.externalData as { balanceAfter?: AmountType } | null)?.balanceAfter;
-        const balanceDecimal = balanceAfter ? Number.parseFloat(balanceAfter.amount) : Number.NaN;
-
-        // A booked row the ladder cannot use is a missing rung, and a day with a
-        // hole in it has no determinable close: the rows either side of the hole
-        // no longer rule each other out, so a mid-day row can end up looking like
-        // the day's last.
-        if (!balanceAfter || balanceAfter.currency !== row.currencyCode || !Number.isFinite(balanceDecimal)) {
-          dayHasUnusableRow = true;
-          break;
-        }
-
-        const signedCents =
-          row.transactionType === TRANSACTION_TYPES.income ? row.amount.toCents() : -row.amount.toCents();
-
-        ladder.push({
-          id: row.id,
-          balanceAfterCents: Math.round(balanceDecimal * 100),
-          deltaCents: signedCents,
-        });
-        rowsById.set(row.id, row);
-      }
-
-      const closingRowId = dayHasUnusableRow ? null : findClosingRowId({ rows: ladder });
-      if (closingRowId === null) {
-        if (ladder.length > 0 || dayHasUnusableRow) unresolvedDays++;
-        continue;
-      }
-
+    // in the same order. These row locks are held until the sync transaction commits.
+    for (const [bookingDate, { row: closingRow, balance: closingBalance }] of closings) {
       const date = parseBookingDay({ bookingDate });
-      if (!date) continue;
+      if (!date || (seamStart && date < seamStart)) continue;
 
-      const closingRow = rowsById.get(closingRowId)!;
-      const closingBalance = (closingRow.externalData as { balanceAfter?: AmountType } | null)!.balanceAfter!;
-
-      let refBalance: Money;
+      let convertedBalance: Money;
       try {
         const exchangeRateData = await getExchangeRate({
           userId: closingRow.userId,
@@ -1240,9 +1245,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
           baseCode: closingRow.currencyCode,
           quoteCode: closingRow.refCurrencyCode,
         });
-        refBalance = Money.fromDecimal(
-          roundHalfToEven(Number.parseFloat(closingBalance.amount) * exchangeRateData.rate * 100) / 100,
-        );
+        convertedBalance = closingBalance.multiply(exchangeRateData.rate);
       } catch {
         // A day with no rate on record is one day of chart, and this pass runs
         // late enough that throwing would discard every transaction the sync just
@@ -1251,6 +1254,10 @@ export class EnableBankingProvider extends BaseBankDataProvider {
         ratelessDays++;
         continue;
       }
+
+      const refBalance = convertedBalance.roundHalfEven(
+        await getCurrencyDecimals({ userId: closingRow.userId, code: closingRow.refCurrencyCode }),
+      );
 
       await Balances.updateAccountBalance({ accountId: account.id, date, refBalance });
     }
@@ -1329,7 +1336,15 @@ export class EnableBankingProvider extends BaseBankDataProvider {
   // Balance Operations
   // ============================================================================
 
-  private async fetchBalance(connectionId: string, accountExternalId: string): Promise<ProviderBalance> {
+  private async fetchBalance({
+    connectionId,
+    apiUid,
+    accountId,
+  }: {
+    connectionId: string;
+    apiUid: string;
+    accountId: string;
+  }): Promise<ProviderBalance | null> {
     const credentials = await this.getValidatedCredentials(connectionId);
 
     if (!credentials.sessionId) {
@@ -1337,25 +1352,25 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     }
 
     const apiClient = new EnableBankingApiClient(credentials);
-    const balances = await apiClient.getAccountBalances(accountExternalId);
+    const balances = await apiClient.getAccountBalances(apiUid);
 
     const balance = pickAccountBalance({ balances });
-
-    logger.info('[balance-diag] Enable Banking fetchBalance balances', {
-      connectionId,
-      selectedType: balance?.balance_type ?? null,
-      balances: balancesForLog({ balances }),
-    });
 
     if (!balance) {
       throw new NotFoundError({ message: t({ key: 'bankDataProviders.enableBanking.noBalanceInfo' }) });
     }
 
-    const balanceFloat = parseFloat(balance.balance_amount.amount);
-    const balanceSystemAmount = Money.fromDecimal(balanceFloat).toCents();
+    const amount = parseBalanceAmount({ amount: balance.balance_amount.amount });
+    if (!amount) {
+      logger.warn('Enable Banking balance ignored: unparsable amount', {
+        connectionId,
+        accountId,
+      });
+      return null;
+    }
 
     return {
-      amount: balanceSystemAmount,
+      amount,
       currency: balance.balance_amount.currency,
       asOf: balance.reference_date ? new Date(balance.reference_date) : new Date(),
     };
@@ -1370,7 +1385,8 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     apiUid: string;
     account: Accounts;
   }): Promise<void> {
-    const balance = await this.fetchBalance(connectionId, apiUid);
+    const balance = await this.fetchBalance({ connectionId, apiUid, accountId: account.id });
+    if (!balance) return;
     const rawAccountData = (account.externalData as Record<string, unknown> | null)?.rawAccountData as
       | EnableBankingAccount
       | undefined;
@@ -1378,9 +1394,9 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     await writeBankBalanceWithHistory({
       account,
       balance: correctInvertedSavingsBalance({
-        balance: Money.fromCents(balance.amount),
+        balance: balance.amount,
         cashAccountType: rawAccountData?.cash_account_type,
-        creditLimitCents: account.creditLimit.toCents(),
+        creditLimit: account.creditLimit,
       }),
     });
   }
@@ -1403,6 +1419,8 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     return await apiClient.startAuthorization({
       access: {
         valid_until: validUntil.toISOString(),
+        balances: true,
+        transactions: true,
       },
       aspsp: {
         name: bankName,
@@ -1569,7 +1587,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
     // Update account's externalData with fresh metadata
     const updatedMetadata = {
-      ...existingMetadata,
       iban: matchingAccount.account_id?.iban,
       product: matchingAccount.product,
       accountServicer: matchingAccount.account_servicer?.name,
@@ -1578,7 +1595,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
       rawAccountData: matchingAccount, // Full account data
     };
 
-    await account.update({ externalData: updatedMetadata });
+    await mergeAccountExternalData({ accountId: account.id, patch: updatedMetadata });
 
     logger.info(`Refreshed account metadata for account ${account.id} (uid: ${matchingAccount.uid})`);
 
@@ -1606,7 +1623,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
     const isBooked = getRawTransactionStatus({ externalData: tx.metadata }) === TransactionStatus.BOOK;
     const incomingRaw = getRawTransaction({ externalData: tx.metadata });
-    const sameMoney = { amount: Math.abs(tx.amount), transactionType };
+    const sameMoney = { amount: toMoneyColumnValue({ money: tx.amount.abs() }), transactionType };
 
     // A bank can reuse one entry_reference for a card capture and the release of its unused hold, so a booked
     // payload only matches a pending row, or one whose amount and direction (or stored booked payload's) agree.
@@ -1741,8 +1758,11 @@ export class EnableBankingProvider extends BaseBankDataProvider {
       ...fingerprintBase,
       // A row the user made load-bearing must not have its time and identity
       // re-stamped by a heuristic; the booked copy lands as its own row instead.
-      transferId: { [Op.is]: null },
-      refundLinked: false,
+      // A merged row is the exception: its booked copy would duplicate the user's row.
+      [Op.or]: [
+        { transferId: { [Op.is]: null }, refundLinked: false },
+        Sequelize.literal(`"externalData"->'manualMatch' IS NOT NULL`),
+      ],
       // A pending copy can trail its booking by a day or two of date drift, never
       // by weeks, so the forward side stays narrow.
       time: {

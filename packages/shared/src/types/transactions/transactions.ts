@@ -1,6 +1,8 @@
 import type { ACCOUNT_TYPES } from '../accounts';
 import type { EmbeddedCategoryModel } from '../categories';
 import type { CategorizationMeta } from '../categorization';
+import type { CurrencyMeta } from '../currencies';
+import type { EntityLogoFields } from '../entity-logo';
 import type { ImportSource } from '../import-export/core';
 import { RecordId } from '../record-id';
 import type { TagModel } from '../tags';
@@ -27,6 +29,7 @@ export enum TRANSACTION_SORT_FIELD {
   payeeName = 'payeeName',
   note = 'note',
   categorizationSource = 'categorizationSource',
+  createdAt = 'createdAt',
 }
 
 export enum TRANSACTION_TYPES {
@@ -42,6 +45,12 @@ export enum FILTER_OPERATION {
   all = 'all',
   exclude = 'exclude',
   only = 'only',
+}
+
+/** Which amount the min/max amount filter compares: the transaction's own amount or its base-currency value. */
+export enum AMOUNT_FILTER_CURRENCY {
+  original = 'original',
+  base = 'base',
 }
 
 // Stored like that in the DB as well
@@ -63,6 +72,8 @@ export interface TransactionSplitModel {
   refAmount: number;
   note: string | null;
   category?: EmbeddedCategoryModel;
+  /** The split's own tags; the transaction's `tags` apply to every split on top of these. */
+  tags?: Pick<TagModel, 'id' | 'name' | 'color' | 'icon'>[];
   /** Same-currency refunds linked to this split. Set on list reads with `includeRefundedAmount` and on each refund link's `originalTransaction` splits. */
   refundedAmount?: number;
 }
@@ -131,13 +142,37 @@ export interface TransactionModel {
   refundedAmount?: number;
   /** Present on the list endpoint only; absent on create/update responses. */
   hasAttachments?: boolean;
+  /** Decimals, symbol and kind of the account currency as the account owner defines them; list and detail reads. */
+  currencyMeta?: CurrencyMeta;
   isPlanned: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats: boolean;
+  /** Asset or vehicle account this income or expense is about. Informational: never changes its value. */
+  linkedAssetId: RecordId | null;
+  /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
+  excludeFromAssetTotals: boolean;
+  /**
+   * False on the cash leg of a same-currency loan payment: only the part above the principal (the
+   * loan leg) counts as spending. True on any row that isn't a loan-payment cash leg; the transfer
+   * create and update paths reset a cross-currency payment to true.
+   */
+  countPrincipalAsSpending: boolean;
+  /** On the loan leg of a same-currency loan payment: its interest part. Null when not split. */
+  interestAmount: number | null;
   /** Serializer-derived: set when a bank transaction merged into this row while it was planned. */
   plannedMerge?: { mergedAt: string } | null;
+  /** Serializer-derived: set while a bank transaction is merged into this row the user typed by hand. Null after an unlink. */
+  manualMatch?: { matchedAt: string } | null;
+  /** Serializer-derived, sent only when true: the row corrects the account's balance, so it is neither income nor spending. */
+  isBalanceAdjustment?: boolean;
+  /** List and detail reads: a balance adjustment the server refuses to edit or delete (bank account, from the seam on). */
+  isLockedBalanceAdjustment?: boolean;
   /** Serializer-derived: the bank has not booked this row yet. */
   isPending?: boolean;
+  /** Serializer-derived, on a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
+  valueSetTo: number | null;
+  /** Serializer-derived, on a valuation: the yyyy-MM-dd UTC date it holds for. */
+  valueDate: string | null;
   /** Metadata about how this transaction was categorized */
   categorizationMeta?: CategorizationMeta | null;
   /** Linked Payee. Null when no Payee resolved (raw merchant missing/unmatched). */
@@ -166,6 +201,13 @@ export interface TransactionModel {
   splits?: TransactionSplitModel[];
   /** Present on transaction read endpoints; absent on create/update responses. */
   tags?: TagModel[];
+  /**
+   * List reads under a category or tag filter, on a split transaction: the part of `amount`
+   * (`matchedRefAmount`: of `refAmount`) booked to the parts that match the filter. `null`
+   * when no such filter is active or the transaction has no splits; the full amount applies.
+   */
+  matchedAmount?: number | null;
+  matchedRefAmount?: number | null;
   /** Present on transaction read endpoints; absent on create/update responses.
    *  transactionCount is the group's full membership size, not the members in the fetch window. */
   transactionGroups?: Array<{ id: RecordId; name: string; transactionCount: number }>;
@@ -186,11 +228,22 @@ export interface TransactionModel {
   paymentParts?: TransactionPaymentPart[];
   /** Lists that hide the legs: the main row stands for the whole payment, and this is its sum. */
   paymentTotal?: number;
+  /** List reads with `includeTransferTarget`: the caller's portfolio or venture deal the row moves money to or from; null when there is none. */
+  transferTarget?: TransactionTransferTarget | null;
   /** Timestamp when the record was created (defaults to transaction time for existing records) */
   createdAt: Date;
   /** Timestamp when the record was last updated */
   updatedAt: Date;
 }
+
+export const TRANSFER_TARGET_KINDS = { portfolio: 'portfolio', venture: 'venture' } as const;
+
+export type TransactionTransferTarget = EntityLogoFields & {
+  kind: (typeof TRANSFER_TARGET_KINDS)[keyof typeof TRANSFER_TARGET_KINDS];
+  id: RecordId;
+  name: string;
+  isDeleted: boolean;
+};
 
 export type GetTransactionsResponse = TransactionModel[];
 
@@ -234,6 +287,8 @@ export interface SplitInput {
   categoryId: RecordId;
   amount: number;
   note?: string | null;
+  /** Omitted keeps the tags of the transaction's current split in the same category; `[]` clears them. */
+  tagIds?: string[];
 }
 
 /**
@@ -262,6 +317,13 @@ export type PaymentLegInput =
 
 export const MAX_PAYMENT_LEGS = 4;
 
+/** A purchase a refund pays back. `amount` is the share of the refund; omitted means the whole refund. */
+export interface RefundTargetInput {
+  txId: RecordId;
+  splitId?: RecordId | null;
+  amount?: number | null;
+}
+
 export interface CreateTransactionBody {
   amount: TransactionModel['amount'];
   note?: TransactionModel['note'];
@@ -284,6 +346,8 @@ export interface CreateTransactionBody {
   refundForSplitId?: RecordId;
   // Share of this refund linked to `refundForTxId`, in this tx currency; omitted means the whole refund
   refundForAmount?: number;
+  // Links the new refund to several purchases. Cannot be combined with `refundForTxId`.
+  refundsTargets?: RefundTargetInput[];
   // Optional splits for multi-category transactions
   splits?: SplitInput[];
   // Optional tag IDs to associate with the transaction
@@ -295,6 +359,18 @@ export interface CreateTransactionBody {
   isPlanned?: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats?: boolean;
+  linkedAssetId?: RecordId | null;
+  /**
+   * Loan payment in the loan currency only: false leaves the principal out of spending. Omitted
+   * takes the loan's own setting when the payer owns the loan, else true; ignored on any other
+   * transaction.
+   */
+  countPrincipalAsSpending?: boolean;
+  /**
+   * Interest part of a loan payment in the loan currency, stored on its loan leg. Refused on any
+   * other transaction and with `destinationTransactionId`.
+   */
+  loanInterest?: number;
   /** Run the user's automations on a manual-account row; off by default. For API integrations. */
   applyAutomations?: boolean;
   /** Files the row under the day's import batch of this source; ignored for a planned row. */
@@ -330,7 +406,7 @@ export interface UpdateTransactionBody {
   refundedByTxIds?: (RecordId | { txId: RecordId; amount?: number | null })[] | null;
   // Splits this refund across several purchases; `amount` is the share of this tx each one covers.
   // A missing amount means the whole tx and is allowed only for a single target.
-  refundsTargets?: { txId: RecordId; splitId?: RecordId | null; amount?: number | null }[] | null;
+  refundsTargets?: RefundTargetInput[] | null;
   // Optional splits for multi-category transactions (null to clear all splits)
   splits?: SplitInput[] | null;
   // Optional tag IDs to associate with the transaction (null to clear all tags)
@@ -340,6 +416,18 @@ export interface UpdateTransactionBody {
   isPlanned?: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats?: boolean;
+  /** `null` unlinks, undefined leaves the link untouched. */
+  linkedAssetId?: RecordId | null;
+  /** Needs a link; a changed `linkedAssetId` resets it to false. */
+  excludeFromAssetTotals?: boolean;
+  /** Loan payment in the loan currency only: false leaves the principal out of spending. Ignored otherwise. */
+  countPrincipalAsSpending?: boolean;
+  /**
+   * Loan payment in the loan currency only; a value is refused on any other transaction and with
+   * `destinationTransactionId`. Omitted keeps the stored interest, `null` clears it. Moving the
+   * payment to a loan in another currency clears it.
+   */
+  loanInterest?: number | null;
   /** Send both fields as `null` to clear the pair. */
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;
@@ -350,6 +438,23 @@ export interface UpdateTransactionBody {
 export const BULK_UPDATE_TAG_MODES = ['add', 'replace', 'remove'] as const;
 export type BulkUpdateTagMode = (typeof BULK_UPDATE_TAG_MODES)[number];
 
+/** Where a bulk edit moves the money. For an income row it is where the money came from. */
+export type BulkTransferTarget =
+  | { kind: 'account'; accountId: RecordId }
+  | { kind: 'out_of_wallet' }
+  | {
+      kind: 'portfolio';
+      portfolioId: RecordId;
+      /** `false` links the rows without moving the portfolio's cash. */
+      affectsCash?: boolean;
+    };
+
+export type BulkTransferPreviewBody = BulkTarget & { transfer: BulkTransferTarget };
+
+export interface BulkTransferPreviewResponse {
+  convertibleCount: number;
+}
+
 export type BulkUpdateTransactionsBody = BulkTarget & {
   categoryId?: RecordId;
   tagIds?: string[];
@@ -357,11 +462,15 @@ export type BulkUpdateTransactionsBody = BulkTarget & {
   note?: string;
   // Nullable: explicit `null` clears the Payee, undefined leaves it untouched.
   payeeId?: RecordId | null;
+  excludeFromStats?: boolean;
+  transfer?: BulkTransferTarget;
 };
 
 export interface BulkUpdateTransactionsResponse {
   updatedCount: number;
   updatedIds: string[];
+  /** Present when the request had a `transfer`. */
+  transferredCount?: number;
 }
 
 export type BulkDeleteTransactionsBody = BulkTarget;
@@ -377,7 +486,13 @@ export interface BulkDeleteTransactionsResponse {
 export type GetRefundRecommendationsResponse = TransactionModel[];
 
 /**
- * A bank transaction merges into a planned one only when their dates are at most
- * this many days apart. The frontend uses it to flag plans whose window has passed.
+ * A bank transaction merges into a planned or hand-typed one only when their dates are at
+ * most this many days apart. The frontend uses it to flag plans whose window has passed.
  */
 export const PLANNED_MATCH_WINDOW_DAYS = 7;
+
+/** `POST /transactions/:id/unmatch`: the user's row as they typed it, and the bank row created again beside it. */
+export interface UnmatchTransactionResponse {
+  transaction: TransactionModel;
+  bankTransaction: TransactionModel;
+}

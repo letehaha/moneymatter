@@ -18,7 +18,13 @@
         "add": "Ajouter",
         "loadingMore": "Chargement...",
         "unlinkError": "Échec de la dissociation des opérations",
-        "addError": "Échec de l'ajout des opérations"
+        "addError": "Échec de l'ajout des opérations",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {
@@ -42,14 +48,9 @@
       "transactionsLinked": "{count} opération associée à ce suivi | {count} opérations associées à ce suivi",
       "tabs": {
         "statistics": "Statistiques",
-        "transactions": "Opérations",
-        "sharing": "Accès partagés"
+        "transactions": "Opérations"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Catégories",
-          "timeline": "Chronologie"
-        },
         "errorTitle": "Échec du chargement des statistiques",
         "errorDescription": "Une erreur s'est produite lors du chargement des données. Veuillez réessayer plus tard.",
         "noDataTitle": "Aucune donnée de dépense",

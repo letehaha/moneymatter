@@ -1,32 +1,31 @@
 <template>
-  <div class="space-y-6">
-    <div>
-      <h3 class="mb-1 text-lg font-medium">{{ $t('settings.security.passwordSection.title') }}</h3>
-      <p class="text-muted-foreground text-sm">
-        {{
-          hasPassword
-            ? $t('settings.security.passwordSection.descriptionChange')
-            : $t('settings.security.passwordSection.descriptionSet')
-        }}
-      </p>
-    </div>
-
-    <!-- Loading state -->
+  <SettingsSection
+    setting-id="change-password"
+    :title="$t('settings.security.passwordSection.title')"
+    :description="
+      hasPassword
+        ? $t('settings.security.passwordSection.descriptionChange')
+        : $t('settings.security.passwordSection.descriptionSet')
+    "
+  >
     <div v-if="isLoading" class="flex items-center justify-center py-8">
       <Loader2Icon class="text-muted-foreground size-6 animate-spin" />
     </div>
 
+    <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 px-4 py-8 text-center">
+      <p class="text-destructive-text text-sm">{{ $t('settings.security.loadError') }}</p>
+      <Button variant="outline" size="sm" @click="accountsQuery.refetch()">{{ $t('common.actions.retry') }}</Button>
+    </div>
+
     <template v-else>
-      <!-- Demo mode restriction notice -->
-      <div v-if="isDemo" class="bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-lg border p-4">
+      <div v-if="isDemo" class="text-muted-foreground flex items-center gap-3 px-4 py-3">
         <AlertCircleIcon class="size-5 shrink-0" />
         <p class="text-sm">
           {{ $t('demo.passwordChangeRestricted') }}
         </p>
       </div>
 
-      <!-- Password form -->
-      <form class="max-w-md space-y-4" @submit.prevent="handleSubmit">
+      <form class="max-w-md space-y-4 p-4" @submit.prevent="handleSubmit">
         <!-- Current password (only when changing) -->
         <InputField
           v-if="hasPassword"
@@ -86,7 +85,7 @@
         <!-- Submit button -->
         <DemoRestricted feature="change_password">
           <Button type="submit" :disabled="isSubmitting || isDemo">
-            <Loader2Icon v-if="isSubmitting" class="mr-2 size-4 animate-spin" />
+            <Loader2Icon v-if="isSubmitting" class="size-4 animate-spin" />
             {{
               hasPassword
                 ? $t('settings.security.passwordSection.buttons.change')
@@ -96,8 +95,7 @@
         </DemoRestricted>
       </form>
 
-      <!-- Info text -->
-      <div class="border-t pt-4">
+      <div class="px-4 py-3">
         <h4 class="mb-2 text-sm font-medium">{{ $t('settings.security.passwordSection.requirements.title') }}</h4>
         <ul class="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
           <li>{{ $t('settings.security.passwordSection.requirements.minLength') }}</li>
@@ -106,7 +104,7 @@
         </ul>
       </div>
     </template>
-  </div>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
@@ -119,25 +117,27 @@ import { getAuthErrorMessage } from '@/js/errors';
 import { minLength, required, sameAs } from '@/js/helpers/validators';
 import { PASSWORD_MIN_LENGTH } from '@bt/shared/const/auth';
 import { authClient, setPassword } from '@/lib/auth-client';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { useUserStore } from '@/stores';
 import { AlertCircleIcon, Loader2Icon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-interface Account {
-  id: string;
-  providerId: string;
-}
+import { useAuthAccounts } from '../use-auth-accounts';
 
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 const { t } = useI18n();
 const userStore = useUserStore();
 const { isDemo } = storeToRefs(userStore);
 
-const isLoading = ref(true);
+const { query: accountsQuery, hasPassword: hasCredentialAccount } = useAuthAccounts();
+const loadFailed = computed(() => accountsQuery.isError.value && !accountsQuery.data.value);
+const isLoading = computed(() => accountsQuery.isPending.value || (loadFailed.value && accountsQuery.isFetching.value));
 const isSubmitting = ref(false);
-const hasPassword = ref(false);
+// Set from the server's answer at once, before the accounts refetch lands.
+const passwordJustSet = ref(false);
+const hasPassword = computed(() => passwordJustSet.value || hasCredentialAccount.value);
 const errorMessage = ref('');
 
 const form = ref({
@@ -212,17 +212,6 @@ const passwordStrength = computed(() => {
   return Math.min(score, 4);
 });
 
-const loadPasswordStatus = async () => {
-  try {
-    const result = await authClient.listAccounts();
-    if (result.data) {
-      hasPassword.value = result.data.some((a: Account) => a.providerId === 'credential');
-    }
-  } catch (e) {
-    console.error('Failed to load account status:', e);
-  }
-};
-
 const PASSWORD_ERROR_KEYS: Record<string, string> = {
   INVALID_PASSWORD: 'settings.security.passwordSection.errors.incorrectCurrentPassword',
   PASSWORD_ALREADY_SET: 'settings.security.passwordSection.errors.passwordAlreadySet',
@@ -268,11 +257,15 @@ const handleSubmit = async () => {
         });
         // The mount-time provider probe can be stale or have failed, so trust the server
         // over `hasPassword` and switch the form to its change-password variant.
-        if ((result.error.code ?? result.error.response?.code) === 'PASSWORD_ALREADY_SET') hasPassword.value = true;
+        if ((result.error.code ?? result.error.response?.code) === 'PASSWORD_ALREADY_SET') {
+          passwordJustSet.value = true;
+          void accountsQuery.refetch();
+        }
         return;
       }
 
-      hasPassword.value = true;
+      passwordJustSet.value = true;
+      void accountsQuery.refetch();
       addSuccessNotification(t('settings.security.passwordSection.notifications.setSuccess'));
     }
 
@@ -291,10 +284,4 @@ const handleSubmit = async () => {
     isSubmitting.value = false;
   }
 };
-
-onMounted(async () => {
-  isLoading.value = true;
-  await loadPasswordStatus();
-  isLoading.value = false;
-});
 </script>

@@ -3,7 +3,7 @@ import {
   SUBSCRIPTION_PERIOD_STATUSES,
   type SubscriptionPeriodStatus,
 } from '@bt/shared/types';
-import { centsToApiDecimalOrNull } from '@common/types/money';
+import { type Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
@@ -16,6 +16,7 @@ import { applyCachedLogos, enqueueLogoResolution } from '@services/brand-logos';
 import { col, fn, literal, Op } from 'sequelize';
 
 import { OPEN_STATUSES } from './ensure-next-period';
+import { scheduleRuleOf } from './schedule-rule';
 import { sortSubscriptions, type SubscriptionSortBy } from './sort-subscriptions';
 import { resolveNextExpectedDate } from './subscription-date.utils';
 import { getSubscriptionTagIds, loadSubscriptionTagIds } from './subscription-tags';
@@ -33,7 +34,7 @@ type SubscriptionCategory = Pick<Categories, 'id' | 'name' | 'color' | 'icon'>;
 
 /**
  * Subscription scalar columns plus its trimmed account/category associations.
- * `expectedAmount` is a cents-backed Money on the model but is surfaced here as a
+ * `expectedAmount` is a Money on the model but is surfaced here as a
  * decimal number, so it is re-typed rather than picked from the model.
  */
 interface SubscriptionBase extends Pick<
@@ -46,6 +47,9 @@ interface SubscriptionBase extends Pick<
   | 'frequency'
   | 'intervalUnit'
   | 'intervalCount'
+  | 'anchorDay'
+  | 'secondAnchorDay'
+  | 'weekendShift'
   | 'startDate'
   | 'endDate'
   | 'dueDate'
@@ -70,7 +74,7 @@ interface SubscriptionBase extends Pick<
   | 'createdAt'
   | 'updatedAt'
 > {
-  /** Cents-backed Money on the model, surfaced here as a decimal number. */
+  /** Money on the model, surfaced here as a decimal number. */
   expectedAmount: number | null;
   tagIds: string[];
   account: SubscriptionAccount | null;
@@ -84,8 +88,13 @@ interface SubscriptionBase extends Pick<
  * request; cache misses are enqueued for async logo.dev resolution.
  */
 async function backfillLogosForUnresolved({ subscriptions }: { subscriptions: Subscriptions[] }): Promise<void> {
-  const misses = await applyCachedLogos({ entity: 'subscription', rows: subscriptions });
-  for (const subscription of misses) {
+  // A linked payee's logo wins over the name cache, and only the worker reads the payee.
+  const withPayee = subscriptions.filter((s) => s.payeeId && s.logoSource == null);
+  const misses = await applyCachedLogos({
+    entity: 'subscription',
+    rows: subscriptions.filter((s) => !s.payeeId),
+  });
+  for (const subscription of [...withPayee, ...misses]) {
     void enqueueLogoResolution({ entity: 'subscription', id: subscription.id });
   }
 }
@@ -94,6 +103,8 @@ async function backfillLogosForUnresolved({ subscriptions }: { subscriptions: Su
 interface CurrentPeriod {
   id: string;
   dueDate: string;
+  /** The schedule date before a weekend move or a move by hand; null when the period wasn't moved. */
+  nominalDueDate: string | null;
   status: SubscriptionPeriodStatus;
 }
 
@@ -133,6 +144,7 @@ interface SubscriptionPeriodItem {
   id: string;
   subscriptionId: string;
   dueDate: string;
+  nominalDueDate: string | null;
   status: string;
   paidAt: Date | null;
   transactionId: string | null;
@@ -194,12 +206,13 @@ export const getSubscriptions = async ({
   await backfillLogosForUnresolved({ subscriptions });
 
   const mapped = subscriptions.map((s) => {
-    const plain = s.toJSON() as unknown as Omit<SubscriptionBase, 'tagIds'> & {
+    const plain = s.toJSON() as unknown as Omit<SubscriptionBase, 'tagIds' | 'expectedAmount'> & {
+      expectedAmount: Money | null;
       linkedTransactionsCount: number | string | null;
     };
     return {
       ...plain,
-      expectedAmount: centsToApiDecimalOrNull(plain.expectedAmount),
+      expectedAmount: moneyToApiDecimalOrNull(plain.expectedAmount),
       linkedTransactionsCount: Number(plain.linkedTransactionsCount ?? 0),
     };
   });
@@ -234,16 +247,16 @@ export const getSubscriptions = async ({
       subscriptionId: { [Op.in]: subscriptionIds },
       status: { [Op.in]: [SUBSCRIPTION_PERIOD_STATUSES.upcoming, SUBSCRIPTION_PERIOD_STATUSES.overdue] },
     },
-    attributes: ['id', 'subscriptionId', 'dueDate', 'status'],
+    attributes: ['id', 'subscriptionId', 'dueDate', 'nominalDueDate', 'status'],
     order: [['dueDate', 'ASC']],
   });
 
   // Keep only the earliest open period per subscription (first occurrence wins because of ASC order).
   const earliestBySubscriptionId = new Map<string, CurrentPeriod>();
   for (const period of openPeriods) {
-    const { subscriptionId, id, dueDate, status } = period;
+    const { subscriptionId, id, dueDate, nominalDueDate, status } = period;
     if (!earliestBySubscriptionId.has(subscriptionId)) {
-      earliestBySubscriptionId.set(subscriptionId, { id, dueDate, status });
+      earliestBySubscriptionId.set(subscriptionId, { id, dueDate, nominalDueDate, status });
     }
   }
 
@@ -283,9 +296,7 @@ export const getSubscriptions = async ({
       paidPeriodsCount: paidCountBySubscriptionId.get(item.id) ?? 0,
       nextDueDate: resolveNextExpectedDate({
         startDate: item.startDate,
-        frequency: item.frequency,
-        intervalUnit: item.intervalUnit,
-        intervalCount: item.intervalCount,
+        ...scheduleRuleOf({ subscription: item }),
         transactions: latestTxTime ? [{ time: latestTxTime }] : [],
         isActive: item.isActive,
         endDate: item.endDate,
@@ -336,7 +347,8 @@ export const getSubscriptionById = async ({
 
   // toJSON() is untyped; describe the loaded shape (Money fields still boxed,
   // join-table metadata nested under SubscriptionTransactions) so the rest is typed.
-  const raw = subscription.toJSON() as unknown as Omit<SubscriptionBase, 'tagIds'> & {
+  const raw = subscription.toJSON() as unknown as Omit<SubscriptionBase, 'tagIds' | 'expectedAmount'> & {
+    expectedAmount: Money | null;
     transactions?: Array<
       TransactionsAttributes & {
         SubscriptionTransactions: Pick<SubscriptionTransactions, 'matchSource' | 'matchedAt' | 'status'>;
@@ -365,9 +377,7 @@ export const getSubscriptionById = async ({
 
   const nextExpectedDate = resolveNextExpectedDate({
     startDate: raw.startDate,
-    frequency: raw.frequency,
-    intervalUnit: raw.intervalUnit,
-    intervalCount: raw.intervalCount,
+    ...scheduleRuleOf({ subscription: raw }),
     transactions: transactions.filter((tx) => !tx.isPlanned),
     isActive: raw.isActive,
     endDate: raw.endDate,
@@ -377,7 +387,7 @@ export const getSubscriptionById = async ({
 
   return {
     ...raw,
-    expectedAmount: centsToApiDecimalOrNull(raw.expectedAmount),
+    expectedAmount: moneyToApiDecimalOrNull(raw.expectedAmount),
     tagIds: await getSubscriptionTagIds({ subscriptionId: id }),
     transactions,
     nextExpectedDate,

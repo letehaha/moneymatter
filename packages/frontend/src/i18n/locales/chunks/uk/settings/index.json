@@ -1,25 +1,42 @@
 {
   "settings": {
     "navigation": {
+      "accountGroup": "Обліковий запис",
+      "preferencesGroup": "Уподобання",
+      "moneySetupGroup": "Фінансові налаштування",
+      "connectionsGroup": "Підключення",
+      "dataGroup": "Дані",
+      "adminGroup": "Адміністратор",
       "currencies": "Валюти",
       "categories": "Категорії",
       "tags": "Теги",
       "accountsGroups": "Групи рахунків",
-      "importData": "Імпорт/Експорт",
+      "importData": "Імпорт і експорт",
       "ai": "AI",
       "security": "Безпека",
       "admin": "Адміністратор",
-      "sharedWithMe": "Поділилися зі мною",
-      "household": "Сім'я",
-      "personalGroup": "Особисте",
-      "workspaceGroup": "Робочий простір",
       "appearance": "Зовнішній вигляд",
-      "language": "Мова",
-      "general": "Загальні",
+      "language": "Мова і регіон",
       "payees": "Отримувачі",
       "planBilling": "План і оплата",
-      "collapse": "Згорнути",
-      "resize": "Змінити ширину навігації"
+      "notifications": "Сповіщення",
+      "transactions": "Транзакції і бюджети",
+      "bankSync": "Синхронізація з банком",
+      "sharing": "Спільний доступ",
+      "backup": "Резервне копіювання",
+      "resize": "Змінити ширину навігації",
+      "label": "Розділи налаштувань"
+    },
+    "search": {
+      "placeholder": "Шукати налаштування",
+      "resultsCount": "{count} результат за запитом «{query}» | {count} результати за запитом «{query}» | {count} результатів за запитом «{query}»",
+      "keyboardHint": "↑↓ — переміщення · Enter — відкрити · Esc — очистити",
+      "empty": {
+        "title": "Немає налаштувань за запитом «{query}»",
+        "description": "Перевірте правопис або спробуйте коротше слово. Пошук враховує назви та описи налаштувань.",
+        "clear": "Очистити пошук",
+        "openDocs": "Відкрити довідку"
+      }
     },
     "backToSettings": "Назад до налаштувань"
   }

@@ -1,10 +1,10 @@
-import type { EntityLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { UnexpectedError } from '@js/errors';
 import AccountGroup from '@models/accounts-groups/account-groups.model';
 import { assertValidParentGroup } from '@services/account-groups/assert-valid-parent-group';
-import { applyManualLogoPatch } from '@services/brand-logos';
+import { applyLogoWrite } from '@services/brand-logos';
 
 import { withTransaction } from '../common/with-transaction';
 
@@ -16,12 +16,13 @@ export const updateAccountGroup = withTransaction(
     logoInitials,
     logoColor,
     logoIcon,
+    logoImage,
     ...updates
   }: {
     groupId: string;
     userId: number;
   } & Partial<Pick<AccountGroup, 'name' | 'parentGroupId'>> &
-    EntityLogoPayload): Promise<AccountGroup> => {
+    EntityLogoWritePayload): Promise<AccountGroup> => {
     const group = await findOrThrowNotFound({
       query: AccountGroup.findOne({ where: { id: groupId, userId } }),
       message: t({ key: 'accountGroups.groupNotFound' }),
@@ -31,8 +32,8 @@ export const updateAccountGroup = withTransaction(
       await assertValidParentGroup({ groupId, parentGroupId: updates.parentGroupId, userId });
     }
 
-    const logoPatch = applyManualLogoPatch({
-      patch: { logoDomain, logoInitials, logoColor, logoIcon },
+    const logoPatch = await applyLogoWrite({
+      write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage },
       stored: group,
     });
 

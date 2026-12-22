@@ -1,4 +1,4 @@
-import { ACCOUNT_STATUSES, ACCOUNT_TYPES, DEDICATED_FLOW_ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES, NON_CASH_ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { Op } from 'sequelize';
@@ -26,7 +26,7 @@ export async function loadAccountMatcher({ userId }: { userId: number }) {
     where: {
       userId,
       status: ACCOUNT_STATUSES.active,
-      accountCategory: { [Op.notIn]: DEDICATED_FLOW_ACCOUNT_CATEGORIES },
+      accountCategory: { [Op.notIn]: NON_CASH_ACCOUNT_CATEGORIES },
     },
     attributes: ['id', 'name', 'currencyCode', 'type', 'externalData'],
     include: [{ model: BankDataProviderConnections, as: 'bankDataProviderConnection', attributes: ['providerName'] }],

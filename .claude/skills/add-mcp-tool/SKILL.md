@@ -109,7 +109,7 @@ cd packages/backend
 npm run mcp:generate-metadata
 ```
 
-It rewrites the server card, the OAuth mirrors, the SKILL.md tool tables and the SKILL.md `sha256`. Commit the regenerated files with the tool.
+It rewrites the server card, the OAuth mirrors, the SKILL.md tool tables and the SKILL.md `sha256`. Leave the regenerated files in the working tree next to the tool; the user commits them together.
 
 If the new tool introduces a new data convention (e.g. investments vs regular transactions), add a bullet under "Data conventions" in `packages/frontend/public/skills/connect-moneymatter/SKILL.md` (outside the generated region), then run the script again so the `sha256` follows.
 

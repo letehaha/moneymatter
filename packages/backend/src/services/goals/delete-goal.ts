@@ -7,7 +7,7 @@ import { findGoal } from './get-goals';
 const deleteGoalImpl = async ({ userId, goalId }: { userId: number; goalId: RecordId }): Promise<void> => {
   const goal = await findGoal({ userId, goalId, lock: true });
 
-  if (goal.logoImageId) await deleteLogoImage({ id: goal.logoImageId });
+  await deleteLogoImage({ id: goal.logoImageId });
   await goal.destroy();
 };
 

@@ -6,7 +6,7 @@ import {
 } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import { CASH_NODE_ID, DEFICIT_NODE_ID, OTHER_NODE_ID, buildMoneyFlow } from './build-money-flow';
+import { CASH_NODE_ID, DEBT_PAYDOWN_NODE_ID, DEFICIT_NODE_ID, OTHER_NODE_ID, buildMoneyFlow } from './build-money-flow';
 
 const category = ({ id, parentId = null, name = id }: { id: string; parentId?: string | null; name?: string }) =>
   ({
@@ -135,6 +135,39 @@ describe('buildMoneyFlow', () => {
       ['deal', 'Seed round', 700],
       ['a', 'Portfolio a', 100],
     ]);
+  });
+
+  it('takes debt paydown out of the cash remainder', () => {
+    const flow = buildMoneyFlow({
+      data,
+      categories,
+      contributions: contributions({ amounts: { a: 100 } }),
+      debtPaydown: 300,
+      sourceLevel: 1,
+      expenseLevel: 1,
+      topN: 10,
+    });
+
+    expect(flow).toMatchObject({ net: 500, savings: 500, deficit: 0 });
+    expect(flow.savingsNodes.map((n) => [n.id, n.value, n.share])).toEqual([
+      [DEBT_PAYDOWN_NODE_ID, 300, 0.6],
+      ['a', 100, 0.2],
+      [CASH_NODE_ID, 100, 0.2],
+    ]);
+  });
+
+  it('covers debt paydown beyond net savings with a deficit', () => {
+    const flow = buildMoneyFlow({ data, categories, debtPaydown: 700, sourceLevel: 1, expenseLevel: 1, topN: 10 });
+
+    expect(flow).toMatchObject({ net: 500, savings: 700, deficit: 200 });
+    expect(flow.savingsNodes).toEqual([{ id: DEBT_PAYDOWN_NODE_ID, name: '', value: 700, share: 1 }]);
+    expect(sumValues({ nodes: flow.sources })).toBe(flow.expenses + flow.taxes + flow.savings);
+  });
+
+  it('shows no debt paydown node for a zero amount', () => {
+    const flow = buildMoneyFlow({ data, categories, debtPaydown: 0, sourceLevel: 1, expenseLevel: 1, topN: 10 });
+
+    expect(flow.savingsNodes.map((n) => n.id)).toEqual([CASH_NODE_ID]);
   });
 
   it('moves savings-category spend from expenses into a savings destination', () => {

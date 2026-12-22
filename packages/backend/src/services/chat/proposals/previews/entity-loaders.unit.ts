@@ -10,6 +10,7 @@ import BudgetLines from '@models/budget-lines.model';
 import BudgetPlans from '@models/budget-plans.model';
 import Categories from '@models/categories.model';
 import { namespace } from '@models/connection';
+import Currencies from '@models/currencies.model';
 import Holdings from '@models/investments/holdings.model';
 import InvestmentTransactions from '@models/investments/investment-transaction.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
@@ -247,6 +248,36 @@ describe('entity loaders', () => {
 
     line.mockResolvedValue(null);
     expect(await load({ kind: 'budgetPlanLineGoal', targets: [ID, OTHER] })).toBeNull();
+  });
+
+  it('reads a custom currency as the user defines it', async () => {
+    const currency = jest
+      .spyOn(Currencies, 'findOne')
+      .mockResolvedValue({ code: 'PTS', currency: 'stub', digits: 2, isCustom: true } as never);
+    const held = jest.spyOn(UsersCurrencies, 'findOne').mockResolvedValue(
+      Object.assign(record({ currencyCode: 'PTS', rateSource: 'manual' }), {
+        nameOverride: 'Points',
+        symbolOverride: 'P',
+        decimalsOverride: 0,
+      }) as never,
+    );
+
+    const loaded = await load({ kind: 'customCurrency', targets: ['PTS'] });
+
+    expect(whereOf(currency).where).toEqual({ code: 'PTS', isCustom: true });
+    expect(whereOf(held).where).toEqual({ currencyCode: 'PTS', userId: USER });
+    expect(loaded?.row).toMatchObject({ code: 'PTS', name: 'Points', decimals: 0, symbol: 'P', rateSource: 'manual' });
+  });
+
+  it('finds no custom currency behind an ISO code or one the user does not hold', async () => {
+    const currency = jest.spyOn(Currencies, 'findOne').mockResolvedValue(null);
+    const held = jest.spyOn(UsersCurrencies, 'findOne').mockResolvedValue(null);
+
+    expect(await load({ kind: 'customCurrency', targets: ['EUR'] })).toBeNull();
+    expect(held).not.toHaveBeenCalled();
+
+    currency.mockResolvedValue({ code: 'PTS', isCustom: true } as never);
+    expect(await load({ kind: 'customCurrency', targets: ['PTS'] })).toBeNull();
   });
 
   it('finds a user currency by code, and counts the accounts in it', async () => {

@@ -12,6 +12,7 @@
     "analytics": "Analytics",
     "optimizations": "Optimizations",
     "automations": "Automations",
+    "calendar": "Calendar",
     "accountDetails": "Account details",
     "helpAndDocs": "Help & docs",
     "community": "Community",
@@ -33,6 +34,7 @@
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
+    "hideAmounts": "Hide amounts",
     "resize": "Resize sidebar",
     "settings": {
       "title": "Settings",
@@ -44,6 +46,10 @@
       "hideZeroBalances": {
         "label": "Hide zero balances",
         "description": "Hide accounts and groups with a zero balance"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -56,6 +62,7 @@
       "noPortfolios": "No portfolios yet",
       "ventures": "Ventures",
       "cars": "Vehicles",
+      "assets": "Assets",
       "loans": "Loans",
       "collapseNavigation": "Collapse navigation",
       "viaHousehold": "Shared via {handle}'s household",
@@ -80,7 +87,7 @@
       "synchronizing": "Synchronizing...",
       "syncedTime": "Synced {time}",
       "connectBank": "Connect bank",
-      "syncingAccounts": "Syncing {count} accounts",
+      "syncingAccounts": "Syncing {count} account | Syncing {count} accounts",
       "stuck": "Sync stuck",
       "failed": "Sync failed, some accounts need attention"
     },
@@ -95,6 +102,11 @@
       "allSkipped": "AI couldn't confidently categorize the transaction | AI couldn't confidently categorize any of the {count} transactions",
       "queued": "Waiting to start...",
       "transactions": "transactions"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     },
     "chat": "Open AI chat"
   },
@@ -328,7 +340,7 @@
           },
           "share-account": {
             "title": "Share an account",
-            "description": "Open any account and use the Share action to grant a single user read or write access."
+            "description": "Open any account and use the Share action to grant a single user view or edit access."
           }
         },
         "ui": {

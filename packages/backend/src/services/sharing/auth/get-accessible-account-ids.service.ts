@@ -1,10 +1,11 @@
 import { RESOURCE_TYPES } from '@bt/shared/types';
-import { logger } from '@js/utils/logger';
 import Accounts from '@models/accounts.model';
 import ResourceShares from '@models/resource-shares.model';
 import { Op } from 'sequelize';
 
-import { toPositiveInt } from '../sharing-utils';
+import { parseHouseholdGrantorId } from '../sharing-utils';
+
+type AccountAccessShareType = typeof RESOURCE_TYPES.account | typeof RESOURCE_TYPES.household;
 
 /**
  * Returns the union of account ids the user has read access to:
@@ -20,7 +21,7 @@ import { toPositiveInt } from '../sharing-utils';
  * cache or compare the array.
  */
 export const getAccessibleAccountIdsForUser = async ({ userId }: { userId: number }): Promise<string[]> => {
-  const [ownedRows, perResourceRows, householdRows] = await Promise.all([
+  const [ownedRows, shareRows] = await Promise.all([
     Accounts.findAll({
       where: { userId },
       attributes: ['id'],
@@ -29,44 +30,24 @@ export const getAccessibleAccountIdsForUser = async ({ userId }: { userId: numbe
     ResourceShares.findAll({
       where: {
         sharedWithUserId: userId,
-        resourceType: RESOURCE_TYPES.account,
+        resourceType: { [Op.in]: [RESOURCE_TYPES.account, RESOURCE_TYPES.household] },
         acceptedAt: { [Op.not]: null },
       },
-      attributes: ['resourceId'],
+      attributes: ['resourceType', 'resourceId'],
       raw: true,
-    }) as unknown as Promise<{ resourceId: string }[]>,
-    ResourceShares.findAll({
-      where: {
-        sharedWithUserId: userId,
-        resourceType: RESOURCE_TYPES.household,
-        acceptedAt: { [Op.not]: null },
-      },
-      attributes: ['resourceId'],
-      raw: true,
-    }) as unknown as Promise<{ resourceId: string }[]>,
+    }) as unknown as Promise<{ resourceType: AccountAccessShareType; resourceId: string }[]>,
   ]);
 
   const ids = new Set<string>();
   for (const row of ownedRows) ids.add(row.id);
-  for (const row of perResourceRows) {
-    if (row.resourceId) {
-      ids.add(row.resourceId);
-    }
-  }
 
   const grantorUserIds: number[] = [];
-  for (const row of householdRows) {
-    const numeric = toPositiveInt(row.resourceId);
-    if (numeric !== null) {
-      grantorUserIds.push(numeric);
-    } else {
-      logger.error(
-        {
-          message: 'Household share row has non-numeric resourceId',
-          error: new Error(`resourceId=${JSON.stringify(row.resourceId)}`),
-        },
-        { code: 'SHARED_HOUSEHOLD_INVALID_RESOURCE_ID', userId, resourceId: row.resourceId },
-      );
+  for (const row of shareRows) {
+    if (row.resourceType === RESOURCE_TYPES.account) {
+      if (row.resourceId) ids.add(row.resourceId);
+    } else if (row.resourceType === RESOURCE_TYPES.household) {
+      const numeric = parseHouseholdGrantorId({ userId, resourceId: row.resourceId });
+      if (numeric !== null) grantorUserIds.push(numeric);
     }
   }
   if (grantorUserIds.length) {

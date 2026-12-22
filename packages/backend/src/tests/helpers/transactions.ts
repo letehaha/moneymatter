@@ -1,8 +1,12 @@
 import {
   type BulkDeleteTransactionsBody,
+  type BulkTransferPreviewBody,
+  type BulkTransferPreviewResponse,
   type BulkUpdateTransactionsBody,
+  type BulkUpdateTransactionsResponse,
   type CreateTransactionBody,
   type LinkTransactionsBody,
+  AMOUNT_FILTER_CURRENCY,
   PAYMENT_TYPES,
   type PaymentLegInput,
   type RecordId,
@@ -101,12 +105,14 @@ interface SplitInput {
   categoryId: string;
   amount: number;
   note?: string | null;
+  tagIds?: string[];
 }
 
 interface UpdateTransactionBasePayload {
   id: RecordId;
   payload?: Omit<
     Partial<ReturnType<typeof buildTransactionPayload>>,
+    | 'refundsTargets'
     | 'splits'
     | 'originalAmount'
     | 'originalCurrencyCode'
@@ -114,6 +120,8 @@ interface UpdateTransactionBasePayload {
     | 'externalReference'
     | 'location'
     | 'paymentLegs'
+    | 'linkedAssetId'
+    | 'loanInterest'
   > & {
     externalUrl?: string | null;
     externalReference?: string | null;
@@ -129,6 +137,9 @@ interface UpdateTransactionBasePayload {
     originalAmount?: number | null;
     originalCurrencyCode?: string | null;
     paymentLegs?: PaymentLegInput[] | null;
+    linkedAssetId?: string | null;
+    excludeFromAssetTotals?: boolean;
+    loanInterest?: number | null;
   };
 }
 
@@ -151,6 +162,14 @@ export function updateTransaction({ raw = false, id, payload = {} }) {
   });
 }
 
+export function unmatchTransaction<R extends boolean | undefined = undefined>({ id, raw }: { id: string; raw?: R }) {
+  return makeRequest<{ transaction: TransactionApiResponse; bankTransaction: TransactionApiResponse }, R>({
+    method: 'post',
+    url: `/transactions/${id}/unmatch`,
+    raw,
+  });
+}
+
 export function deleteTransaction({ id }: { id?: string } = {}): Promise<Response> {
   return makeRequest({
     method: 'delete',
@@ -166,6 +185,7 @@ export function getTransactions<R extends boolean | undefined = undefined>({
 > & {
   raw?: R;
   noteSearch?: string; // comma-separated string
+  amountCurrency?: AMOUNT_FILTER_CURRENCY;
   // API query vocabulary (the service uses `from`/`startDate`/`endDate` internally;
   // the HTTP endpoint exposes `offset` + `from`/`to`).
   offset?: number;
@@ -277,11 +297,6 @@ export function getTransactionById<R extends boolean | undefined = undefined>({ 
 // Bulk update helpers
 type BulkUpdateTransactionsPayload = BulkUpdateTransactionsBody;
 
-interface BulkUpdateResult {
-  updatedCount: number;
-  updatedIds: string[];
-}
-
 export function bulkUpdateTransactions<R extends boolean | undefined = undefined>({
   payload,
   raw,
@@ -289,9 +304,24 @@ export function bulkUpdateTransactions<R extends boolean | undefined = undefined
   payload: BulkUpdateTransactionsPayload;
   raw?: R;
 }) {
-  return makeRequest<BulkUpdateResult, R>({
+  return makeRequest<BulkUpdateTransactionsResponse, R>({
     method: 'put',
     url: '/transactions/bulk',
+    payload,
+    raw,
+  });
+}
+
+export function previewBulkTransfer<R extends boolean | undefined = undefined>({
+  payload,
+  raw,
+}: {
+  payload: BulkTransferPreviewBody;
+  raw?: R;
+}) {
+  return makeRequest<BulkTransferPreviewResponse, R>({
+    method: 'post',
+    url: '/transactions/bulk/transfer-preview',
     payload,
     raw,
   });

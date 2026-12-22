@@ -1,11 +1,14 @@
 import type { RecordId } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   TRACKER_STATUSES,
   DEPRECIATION_PRESET,
   LOAN_TYPE,
   SUPPORTED_LOAN_TYPES,
   VEHICLE_CLASS,
+  type Cents,
+  asCents,
 } from '@bt/shared/types';
 import { VENTURE_CASH_FLOW_MODE, VENTURE_EVENT_TYPE, VENTURE_SPV_SUBTYPE } from '@bt/shared/types/venture';
 import { getTranslatedCategories } from '@common/const/default-categories';
@@ -203,8 +206,8 @@ export async function createAccounts({ userId }: { userId: number }): Promise<Ac
       name: accountConfig.name,
       currencyCode: accountConfig.currency,
       accountCategory: accountConfig.type,
-      initialBalance: Money.fromCents(accountConfig.initialBalance),
-      creditLimit: Money.fromCents(accountConfig.creditLimit || 0),
+      initialBalance: Money.fromCents(asCents(accountConfig.initialBalance)),
+      creditLimit: Money.fromCents(asCents(accountConfig.creditLimit || 0)),
       type: ACCOUNT_TYPES.system,
       logoDomain,
       logoInitials,
@@ -219,9 +222,9 @@ export async function createAccounts({ userId }: { userId: number }): Promise<Ac
 }
 
 /** Rounds a cents amount to the nearest $10 so a derived limit reads as a number a person chose. */
-function roundToNearestTenDollars({ cents }: { cents: number }): number {
+function roundToNearestTenDollars({ cents }: { cents: number }): Cents {
   const step = 1000;
-  return Math.max(step, Math.round(cents / step) * step);
+  return asCents(Math.max(step, Math.round(cents / step) * step));
 }
 
 /**
@@ -289,14 +292,21 @@ export async function createTrackers({
 
 const DEMO_WATCHLIST_CATEGORY_KEYS = ['food', 'housing', 'transportation', 'life', 'income'];
 
+const DEMO_TAG_ANALYSIS_TAG_KEYS = ['want', 'need', 'must'];
+
 export async function setupDashboardSettings({
   userId,
   categoryMap,
+  tagMap,
 }: {
   userId: number;
   categoryMap: Map<string, string>;
+  tagMap: Map<string, string>;
 }): Promise<void> {
   const selectedCategoryIds = DEMO_WATCHLIST_CATEGORY_KEYS.map((key) => categoryMap.get(key)).filter(
+    (id): id is string => id !== undefined,
+  );
+  const tagIds = DEMO_TAG_ANALYSIS_TAG_KEYS.map((key) => tagMap.get(key)).filter(
     (id): id is string => id !== undefined,
   );
 
@@ -308,16 +318,21 @@ export async function setupDashboardSettings({
     ...(taxCategoryId && { taxCategoryIds: [taxCategoryId] }),
     ...(incomeCategoryId && { incomeCategoryIds: [incomeCategoryId] }),
     dashboard: {
+      density: 'compact',
       widgets: [
-        { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1 },
-        { widgetId: 'latest-records', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'cash-flow', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'spending-categories', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'fire-progress', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'category-spending-tracker', colSpan: 1, rowSpan: 1, config: { selectedCategoryIds } },
-        { widgetId: 'credit-utilization', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'subscriptions-overview', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'taxes', colSpan: 1, rowSpan: 1 },
+        { widgetId: 'balance-trend', x: 0, y: 0, w: 5, h: 7 },
+        { widgetId: 'latest-records', x: 5, y: 0, w: 4, h: 7 },
+        { widgetId: 'spending-categories', x: 9, y: 0, w: 3, h: 6 },
+        { widgetId: 'category-spending-tracker', x: 9, y: 6, w: 3, h: 5, config: { selectedCategoryIds } },
+        { widgetId: 'cash-flow', x: 0, y: 7, w: 3, h: 6 },
+        { widgetId: 'spending-pace', x: 3, y: 7, w: 3, h: 4 },
+        { widgetId: 'tag-analysis', x: 6, y: 7, w: 3, h: 5, config: { tagIds } },
+        { widgetId: 'assets-liabilities', x: 3, y: 11, w: 3, h: 7 },
+        { widgetId: 'net-worth', x: 9, y: 11, w: 3, h: 7 },
+        { widgetId: 'taxes', x: 6, y: 12, w: 3, h: 6 },
+        { widgetId: 'subscriptions-overview', x: 0, y: 13, w: 3, h: 4 },
+        { widgetId: 'fire-progress', x: 0, y: 18, w: 6, h: 6 },
+        { widgetId: 'credit-utilization', x: 6, y: 18, w: 6, h: 6 },
       ],
     },
   };
@@ -409,6 +424,29 @@ export async function setupVehicles({ userId, referenceDate }: { userId: number;
   }
 
   logger.info(`Created ${DEMO_VEHICLES.length} demo vehicles for user ${userId}`);
+}
+
+/** One valuables account with an opening valuation and a later appraisal, so the value history has a step. */
+export async function setupAssets({ userId, referenceDate }: { userId: number; referenceDate: Date }): Promise<void> {
+  const asset = await accountsService.createAccount({
+    userId,
+    name: 'Watch Collection',
+    currencyCode: DEMO_CONFIG.baseCurrency,
+    accountCategory: ACCOUNT_CATEGORIES.asset,
+    initialBalance: Money.fromDecimal(7800),
+    valueAsOf: format(subYears(referenceDate, 2), 'yyyy-MM-dd'),
+    creditLimit: Money.zero(),
+    type: ACCOUNT_TYPES.system,
+  });
+  if (!asset) return;
+
+  await adjustAccountBalance({
+    userId,
+    accountId: asset.id,
+    targetBalance: Money.fromDecimal(9400),
+    note: 'Insurance appraisal',
+    time: subMonths(referenceDate, 4),
+  });
 }
 
 /**

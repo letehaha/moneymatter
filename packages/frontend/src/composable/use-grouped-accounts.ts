@@ -1,7 +1,7 @@
 import { collectGroupAccounts } from '@/components/sidebar/accounts-view/helpers/account-totals';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_STATUSES, AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, AccountModel, isCashCategory } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
@@ -27,22 +27,22 @@ export const sortAccounts = ({ accounts }: { accounts: AccountModel[] }): Accoun
 
 /**
  * Narrows the account store to the set a multi-select should offer: active accounts only unless
- * `includeArchived`, and — when `excludeDedicatedFlow` is set — without loan/vehicle accounts,
- * which own their own sidebar sections and carry special transfer semantics (e.g. the Pivot
- * Report filters them out). Pure so it can be unit-tested without mounting the composable.
+ * `includeArchived`, and — when `cashOnly` is set — without the non-cash categories
+ * (`isCashCategory`), which own their own sidebar sections and carry special transfer semantics
+ * (e.g. the Pivot Report filters them out). Pure so it can be unit-tested without mounting the composable.
  */
 export const filterSelectableAccounts = ({
   accounts,
   includeArchived = false,
-  excludeDedicatedFlow = false,
+  cashOnly = false,
 }: {
   accounts: AccountModel[];
   includeArchived?: boolean;
-  excludeDedicatedFlow?: boolean;
+  cashOnly?: boolean;
 }): AccountModel[] => {
   let list = accounts;
   if (!includeArchived) list = list.filter((account) => account.status === ACCOUNT_STATUSES.active);
-  if (excludeDedicatedFlow) list = list.filter((account) => !isDedicatedFlowAccountCategory(account.accountCategory));
+  if (cashOnly) list = list.filter((account) => isCashCategory({ category: account.accountCategory }));
   return list;
 };
 
@@ -56,22 +56,21 @@ export const filterSelectableAccounts = ({
  * what the group endpoint returns (which excludes archived accounts) — pass
  * `includeArchived` to surface archived accounts as ungrouped entries.
  *
- * `excludeDedicatedFlow` additionally drops loan and vehicle accounts — the
- * dedicated-flow categories that own their own sidebar sections and carry special
- * transfer semantics — so a host like the Pivot Report can keep them out of its
- * account filter.
+ * `cashOnly` additionally drops the non-cash categories — they own
+ * their own sidebar sections and carry special transfer semantics — so a host like
+ * the Pivot Report can keep them out of its account filter.
  */
 export const useGroupedAccounts = ({
   includeArchived = false,
-  excludeDedicatedFlow = false,
-}: { includeArchived?: boolean; excludeDedicatedFlow?: boolean } = {}) => {
+  cashOnly = false,
+}: { includeArchived?: boolean; cashOnly?: boolean } = {}) => {
   const { accounts: storeAccounts, isAccountsFetched } = storeToRefs(useAccountsStore());
 
   const { data: accountGroups, isLoading: isGroupsLoading } = useAccountGroupsQuery({ placeholderData: [] });
 
   /** The selectable universe — see `filterSelectableAccounts`. */
   const allAccounts = computed<AccountModel[]>(() =>
-    filterSelectableAccounts({ accounts: storeAccounts.value ?? [], includeArchived, excludeDedicatedFlow }),
+    filterSelectableAccounts({ accounts: storeAccounts.value ?? [], includeArchived, cashOnly }),
   );
 
   const accountsById = computed<Map<string, AccountModel>>(

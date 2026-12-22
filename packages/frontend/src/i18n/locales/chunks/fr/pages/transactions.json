@@ -11,7 +11,10 @@
           "thisMonth": "Ce mois-ci",
           "last3Months": "3 derniers mois",
           "last6Months": "6 derniers mois",
-          "last12Months": "12 derniers mois"
+          "last12Months": "12 derniers mois",
+          "lastMonth": "Last month",
+          "thisYear": "This year",
+          "lastYear": "Last year"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Tous les types"
       },
       "amountRange": {
-        "from": "Montant min (>=)",
-        "to": "Montant max (<=)",
-        "placeholderFrom": ">= à",
-        "placeholderTo": "<= à",
+        "label": "Amount",
         "compactFrom": "Montant min",
-        "compactTo": "Montant max"
+        "compactTo": "Montant max",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Remboursements"
@@ -45,16 +47,15 @@
         "exclude": "Exclure",
         "only": "Uniquement"
       },
-      "noteIncludes": {
-        "label": "La note contient (séparées par une virgule) :",
-        "placeholder": "Amazon,nike",
-        "compactPlaceholder": "Rechercher dans les notes"
+      "search": {
+        "placeholder": "Search notes, payees and tags"
       },
       "tags": {
         "allTags": "Toutes les étiquettes",
         "tagSingular": "étiquette",
         "tagPlural": "étiquettes",
         "selected": "sélectionnée(s)",
+        "excluded": "excluded",
         "searchPlaceholder": "Rechercher des étiquettes...",
         "blankOption": "Sans étiquette"
       },
@@ -68,8 +69,7 @@
         "type": "Type",
         "tags": "Étiquettes",
         "budgets": "Suivis",
-        "amount": "Fourchette de montant",
-        "note": "Notes"
+        "amount": "Fourchette de montant"
       },
       "transferNature": {
         "label": "Types de virement",
@@ -115,6 +115,7 @@
       "cancelButton": "Annuler",
       "confirmApplyButton": "Appliquer",
       "successMessage": "{count} opérations mises à jour avec succès",
+      "transferredMessage": "– {count} marked as a transfer | – {count} marked as transfers",
       "unexpectedError": "Une erreur inattendue s'est produite",
       "tagModeLabel": "Action sur les étiquettes",
       "tagModeAdd": "Ajouter aux étiquettes existantes",
@@ -126,6 +127,18 @@
       "tagModeAddHint": "Keeps current tags and adds these.",
       "tagModeReplaceHint": "Removes all current tags, then adds these.",
       "tagModeRemoveHint": "Removes only these tags. Other tags stay.",
+      "excludeFromStatsHint": "On keeps the selected transactions out of reports, dashboard widgets, budgets and trackers. Off brings them back. Balances aren't affected.",
+      "excludeFromStatsDontChange": "Don't change stats",
+      "confirmExcludeFromStats": "Exclude from stats",
+      "confirmIncludeInStats": "Include in stats",
+      "transferLabel": "Transfer",
+      "transferHint": "Expenses move money to the place you pick, incomes come from it. The other side of each transfer is created for you. If it's already recorded on the other account, use Transfer matching instead, so it isn't added twice.",
+      "transferAccountLabel": "Other account",
+      "transferPortfolioLabel": "Portfolio",
+      "transferRemove": "Don't mark as transfer",
+      "confirmTransferLabel": "Mark as transfer",
+      "transferSkipped": "{count} transaction won't be marked as a transfer | {count} transactions won't be marked as transfers",
+      "transferSkippedHint": "Some transactions can't become transfers: ones that are already transfers, planned, split, linked as a refund, paid from several accounts, with a zero amount, or added by someone you share the account with. Transactions on the picked account or in another currency are skipped too, and so are custom-currency ones when you pick a portfolio.",
       "totals": {
         "income": "Revenus",
         "expense": "Dépenses",
@@ -191,9 +204,15 @@
         "nameRequired": "Le nom du groupe est obligatoire",
         "minTransactions": "Sélectionnez au moins {min} opérations",
         "alreadyInGroup": "Certaines opérations sélectionnées appartiennent déjà à un groupe",
+        "tooManyTransactions": "A group can hold up to {max} transactions, this would make {count}. Transfers count both sides. Deselect some or split them into several groups.",
+        "alreadyInNamedGroup": "Some selected transactions are already in: {name}. A transaction can only be in one group – remove it from there first.",
         "createFailed": "Impossible de créer le groupe",
         "addFailed": "Impossible d'ajouter les opérations au groupe"
       }
+    },
+    "excludeFromStats": {
+      "label": "Excluded from statistics",
+      "tooltip": "Kept out of the reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list."
     },
     "planned": {
       "label": "Prévisionnel",
@@ -205,6 +224,9 @@
     "pending": {
       "label": "En attente",
       "tooltip": "La banque n'a pas encore comptabilisé cette opération. Elle n'affecte pas le solde du compte."
+    },
+    "manualMatch": {
+      "tooltip": "Merged with a bank transaction"
     },
     "table": {
       "columns": {
@@ -221,6 +243,10 @@
         "group": "Groupe",
         "refund": "Remboursement",
         "split": "Ventilation"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Hors portefeuille",
       "hint": "Cliquez sur une case pour la modifier, ou sur ↗ pour ouvrir le détail de l'opération. Cochez des lignes pour les modifier par lot.",
@@ -268,6 +294,7 @@
       "saveFailed": "Impossible d'enregistrer {field}. Réessayez.",
       "bankTitle": "Défini par votre banque",
       "bankDescription": "La date, le compte et le montant sont synchronisés depuis votre banque. Vous pouvez modifier tout le reste sur cette opération.",
+      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
       "managedTitle": "Géré ailleurs",
       "managedDescription": "Cette opération est associée à un portefeuille, un investissement, un véhicule ou un prêt. Modifiez-la depuis sa propre page pour préserver l'exactitude des soldes.",
       "gotIt": "Compris",

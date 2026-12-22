@@ -4,6 +4,8 @@ import { findIdsInPayments } from '@services/transactions/payment-legs';
 export async function hasDependentRows({ tx }: { tx: Transactions }): Promise<boolean> {
   if (tx.transferId) return true;
   if (tx.refundLinked) return true;
+  if (tx.linkedAssetId) return true;
+  if (tx.externalData?.manualMatch) return true;
   if ((await findIdsInPayments({ transactionIds: [tx.id] })).length) return true;
 
   // Loaded lazily to avoid a circular import wave at module load.

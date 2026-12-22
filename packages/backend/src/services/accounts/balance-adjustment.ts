@@ -4,7 +4,9 @@ import {
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  isValueTrackedCategory,
 } from '@bt/shared/types';
+import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -16,6 +18,9 @@ import { withTransaction } from '@services/common/with-transaction';
 import { createTransaction } from '@services/transactions/create-transaction';
 import { refreshVehicleValueIfStale } from '@services/vehicles/refresh-vehicle-value.service';
 import { format } from 'date-fns';
+
+import { setAccountValueAsOf } from './set-account-value-as-of';
+import { setValuationTarget } from './valuation-row';
 
 interface AdjustAccountBalanceParams {
   userId: number;
@@ -32,17 +37,19 @@ interface AdjustAccountBalanceResult {
   newBalance: Money;
 }
 
-/** Creates the row that shifts an account's balance by a signed, non-zero `amountDelta`. */
+/** Creates the row that shifts an account's balance by a signed `amountDelta`; `target` makes it a valuation. */
 export const createBalanceAdjustmentTransaction = async ({
   userId,
   accountId,
   amountDelta,
+  target,
   time,
   note,
 }: {
   userId: number;
   accountId: string;
   amountDelta: Money;
+  target?: Money;
   time: Date;
   note?: string;
 }): Promise<Transactions> => {
@@ -56,12 +63,13 @@ export const createBalanceAdjustmentTransaction = async ({
     transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
     accountType: ACCOUNT_TYPES.system,
     paymentType: PAYMENT_TYPES.bankTransfer,
-    note: note ?? t({ key: 'balanceAdjustment.defaultNote' }),
+    // A valuation's note shows in the asset's value history, where the default reads as a row type.
+    note: note ?? (target ? '' : t({ key: 'balanceAdjustment.defaultNote' })),
     categoryId: defaultCategoryId,
     time,
     // `transfer_out_wallet` alone can't identify adjustments — imports and
     // cross-user transfer conversions produce it too, so mark explicitly.
-    externalData: { balanceAdjustment: true },
+    externalData: target ? setValuationTarget({ externalData: null, target }) : { balanceAdjustment: true },
   });
 
   return transaction;
@@ -71,7 +79,7 @@ export const adjustAccountBalance = withTransaction(
   async ({
     userId,
     accountId,
-    targetBalance,
+    targetBalance: requestedTargetBalance,
     note,
     time,
   }: AdjustAccountBalanceParams): Promise<AdjustAccountBalanceResult> => {
@@ -83,8 +91,23 @@ export const adjustAccountBalance = withTransaction(
       });
     }
 
+    // The target is what the account will hold, so it carries the account currency's decimals.
+    const decimals = await getCurrencyDecimals({ userId: account.userId, code: account.currencyCode });
+    const targetBalance = requestedTargetBalance.round(decimals);
+
     if (account.type !== ACCOUNT_TYPES.system) {
       throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
+    }
+
+    if (isValueTrackedCategory({ category: account.accountCategory })) {
+      const { transaction, currentBalance } = await setAccountValueAsOf({
+        userId,
+        accountId,
+        value: targetBalance,
+        date: time ?? new Date(),
+        note,
+      });
+      return { transaction, previousBalance: account.currentBalance, newBalance: currentBalance };
     }
 
     // Negative value for the car is impossible
@@ -95,7 +118,7 @@ export const adjustAccountBalance = withTransaction(
     }
 
     const previousBalance = account.currentBalance;
-    const diff = targetBalance.subtract(previousBalance);
+    const diff = targetBalance.subtract(previousBalance).round(decimals);
 
     if (diff.isZero()) {
       return {
@@ -121,7 +144,7 @@ export const adjustAccountBalance = withTransaction(
     // the depreciation curve to (targetBalance, effectiveTime). Without this,
     // the next stale-cache refresh would recompute from the original purchase
     // and silently overwrite the user's adjustment.
-    let newBalance = targetBalance;
+    let newBalance = previousBalance.add(diff);
     if (account.accountCategory === ACCOUNT_CATEGORIES.vehicle) {
       const vehicle = await Vehicles.findOne({ where: { accountId } });
       if (vehicle) {

@@ -8,6 +8,7 @@ import { FEATURE_GROUPS } from '@/lib/features';
 import { GITHUB_URL } from '@/lib/github-api';
 import { getGitHubStarsLabel } from '@/lib/github-stars';
 import { ENGLISH_ONLY, useI18n } from '@/i18n';
+import { WINTER } from '@/lib/season';
 
 const { t, url, locale } = useI18n(Astro);
 
@@ -54,7 +55,15 @@ const LANGUAGES = toCodes(i18n!.locales).map((code) => {
 
 <header class="site-head" data-scroll-lock-compensate>
   <div class="wrap">
-    <a class="brand" href={url({ href: '/' })}><svg aria-hidden="true"><use href="#mm-logo"></use></svg>MoneyMatter</a>
+    <a class="brand" href={url({ href: '/' })}
+      ><svg aria-hidden="true"><use href="#mm-logo"></use></svg>{
+        WINTER && (
+          <svg class="brand-hat" aria-hidden="true">
+            <use href="#mm-hat" />
+          </svg>
+        )
+      }MoneyMatter</a
+    >
     <nav class="site-nav" aria-label={t('Main')}>
       <div class="nav-feat">
         <a class="nav-trigger" href={url({ href: '/features' })}>{t('Features', { ctx: 'header' })}</a>
@@ -85,6 +94,9 @@ const LANGUAGES = toCodes(i18n!.locales).map((code) => {
         </div>
       </div>
       {NAV_LINKS.map((link) => <a href={url({ href: link.href })}>{t(link.label, { ctx: 'header' })}</a>)}
+      <a class="nav-gift" href={url({ href: '/gift' })} aria-label={t('Gift a subscription')} title={t('Gift a subscription')}
+        ><LucideIcon name="gift" /></a
+      >
     </nav>
     <div class="head-actions">
       <a
@@ -169,6 +181,7 @@ const LANGUAGES = toCodes(i18n!.locales).map((code) => {
           <nav aria-label={t('Main menu')}>
             <a href={url({ href: '/features' })}>{t('Features', { ctx: 'header' })}</a>
             {NAV_LINKS.map((link) => <a href={url({ href: link.href })}>{t(link.label, { ctx: 'header' })}</a>)}
+            <a href={url({ href: '/gift' })}>{t('Gift a subscription')}</a>
             <a
               href={GITHUB_URL}
               target="_blank"

@@ -115,7 +115,7 @@ describe('getModelSchema', () => {
   });
 
   it('gives a tool with no input an empty object schema', () => {
-    for (const name of ['get_categories', 'detect_subscription_candidates']) {
+    for (const name of ['get_categories', 'detect_recurring_payment_candidates']) {
       const schema = getModelSchema({ entry: entryOf({ name }) }) as {
         type: string;
         properties: Record<string, unknown>;

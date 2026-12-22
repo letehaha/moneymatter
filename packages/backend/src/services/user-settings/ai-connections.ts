@@ -1,5 +1,6 @@
 import {
   AIConnectionInfo,
+  AIReasoningEffort,
   AI_CONNECTION_NAME_MAX_LENGTH,
   AI_PROVIDER,
   CreateAIConnectionBody,
@@ -108,6 +109,7 @@ function toConnectionInfo({ connection }: { connection: StoredConnection }): AIC
     provider: connection.provider,
     name: connection.name,
     baseUrl: connection.baseUrl,
+    reasoningEffort: connection.reasoningEffort,
     model: connection.model,
     hasApiKey: Boolean(connection.keyEncrypted),
     createdAt: connection.createdAt,
@@ -211,6 +213,22 @@ function normalizeBaseUrl({ provider, baseUrl }: { provider: AI_PROVIDER; baseUr
   return normalized;
 }
 
+function normalizeReasoningEffort({
+  provider,
+  reasoningEffort,
+}: {
+  provider: AI_PROVIDER;
+  reasoningEffort: AIReasoningEffort | null | undefined;
+}): AIReasoningEffort | undefined {
+  if (provider !== AI_PROVIDER.custom) {
+    if (reasoningEffort) {
+      throw new ValidationError({ message: t({ key: 'ai.connectionReasoningEffortNotAllowed' }) });
+    }
+    return undefined;
+  }
+  return reasoningEffort ?? undefined;
+}
+
 /** The ciphertext is copied verbatim: every connection encrypts with the same `encryptToken`. */
 function borrowStoredKey({
   connections,
@@ -273,12 +291,14 @@ export const createConnection = async ({
   name,
   model,
   baseUrl,
+  reasoningEffort,
   apiKey,
   keyFromConnectionId,
 }: { userId: number } & CreateAIConnectionBody): Promise<AIConnectionInfo> => {
   const normalizedName = normalizeName({ name });
   const normalizedModel = normalizeModel({ model });
   const normalizedBaseUrl = normalizeBaseUrl({ provider, baseUrl });
+  const normalizedReasoningEffort = normalizeReasoningEffort({ provider, reasoningEffort });
 
   // Fast fail before spending an outbound call on a request that cannot be saved.
   const storedConnections = await readStoredConnections({ userId });
@@ -310,6 +330,7 @@ export const createConnection = async ({
       provider,
       name: normalizedName,
       baseUrl: normalizedBaseUrl,
+      reasoningEffort: normalizedReasoningEffort,
       keyEncrypted: key.keyEncrypted,
       model: normalizedModel,
       createdAt: now,
@@ -377,6 +398,7 @@ export const updateConnection = async ({
   name,
   model,
   baseUrl,
+  reasoningEffort,
   apiKey,
 }: { userId: number; connectionId: string } & UpdateAIConnectionBody): Promise<AIConnectionInfo> => {
   const storedConnections = await readStoredConnections({ userId });
@@ -386,6 +408,8 @@ export const updateConnection = async ({
   const normalizedName = name === undefined ? existing.name : normalizeName({ name });
   const normalizedModel = model === undefined ? existing.model : normalizeModel({ model });
   const normalizedBaseUrl = baseUrl === undefined ? existing.baseUrl : normalizeBaseUrl({ provider, baseUrl });
+  const normalizedReasoningEffort =
+    reasoningEffort === undefined ? existing.reasoningEffort : normalizeReasoningEffort({ provider, reasoningEffort });
 
   assertNameAvailable({ connections: storedConnections, name: normalizedName, ignoreId: connectionId });
 
@@ -426,6 +450,7 @@ export const updateConnection = async ({
   const patch: Partial<StoredConnection> = {
     name: normalizedName,
     baseUrl: normalizedBaseUrl,
+    reasoningEffort: normalizedReasoningEffort,
     keyEncrypted,
     model: normalizedModel,
     status: verdict.status,

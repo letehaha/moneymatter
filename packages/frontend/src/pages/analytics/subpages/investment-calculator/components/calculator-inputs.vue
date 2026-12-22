@@ -9,11 +9,10 @@
         </label>
         <div class="flex items-center gap-1">
           <input
-            type="number"
-            step="any"
-            min="0"
-            :value="initialBalance"
-            class="text-amount border-input focus:ring-ring h-7 w-28 [appearance:textfield] rounded-md border bg-transparent px-1.5 text-right text-sm transition-colors outline-none focus:ring-1 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            type="text"
+            inputmode="decimal"
+            :value="initialBalanceInputValue"
+            class="text-amount border-input focus:ring-ring/25 bg-input-background h-8 w-28 [appearance:textfield] rounded-md border px-1.5 text-right text-sm transition-colors outline-none focus:ring-[3px] dark:bg-transparent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             @change="handleExactBalanceInput($event)"
           />
           <Popover>
@@ -81,7 +80,7 @@
         </label>
         <div class="flex items-center gap-1">
           <span class="text-muted-foreground text-amount text-sm">
-            {{ formatBaseCurrency(monthlyContribution) }}
+            {{ formatBaseCurrency(monthlyContribution, { revealed: true }) }}
           </span>
           <Popover>
             <PopoverTrigger as-child>
@@ -267,6 +266,7 @@
 <script setup lang="ts">
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
+import { getAmountSeparators, parseAmountInput } from '@/components/fields/utils/formatted-amount';
 import { Button } from '@/components/lib/ui/button';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
@@ -288,7 +288,7 @@ import type { NetIncomePeriod } from '../composables/use-seed-data';
 import type { PortfolioAnnualizedReturnModel } from '@bt/shared/types/investments/portfolio-annualized-return.model';
 
 const { t } = useI18n();
-const { formatBaseCurrency, getCurrencySymbol } = useFormatCurrency();
+const { formatBaseCurrency, getCurrencySymbol, baseCurrencyDecimals } = useFormatCurrency();
 
 const BALANCE_STEP = 10_000;
 const CONTRIBUTION_STEP = 100;
@@ -329,16 +329,32 @@ const toNumber = (value: string | number | null): number => {
 };
 
 const compactInputClass =
-  'h-7 w-24 rounded-md border border-input bg-transparent px-1.5 text-right text-sm outline-none transition-colors focus:ring-1 focus:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+  'h-8 w-24 rounded-md border border-input bg-input-background dark:bg-transparent px-1.5 text-right text-sm outline-none transition-colors focus:ring-[3px] focus:ring-ring/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 
 const parseInputEvent = (event: Event): number => {
   const raw = parseFloat((event.target as HTMLInputElement).value);
   return isNaN(raw) ? 0 : Math.max(0, raw);
 };
 
+const amountSeparators = getAmountSeparators();
+// Rendered with the locale decimal mark and no grouping, so the text parses back to the same value.
+const initialBalanceInputValue = computed(() =>
+  String(Number(props.initialBalance.toFixed(baseCurrencyDecimals.value))).replace('.', amountSeparators.decimal),
+);
+
 const handleExactBalanceInput = (event: Event) => {
-  const value = parseInputEvent(event);
-  emit('update:initialBalance', value);
+  const input = event.target as HTMLInputElement;
+  const { numeric } = parseAmountInput({
+    raw: input.value,
+    decimalSeparator: amountSeparators.decimal,
+    groupSeparator: amountSeparators.group,
+    decimals: baseCurrencyDecimals.value,
+  });
+  if (numeric === null) {
+    input.value = initialBalanceInputValue.value;
+    return;
+  }
+  emit('update:initialBalance', numeric);
 };
 
 const roundUpToStep = ({ value, step }: { value: number; step: number }): number => Math.ceil(value / step) * step;

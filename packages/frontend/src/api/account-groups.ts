@@ -1,6 +1,6 @@
 import { api } from '@/api/_api';
 import { AccountGroups } from '@/common/types/models';
-import { EntityLogoPayload } from '@bt/shared/types';
+import { EntityLogoWritePayload } from '@bt/shared/types';
 
 export const loadAccountGroups = async (
   payload: { accountIds?: string[]; includeArchived?: boolean } = {},
@@ -9,7 +9,7 @@ export const loadAccountGroups = async (
 };
 
 export const createAccountsGroup = async (
-  payload: { name: string; parentGroupId?: string | null } & EntityLogoPayload,
+  payload: { name: string; parentGroupId?: string | null } & EntityLogoWritePayload,
 ): Promise<void> => {
   await api.post('/account-group', payload);
 };
@@ -26,7 +26,7 @@ export const removeAccountFromGroup = async (payload: { accountIds: string[]; gr
 
 export const updateAccountGroup = async (payload: {
   groupId: string;
-  updates: { name?: string; parentGroupId?: string | null } & EntityLogoPayload;
+  updates: { name?: string; parentGroupId?: string | null } & EntityLogoWritePayload;
 }) => {
   await api.put(`/account-group/${payload.groupId}`, payload.updates);
 };

@@ -12,12 +12,30 @@
     "accountNoExternalIdEnableBanking": "Account does not have external ID from Enable Banking",
     "accountNotFoundForTransaction": "Account not found for this transaction",
     "deleteBlockedByLoanPayments": "This account has loan payments. Delete or reassign them before deleting the account.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
+    "purchaseFieldsAssetOnly": "Purchase details can only be set on asset accounts.",
+    "assetCategoryImmutable": "An account can't be changed to or from an asset.",
     "deleteBlockedByTrashedLoanPayments": "This account has loan payments in Trash. Delete them permanently from Trash before deleting the account.",
     "loanBalanceUseUpdateLoan": "Change a loan's outstanding balance from its loan page, not from account settings.",
     "loanCategoryImmutable": "A loan account's category can't be changed.",
     "dedicatedFlowCategoryNotAllowed": "Loan and vehicle accounts must be created through their dedicated endpoints, not the generic accounts endpoint.",
     "initialBalanceOnlySystem": "Initial balance can only be changed for manual accounts",
-    "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request"
+    "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request",
+    "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
+    "valueTrackedNegativeValue": "An asset's value can't be negative.",
+    "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started.",
+    "rebuildBalanceHistory": {
+      "notBankAccount": "Only an account connected to a bank can have its balance history rebuilt.",
+      "alreadyRebuilt": "This account's balance history is already calculated from its transactions.",
+      "linkedAccount": "This account was linked to your bank after you created it, so its earlier balance history already comes from its transactions.",
+      "awaitingFirstSync": "This account's balance history is rebuilt automatically after its first successful sync.",
+      "reconnectedAccount": "This account was disconnected from its bank before, so its balance history can't be rebuilt here. Unlink it and connect it to the bank again: balances before the day you reconnect will then follow its transactions.",
+      "syncRunning": "A sync is running for this account. Try again once it has finished.",
+      "noHistory": "This account has no balance history to rebuild yet."
+    }
   },
   "balanceAdjustment": {
     "defaultNote": "Balance adjustment",
@@ -32,7 +50,8 @@
     "parentGroupCycle": "A group can't be placed inside itself or one of its own subgroups.",
     "parentGroupDoesNotExist": "Parent group does not exists.",
     "accountNotFound": "Account with such id is not found.",
-    "accountGroupNotFound": "Account group with such id is not found."
+    "accountGroupNotFound": "Account group with such id is not found.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "Category with provided id does not exist.",
@@ -76,6 +95,8 @@
     "notFound": "Transaction not found",
     "missingRequiredFields": "One of required fields are missing: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount is required when changing the amount of a cross-currency transfer.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
+    "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "It is not allowed to create a transaction that is a refund and a transfer at the same time",
     "notOwnTransaction": "You can only edit or delete transactions you created on this shared account.",
     "sharedAccountChangeNotSupported": "Moving a transaction to a different account is only allowed for the account owner.",
@@ -84,13 +105,20 @@
     "cannotCreateWithParams": "Cannot create transaction with provided params",
     "idCannotBeChanged": "id cannot be changed",
     "editReadonlyFields": "Attempt to edit readonly fields of the external account",
-    "changeTypeNotAllowed": "It's disallowed to change \"transactionType\" of the non-system account",
+    "balanceAdjustmentInBankPeriod": "A balance adjustment can't be moved to a date when the bank provides the account's balance. Pick an earlier date or a manual account.",
+    "bulkDeleteBankRowsSelected": "Transactions synced from your bank can't be deleted.",
+    "unmatchNotAllowed": "Only a transaction merged with one from your bank can be unmatched.",
+    "unmatchSyncRunning": "This account is syncing with your bank. Try again when the sync finishes.",
+    "oppositeLegOnBankAccount": "The other side of this transfer was synced from your bank, so this change isn't allowed there.",
     "bothRefundFieldsNotAllowed": "You cannot use both \"refundedByTxIds\" and \"refundsTargets\" simultaneously. Please choose one or the other.",
     "oppositeTransactionNotFound": "Cannot find opposite tx to make an updation",
     "transactionIdNotExist": "Transaction with provided `id` does not exist!",
     "notAuthorizedToEdit": "You are not authorized to edit this transaction.",
     "cannotDeleteExternal": "It's not allowed to manually delete external transactions",
     "bulkDeleteLimitExceeded": "You can delete up to 500 transactions at once. Narrow the selection and try again.",
+    "bulkTransferNothingToConvert": "None of the selected transactions can be marked as a transfer.",
+    "bulkTransferAccountNotSupported": "Loan and vehicle accounts can't be used for bulk transfers.",
+    "bulkTransferLimitExceeded": "You can mark at most {{max}} transactions as transfers at once.",
     "unexpectedDeleteIssue": "Unexpected issue when tried to delete transaction",
     "linkSelfNotAllowed": "Trying to link the transaction to itself.",
     "linkSameTypeNotAllowed": "Trying to link with the transaction that has the same \"transactionType\".",
@@ -100,24 +128,33 @@
     "linkCannotFind": "Cannot find base or opposite transactions",
     "linkPlannedNotAllowed": "A planned transaction can't be linked as a transfer.",
     "linkSplitTransactionNotAllowed": "A transaction with splits can't be linked as a transfer.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "One or more tag IDs are invalid or do not belong to this user",
     "cannotEditPortfolioLinkedTransaction": "Cannot edit a transaction linked to a portfolio. Unlink it first.",
     "refFieldsRequiredForTransferToPortfolio": "Reference currency and reference amount must be set for portfolio-transfer transactions.",
     "vehicleAccountReadonly": "This account tracks a vehicle. Its value can only be changed from the vehicle page.",
+    "assetAccountReadonly": "An asset accepts no income, expenses or transfers. Its value changes only through Set value.",
+    "linkedAssetInvalid": "A transaction can only be linked to one of your own asset or vehicle accounts.",
+    "assetTotalsFlagNeedsLink": "Only a transaction linked to an asset can be left out of the asset's money in and out.",
+    "linkedAssetTransferNotAllowed": "Only an income or expense can be linked to an asset or vehicle.",
     "transferNatureChangeNotAllowed": "Cannot change the transfer kind of an existing transfer. Unlink the transfer first, then mark the transaction again.",
     "transferToLoanRequiresLoanDestination": "A loan payment requires the destination to be a loan account.",
     "transferToLoanRelinkRequired": "This transfer's destination is a loan account. Unlink the transfer first, then mark the expense as a loan payment.",
     "loanPaymentOverpay": "Payment exceeds the remaining loan balance.",
     "loanAccountReadonly": "Loan accounts can only be changed by recording a payment. Use the loan's page to record one.",
     "loanPaymentMustBeExpense": "A loan payment must be an expense — income transactions can't be transferred to a loan.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "A planned transaction must be a plain income or expense — transfers, refunds and imported records are not supported.",
     "plannedAmountMustBePositive": "A planned transaction must have an amount greater than zero.",
     "plannedAccountNotSupported": "Planned transactions are not available on loan and vehicle accounts.",
     "plannedOwnerOnly": "Only the account owner can create planned transactions.",
     "plannedFlipNotAllowed": "This transaction cannot be turned into a planned one.",
     "plannedCreatorOnly": "Only the creator of a planned transaction can edit or delete it.",
-    "manualOnConnectedAccount": "Only planned transactions can be added to a bank-connected account. Real transactions arrive from your bank.",
-    "plannedUnflipOnConnectedAccount": "This plan is on a bank-connected account, so your bank confirms it automatically. Delete if it is no longer expected.",
+    "manualOnConnectedAccount": "This isn't available on a bank-connected account: your bank sets its balance.",
     "plannedCannotConfirmPayment": "A planned transaction cannot confirm a payment. Wait for it to be confirmed, then link it.",
     "plannedCannotBeRefundLinked": "A planned transaction cannot be part of a refund link.",
     "paymentLegsNotAllowed": "Only a regular income or expense on your own account can be split across several accounts. Transfers, refunds, planned and category-split transactions can't.",
@@ -161,10 +198,13 @@
       "refundNotAllowed": "Refund-linked transactions can't be merged or removed. Unlink the refund first.",
       "survivorPending": "Pick the booked transaction as the one to keep. A pending survivor would stay stuck as pending.",
       "survivorNotSelected": "The transaction to keep must be one of the selected transactions.",
+      "survivorMustBeBankRow": "Keep the transaction from your bank: merging it into one you added by hand would hide it from the bank sync.",
       "differentAccounts": "Only transactions from the same account can be merged.",
       "budgetConflict": "The selected transactions belong to different trackers. Align their trackers before merging.",
       "groupConflict": "The selected transactions belong to different transaction groups. Align their groups before merging.",
       "subscriptionConflict": "The selected transactions are linked to different subscriptions. Align their subscriptions before merging.",
+      "assetConflict": "The selected transactions are linked to different assets or vehicles. Align their links before merging.",
+      "assetSurvivorNotAllowed": "The transaction you keep is an out-of-wallet transfer or part of a multi-account payment, so it can't be linked to an asset or vehicle. Keep another transaction or remove the link first.",
       "accountDisconnected": "Can't restore: the account is no longer connected to the bank.",
       "bankCheckUnsupported": "Checking with the bank is only available for Enable Banking accounts.",
       "notPending": "Only pending transactions can be kept as booked.",
@@ -180,6 +220,10 @@
       "ventureNotTrashable": "Unlink it from the venture first to delete it.",
       "accountTypeChanged": "This transaction can't be restored because its account type has changed.",
       "loanPaymentLegMissing": "This loan payment can't be restored because its other side was deleted."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} planned entry confirmed",
+      "title_other": "{{count}} planned entries confirmed"
     }
   },
   "budgets": {
@@ -209,7 +253,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -221,6 +265,7 @@
     "lineCategoriesOverlap": "Another line of this plan already covers one of these categories in that period.",
     "periodNotFound": "Budget period not found.",
     "periodOutsideLifetime": "This period is outside the budget line's lifetime.",
+    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
     "groupNotFound": "Line group not found.",
     "groupNotEmpty": "Move or archive the lines in this group before deleting it.",
     "layoutInvalid": "The layout must list every group of the plan once, and each of the plan's lines at most once.",
@@ -244,6 +289,7 @@
     "reminderAlreadyExists": "An identical reminder already exists for this tag",
     "amountThresholdRequired": "Amount threshold is required for amount threshold reminders",
     "maxRemindersReached": "Maximum number of reminders (50) reached",
+    "amountThresholdRoundsToZero": "The threshold rounds to zero in your base currency (decimal places: {{decimals}}). Enter a larger amount.",
     "notifications": {
       "thresholdExceeded": {
         "title": "Tag Spending Alert",
@@ -251,7 +297,7 @@
       },
       "existenceCheck": {
         "title": "Tag Activity Summary",
-        "message": "You have {{count}} transaction(s) tagged with \"{{tagName}}\""
+        "message": "You have transactions tagged with \"{{tagName}}\""
       }
     }
   },
@@ -267,6 +313,26 @@
     "must": {
       "name": "Must",
       "description": "Essential expenses that cannot be avoided"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -280,11 +346,13 @@
     "securitySearchResultNotRecognized": "Security search result is not recognized or has expired. Search for the security again.",
     "currencyForSecurityNotFound": "Currency for security not found.",
     "currencyNotFound": "Currency not found",
+    "customCurrencyNotSupported": "Portfolios support ISO 4217 currencies only. \"{{code}}\" is a custom currency",
     "transactionNotFound": "Investment transaction not found",
     "userBaseCurrencyNotFound": "User base currency not found",
     "insufficientSharesToSell": "Insufficient shares to sell. After this update, you would have {{adjustedQuantity}} shares but are trying to sell {{sellQuantity}} shares.",
     "sourceAndDestinationMustDiffer": "Source and destination portfolios must be different",
     "transferAmountMustBePositive": "Transfer amount must be greater than zero",
+    "transferCurrencyMustMatchAccount": "The transfer currency must match the destination account's currency ({{currency}}).",
     "sourcePortfolioNotFound": "Source portfolio not found",
     "destinationPortfolioNotFound": "Destination portfolio not found",
     "sourceAccountNotFound": "Source account not found",
@@ -304,7 +372,30 @@
     },
     "unrealizedLossAlert": {
       "title_one": "{{count}} holding crossed your loss alert",
-      "title_other": "{{count}} holdings crossed your loss alert"
+      "title_other": "{{count}} holdings crossed your loss alert",
+      "emailCta": "Open investments",
+      "emailFooter": "You get this email because you turned on email for unrealized loss alerts in Settings."
+    },
+    "watchlist": {
+      "itemNotFound": "Watchlist item not found",
+      "sectionNotFound": "Watchlist section not found",
+      "alertNotFound": "Watchlist alert not found",
+      "securityAlreadyWatched": "This security is already on the watchlist",
+      "layoutInvalid": "The layout must list every section once and each item at most once",
+      "alertThresholdInvalid": "A price alert needs a price and a daily move alert needs a percentage",
+      "alertChannelRequired": "Choose at least one way to be notified",
+      "tooManyItems": "A watchlist can hold at most {{max}} securities",
+      "tooManySections": "A watchlist can have at most {{max}} sections",
+      "tooManyAlerts": "A watchlist security can have at most {{max}} alerts"
+    },
+    "watchlistAlert": {
+      "closeAbove": "{{symbol}} closed above {{price}} {{currency}}",
+      "closeBelow": "{{symbol}} closed below {{price}} {{currency}}",
+      "dailyMove": "{{symbol}} moved {{change}}% in a day",
+      "message": "Close on {{date}}: {{close}} {{currency}}",
+      "emailCta": "Open watchlist",
+      "emailFooter": "You get this email because you turned on email for these watchlist alerts.",
+      "digestSubject": "{{count}} watchlist alerts fired"
     }
   },
   "landingFaq": {
@@ -314,12 +405,16 @@
     "loanNotFound": "Loan not found.",
     "createAccountFailed": "Failed to create loan account",
     "deleteBlockedByPayments": "This loan has recorded payments. Delete the payments before deleting the loan.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Some selected transactions can't be linked to this loan.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "These payments exceed the remaining balance. Confirming will pay the loan off; the extra won't be credited back.",
     "unlinkPaymentNotFound": "Loan payment not found.",
     "unlinkPaymentInvalidSelection": "This transaction is not a payment on this loan.",
-    "correctionAsOfBeforeStartDate": "currentBalanceAsOf cannot be earlier than the loan start date",
-    "correctionOverpay": "Corrected balance would overpay the loan by {{overpayAmount}}: payments totaling {{paymentsTotal}} are dated on/after {{asOfDate}}"
+    "correctionAsOfBeforeStartDate": "The \"Balance as of\" date can't be earlier than the loan's start date.",
+    "correctionOverpay": "This balance is too low: you've already recorded {{paymentsTotal}} in payments on or after {{asOfDate}}, which would overpay the loan by {{overpayAmount}}. Enter a higher balance or a later date."
   },
   "errors": {
     "connectionNotFound": "Connection not found",
@@ -330,7 +425,8 @@
     "providerTypeMismatch": "Connection {{connectionId}} is for provider {{actualType}}, not {{expectedType}}",
     "providerAlreadyRegistered": "Provider {{providerType}} is already registered. Cannot register duplicate providers.",
     "providerNotRegistered": "Provider {{providerType}} is not registered. Available providers: {{available}}",
-    "unexpected": "Unexpected error."
+    "unexpected": "Unexpected error.",
+    "clientUpdateRequired": "This version of the app is no longer supported. Please update it from the App Store."
   },
   "validation": {
     "dateInvalid": "\"date\" is invalid date."
@@ -351,13 +447,14 @@
     "failedToFetchCountries": "Failed to fetch countries. Please check your credentials.",
     "accountNotLinkedToConnection": "Account not found or not linked to this connection",
     "accountAlreadyConnectedToAnotherConnection": "Account \"{{account}}\" is already connected through \"{{connection}}\". Disconnect it there first.",
-    "cannotLoadBeforeLinkDate": "Cannot load transactions before account link date ({{linkedAt}}). This account was linked using \"forward-only\" strategy to prevent data duplication.",
+    "accountBalanceUnavailable": "Couldn't get the current balance of {{account}} from the bank. Please try again in a few minutes.",
+    "loadBeforeLinkAwaitingFirstSync": "This account's first sync hasn't finished yet. Load transactions from before you linked it once the sync is done.",
     "dateRangeExceedsLimit": "Date range cannot exceed 1 year.",
     "fromAfterTo": "\"from\" date must be before \"to\" date",
     "fromMustBeValidDate": "\"from\" must be a valid date string",
     "toMustBeValidDate": "\"to\" must be a valid date string",
     "reconciliationOnlyForEnableBanking": "Reconciliation is only available for Enable Banking connections",
-    "transactionLoadingQueued": "Transaction loading queued. Estimated time: {{minutes}} minute(s)",
+    "transactionLoadingQueued": "Transaction loading queued. Estimated time: {{minutes}} min",
     "noValidAccountIds": "None of the selected account IDs are valid",
     "accountCurrencyNotSupported": "Account currency \"{{currency}}\" is not supported by this system.",
     "periodLoadNotSupported": "Loading transactions for a custom period is not supported by this provider.",
@@ -370,6 +467,7 @@
     "providerNotAvailable": "This bank provider is not available for new connections.",
     "monobank": {
       "invalidCredentialsFormat": "Invalid credentials format for Monobank",
+      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
       "invalidApiToken": "Invalid Monobank API token",
       "rateLimitExceeded": "Monobank API rate limit exceeded. Please try again in a minute.",
       "accountReconnectRequired": "This account is no longer available at Monobank. Please reconnect your Monobank connection to resume syncing.",
@@ -419,6 +517,13 @@
       "accountNoExternalId": "This account is not linked to a SimpleFIN account.",
       "accountAbsentFromResponse": "SimpleFIN did not return data for this account in the latest sync. The account may have been disabled at the bank – try syncing again, or reconnect if the issue persists.",
       "rateLimited": "SimpleFIN is receiving too many requests right now. Please wait a little and try again."
+    },
+    "synci": {
+      "invalidToken": "Invalid or expired Synci API token. Create a new token in Synci and try again.",
+      "invalidCredentialsFormat": "Invalid Synci credentials format: an API token is required.",
+      "rateLimited": "Synci rate limit reached. Please try again in a minute.",
+      "accountNoExternalId": "This Synci account has no external ID and cannot be synced.",
+      "accountNotFound": "Synci account not found. Check that it still exists in Synci and your API token has access to it."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Invalid Walutomat credentials format. API key and private key are required.",
@@ -499,11 +604,12 @@
     "crossCurrencyLink": "Account {{account}} cannot be linked across currencies."
   },
   "importExport": {
-    "batchDeleteBankLinkedAccount": "This import can no longer be undone because its account is now connected to a bank. Deleting these transactions could throw off the synced balance.",
+    "batchDeleteFirstSyncPending": "An account in this import is still syncing with your bank for the first time. Wait for the sync to finish, then undo the import.",
     "batchDeleteLinkedLoanTransfer": "This import is linked to a loan payment and can't be undone on its own. Enable \"also delete linked transfer transactions\" to remove it.",
     "batchDeleteInProgress": "An import batch is already being deleted. Wait for it to finish before starting another.",
     "batchDeleteImportStillRunning": "This import is still running. Wait for it to finish before undoing it.",
-    "importIntoBankLinkedAccount": "Account \"{{accountName}}\" is connected to a bank, so transactions cannot be imported into it. Choose another account or create a new one.",
+    "batchDeleteInterruptedByServerUpdate": "A server update interrupted the delete. Part of the import may already be removed – delete it again to finish.",
+    "importTargetFirstSyncPending": "\"{{accountName}}\" is still syncing with your bank for the first time. Wait for the sync to finish, then import again.",
     "statementImportInProgress": "A statement import is already running. Wait for it to finish before starting another one.",
     "importInterruptedByServerUpdate": "A server update interrupted this import. Transactions already saved were kept. Delete this import in \"Import History\" before importing the file again, or they will be duplicated.",
     "categoryNameTooLong": "Category name \"{{name}}\" is too long ({{length}} characters); maximum is {{max}}.",
@@ -609,6 +715,7 @@
   "currencies": {
     "notSupportedForBaseCurrency": "Changing base currency to {{currency}} is not supported. Only these currencies are supported: {{supportedCurrencies}}.",
     "listIsEmpty": "Currencies list is empty",
+    "amountTooLarge": "{{code}} amounts can be at most {{max, number}}",
     "noBaseCurrency": "User does not have a base currency set",
     "alreadyBaseCurrency": "The selected currency is already a base currency",
     "baseCurrencyLockedByShares": "Cannot change base currency while you have active shared resources. Revoke or leave them first.",
@@ -621,7 +728,35 @@
     "cannotFindForRefAmount": "Cannot find currency to calculate ref amount!",
     "cannotCalculateRefAmount": "Cannot calculate ref amount",
     "currencyNotConnected": "Asked currency is not connected",
-    "exchangeRateNotAvailable": "Exchange rate not available for {{baseCode}}/{{quoteCode}} on {{date}}"
+    "exchangeRateNotAvailable": "Exchange rate not available for {{baseCode}}/{{quoteCode}} on {{date}}",
+    "unknownCurrencyCode": "Unknown currency code: {{code}}",
+    "invalidCode": "Invalid currency code \"{{code}}\". Use 2 to 16 letters or digits, e.g. \"USD\".",
+    "invalidCodeIso": "Invalid currency code \"{{code}}\". Use an ISO 4217 code, e.g. \"USD\".",
+    "invalidCodeWithCustom": "Invalid currency code \"{{code}}\". Use an ISO 4217 code, e.g. \"USD\", or one of your custom currencies: {{customCodes}}.",
+    "amountExceedsDecimals": "{{code}} allows at most {{decimals}} decimal places",
+    "customCurrencyNotFound": "Custom currency \"{{code}}\" was not found",
+    "customCurrencyIsoCode": "\"{{code}}\" is an ISO 4217 currency code and cannot be defined as a custom currency",
+    "customCurrencyAlreadyDefined": "You already have a currency with the code \"{{code}}\"",
+    "customCurrencyDecimalsInUse": "You can't change the decimals of {{code}} while your data uses it.",
+    "customCurrencyUseCustomEndpoint": "\"{{code}}\" is a custom currency. Remove it from your custom currencies instead",
+    "customCurrencyCannotBeBase": "\"{{code}}\" is a custom currency and cannot be the base currency",
+    "customCurrencyRateBetweenCustom": "Custom currencies are quoted in ISO currencies only: \"{{baseCode}}\" and \"{{quoteCode}}\" are both custom currencies",
+    "customCurrencyLastRate": "\"{{code}}\" is a custom currency and always needs a rate. Set a new rate instead of removing the last one",
+    "customCurrencyQuoteNotIso": "The rate of a custom currency must be given in an ISO currency, and \"{{code}}\" is a custom currency",
+    "customCurrencyRateNeedsQuote": "Set a base currency first, or give the rate of the custom currency in an ISO currency you hold",
+    "customCurrencyOneQuote": "A rate of {{code}} for one day can be quoted in one currency only.",
+    "customCurrencyRateNotManual": "{{code}} takes its rates from its rate source. Switch it to manual rates to set or remove a rate.",
+    "customCurrencyRemovalNeedsDate": "Name the day of the {{code}} rate to remove: a custom currency's rates are removed one day at a time.",
+    "customCurrencyRateViaPairs": "\"{{code}}\" is a custom currency. Change its rate from its exchange rate instead",
+    "customCurrencyDefinitionConflict": "Your own \"{{code}}\" has different decimals than the account owner's \"{{code}}\", so you can't add or edit \"{{code}}\" transactions on this shared account",
+    "rateSourceCurrencyNotHeld": "\"{{code}}\" is not in your currencies",
+    "rateSourceIsoNotAllowed": "Rate sources are for custom currencies only. Use live rates or your own rate for {{code}}.",
+    "rateHistoryIsoNotAllowed": "\"{{code}}\" is an ISO currency, so it has one undated rate and no rate history",
+    "rateSourceHttpsRequired": "Rates from an HTTP source must be fetched over https",
+    "rateSourceHeadersUnreadable": "Cannot read the saved request headers of \"{{code}}\" (the server secret changed). Enter the headers again",
+    "rateSourceFirstFetchFailed": "Couldn't get a rate for \"{{code}}\" from this source, so it wasn't saved. Check its settings and try again.",
+    "rateSourceLeavesNoRate": "\"{{code}}\" is a custom currency and always needs a rate. This source would leave it without one, so it wasn't saved.",
+    "rateSourceChangedMeanwhile": "The rate source of \"{{code}}\" changed while this one was being saved. Reload and try again."
   },
   "userSettings": {
     "userSettingsNotFound": "User settings not found"
@@ -644,6 +779,7 @@
     "connectionModelRequired": "Enter a model name.",
     "connectionBaseUrlRequired": "Enter the base URL of your OpenAI-compatible server.",
     "connectionBaseUrlNotAllowed": "This provider always uses its official API address, so it doesn't take a base URL.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Enter the API key.",
     "connectionProviderMismatch": "That AI model uses a different provider.",
     "connectionKeySourceMissing": "The AI model you're copying from has no API key. Enter one.",
@@ -681,6 +817,7 @@
       "communication": "Communication, PC",
       "financial-expenses": "Financial expenses",
       "investments": "Investments",
+      "business": "Business",
       "income": "Income",
       "other": "Other"
     },
@@ -761,6 +898,11 @@
         "savings": "Savings",
         "collections": "Collections"
       },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
+      },
       "income": {
         "wage-invoices": "Wage, invoices",
         "interests-dividends": "Interests, dividends",
@@ -783,6 +925,8 @@
     "summaryBaseCurrencyNotSet": "Base currency is not set. Set a default currency in your settings to view the subscriptions summary.",
     "payeeNotFoundOrNotBelongToUser": "Payee not found or does not belong to user.",
     "tagsNotFoundOrNotBelongToUser": "One or more tags were not found or do not belong to user.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "periodNotFound": "Subscription period not found.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Auto-record requires an account so the booked transaction has somewhere to land.",
@@ -796,6 +940,16 @@
         "required": "A custom frequency needs an interval unit and count.",
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "movePeriod": {
+        "notOpen": "Only an open payment can be moved. Revert it first.",
+        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+      },
+      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },
@@ -804,7 +958,6 @@
     "nameAlreadyExists": "A transaction template with this name already exists.",
     "amountRequiresAccount": "An amount can only be saved together with an account.",
     "accountNotFound": "Account not found or does not belong to user.",
-    "accountMustBeSystem": "Only manually managed accounts can be used in a transaction template.",
     "accountArchived": "Archived accounts can't be used in a template.",
     "categoryNotFound": "Category not found or does not belong to user.",
     "payeeNotFound": "Payee not found or does not belong to user.",
@@ -875,7 +1028,9 @@
       "passwordTooShort": "Password is too short.",
       "passwordTooLong": "Password is too long.",
       "reauthenticationRequired": "For your security, sign in again to make this change.",
-      "signupsDisabled": "Signups are disabled by the administrator."
+      "signupsDisabled": "Signups are disabled by the administrator.",
+      "appleNonceInvalid": "Apple sign-in could not be verified. Please try again.",
+      "appleNonceServerMismatch": "Apple sign-in was refused: the address you connected to does not match this server's configured address (BETTER_AUTH_URL)."
     }
   },
   "backup": {
@@ -900,10 +1055,16 @@
         "malformedManifestEntry": "Backup archive has a malformed manifest entry for {{path}}.",
         "missingFile": "Backup archive is missing {{path}} listed in its manifest.",
         "checksumMismatch": "Backup file {{path}} failed its integrity check (checksum mismatch).",
+        "amountNotCents": "Backup file {{path}} is corrupt: it contains an invalid amount ({{value}}).",
         "differentAccount": "This backup was exported by a different account and cannot be restored here.",
+        "customCurrencyInvalid": "The backup's custom currency \"{{code}}\" has an invalid definition or rate source, so it cannot be restored",
+        "customCurrencyWithoutRate": "The backup's custom currency \"{{code}}\" needs a positive exchange rate against an ISO currency, or a peg to one, so it cannot be restored",
         "alreadyInProgress": "A backup restore is already in progress. Wait for it to finish before starting another.",
         "failed": "The backup restore failed. Your existing data was not changed."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {
@@ -923,5 +1084,45 @@
   },
   "backgroundJobs": {
     "notFound": "This task is no longer running – the server may have restarted. Please try again."
+  },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
+  "gifts": {
+    "invalidCode": "This gift code isn't valid. Check it for typos.",
+    "alreadyRedeemed": "This gift code has already been redeemed.",
+    "expired": "This gift code has expired.",
+    "coveredByLifetime": "Your lifetime plan already includes everything in this gift. You can pass the code on to someone else.",
+    "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
+    "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "View only",
+      "write": "Can edit",
+      "manage": "Can manage"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Your access to {{household}} is now \"{{permission}}\""
+    }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
+  },
+  "calendar": {
+    "accountNotSupported": "Archived, loan, vehicle and asset accounts are not supported in the balance forecast"
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(baru dibuat)",
         "differentCurrency": "Mata Uang Berbeda",
-        "linkedToBanks": "Tertaut ke Bank",
-        "linkedToBanksTooltip": "Untuk saat ini, impor laporan terbatas pada akun sistem saja.",
         "noAccountsFound": "Tidak ada akun ditemukan",
         "currencyAccounts": "Akun {currency}"
       },
@@ -105,8 +103,6 @@
         "currency": "Mata Uang:",
         "currencyNotDetected": "Tidak dapat mendeteksi mata uang laporan. Harap pilih mata uang secara manual:",
         "currencyMismatch": "Mata uang laporan ({statementCurrency}) berbeda dengan mata uang akun ({accountCurrency}). Transaksi akan diimpor menggunakan mata uang akun.",
-        "yourCurrenciesGroup": "Mata uang Anda",
-        "allCurrenciesGroup": "Semua mata uang",
         "createNew": "Buat Baru",
         "back": "Kembali",
         "importTransactions": "Impor Transaksi",

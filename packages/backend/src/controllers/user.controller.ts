@@ -1,6 +1,5 @@
 import { API_ERROR_CODES, DAY_TRIALABLE_FEATURES, UserInfoResponse } from '@bt/shared/types';
-import { currencyCode } from '@common/lib/zod/custom-types';
-import { removeExchangeRatePairsSchema } from '@controllers/currencies/exchange-rate-pairs.schema';
+import { isoCurrencyCode, recordId } from '@common/lib/zod/custom-types';
 import {
   deleteUserCurrencyBodySchema,
   editUserCurrencyBodySchema,
@@ -14,10 +13,12 @@ import { resolveEntitlements } from '@services/entitlements/resolve-entitlements
 import { startFeatureTrial as startFeatureTrialService } from '@services/entitlements/start-feature-trial.service';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 import * as userExchangeRates from '@services/user-exchange-rate';
+import { removeExchangeRatePairSchema } from '@services/user-exchange-rate/exchange-rate-pair-rules';
 import * as userService from '@services/user.service';
 import { deleteUser as deleteUserService } from '@services/user/delete-user.service';
 import {
   getOwnedSharedResourceSummary,
+  hasSharedResources,
   wipeUserData as wipeUserDataService,
 } from '@services/user/wipe-user-data.service';
 import { UniqueConstraintError } from 'sequelize';
@@ -41,6 +42,10 @@ export const getUser = createController(z.object({}), async ({ user }) => {
     } satisfies UserInfoResponse,
   };
 });
+
+export const getUserIdentity = createController(z.object({}), async ({ user }) => ({
+  data: { username: user.username, email: await getEmailForUser({ userId: user.id }) },
+}));
 
 export const startFeatureTrial = createController(
   z.object({
@@ -71,6 +76,7 @@ export const updateUser = createController(
       middleName: z.string().optional(),
       avatar: z.string().optional(),
       totalBalance: z.number().optional(),
+      defaultCategoryId: recordId().optional(),
     }),
   }),
   async ({ user, body }) => {
@@ -119,7 +125,7 @@ export const wipeUserData = createController(
   async ({ user, body }) => {
     if (!body.acknowledgeSharing) {
       const summary = await getOwnedSharedResourceSummary({ userId: user.id });
-      if (summary.accounts.length > 0 || summary.households.length > 0) {
+      if (hasSharedResources(summary)) {
         throw new ConflictError({
           code: API_ERROR_CODES.wipeDataSharingAcknowledgementRequired,
           message: 'Wiping your data will revoke access for other users currently sharing your resources.',
@@ -149,7 +155,7 @@ export const getUserBaseCurrency = createController(z.object({}), async ({ user 
 export const setBaseUserCurrency = createController(
   z.object({
     body: z.object({
-      currencyCode: currencyCode(),
+      currencyCode: isoCurrencyCode(),
     }),
   }),
   async ({ user, body }) => {
@@ -196,7 +202,7 @@ export const getCurrenciesExchangeRates = createController(z.object({}), async (
 export const removeUserCurrencyExchangeRate = createController(
   z.object({
     body: z.object({
-      pairs: removeExchangeRatePairsSchema,
+      pairs: z.array(removeExchangeRatePairSchema).nonempty(),
     }),
   }),
   async ({ user, body }) => {

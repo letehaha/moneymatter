@@ -30,16 +30,20 @@ export default class BudgetAssignments extends Model {
   lineId!: RecordId;
 
   /** From this period on. */
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare baselineAmount: Money | null;
 
   /** This period only. */
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare overrideAmount: Money | null;
 
   /** Carry into this period and later; NULL = inherit the earlier setting. */
   @Column({ type: DataType.STRING(20), allowNull: true })
   carryPolicy!: BudgetPlanCarryPolicy | null;
+
+  /** Cover overspending in this period and later; NULL = inherit the earlier setting. */
+  @Column({ type: DataType.BOOLEAN, allowNull: true })
+  autoCover!: boolean | null;
 
   declare createdAt: Date;
   declare updatedAt: Date;

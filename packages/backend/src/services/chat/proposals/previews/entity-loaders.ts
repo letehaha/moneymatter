@@ -15,6 +15,7 @@ import BudgetLineGoals from '@models/budget-line-goals.model';
 import BudgetLineGroups from '@models/budget-line-groups.model';
 import BudgetLines from '@models/budget-lines.model';
 import Categories from '@models/categories.model';
+import Currencies from '@models/currencies.model';
 import Holdings from '@models/investments/holdings.model';
 import InvestmentTransactions from '@models/investments/investment-transaction.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
@@ -47,6 +48,7 @@ import VentureEventLinks from '@models/venture/venture-event-links.model';
 import VentureEvents from '@models/venture/venture-events.model';
 import VenturePlatforms from '@models/venture/venture-platforms.model';
 import { countCategoryTransactions } from '@services/categories/count-category-transactions';
+import { applyCurrencyOverrides } from '@services/currencies/effective-currency';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { getSubscriptionTagIds } from '@services/subscriptions/subscription-tags';
 import { isLinkedLeg } from '@services/transactions/payment-legs';
@@ -492,6 +494,21 @@ export const ENTITY_LOADERS: Partial<Record<ChatEntityKind, EntityLoader>> = {
   transactionAutomation: owned({ model: TransactionAutomations }),
 
   transactionTemplate: inAccountCurrency({ loader: owned({ model: TransactionTemplates }), amountArgs: ['amount'] }),
+
+  // The definition of a custom currency lives on the user's own row, so the card's keys (`name`,
+  // `decimals`, `symbol`) are read from there and not from the shared currency.
+  customCurrency: async ({ userId, targets, lock }) => {
+    const code = targets[0]!;
+    const currency = await Currencies.findOne({ where: { code, isCustom: true } });
+    if (!currency) return null;
+
+    const held = await UsersCurrencies.findOne({ where: { currencyCode: code, userId }, ...forUpdate({ lock }) });
+    if (!held) return null;
+
+    const { name, decimals, symbol } = applyCurrencyOverrides({ currency, overrides: held });
+    const entity = loaded({ record: held });
+    return { ...entity, row: { ...entity.row, code, name, decimals, symbol } };
+  },
 
   userCurrency: owned({
     model: UsersCurrencies,

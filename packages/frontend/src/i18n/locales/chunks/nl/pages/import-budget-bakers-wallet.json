@@ -57,7 +57,7 @@
         "done": {
           "successTitle": "Import complete",
           "successDescription": "Your Wallet data has been successfully imported.",
-          "partialTitle": "Imported with {count} error(s)",
+          "partialTitle": "Imported with {count} error | Imported with {count} errors",
           "partialDescription": "Some rows were imported successfully, but others encountered errors.",
           "allFailedTitle": "Import failed",
           "allFailedDescription": "No rows were imported. Review the errors below and try again.",
@@ -71,7 +71,7 @@
           "outOfWalletImported": "Out-of-wallet imported",
           "mergedIntoPlanned": "Merged into planned",
           "duplicatesSkipped": "Duplicates skipped",
-          "errorsTitle": "{count} row(s) failed | {count} row failed | {count} rows failed",
+          "errorsTitle": "{count} row failed | {count} rows failed",
           "errorsOverflow": "+{count} more",
           "errors": {
             "rowImportFailed": "This row could not be imported.",
@@ -98,7 +98,7 @@
             "currentBalanceLabel": "Current balance (optional)",
             "currentBalancePlaceholder": "Leave blank to use imported total",
             "willCreateHint": "Will create a new {currency} account",
-            "skippedNote": "{count} account(s) will be skipped. Their transactions — and any transfers to or from them — will not be imported."
+            "skippedNote": "{count} account will be skipped. Its transactions — and any transfers to or from it — will not be imported. | {count} accounts will be skipped. Their transactions — and any transfers to or from them — will not be imported."
           },
           "categories": {
             "sectionTitle": "Categories"
@@ -125,9 +125,9 @@
           "outOfWallet": "Out of wallet",
           "duplicatesSkipped": "Duplicates skipped",
           "willImport": "Will import",
-          "warningsTitle": "{count} warning(s)",
+          "warningsTitle": "{count} warning | {count} warnings",
           "rowPrefix": "Row {rowIndex}:",
-          "duplicatesTitle": "{count} possible duplicate(s)",
+          "duplicatesTitle": "{count} possible duplicate | {count} possible duplicates",
           "duplicatesHint": "Checked rows will be imported anyway; unchecked duplicates are skipped.",
           "back": "Back",
           "importButton": "Import {count} transactions",

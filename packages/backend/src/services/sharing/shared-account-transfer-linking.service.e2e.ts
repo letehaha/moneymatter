@@ -80,12 +80,15 @@ describe('Transfer linking on shared accounts', () => {
           raw: true,
         });
         const [tx] = await helpers.createTransaction({
-          payload: helpers.buildTransactionPayload({
-            accountId: accountRecipient.id,
-            amount: 500,
-            transactionType: TRANSACTION_TYPES.income,
-            categoryId: recipientCategory.id,
-          }),
+          payload: {
+            ...helpers.buildTransactionPayload({
+              accountId: accountRecipient.id,
+              amount: 500,
+              transactionType: TRANSACTION_TYPES.income,
+              categoryId: recipientCategory.id,
+            }),
+            excludeFromStats: true,
+          },
           raw: true,
         });
         return tx!;
@@ -110,6 +113,7 @@ describe('Transfer linking on shared accounts', () => {
     expect(linkedRecipientSide.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.common_transfer);
     expect(linkedOwnerSide.transferId).toEqual(expect.any(String));
     expect(linkedOwnerSide.transferId).toBe(linkedRecipientSide.transferId);
+    expect([linkedOwnerSide.excludeFromStats, linkedRecipientSide.excludeFromStats]).toEqual([false, true]);
     const transferId = linkedOwnerSide.transferId!;
 
     // Recipient edits the owner-authored linked tx (notes change) on the shared account.

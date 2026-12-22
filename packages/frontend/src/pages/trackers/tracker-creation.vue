@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createTracker } from '@/api/trackers';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
-import { ALL_LOGO_TABS, type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
+import { type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -12,6 +12,7 @@ import { useOnboardingStore } from '@/stores/onboarding';
 import { TRACKER_LIMIT_KINDS } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
+import { useFormatCurrency } from '@/composable/formatters';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -48,6 +49,7 @@ const TRACKER_DEFAULT_VALUES: {
 
 const emits = defineEmits(['create-tracker']);
 const { t } = useI18n();
+const { baseCurrencyDecimals } = useFormatCurrency();
 const { addSuccessNotification } = useNotificationCenter();
 
 const queryClient = useQueryClient();
@@ -101,7 +103,6 @@ const submit = () => {
         v-model="form.logo"
         :name-for-search="form.name ?? ''"
         :reset-label="$t('common.logo.remove')"
-        :tabs="ALL_LOGO_TABS"
         align="with-labeled-field"
       >
         <template #placeholder>
@@ -142,6 +143,9 @@ const submit = () => {
       <LimitKindField v-model="form.limitKind" />
       <InputField
         v-model.number="form.limitAmount"
+        type="number"
+        :decimals="baseCurrencyDecimals"
+        only-positive
         :label="$t(`budgets.limitKind.kinds.${form.limitKind}.amountLabel`)"
         :placeholder="$t('budgets.creation.limitPlaceholder')"
       />

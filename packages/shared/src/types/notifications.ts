@@ -1,6 +1,9 @@
+import type { ASSET_CLASS } from './investments/enums';
 import type { RecordId } from './record-id';
 import type { ResourceType, SharePermission, SharePolicy } from './sharing';
+import type { RemindBeforePreset, SUBSCRIPTION_FREQUENCIES, SUBSCRIPTION_INTERVAL_UNITS } from './subscriptions';
 import type { TagReminderFrequency, TagReminderType } from './tags';
+import type { WatchlistAlertNotificationPayload } from './watchlist';
 
 /**
  * Known notification types. Using string literals (not enum) to allow
@@ -20,6 +23,7 @@ export const NOTIFICATION_TYPES = {
   trackerAiMatches: 'tracker_ai_matches',
   goalReached: 'goal_reached',
   unrealizedLossAlert: 'unrealized_loss_alert',
+  watchlistAlert: 'watchlist_alert',
   shareInvitationReceived: 'share_invitation_received',
   shareInvitationSendFailed: 'share_invitation_send_failed',
   shareAccepted: 'share_accepted',
@@ -49,6 +53,31 @@ export const NOTIFICATION_TYPES = {
 } as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
+
+/**
+ * Types the bell renders with its share content (counterpart and resource name). It excludes
+ * `shareOwnerTrackerDeleted`, which falls through to the stored `message`.
+ */
+export const SHARE_NOTIFICATION_TYPES: readonly NotificationType[] = [
+  NOTIFICATION_TYPES.shareInvitationReceived,
+  NOTIFICATION_TYPES.shareInvitationSendFailed,
+  NOTIFICATION_TYPES.shareAccepted,
+  NOTIFICATION_TYPES.shareDeclined,
+  NOTIFICATION_TYPES.shareRevoked,
+  NOTIFICATION_TYPES.shareLeft,
+  NOTIFICATION_TYPES.shareExpired,
+  NOTIFICATION_TYPES.shareOwnerAccountDeleted,
+  NOTIFICATION_TYPES.householdInvitationReceived,
+  NOTIFICATION_TYPES.householdInvitationSendFailed,
+  NOTIFICATION_TYPES.householdAccepted,
+  NOTIFICATION_TYPES.householdDeclined,
+  NOTIFICATION_TYPES.householdPermissionChanged,
+  NOTIFICATION_TYPES.householdRevoked,
+  NOTIFICATION_TYPES.householdLeft,
+  NOTIFICATION_TYPES.householdExpired,
+  NOTIFICATION_TYPES.householdOwnerAccountDeleted,
+  NOTIFICATION_TYPES.householdMemberAccountDeleted,
+];
 
 /**
  * Notification status
@@ -136,14 +165,37 @@ export interface TagReminderNotificationPayload {
     frequency?: TagReminderFrequency | null;
     dayOfMonth?: number | null;
   };
-  /** Amount threshold in cents (integers) */
+  /** Amount threshold as a decimal */
   thresholdAmount?: number;
-  /** Actual amount spent in cents (integers) */
+  /** Actual amount spent as a decimal */
   actualAmount?: number;
   transactionCount?: number;
   currencyCode?: string;
   /** IDs of transactions that triggered this reminder */
   transactionIds?: string[];
+}
+
+export interface SubscriptionReminderNotificationPayload {
+  subscriptionId: RecordId;
+  periodId: RecordId;
+  dueDate: string;
+  preset: RemindBeforePreset;
+  /** Decimal; null for a subscription without an expected amount. */
+  expectedAmount: number | null;
+  currencyCode: string | null;
+  /** Snapshot at fire time for the iOS notification card; absent on reminders created before it. */
+  name?: string;
+  frequency?: SUBSCRIPTION_FREQUENCIES;
+  intervalCount?: number | null;
+  intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
+  categoryName?: string | null;
+  accountName?: string | null;
+  logoDomain?: string | null;
+  logoInitials?: string | null;
+  logoColor?: string | null;
+  /** `expectedAmount` in the base currency; set only when `currencyCode` differs from it and a rate exists. */
+  baseAmount?: number | null;
+  baseCurrencyCode?: string | null;
 }
 
 export interface TrackerAiMatchesNotificationPayload {
@@ -182,11 +234,16 @@ export interface UnrealizedLossAlertsSettings {
 export interface UnrealizedLossAlertNotificationPayload {
   /** Base currency of `lossAmount`. */
   currencyCode: string;
+  /** The thresholds the alert fired against; absent on alerts created before they were recorded. */
+  percentThreshold?: number;
+  amountThreshold?: number;
   holdings: Array<{
     portfolioId: RecordId;
     portfolioName: string;
     securityId: RecordId;
     symbol: string;
+    assetClass?: ASSET_CLASS;
+    logoUrl?: string | null;
     /** Positive percent below cost basis. */
     lossPercent: number;
     /** Positive decimal, base currency; null when the holding's rate to base is unavailable. */
@@ -266,10 +323,12 @@ export type NotificationPayload =
   | SystemNotificationPayload
   | ChangelogNotificationPayload
   | TagReminderNotificationPayload
+  | SubscriptionReminderNotificationPayload
   | StuckPendingNotificationPayload
   | TrackerAiMatchesNotificationPayload
   | GoalReachedNotificationPayload
   | UnrealizedLossAlertNotificationPayload
+  | WatchlistAlertNotificationPayload
   | ShareInvitationNotificationPayload
   | ShareLifecycleNotificationPayload
   | ShareInvitationSendFailedPayload
@@ -288,3 +347,99 @@ export interface NotificationModel {
   readAt: Date | null;
   expiresAt: Date | null;
 }
+
+export const DEVICE_TOKEN_ENVIRONMENTS = {
+  sandbox: 'sandbox',
+  production: 'production',
+} as const;
+
+export type DeviceTokenEnvironment = (typeof DEVICE_TOKEN_ENVIRONMENTS)[keyof typeof DEVICE_TOKEN_ENVIRONMENTS];
+
+/** `POST /notifications/device-tokens`: `token` is the APNs device token as hex. */
+export interface RegisterDeviceTokenBody {
+  token: string;
+  environment: DeviceTokenEnvironment;
+  bundleId: string;
+}
+
+export interface NotificationChannelPreferences {
+  /** Off sends nothing on any channel. */
+  enabled?: boolean;
+  inApp?: boolean;
+  /** iOS app (APNs). */
+  push?: boolean;
+  /** Web Push to the browsers the user enabled. */
+  browser?: boolean;
+  email?: boolean;
+}
+
+/**
+ * Per-category channels, stored sparse: an unset key reads from `NOTIFICATION_PREFERENCE_DEFAULTS`.
+ * Each channel only narrows what the sender opts into: a watchlist alert with `notifyEmail` off sends
+ * no email whatever its category says.
+ */
+export interface NotificationPreferences {
+  watchlistAlerts?: NotificationChannelPreferences;
+  /** On/off is `unrealizedLossAlerts.enabled`, which also holds the thresholds. */
+  unrealizedLoss?: Omit<NotificationChannelPreferences, 'enabled'>;
+  subscriptionReminders?: NotificationChannelPreferences;
+  /** No email: the invitation email is the invitation itself. */
+  invitations?: Omit<NotificationChannelPreferences, 'email'>;
+  /** Release notes; in-app only, so a single switch. */
+  appUpdates?: Pick<NotificationChannelPreferences, 'enabled'>;
+}
+
+export type NotificationCategory = keyof NotificationPreferences;
+
+/** Email defaults on where the alert or subscription has its own email switch, so this only narrows it. */
+export const NOTIFICATION_PREFERENCE_DEFAULTS = {
+  watchlistAlerts: { enabled: true, inApp: true, push: true, browser: true, email: true },
+  unrealizedLoss: { inApp: true, push: true, browser: true, email: false },
+  subscriptionReminders: { enabled: true, inApp: true, push: true, browser: true, email: true },
+  invitations: { enabled: true, inApp: true, push: true, browser: true },
+  appUpdates: { enabled: true },
+} as const satisfies { [K in NotificationCategory]-?: Required<NonNullable<NotificationPreferences[K]>> };
+
+export const NOTIFICATION_TYPE_CATEGORIES: Partial<Record<NotificationType, NotificationCategory>> = {
+  [NOTIFICATION_TYPES.watchlistAlert]: 'watchlistAlerts',
+  [NOTIFICATION_TYPES.unrealizedLossAlert]: 'unrealizedLoss',
+  [NOTIFICATION_TYPES.subscriptionReminder]: 'subscriptionReminders',
+  [NOTIFICATION_TYPES.shareInvitationReceived]: 'invitations',
+  [NOTIFICATION_TYPES.householdInvitationReceived]: 'invitations',
+};
+
+/**
+ * Push and browser imply in-app: opening either lands on its in-app notification, so turning one on keeps the row.
+ * Browser counts only where the instance has Web Push and the user has a subscribed browser (`browserAvailable`).
+ * An unset browser is on unless in-app and push are both off, so a client without a browser switch (the iOS app)
+ * can still opt out of everything.
+ */
+export const getNotificationChannels = ({
+  category,
+  preferences,
+  browserAvailable = false,
+}: {
+  category: NotificationCategory;
+  preferences: NotificationPreferences | undefined;
+  browserAvailable?: boolean;
+}): Required<Omit<NotificationChannelPreferences, 'enabled'>> => {
+  const stored: NotificationChannelPreferences | undefined = preferences?.[category];
+  const {
+    enabled = true,
+    inApp = true,
+    push = true,
+    email = false,
+  }: NotificationChannelPreferences = {
+    ...NOTIFICATION_PREFERENCE_DEFAULTS[category],
+    ...stored,
+  };
+  // An unset browser stays off for a user who turned off both in-app and push,
+  // so the newer channel never revives that opt-out.
+  const browser = browserAvailable && (stored?.browser ?? (inApp || push));
+  return {
+    inApp: enabled && (inApp || push || browser),
+    push: enabled && push,
+    browser: enabled && browser,
+    email: enabled && email,
+  };
+};

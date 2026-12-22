@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { editTracker } from '@/api/trackers';
-import { ALL_LOGO_TABS, type LogoSelection, toLogoPatch, toLogoSelection } from '@/components/common/logo-selection';
+import { type LogoSelection, toLogoPatch, toLogoSelection } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
@@ -12,6 +12,7 @@ import { useTrackerAccess } from '@/composable/use-tracker-access';
 import type { TrackerModel } from '@bt/shared/types';
 import { useMutation } from '@tanstack/vue-query';
 import { computed, ref, toRef } from 'vue';
+import { useFormatCurrency } from '@/composable/formatters';
 import { useI18n } from 'vue-i18n';
 
 import LimitKindField from '../components/limit-kind-field.vue';
@@ -42,6 +43,7 @@ const props = defineProps<{ tracker: TrackerModel }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
 const { t } = useI18n();
+const { baseCurrencyDecimals } = useFormatCurrency();
 const invalidateTracker = useInvalidateTracker();
 const refreshSmartTrackingAccess = useRefreshSmartTrackingAccess();
 const { addSuccessNotification } = useNotificationCenter();
@@ -158,7 +160,6 @@ const handleSubmit = () => {
         v-model="logo"
         :name-for-search="form.name"
         :reset-label="$t('common.logo.remove')"
-        :tabs="ALL_LOGO_TABS"
         :disabled="isPending"
         align="with-labeled-field"
       >
@@ -184,6 +185,7 @@ const handleSubmit = () => {
         :label="$t(`budgets.limitKind.kinds.${form.limitKind}.amountLabel`)"
         :placeholder="$t('budgets.settings.limitPlaceholder')"
         type="number"
+        :decimals="baseCurrencyDecimals"
         only-positive
         :disabled="isPending"
       />

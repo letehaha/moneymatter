@@ -4,6 +4,7 @@ import {
   BLANK_FILTER_VALUE,
   CategorizationMeta,
   CATEGORIZATION_SOURCE,
+  type Cents,
   FILTER_OPERATION,
   PAYMENT_TYPES,
   RecordId,
@@ -15,15 +16,18 @@ import {
   TransactionDeletionReason,
   TransactionLocation,
   TransactionModel,
+  isValueTrackedCategory,
 } from '@bt/shared/types';
+import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
+import { roundTransactionMoney } from '@common/lib/round-transaction-money';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
-import { MoneyField } from '@common/types/money-column';
+import { MoneyField, toMoneyColumnValue } from '@common/types/money-column';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { removeUndefinedKeys } from '@js/helpers';
 import { logger } from '@js/utils/logger';
-import Accounts, { isBankLinkedAccount } from '@models/accounts.model';
+import Accounts, { getAccountOwnerUserId } from '@models/accounts.model';
 import Balances from '@models/balances.model';
 import Categories from '@models/categories.model';
 import Currencies from '@models/currencies.model';
@@ -34,7 +38,7 @@ import TrackerTransactions from '@models/tracker-transactions.model';
 import Trackers from '@models/trackers.model';
 import TransactionGroupItems from '@models/transaction-group-items.model';
 import TransactionGroups, { dissolveUndersizedGroups } from '@models/transaction-groups.model';
-import TransactionSplits from '@models/transaction-splits.model';
+import TransactionSplits, { tagsInclude } from '@models/transaction-splits.model';
 import TransactionTags from '@models/transaction-tags.model';
 import { hasBalanceRelevantChange } from '@models/transactions-balance-relevance';
 import {
@@ -59,8 +63,11 @@ import {
   isEmptyFragment,
   plannedWhere,
 } from '@models/transactions-query/where-builders';
+import { parseSearchAmount } from '@models/transactions-search-amount';
 import Users from '@models/users.model';
+import { SEAM_ACCOUNT_ATTRIBUTES, assertRowDeletableOnAccount } from '@services/accounts/seam';
 import { updateAccountBalanceForChangedTx } from '@services/accounts/update-balance-for-changed-tx';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import {
   Op,
   FindAttributeOptions,
@@ -102,18 +109,11 @@ export const prepareTXInclude = ({
     include.push({
       model: TransactionSplits,
       as: 'splits',
-      include: [{ model: Categories, as: 'category' }],
+      include: [{ model: Categories, as: 'category' }, tagsInclude()],
     });
   }
 
-  if (includeTags) {
-    include.push({
-      model: Tags,
-      through: { attributes: [] },
-      attributes: ['id', 'name', 'color', 'icon'],
-      required: false,
-    });
-  }
+  if (includeTags) include.push(tagsInclude());
 
   return include;
 };
@@ -144,6 +144,35 @@ export const fullTransactionIncludes = () => [
   groupsInclude(),
 ];
 
+/** Money is stored as exact decimal strings. */
+interface ManualMatchValues {
+  note: string | null;
+  location: TransactionLocation | null;
+  externalUrl: string | null;
+  externalReference: string | null;
+  originalAmount: string | null;
+  originalCurrencyCode: string | null;
+}
+
+/** Set when a bank row merged into a hand-typed row: what Unmatch needs to split them again. */
+export interface ManualMatchMarker {
+  matchedAt: string;
+  /** The user's row before the merge. */
+  original: ManualMatchValues & {
+    time: string;
+    amount: string;
+    transactionType: TRANSACTION_TYPES;
+    commissionRate: string;
+    cashbackAmount: string;
+    payeeId: string | null;
+    externalData: Record<string, unknown> | null;
+    /** A file-imported row's own id, such as an OFX FITID. Missing on markers stored before it was kept. */
+    originalId?: string | null;
+  };
+  /** What the bank sent for the fields the merge kept from the user's row. */
+  bank: ManualMatchValues & { rawMerchantName: string | null };
+}
+
 export interface TransactionsAttributes {
   id: string;
   amount: Money;
@@ -171,12 +200,16 @@ export interface TransactionsAttributes {
   originalId: string; // Stores the original id from external source
   // JSON of any addition fields
   externalData: {
-    operationAmount?: number;
-    balance?: number;
+    operationAmount?: Cents;
+    balance?: Cents;
     hold?: boolean;
     receiptId?: string;
     /** Set on transactions created by the balance-adjustment flow. */
     balanceAdjustment?: boolean;
+    /** On a value-tracked account's adjustment: the value, in the account currency, the account holds at the end of the row's UTC date. */
+    balanceAdjustmentTarget?: number;
+    /** On a valuation: seeded from the asset's purchase price and date, and kept in step with them. */
+    purchaseValuation?: boolean;
     /** Set when the row was created with `applyAutomations`; keeps it automation-eligible. */
     applyAutomations?: boolean;
     /**
@@ -184,6 +217,8 @@ export interface TransactionsAttributes {
      * the row changes account, so a relink of that account never retypes it.
      */
     originalSource?: { originalId: string; importedFrom: string | null; accountType: ACCOUNT_TYPES };
+    plaidAccountId?: string;
+    manualMatch?: ManualMatchMarker;
   } & Record<string, unknown>;
   commissionRate: Money;
   refCommissionRate: Money;
@@ -194,6 +229,18 @@ export interface TransactionsAttributes {
   isPlanned: boolean;
   /** Set by the user to keep this row out of the reports: one-off movements such as a property sale. */
   excludeFromStats: boolean;
+  /** Asset or vehicle account this income or expense is about. Informational: no balance reads it. */
+  linkedAssetId: string | null;
+  /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
+  excludeFromAssetTotals: boolean;
+  /**
+   * False on the cash leg of a same-currency loan payment leaves its principal (the loan leg) out
+   * of spending. True on any row that isn't a loan-payment cash leg; the transfer create and update
+   * paths reset a cross-currency payment to true.
+   */
+  countPrincipalAsSpending: boolean;
+  /** Interest part of a same-currency loan payment, on its loan leg only. Null when not split. */
+  interestAmount: Money | null;
   categorizationMeta: CategorizationMeta | null;
   payeeId: string | null;
   payeeLocked: boolean;
@@ -220,10 +267,12 @@ export const PAYMENT_LINK_FIELDS = [
 
 export type PaymentLinkFields = Pick<TransactionsAttributes, (typeof PAYMENT_LINK_FIELDS)[number]>;
 
-/** `excludeFromStats` is absent on snapshots stored before the column existed. */
+/** `excludeFromStats`, `linkedAssetId` and `excludeFromAssetTotals` are absent on snapshots stored before their columns existed. */
 export type PaymentLinkSnapshot = Omit<PaymentLinkFields, 'excludeFromStats'> & {
   excludeFromStats?: boolean;
   tagIds: string[];
+  linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
 };
 
 @Table({
@@ -238,11 +287,11 @@ export default class Transactions extends Model {
   @Column(IdColumn())
   declare id: RecordId;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare amount: Money;
 
   // Amount in curreny of account
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare refAmount: Money;
 
   @Length({ max: 2000 })
@@ -325,7 +374,7 @@ export default class Transactions extends Model {
   category!: Categories;
 
   @ForeignKey(() => Currencies)
-  @Column({ allowNull: true, type: DataType.STRING(3) })
+  @Column({ allowNull: true, type: DataType.STRING(CURRENCY_CODE_MAX_LENGTH) })
   currencyCode!: string;
 
   @Column({
@@ -336,7 +385,7 @@ export default class Transactions extends Model {
   accountType!: ACCOUNT_TYPES;
 
   @ForeignKey(() => Currencies)
-  @Column({ allowNull: true, defaultValue: null, type: DataType.STRING(3) })
+  @Column({ allowNull: true, defaultValue: null, type: DataType.STRING(CURRENCY_CODE_MAX_LENGTH) })
   refCurrencyCode!: string;
 
   @Column({
@@ -365,22 +414,22 @@ export default class Transactions extends Model {
   })
   externalData!: TransactionsAttributes['externalData'];
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare commissionRate: Money;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare refCommissionRate: Money;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare cashbackAmount: Money;
 
   // Metadata only: no balance, statistics, tracker or budget-plan path reads these. What the user spent in a
   // foreign currency, with its ISO 4217 code. Both hold a value or both stay null.
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare originalAmount: Money | null;
 
   @ForeignKey(() => Currencies)
-  @Column({ allowNull: true, defaultValue: null, type: DataType.STRING(3) })
+  @Column({ allowNull: true, defaultValue: null, type: DataType.STRING(CURRENCY_CODE_MAX_LENGTH) })
   originalCurrencyCode!: string | null;
 
   // Represents if the transaction refunds another tx, or is being refunded by other. Added only for
@@ -408,6 +457,25 @@ export default class Transactions extends Model {
     defaultValue: false,
   })
   declare excludeFromStats: boolean;
+
+  // `references` instead of `@ForeignKey`: a second foreign key to Accounts would make the
+  // `account` association ambiguous.
+  @Column({
+    allowNull: true,
+    type: DataType.UUID,
+    references: { model: 'Accounts', key: 'id' },
+    onDelete: 'SET NULL',
+  })
+  linkedAssetId!: RecordId | null;
+
+  @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: false })
+  declare excludeFromAssetTotals: boolean;
+
+  @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: true })
+  declare countPrincipalAsSpending: boolean;
+
+  @MoneyField({ allowNull: true })
+  declare interestAmount: Money | null;
 
   // Metadata about how this transaction was categorized (manual, ai, user_rule, subscription_rule, payee_rule)
   @Column({
@@ -442,7 +510,7 @@ export default class Transactions extends Model {
   paymentParentId!: RecordId | null;
 
   // The row's share in the main row's currency; null when both currencies match.
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare paymentAmount: Money | null;
 
   // A linked row's own values from before the link, restored on unlink. Null on rows the payment created.
@@ -481,7 +549,7 @@ export default class Transactions extends Model {
       case TRANSACTION_TRANSFER_NATURE.transfer_to_venture: {
         // Single-leg transfer: no paired transferId, but ref fields must still be set so
         // downstream aggregations can find the row. `refAmount == null` matches both null
-        // and undefined returned by the Money getter when the underlying cents are null.
+        // and undefined returned by the Money getter when the underlying value is null.
         if (!refCurrencyCode || refAmount == null) {
           throw new ValidationError({
             message: t({ key: 'transactions.refFieldsRequiredForTransferToPortfolio' }),
@@ -501,7 +569,7 @@ export default class Transactions extends Model {
   }
 
   /**
-   * Vehicle-account write invariant — enforced at the lowest funnel every
+   * Vehicle- and asset-account write invariant — enforced at the lowest funnel every
    * transaction write passes through.
    *
    * A vehicle is a regular `Accounts` row (accountCategory: 'vehicle') whose
@@ -513,33 +581,73 @@ export default class Transactions extends Model {
    * so the next lazy refresh recomputes from the stale anchor and silently
    * discards the change. That is data loss, not just a confusing UI state.
    *
-   * Rejecting every nature except `transfer_out_wallet` here covers every path
+   * Rejecting every other nature here covers every path
    * that creates or moves a transaction row: the manage-transaction UI, MCP
    * tools, bank sync, CSV import, direct API calls and any future endpoint all
-   * funnel through this model. The legit override path passes for free — it IS a
-   * `transfer_out_wallet`. (Note: a vehicle's `currentBalance` can also move
+   * funnel through this model (bulk updates skip it). The override path passes: it
+   * IS a `transfer_out_wallet`. (Note: a vehicle's `currentBalance` can also move
    * WITHOUT a transaction row — via `accountsService.updateAccount` — so that
    * path is guarded separately in the service; this hook is not the whole story.)
+   *
+   * A value-tracked account (an asset) holds only its valuations.
    */
   @BeforeCreate
   @BeforeUpdate
-  static async enforceVehicleAccountInvariant(instance: Transactions) {
-    // `transfer_out_wallet` is the only nature ever valid on a vehicle account,
-    // so short-circuit before the account lookup. The lookup still runs for
-    // every other write (most income/expense/transfer rows) — it's a narrow
-    // single-column PK read, and only the override/adjustment rows skip it.
-    if (instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return;
-
+  static async enforceManagedValueInvariant(instance: Transactions) {
     const account = await Accounts.findByPk(instance.accountId, {
       attributes: ['accountCategory'],
     });
-    // A missing account isn't a vehicle (FK / other validation rejects orphan
-    // rows); only vehicle accounts are locked down here.
-    if (account?.accountCategory !== ACCOUNT_CATEGORIES.vehicle) return;
+    // FK validation rejects orphan rows.
+    if (!account) return;
 
-    throw new ValidationError({
-      message: t({ key: 'transactions.vehicleAccountReadonly' }),
-    });
+    if (
+      account.accountCategory === ACCOUNT_CATEGORIES.vehicle &&
+      instance.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_out_wallet
+    ) {
+      throw new ValidationError({ message: t({ key: 'transactions.vehicleAccountReadonly' }) });
+    }
+
+    if (
+      isValueTrackedCategory({ category: account.accountCategory }) &&
+      !getValuationTarget({ transaction: instance })
+    ) {
+      throw new ValidationError({ message: t({ key: 'transactions.assetAccountReadonly' }) });
+    }
+  }
+
+  /** Only a standalone income or expense can be about an asset. Bulk updates skip this hook and must null the link and the flag themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static clearLinkedAsset(instance: Transactions) {
+    if (
+      instance.linkedAssetId &&
+      (instance.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || instance.paymentParentId)
+    ) {
+      instance.linkedAssetId = null;
+    }
+    if (instance.linkedAssetId === null && instance.excludeFromAssetTotals) instance.excludeFromAssetTotals = false;
+  }
+
+  /** Bulk updates skip this hook and must reset the flag themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static resetCountPrincipalAsSpending(instance: Transactions) {
+    const isLoanCashLeg =
+      instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      instance.transactionType === TRANSACTION_TYPES.expense;
+    if (!isLoanCashLeg && instance.countPrincipalAsSpending === false) instance.countPrincipalAsSpending = true;
+  }
+
+  /** Bulk updates skip this hook and must clear the interest themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static clearInterestOffLoanLeg(instance: Transactions) {
+    const isLoanLeg =
+      instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      instance.transactionType === TRANSACTION_TYPES.income;
+    if (!isLoanLeg && instance.interestAmount !== null && instance.interestAmount !== undefined) {
+      instance.interestAmount = null;
+    }
   }
 
   /**
@@ -592,12 +700,82 @@ export default class Transactions extends Model {
     await recomputeLoanBalance({ loanAccountId: accountId });
   }
 
+  /**
+   * True when a manual row sits on a bank account, whose balance the bank owns, so the caller skips
+   * its own writes. Times before the account's seam schedule its rebuild, for bank rows too.
+   * Lazy-imported to avoid a model→service cycle.
+   */
+  private static async isBalanceOwnedByBank({
+    accountId,
+    accountType,
+    times,
+    excludeTransactionId,
+  }: {
+    accountId: string;
+    accountType: ACCOUNT_TYPES;
+    times: Date[];
+    excludeTransactionId?: string;
+  }): Promise<boolean> {
+    const { schedulePreSeamRebuild } = await import('@services/balances/revalue-balance-history.service');
+    const isBankAccount = await schedulePreSeamRebuild({ accountId, times, excludeTransactionId });
+    return isBankAccount && accountType === ACCOUNT_TYPES.system;
+  }
+
+  /**
+   * A manual row moving between accounts when at least one side is a bank account: each manual
+   * side moves its own balance, a bank side only rebuilds its days before the seam.
+   * False when neither side is a bank account.
+   */
+  private static async applyMoveTouchingBankAccount({
+    newData,
+    prevData,
+  }: {
+    newData: Transactions;
+    prevData: Transactions;
+  }): Promise<boolean> {
+    if (newData.accountType !== ACCOUNT_TYPES.system) return false;
+
+    const leavesBankAccount = await Transactions.isBalanceOwnedByBank({
+      accountId: prevData.accountId,
+      accountType: prevData.accountType,
+      times: [prevData.time],
+    });
+    const entersBankAccount = await Transactions.isBalanceOwnedByBank({
+      accountId: newData.accountId,
+      accountType: newData.accountType,
+      times: [newData.time],
+    });
+    if (!leavesBankAccount && !entersBankAccount) return false;
+
+    if (!leavesBankAccount) {
+      await updateAccountBalanceForChangedTx({
+        accountId: prevData.accountId,
+        prevAmount: prevData.amount,
+        transactionType: prevData.transactionType,
+      });
+      await Balances.handleTransactionChange({ data: prevData, isDelete: true });
+    }
+    if (!entersBankAccount) {
+      await updateAccountBalanceForChangedTx({
+        accountId: newData.accountId,
+        amount: newData.amount,
+        transactionType: newData.transactionType,
+      });
+      await Balances.handleTransactionChange({ data: newData });
+    }
+    return true;
+  }
+
   @AfterCreate
   static async updateAccountBalanceAfterCreate(instance: Transactions) {
     const { accountType, accountId, amount, transactionType } = instance;
 
     // A planned row records money that hasn't moved yet.
     if (instance.isPlanned) return;
+
+    if (await Transactions.isBalanceOwnedByBank({ accountId, accountType, times: [instance.time] })) {
+      return;
+    }
 
     if (accountType === ACCOUNT_TYPES.system) {
       await updateAccountBalanceForChangedTx({
@@ -629,6 +807,16 @@ export default class Transactions extends Model {
     becameReal: boolean;
   }): Promise<void> {
     if (becameReal) {
+      if (
+        await Transactions.isBalanceOwnedByBank({
+          accountId: newData.accountId,
+          accountType: newData.accountType,
+          times: [newData.time],
+        })
+      ) {
+        return;
+      }
+
       if (newData.accountType === ACCOUNT_TYPES.system) {
         await updateAccountBalanceForChangedTx({
           accountId: newData.accountId,
@@ -638,6 +826,17 @@ export default class Transactions extends Model {
       }
 
       await Balances.handleTransactionChange({ data: newData });
+      return;
+    }
+
+    if (
+      await Transactions.isBalanceOwnedByBank({
+        accountId: prevData.accountId,
+        accountType: prevData.accountType,
+        times: [prevData.time],
+        excludeTransactionId: newData.id,
+      })
+    ) {
       return;
     }
 
@@ -662,19 +861,19 @@ export default class Transactions extends Model {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const prevData: Transactions = (instance as any)._previousDataValues;
 
-    // Must run while the money fields are still raw cents — the conversion below
+    // Must run while the money fields are still raw decimal strings — the conversion below
     // replaces them with Money instances, which no longer compare by value.
     if (!hasBalanceRelevantChange({ next: newData, prev: prevData })) return;
 
-    // dataValues/previousDataValues are raw DB values (cents integers), not Money.
+    // dataValues/previousDataValues are raw DB values (decimal strings), not Money.
     // Convert in-place so downstream code that expects Money objects works correctly.
     const MONEY_FIELDS = ['amount', 'refAmount', 'commissionRate', 'refCommissionRate', 'cashbackAmount'] as const;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const newRaw = newData as any,
       prevRaw = prevData as any;
     for (const field of MONEY_FIELDS) {
-      newRaw[field] = Money.fromCents(newRaw[field]);
-      prevRaw[field] = Money.fromCents(prevRaw[field]);
+      newRaw[field] = Money.fromDecimal(newRaw[field]);
+      prevRaw[field] = Money.fromDecimal(prevRaw[field]);
     }
 
     const wasPlanned = Boolean(prevData.isPlanned);
@@ -689,6 +888,18 @@ export default class Transactions extends Model {
     if (isPlanned) return;
 
     const isAccountChanged = newData.accountId !== prevData.accountId;
+
+    if (isAccountChanged) {
+      if (await Transactions.applyMoveTouchingBankAccount({ newData, prevData })) return;
+    } else if (
+      await Transactions.isBalanceOwnedByBank({
+        accountId: newData.accountId,
+        accountType: newData.accountType,
+        times: [prevData.time, newData.time],
+      })
+    ) {
+      return;
+    }
 
     if (newData.accountType === ACCOUNT_TYPES.system) {
       if (isAccountChanged) {
@@ -759,7 +970,16 @@ export default class Transactions extends Model {
     // Planned rows never moved a balance, so there is nothing to take back. A row that is
     // already soft-deleted had its balance taken back then. Group bookkeeping below still
     // has to run so groups keep auto-dissolving.
-    if (!instance.isPlanned && !instance.deletedAt) {
+    if (
+      !instance.isPlanned &&
+      !instance.deletedAt &&
+      !(await Transactions.isBalanceOwnedByBank({
+        accountId,
+        accountType,
+        times: [instance.time],
+        excludeTransactionId: instance.id,
+      }))
+    ) {
       if (accountType === ACCOUNT_TYPES.system) {
         await updateAccountBalanceForChangedTx({
           accountId,
@@ -788,7 +1008,7 @@ export default class Transactions extends Model {
     // When a balance-adjustment ("transfer_out_wallet") tx on a vehicle account
     // is deleted, the user's manual override is being undone. Re-derive the
     // vehicle's depreciation anchor by walking the REMAINING overrides forward
-    // from purchase. The cents-arithmetic Account.currentBalance decremented by
+    // from purchase. The flat Account.currentBalance decremented by
     // BeforeDestroy is not the right anchor value — once the override chain has
     // more than one entry, the prior override's post-tx value depends on the
     // curve between it and the deleted one, not on a flat subtraction.
@@ -883,6 +1103,7 @@ export function buildOrderClause({
     // NULLIF: notes saved as an empty string must land with the NULL ones, not first.
     [TRANSACTION_SORT_FIELD.note]: `NULLIF("Transactions"."note", '')`,
     [TRANSACTION_SORT_FIELD.categorizationSource]: `("Transactions"."categorizationMeta"->>'source')`,
+    [TRANSACTION_SORT_FIELD.createdAt]: '"Transactions"."createdAt"',
   };
 
   // `order` is a validated SORT_DIRECTIONS enum value ('ASC'/'DESC') — safe to interpolate.
@@ -932,6 +1153,60 @@ function buildNoneOrAnyJunctionCondition({
   if (!ids.length) return literal(inNone);
   const inAny = `EXISTS (${junction} AND ${alias}."${column}" IN (${idList}))`;
   return literal(allowNone ? `(${inNone} OR ${inAny})` : inAny);
+}
+
+/**
+ * A row matches when one of its legs passes every category and tag filter: the primary leg (while
+ * the splits leave part of the native `amount` over) or a split leg, tagged with the transaction's
+ * tags plus its own. Must agree with `legMatchesFilters`; transaction-level tag exclusion is applied apart.
+ */
+function buildMatchingLegCondition({
+  categoryIds,
+  tagIds,
+  includeUntagged,
+  excludedTagIds,
+}: {
+  categoryIds?: string[];
+  tagIds: string[];
+  includeUntagged: boolean;
+  excludedTagIds?: string[];
+}) {
+  const categoryList = categoryIds?.length ? toSqlIdList({ ids: categoryIds, paramName: 'categoryIds' }) : null;
+  const tagList = tagIds.length ? toSqlIdList({ ids: tagIds, paramName: 'tagIds' }) : null;
+  const excludedList = excludedTagIds?.length
+    ? toSqlIdList({ ids: excludedTagIds, paramName: 'excludedTagIds' })
+    : null;
+
+  const txTags = `SELECT 1 FROM "TransactionTags" lt WHERE lt."transactionId" = "Transactions"."id"`;
+  const splitTags = `SELECT 1 FROM "TransactionSplitTags" lst WHERE lst."splitId" = ls."id"`;
+  const tagMatch = ({ onSplit }: { onSplit: boolean }) => {
+    const anyOf: string[] = [];
+    if (tagList) {
+      anyOf.push(`EXISTS (${txTags} AND lt."tagId" IN (${tagList}))`);
+      if (onSplit) anyOf.push(`EXISTS (${splitTags} AND lst."tagId" IN (${tagList}))`);
+    }
+    if (includeUntagged) {
+      anyOf.push(onSplit ? `(NOT EXISTS (${txTags}) AND NOT EXISTS (${splitTags}))` : `NOT EXISTS (${txTags})`);
+    }
+    return anyOf.length ? `(${anyOf.join(' OR ')})` : null;
+  };
+
+  const primaryLeg = [
+    `(NOT EXISTS (SELECT 1 FROM "TransactionSplits" ps WHERE ps."transactionId" = "Transactions"."id")
+      OR "Transactions"."amount" > (SELECT SUM(ps."amount") FROM "TransactionSplits" ps WHERE ps."transactionId" = "Transactions"."id"))`,
+    categoryList && `"Transactions"."categoryId" IN (${categoryList})`,
+    tagMatch({ onSplit: false }),
+  ].filter(Boolean);
+  const splitLeg = [
+    `ls."transactionId" = "Transactions"."id"`,
+    categoryList && `ls."categoryId" IN (${categoryList})`,
+    tagMatch({ onSplit: true }),
+    excludedList && `NOT EXISTS (${splitTags} AND lst."tagId" IN (${excludedList}))`,
+  ].filter(Boolean);
+
+  return literal(
+    `((${primaryLeg.join(' AND ')}) OR EXISTS (SELECT 1 FROM "TransactionSplits" ls WHERE ${splitLeg.join(' AND ')}))`,
+  );
 }
 
 // A row linked to `keepLinksWith` stays even when it also has links to other transactions.
@@ -1020,6 +1295,7 @@ export const findWithFilters = async ({
   refAmountGte,
   refAmountLte,
   categoryIds,
+  excludedCategoryIds,
   payeeIds,
   noteSearch,
   search,
@@ -1027,6 +1303,7 @@ export const findWithFilters = async ({
   categorizationSource,
   categorizedAt,
   batchId,
+  linkedAssetId,
 }: {
   /** How planned rows are treated. `{ visibleTo }` keeps other users' plans out while leaving the caller's own visible. */
   planned: PlannedPolicy;
@@ -1094,9 +1371,14 @@ export const findWithFilters = async ({
   /** Filter: refAmount <= this value - for cross-currency matching */
   refAmountLte?: Money;
   categoryIds?: string[];
+  /**
+   * Exclude rows whose main `categoryId` is one of these ids, matched literally; uncategorized rows and splits are kept.
+   * Callers must pass descendants themselves (`getTransactions` expands them).
+   */
+  excludedCategoryIds?: string[];
   payeeIds?: string[];
   noteSearch?: string[]; // array of keywords
-  /** Free-text search over note, payee name and tag names. Words are AND-ed, each matched case-insensitively. */
+  /** Free-text search over note, payee name, tag names, and exact amount. Words are AND-ed, each matched case-insensitively. */
   search?: string;
   attributes?: (keyof Transactions)[];
   categorizationSource?: CATEGORIZATION_SOURCE;
@@ -1104,6 +1386,7 @@ export const findWithFilters = async ({
   categorizedAt?: string;
   /** Filter to only transactions from one import batch (`externalData.importDetails.batchId`). */
   batchId?: string;
+  linkedAssetId?: string;
 }) => {
   const cap = capPolicy({ completeness });
   // Created before the first await so the stack still holds the frames of the site that
@@ -1132,6 +1415,7 @@ export const findWithFilters = async ({
     ...removeUndefinedKeys({
       accountType,
       transactionType,
+      linkedAssetId,
     }),
   };
 
@@ -1180,33 +1464,6 @@ export const findWithFilters = async ({
     pushAndCondition(literal(`${hasAttachment ? '' : 'NOT '}${HAS_ATTACHMENTS_SQL}`));
   }
 
-  if (categoryIds && categoryIds.length > 0) {
-    // Find transactions that have splits with any of the requested category IDs.
-    // Under `access: 'pre-scoped'` we widen the lookup to any user's splits — the caller's
-    // upstream scoping (accessible accountIds / tracker ids) constrains the final rows, so
-    // this stays safe.
-    const splitsWhere: Record<string, unknown> = { categoryId: { [Op.in]: categoryIds } };
-    if (access !== 'pre-scoped') splitsWhere.userId = access.creator;
-    const transactionIdsWithMatchingSplits = await TransactionSplits.findAll({
-      attributes: ['transactionId'],
-      where: splitsWhere,
-      raw: true,
-    }).then((results) => [...new Set(results.map((r) => r.transactionId))]);
-
-    if (transactionIdsWithMatchingSplits.length > 0) {
-      // Include transactions where primary category matches OR has splits with matching category
-      whereClause[Op.or as unknown as string] = [
-        { categoryId: { [Op.in]: categoryIds } },
-        { id: { [Op.in]: transactionIdsWithMatchingSplits } },
-      ];
-    } else {
-      // No splits match, just filter by primary categoryId
-      whereClause.categoryId = {
-        [Op.in]: categoryIds,
-      };
-    }
-  }
-
   if (payeeIds && payeeIds.length > 0) {
     const realPayeeIds = payeeIds.filter((id) => id !== BLANK_FILTER_VALUE);
     if (realPayeeIds.length === payeeIds.length) {
@@ -1248,12 +1505,12 @@ export const findWithFilters = async ({
     whereClause.amount = {};
     if (amountGte && amountLte) {
       whereClause.amount = {
-        [Op.between]: [amountGte.toCents(), amountLte.toCents()],
+        [Op.between]: [toMoneyColumnValue({ money: amountGte }), toMoneyColumnValue({ money: amountLte })],
       };
     } else if (amountGte) {
-      whereClause.amount[Op.gte] = amountGte.toCents();
+      whereClause.amount[Op.gte] = toMoneyColumnValue({ money: amountGte });
     } else if (amountLte) {
-      whereClause.amount[Op.lte] = amountLte.toCents();
+      whereClause.amount[Op.lte] = toMoneyColumnValue({ money: amountLte });
     }
   }
 
@@ -1261,12 +1518,12 @@ export const findWithFilters = async ({
     whereClause.refAmount = {};
     if (refAmountGte && refAmountLte) {
       whereClause.refAmount = {
-        [Op.between]: [refAmountGte.toCents(), refAmountLte.toCents()],
+        [Op.between]: [toMoneyColumnValue({ money: refAmountGte }), toMoneyColumnValue({ money: refAmountLte })],
       };
     } else if (refAmountGte) {
-      whereClause.refAmount[Op.gte] = refAmountGte.toCents();
+      whereClause.refAmount[Op.gte] = toMoneyColumnValue({ money: refAmountGte });
     } else if (refAmountLte) {
-      whereClause.refAmount[Op.lte] = refAmountLte.toCents();
+      whereClause.refAmount[Op.lte] = toMoneyColumnValue({ money: refAmountLte });
     }
   }
 
@@ -1316,58 +1573,38 @@ export const findWithFilters = async ({
   }
 
   const hasBlankTag = !!requestedTagIds?.includes(BLANK_FILTER_VALUE);
-  const tagIds = hasBlankTag ? requestedTagIds!.filter((id) => id !== BLANK_FILTER_VALUE) : requestedTagIds;
-  if (hasBlankTag || tagIds?.length) {
+  const tagIds = requestedTagIds?.filter((id) => id !== BLANK_FILTER_VALUE) ?? [];
+  if (excludedTagIds?.length) {
     pushAndCondition(
-      buildNoneOrAnyJunctionCondition({
-        ids: tagIds!,
-        paramName: 'tagIds',
-        junctionTable: 'TransactionTags',
-        alias: 'tt',
-        column: 'tagId',
-        allowNone: hasBlankTag,
-      }),
+      literal(
+        `NOT EXISTS (SELECT 1 FROM "TransactionTags" xt WHERE xt."transactionId" = "Transactions"."id" AND xt."tagId" IN (${toSqlIdList({ ids: excludedTagIds, paramName: 'excludedTagIds' })}))`,
+      ),
     );
   }
-
-  // Exclude transactions with specific tags
-  if (excludedTagIds?.length) {
-    const excludedTransactionIds = await TransactionTags.findAll({
-      attributes: ['transactionId'],
-      where: {
-        tagId: {
-          [Op.in]: excludedTagIds,
-        },
-      },
-      raw: true,
-    }).then((results) => results.map((r) => r.transactionId));
-
-    if (excludedTransactionIds.length > 0) {
-      // Merge with existing id exclusions if any
-      if (whereClause.id && (whereClause.id as Record<symbol, string[]>)[Op.notIn]) {
-        const existingExclusions = (whereClause.id as Record<symbol, string[]>)[Op.notIn] as string[];
-        whereClause.id = {
-          ...(whereClause.id as object),
-          [Op.notIn]: [...new Set([...existingExclusions, ...excludedTransactionIds])],
-        };
-      } else {
-        whereClause.id = {
-          ...(whereClause.id as object),
-          [Op.notIn]: excludedTransactionIds,
-        };
-      }
-    }
+  if (excludedCategoryIds?.length) {
+    pushAndCondition(
+      literal(
+        `("Transactions"."categoryId" IS NULL OR "Transactions"."categoryId" NOT IN (${toSqlIdList({ ids: excludedCategoryIds, paramName: 'excludedCategoryIds' })}))`,
+      ),
+    );
+  }
+  if (categoryIds?.length || tagIds.length || hasBlankTag || excludedTagIds?.length) {
+    pushAndCondition(buildMatchingLegCondition({ categoryIds, tagIds, includeUntagged: hasBlankTag, excludedTagIds }));
   }
 
-  // Free-text search: every word must match the note, the payee name or one of the tag names.
-  // Correlated subqueries keep rows unique (a join on tags would duplicate them).
-  // Each word adds two subplans; past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
+  // Free-text search: every word must match the note, the payee name, a tag name (split tags included) or
+  // the exact amount. Correlated subqueries keep rows unique (a join on tags would duplicate them).
+  // Each word adds three subplans; past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
   const searchWords = [...new Set((search ?? '').split(/\s+/).filter(Boolean))].slice(0, 6);
   // Scoping the subqueries by owner lets them use the userId indexes instead of scanning every user's rows.
   const ownerScope = ({ alias }: { alias: string }) =>
     access === 'pre-scoped' ? '' : ` AND ${alias}."userId" = ${Number(access.creator)}`;
   for (const word of searchWords) {
     const pattern = Transactions.sequelize!.escape(`%${word.replace(/[\\%_]/g, '\\$&')}%`);
+    const amount = parseSearchAmount({ term: word });
+    const amountClause = amount
+      ? `OR ${toMoneyColumnValue({ money: amount })} IN ("Transactions"."amount", "Transactions"."refAmount")`
+      : '';
     pushAndCondition(
       literal(`(
         "Transactions"."note" ILIKE ${pattern}
@@ -1377,6 +1614,13 @@ export const findWithFilters = async ({
           JOIN "Tags" st ON st."id" = stt."tagId"
           WHERE stt."transactionId" = "Transactions"."id" AND st."name" ILIKE ${pattern}${ownerScope({ alias: 'st' })}
         )
+        OR EXISTS (
+          SELECT 1 FROM "TransactionSplits" sps
+          JOIN "TransactionSplitTags" spt ON spt."splitId" = sps."id"
+          JOIN "Tags" spg ON spg."id" = spt."tagId"
+          WHERE sps."transactionId" = "Transactions"."id" AND spg."name" ILIKE ${pattern}${ownerScope({ alias: 'spg' })}
+        )
+        ${amountClause}
       )`),
     );
   }
@@ -1532,17 +1776,33 @@ type CreateTxOptionalParams = Partial<
     | 'payeeLocked'
     | 'isPlanned'
     | 'excludeFromStats'
+    | 'linkedAssetId'
     | 'originalAmount'
     | 'originalCurrencyCode'
     | 'paymentParentId'
     | 'paymentAmount'
+    | 'interestAmount'
   >
 >;
 
-export type CreateTransactionPayload = CreateTxRequiredParams & CreateTxOptionalParams;
+export type CreateTransactionPayload = CreateTxRequiredParams &
+  CreateTxOptionalParams & {
+    /** Owner of the account; its definition of the currency governs the native amounts. */
+    definitionOwnerUserId: number;
+  };
 
-export const createTransaction = async ({ userId, ...rest }: CreateTransactionPayload) => {
-  const response = await Transactions.create({ userId, ...rest });
+export const createTransaction = async ({ userId, definitionOwnerUserId, ...rest }: CreateTransactionPayload) => {
+  const { amount, commissionRate, cashbackAmount, originalAmount, refAmount, refCommissionRate } = rest;
+  const rounded = await roundTransactionMoney({
+    values: { amount, commissionRate, cashbackAmount, originalAmount, refAmount, refCommissionRate },
+    userId,
+    definitionOwnerUserId,
+    currencyCode: rest.currencyCode,
+    refCurrencyCode: rest.refCurrencyCode,
+    originalCurrencyCode: rest.originalCurrencyCode,
+  });
+
+  const response = await Transactions.create({ userId, ...rest, ...rounded });
 
   return getTransactionById({
     id: response.get('id'),
@@ -1553,6 +1813,10 @@ export const createTransaction = async ({ userId, ...rest }: CreateTransactionPa
 export interface UpdateTransactionByIdParams {
   id: string;
   userId: number;
+  /** Owner of the account; its definition of the currency governs the native amounts. Looked up when absent. */
+  definitionOwnerUserId?: number;
+  /** Whose definition of `originalCurrencyCode` rounds `originalAmount`: the caller. Defaults to `userId`. */
+  originalCurrencyOwnerUserId?: number;
   amount?: Money;
   refAmount?: Money;
   note?: string | null;
@@ -1576,6 +1840,10 @@ export interface UpdateTransactionByIdParams {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
+  countPrincipalAsSpending?: boolean;
+  interestAmount?: Money | null;
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;
   externalData?: TransactionsAttributes['externalData'];
@@ -1584,8 +1852,63 @@ export interface UpdateTransactionByIdParams {
   paymentLinkSnapshot?: PaymentLinkSnapshot | null;
 }
 
+/**
+ * Rounds the money fields of a single-row update. The currencies the fields are denominated in
+ * come from the payload when it carries them, and from the stored row otherwise.
+ */
+const roundUpdatePayloadMoney = async ({
+  id,
+  userId,
+  definitionOwnerUserId,
+  originalCurrencyOwnerUserId = userId,
+  payload,
+}: {
+  id: string;
+  userId: number;
+  definitionOwnerUserId?: number;
+  originalCurrencyOwnerUserId?: number;
+  payload: Omit<UpdateTransactionByIdParams, 'id' | 'userId' | 'definitionOwnerUserId' | 'originalCurrencyOwnerUserId'>;
+}) => {
+  const { amount, refAmount, originalAmount } = payload;
+
+  if (amount === undefined && refAmount === undefined && (originalAmount === undefined || originalAmount === null)) {
+    return {};
+  }
+
+  const needsStoredRow =
+    payload.currencyCode === undefined ||
+    (definitionOwnerUserId === undefined && payload.accountId === undefined) ||
+    (refAmount !== undefined && payload.refCurrencyCode === undefined) ||
+    (originalAmount !== undefined && originalAmount !== null && payload.originalCurrencyCode === undefined);
+
+  const stored = needsStoredRow
+    ? await Transactions.findOne({
+        where: { id, userId },
+        attributes: ['accountId', 'currencyCode', 'refCurrencyCode', 'originalCurrencyCode'],
+        paranoid: false,
+      })
+    : null;
+
+  const currencyCode = payload.currencyCode ?? stored?.currencyCode;
+
+  const accountId = payload.accountId ?? stored?.accountId;
+  const ownerUserId = definitionOwnerUserId ?? (accountId ? await getAccountOwnerUserId({ id: accountId }) : undefined);
+
+  // No row and no currency: nothing to round against, and the update matches nothing anyway.
+  if (!currencyCode || ownerUserId === undefined) return {};
+
+  return roundTransactionMoney({
+    values: { amount, refAmount, originalAmount },
+    userId: originalCurrencyOwnerUserId,
+    definitionOwnerUserId: ownerUserId,
+    currencyCode,
+    refCurrencyCode: payload.refCurrencyCode ?? stored?.refCurrencyCode,
+    originalCurrencyCode: payload.originalCurrencyCode ?? stored?.originalCurrencyCode,
+  });
+};
+
 export const updateTransactionById = async (
-  { id, userId, ...payload }: UpdateTransactionByIdParams,
+  { id, userId, definitionOwnerUserId, originalCurrencyOwnerUserId, ...payload }: UpdateTransactionByIdParams,
   {
     // For refunds we need to have an option to disable them. Otherwise there will be some kind of
     // deadlock - request stucks forever with no error message. TODO: consider removing this logic at all
@@ -1594,7 +1917,15 @@ export const updateTransactionById = async (
 ) => {
   const where = { id, userId };
 
-  await Transactions.update(removeUndefinedKeys(payload), {
+  const rounded = await roundUpdatePayloadMoney({
+    id,
+    userId,
+    definitionOwnerUserId,
+    originalCurrencyOwnerUserId,
+    payload,
+  });
+
+  await Transactions.update(removeUndefinedKeys({ ...payload, ...rounded }), {
     where,
     individualHooks,
   });
@@ -1618,6 +1949,7 @@ export const updateTransactions = (
     refundLinked?: boolean;
     payeeId?: string | null;
     payeeLocked?: boolean;
+    excludeFromStats?: boolean;
     categorizationMeta?: CategorizationMeta | null;
   },
   where: Record<string, unknown> & { userId: number },
@@ -1650,12 +1982,9 @@ export const deleteTransactionById = async ({
 
   if (!tx) return true;
 
-  // A plan on a provider account is the user's own row that the bank has never reported,
-  // so deleting it takes nothing away from the sync.
-  if (!tx.isPlanned && (await isBankLinkedAccount({ id: tx.accountId }))) {
-    throw new ValidationError({
-      message: t({ key: 'transactions.cannotDeleteExternal' }),
-    });
+  if (!tx.isPlanned) {
+    const account = await Accounts.findByPk(tx.accountId, { attributes: [...SEAM_ACCOUNT_ATTRIBUTES] });
+    if (account) assertRowDeletableOnAccount({ account, transaction: tx });
   }
 
   if (trash) {

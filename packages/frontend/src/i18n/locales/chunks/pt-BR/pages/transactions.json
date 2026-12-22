@@ -11,7 +11,10 @@
           "thisMonth": "Este mês",
           "last3Months": "Últimos 3 meses",
           "last6Months": "Últimos 6 meses",
-          "last12Months": "Últimos 12 meses"
+          "last12Months": "Últimos 12 meses",
+          "lastMonth": "Last month",
+          "thisYear": "This year",
+          "lastYear": "Last year"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Todos os tipos"
       },
       "amountRange": {
-        "from": "Valor a partir de (gte)",
-        "to": "Até (lte)",
-        "placeholderFrom": ">= que",
-        "placeholderTo": "<= que",
+        "label": "Amount",
         "compactFrom": "Valor mín.",
-        "compactTo": "Valor máx."
+        "compactTo": "Valor máx.",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Reembolsos"
@@ -45,16 +47,15 @@
         "exclude": "Excluir",
         "only": "Somente"
       },
-      "noteIncludes": {
-        "label": "Observação contém (separado por vírgulas)",
-        "placeholder": "Amazon,nike",
-        "compactPlaceholder": "Buscar nas observações"
+      "search": {
+        "placeholder": "Search notes, payees and tags"
       },
       "tags": {
         "allTags": "Todas as tags",
         "tagSingular": "tag",
         "tagPlural": "tags",
         "selected": "selecionadas",
+        "excluded": "excluded",
         "searchPlaceholder": "Buscar tags…",
         "blankOption": "Sem tags"
       },
@@ -68,8 +69,7 @@
         "type": "Tipo",
         "tags": "Tags",
         "budgets": "Acompanhamentos",
-        "amount": "Faixa de valor",
-        "note": "Observações"
+        "amount": "Faixa de valor"
       },
       "transferNature": {
         "label": "Tipos de transferência",
@@ -115,6 +115,7 @@
       "cancelButton": "Cancelar",
       "confirmApplyButton": "Aplicar",
       "successMessage": "Transações atualizadas: {count}",
+      "transferredMessage": "– {count} marked as a transfer | – {count} marked as transfers",
       "unexpectedError": "Ocorreu um erro inesperado",
       "tagModeLabel": "Ação nas tags",
       "tagModeAdd": "Adicionar às tags existentes",
@@ -126,6 +127,18 @@
       "tagModeAddHint": "Keeps current tags and adds these.",
       "tagModeReplaceHint": "Removes all current tags, then adds these.",
       "tagModeRemoveHint": "Removes only these tags. Other tags stay.",
+      "excludeFromStatsHint": "On keeps the selected transactions out of reports, dashboard widgets, budgets and trackers. Off brings them back. Balances aren't affected.",
+      "excludeFromStatsDontChange": "Don't change stats",
+      "confirmExcludeFromStats": "Exclude from stats",
+      "confirmIncludeInStats": "Include in stats",
+      "transferLabel": "Transfer",
+      "transferHint": "Expenses move money to the place you pick, incomes come from it. The other side of each transfer is created for you. If it's already recorded on the other account, use Transfer matching instead, so it isn't added twice.",
+      "transferAccountLabel": "Other account",
+      "transferPortfolioLabel": "Portfolio",
+      "transferRemove": "Don't mark as transfer",
+      "confirmTransferLabel": "Mark as transfer",
+      "transferSkipped": "{count} transaction won't be marked as a transfer | {count} transactions won't be marked as transfers",
+      "transferSkippedHint": "Some transactions can't become transfers: ones that are already transfers, planned, split, linked as a refund, paid from several accounts, with a zero amount, or added by someone you share the account with. Transactions on the picked account or in another currency are skipped too, and so are custom-currency ones when you pick a portfolio.",
       "totals": {
         "income": "Receitas",
         "expense": "Despesas",
@@ -191,9 +204,15 @@
         "nameRequired": "Digite um nome para o grupo.",
         "minTransactions": "Escolha pelo menos {min} transações",
         "alreadyInGroup": "Algumas transações selecionadas já pertencem a um grupo",
+        "tooManyTransactions": "A group can hold up to {max} transactions, this would make {count}. Transfers count both sides. Deselect some or split them into several groups.",
+        "alreadyInNamedGroup": "Some selected transactions are already in: {name}. A transaction can only be in one group – remove it from there first.",
         "createFailed": "Não foi possível criar o grupo",
         "addFailed": "Não foi possível adicionar as transações ao grupo"
       }
+    },
+    "excludeFromStats": {
+      "label": "Excluded from statistics",
+      "tooltip": "Kept out of the reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list."
     },
     "planned": {
       "label": "Agendada",
@@ -205,6 +224,9 @@
     "pending": {
       "label": "Pendente",
       "tooltip": "O banco ainda não lançou esta transação. Ela não afeta o saldo da conta."
+    },
+    "manualMatch": {
+      "tooltip": "Merged with a bank transaction"
     },
     "table": {
       "columns": {
@@ -221,6 +243,10 @@
         "group": "Grupo",
         "refund": "Reembolso",
         "split": "Divisão"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Fora da carteira",
       "hint": "Clique em uma célula para editá-la, ou em ↗ para abrir a transação completa. Selecione linhas para editar em massa.",
@@ -268,6 +294,7 @@
       "saveFailed": "Não foi possível salvar o campo {field}. Tente de novo.",
       "bankTitle": "Definido pelo seu banco",
       "bankDescription": "Data, conta e valor são sincronizados pela sua conexão bancária. Todo o resto desta transação você pode alterar.",
+      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
       "managedTitle": "Gerenciada em outro lugar",
       "managedDescription": "Esta transação pertence a uma carteira, investimento, veículo ou empréstimo. Altere-a na página correspondente para manter os saldos corretos.",
       "gotIt": "Entendi",

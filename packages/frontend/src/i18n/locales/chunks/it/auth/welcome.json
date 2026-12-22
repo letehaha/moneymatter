@@ -1,20 +1,196 @@
 {
   "auth": {
     "welcome": {
-      "title": "Selezionare la valuta di base",
-      "description": "La valuta di base dovrebbe essere quella usata più spesso. Tutte le transazioni in altre valute verranno convertite in base a questa.",
-      "submitButton": "Conferma valuta",
-      "trialStarted": "Prova gratuita attivata: tutte le funzionalità sono sbloccate per {count} giorno. {link} | Prova gratuita attivata: tutte le funzionalità sono sbloccate per {count} giorni. {link}",
+      "progressLabel": "Avanzamento della configurazione",
+      "goToStep": "Vai al passaggio {current}: {name}",
+      "progress": "{current} di {total} · {name}",
+      "steps": {
+        "currency": "Valuta",
+        "timezone": "Fuso orario",
+        "theme": "Tema",
+        "goals": "Obiettivi",
+        "holdings": "I tuoi beni",
+        "tagSets": "Etichette",
+        "summary": "La tua configurazione"
+      },
       "logout": "Esci",
-      "labels": {
-        "baseCurrency": "Valuta base"
+      "skipSetup": "Salta configurazione",
+      "back": "Indietro",
+      "continue": "Continua",
+      "skip": "Salta",
+      "currency": {
+        "kicker": "Benvenuto in MoneyMatter",
+        "title": "Qual è la tua valuta principale?",
+        "subtitle": "Totali, grafici e budget vengono mostrati in questa valuta. I conti possono comunque essere in qualsiasi valuta.",
+        "suggested": "Consigliata",
+        "reasons": {
+          "timeZoneAndLanguage": "{code} è consigliata in base al fuso orario ({zone}) e alla lingua del browser.",
+          "timeZone": "{code} è consigliata in base al fuso orario ({zone}).",
+          "language": "{code} è consigliata in base alla lingua del browser."
+        },
+        "otherLabel": "Altra valuta",
+        "otherPlaceholder": "Cercare tra tutte le valute",
+        "loading": "Caricamento valute...",
+        "tip": "Nel dubbio, scegliere quella in cui si riceve lo stipendio. Sarà possibile cambiarla in seguito nelle Impostazioni.",
+        "errors": {
+          "load": "Impossibile caricare l'elenco delle valute. Riprovare più tardi."
+        }
       },
-      "placeholders": {
-        "loading": "Caricamento in corso..."
+      "timezone": {
+        "kicker": "Il tuo fuso orario",
+        "title": "Dove ci si trova?",
+        "subtitle": "Il fuso orario serve ad assegnare il giorno corretto alle transazioni sincronizzate dalla banca e a quelle manuali, e a mostrare correttamente le analisi.",
+        "fieldLabel": "Fuso orario",
+        "placeholder": "Cercare un fuso orario",
+        "localTime": "Lì ora sono le {time}.",
+        "tip": "È possibile modificarlo in seguito in Impostazioni → Generale."
       },
-      "errors": {
-        "unableToLoadCurrencies": "Impossibile caricare l'elenco valute. Riprovare più tardi.",
-        "unableToSetCurrency": "Errore inatteso. Impossibile impostare la valuta di base. Riprovare più tardi o contattare il supporto."
+      "theme": {
+        "kicker": "Personalizzazione",
+        "title": "Scegliere uno stile",
+        "subtitle": "Scegliere un tema di colori. È possibile modificarlo in qualsiasi momento nelle impostazioni.",
+        "modeLabel": "Modalità colore",
+        "tip": "Il tema segue il profilo su ogni dispositivo. La modalità chiara o scura resta specifica di ciascun dispositivo."
+      },
+      "questions": {
+        "goals": {
+          "kicker": "I tuoi obiettivi",
+          "title": "In cosa deve aiutarti MoneyMatter?",
+          "subtitle": "Selezionare tutte le opzioni pertinenti. Ognuna aggiunge elementi alla bacheca.",
+          "options": {
+            "track": {
+              "label": "Capire dove vanno i soldi",
+              "hint": "Flusso di cassa, mese per mese"
+            },
+            "budget": {
+              "label": "Rispettare un budget",
+              "hint": "Limiti mensili e ritmo di spesa"
+            },
+            "save": {
+              "label": "Risparmiare per qualcosa",
+              "hint": "Obiettivi e progressi"
+            },
+            "debt": {
+              "label": "Estinguere i debiti",
+              "hint": "Prestiti ed estinzione"
+            },
+            "invest": {
+              "label": "Far crescere il patrimonio netto",
+              "hint": "Investimenti e asset"
+            }
+          }
+        },
+        "holdings": {
+          "kicker": "Il tuo denaro",
+          "title": "Quali di questi possiedi?",
+          "subtitle": "Ognuno aggiunge una sezione alla barra laterale.",
+          "options": {
+            "bank": {
+              "label": "Conti bancari e contanti",
+              "hint": "Corrente, risparmio, portafoglio"
+            },
+            "credit": {
+              "label": "Carte di credito",
+              "hint": "Limiti e utilizzo"
+            },
+            "loans": {
+              "label": "Prestiti o mutuo",
+              "hint": "Quanto resta da pagare"
+            },
+            "invest": {
+              "label": "Investimenti o cripto",
+              "hint": "Portafogli e posizioni"
+            },
+            "property": {
+              "label": "Immobili",
+              "hint": "Casa, terreni, oggetti di valore"
+            },
+            "vehicle": {
+              "label": "Un'auto",
+              "hint": "Valore, carburante, manutenzione"
+            },
+            "venture": {
+              "label": "Partecipazioni in startup",
+              "hint": "Operazioni di venture capital"
+            },
+            "business": {
+              "label": "Libera professione o attività propria",
+              "hint": "Aggiunge una categoria Business"
+            }
+          }
+        },
+        "tagSets": {
+          "kicker": "Le tue etichette",
+          "title": "Come preferisci etichettare le spese?",
+          "subtitle": "Ogni set aggiunge le sue etichette, più un grafico che suddivide le spese in base a esse.",
+          "options": {
+            "priority": {
+              "label": "Necessità, desideri, obblighi",
+              "hint": "Valutare ogni acquisto"
+            },
+            "travel": {
+              "label": "Viaggi e progetti",
+              "hint": "Viaggi, ristrutturazioni, eventi"
+            },
+            "business": {
+              "label": "Lavoro e tasse",
+              "hint": "Lavoro, deducibile, rimborsabile"
+            }
+          }
+        }
+      },
+      "reasons": {
+        "bank": "Selezionato per te: la maggior parte delle persone inizia da qui",
+        "debt": "Selezionato perché vuoi estinguere i debiti",
+        "invest": "Selezionato perché vuoi far crescere il patrimonio netto",
+        "priority": "Selezionato per te: il nostro set predefinito",
+        "business": "Consigliato perché lavori come libero professionista"
+      },
+      "summary": {
+        "kicker": "Tutto pronto",
+        "title": "Ecco cosa abbiamo preparato",
+        "subtitle": "Configurato in {currency}.",
+        "dashboard": "Bacheca",
+        "sidebar": "Barra laterale",
+        "categories": "Categorie",
+        "tags": "Etichette",
+        "widgetsStandard": "{count} widget, il layout standard",
+        "widgetsForGoals": "{count} widget, per: {goals}",
+        "allSections": "Tutte le sezioni",
+        "categoriesCount": "{count} categorie",
+        "withBusiness": "Inclusa Business, per la tua attività da libero professionista",
+        "edit": "Modifica",
+        "editLabel": "Modifica {section}",
+        "configurable": "Tutto resta configurabile: valuta, categorie, etichette, widget e barra laterale si possono cambiare in qualsiasi momento nelle Impostazioni.",
+        "trial": "La prova gratuita è attiva: {count} giorno rimasto, tutto sbloccato. | La prova gratuita è attiva: {count} giorni rimasti, tutto sbloccato.",
+        "finish": "Apri la mia bacheca",
+        "errors": {
+          "apply": "Impossibile salvare la configurazione. Riprovare."
+        }
+      },
+      "preview": {
+        "label": "Anteprima della tua app, creata dalle tue risposte",
+        "titles": {
+          "currency": "Anteprima: la tua app",
+          "timezone": "Anteprima: le tue transazioni",
+          "theme": "Anteprima: i tuoi colori",
+          "goals": "Anteprima: la tua bacheca",
+          "holdings": "Anteprima: la tua barra laterale",
+          "tagSets": "Anteprima: transazioni ed etichette",
+          "summary": "Il tuo MoneyMatter"
+        },
+        "records": {
+          "groceries": "Spesa al supermercato",
+          "cinema": "Cinema",
+          "rent": "Affitto",
+          "flight": "Volo per Lisbona",
+          "tiles": "Piastrelle del bagno",
+          "laptopStand": "Supporto per laptop"
+        },
+        "accounts": {
+          "main": "Conto principale",
+          "creditCard": "Carta di credito"
+        }
       }
     },
     "oauthCallback": {

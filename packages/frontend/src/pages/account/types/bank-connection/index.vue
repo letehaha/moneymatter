@@ -2,6 +2,7 @@
 import { type BankConnection, listConnections } from '@/api/bank-data-providers';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import BankProviderLogo from '@/components/common/bank-providers/bank-provider-logo.vue';
+import DocsLink from '@/components/common/docs-link.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Separator } from '@/components/lib/ui/separator';
@@ -12,6 +13,7 @@ import AccountArchiveSection from '@/pages/account/components/account-archive-se
 import AccountDeletionSection from '@/pages/account/components/account-deletion-section.vue';
 import AccountDetailsTab from '@/pages/account/components/account-details-tab.vue';
 import SettingAccountGroup from '@/pages/account/components/account-group.vue';
+import AccountRebuildHistorySection from '@/pages/account/components/account-rebuild-history-section.vue';
 import AccountUnlinkSection from '@/pages/account/components/account-unlink-section.vue';
 import SettingToggleVisibility from '@/pages/account/components/setting-toggle-visibility.vue';
 import SharingPanel from '@/pages/account/components/sharing-panel/sharing-panel.vue';
@@ -88,7 +90,17 @@ const tabItems = computed<PillTabItem[]>(() => {
 
           <AccountArchiveSection :account="account" />
 
+          <Separator />
+
           <AccountDeletionSection :account="account" />
+
+          <Separator />
+
+          <p class="text-sm">
+            <DocsLink path="/accounts/manage-accounts/#archive-exclude-or-delete">
+              {{ $t('pages.account.archive.compareOptionsLink') }}
+            </DocsLink>
+          </p>
         </template>
       </div>
     </Tabs.TabsContent>
@@ -137,6 +149,12 @@ const tabItems = computed<PillTabItem[]>(() => {
           <Separator />
 
           <ReconcileDuplicates :account="account" />
+        </template>
+
+        <template v-if="account.canRebuildBalanceHistory">
+          <Separator />
+
+          <AccountRebuildHistorySection :account="account" />
         </template>
 
         <div class="border-destructive @container/danger-zone mt-2 grid gap-4 rounded-xl border p-4 sm:-mx-4">

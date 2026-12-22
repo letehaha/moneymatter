@@ -1,0 +1,211 @@
+---
+title: Tracking real estate and valuables
+description: Track a home, land, jewellery, art or another valuable as an asset account, set what it's worth on any date, link its income and costs, and see it in your net worth.
+sidebar:
+  label: Real estate and valuables
+  order: 7
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '~/components/screenshot.astro';
+
+An **asset** is an account for something you own whose value you look up rather than calculate: a flat, a house, a plot of land, a watch collection, a painting. You tell MoneyMatter what it's worth on a date, and it keeps a history of those values. Your net worth counts the latest one.
+
+An asset's value only changes when you set a new one. It doesn't lose value on its own, unlike a [vehicle](/accounts/vehicles/), and no transaction changes it.
+
+## Create an asset
+
+<Steps>
+
+1. In the sidebar, open **Accounts** → **All accounts**.
+2. Click **Create account** at the top of the page.
+3. Pick **Asset**. Instead of an initial balance, the form asks for a **Current value** and an **As of** date.
+4. Enter an **Account name** and choose the **Currency**.
+5. Enter the **Current value**: what the asset is worth.
+6. Set **As of** to the day that value applies to. It's today by default and can't be in the future.
+7. Optionally open **Purchase details** and enter the **Purchase price**, **Purchase date** and **Other purchase costs**. See [purchase details](#purchase-details).
+8. Click **Create**.
+
+</Steps>
+
+The value you enter goes into the asset's value history, dated **As of**. With a purchase price and an earlier purchase date, the purchase price comes first, dated the purchase date.
+
+Once you have an asset, the **Accounts** page has an **Assets** section with an **Add asset** button. It opens the same form with **Asset** already picked.
+
+An asset has no initial balance, credit limit or default payment type, so the form doesn't show those fields.
+
+<Screenshot
+  src="/screenshots/accounts/create-asset-account.png"
+  alt="The Create account dialog with Account category set to Asset, showing the Account name, Currency, Current value and As of fields and the collapsed Purchase details section, without Credit limit or Default payment type."
+  hint="Open /accounts and click Create account. Fill in: Account name 'Flat on Main St', Currency EUR, Account category Asset, Current value 300000, As of a date about a year ago. Leave Purchase details collapsed. Crop to the dialog."
+/>
+
+### Existing accounts can't become assets
+
+You can't turn an existing account into an asset, or an asset into another category. To track something you already have, create a new asset.
+
+## Set the value
+
+When you know what the asset is worth, for example from an appraisal, a sale listing or a price guide, set it.
+
+<Steps>
+
+1. Open the asset.
+2. Click **Set value** at the top of the page, or the pencil next to the value on the **Worth** card.
+3. Enter the **Value**.
+4. Set **As of** to the day this value applies to: today or a past date.
+5. Optionally add a **Transaction note**.
+6. Click **Confirm**.
+
+</Steps>
+
+<Screenshot
+  src="/screenshots/accounts/asset-set-value-dialog.png"
+  alt="The Set value dialog with the Value field, the hint saying the value is the value at the end of the chosen day, the As of date, the Transaction note field and the Confirm button."
+  hint="Open /account/:id for an asset account and click Set value at the top of the page. Enter Value 330000 and keep As of on today. Crop to the dialog."
+/>
+
+### What a value does
+
+- **A value is what the asset is worth at the end of its day.** An asset has one value per day. Setting the same day again replaces the value already there.
+- **The latest value is the asset's value today.** A value set on a past date changes the history up to the next value, and today's value stays where it was.
+- **It isn't income or spending.** MoneyMatter records the change from the previous value as a balance adjustment. It changes the asset's balance history and your net worth, but no report counts it as income or spending. A value equal to the previous one is still saved, as a change of 0.
+
+If the asset isn't in your base currency, its values stay exact in its own currency. Your net worth converts them at each day's exchange rate, so the asset's value in your base currency can move on a day with no new value.
+
+### Values in your transaction lists
+
+Each value is a transaction on the asset. In your transaction lists it reads "Value set to 330,000 EUR", with its date. Clicking it opens **Valuation**, with a button to open the asset. You can't edit a value from there: change or delete it on the asset's page.
+
+## The asset's page
+
+Open an asset from the **Assets** section of the **Accounts** page, or from **Assets** in the sidebar.
+
+- **Worth**: the current value, the date of the latest value (**As of**), and the value in your base currency when the asset is in another one. The pencil opens **Set value**.
+- **Gain**: shown once you've entered a purchase price. It compares the current value with the **Purchase price** and, if you entered other costs, with the **Total cost**, as an amount and a percentage.
+- **The value chart**: the values you've set over time. The line stays flat between two values and steps at each new one, and ends today at the current value. With purchase details, a dashed line marks the **Total cost**, or the **Purchase price** when you entered no other costs. The chart uses the asset's own currency.
+- **Equity**: when a loan is linked to the asset, what you own after the loan, with a bar of your share and what you still owe. See [mortgage and other loans](#mortgage-and-other-loans).
+- **Purchase**: the purchase details, with **Edit**.
+- **Money in and out**: the income and expenses [linked to the asset](#link-income-and-expenses), with their totals.
+- **Value history**: every value you've set, newest first, with its date and the change from the one before.
+
+The ⋮ button (**More**) has **Rename account**, **Edit purchase**, **Edit link** (a web address for the asset, such as its listing, opened from the icon next to its name) and **Settings**, with **Exclude from statistics**, archiving and deleting.
+
+<Screenshot
+  src="/screenshots/accounts/asset-account-page.png"
+  alt="An asset account page with the Worth card showing the current value, the gain since purchase and the value chart, the Equity and Purchase cards on the right, and the Money in and out and Value history tabs below."
+  hint="Create an asset 'Flat on Main St' (EUR) valued 300000 as of about 18 months ago with a purchase price of 280000 on the same date, then set values of 315000 about 9 months ago and 330000 today. Open /account/:id for it on a wide window. Crop to the page content."
+/>
+
+### Delete a value
+
+<Steps>
+
+1. Open the asset and switch to the **Value history** tab.
+2. Click the delete (bin) button next to the value (**Delete value**).
+3. Confirm with **Delete**.
+
+</Steps>
+
+The asset's value is worked out again from the values that remain. The value's transaction moves to [Trash](/transactions/trash/), where you can restore it.
+
+If you restore a value for a day that has a newer value by then, **Value history** lists both. The newer one counts. Setting that day's value again replaces both with one.
+
+## Purchase details
+
+What you paid for the asset: the **Purchase price**, the **Purchase date**, and **Other purchase costs** such as fees, taxes or a renovation. They're optional. They're used for the **Gain** and the dashed line on the chart.
+
+When you enter both a **Purchase price** and a **Purchase date** that's earlier than every value you've set, the purchase price becomes the asset's first value, dated the purchase date. **Balance trend** and net worth then count the asset from the day you bought it, not from the day you added it. If you change the purchase price or date later, that value follows the change. If you clear either one, it's removed, unless it's the asset's only value.
+
+If you set a value yourself on the purchase date, your value counts and editing the purchase details no longer changes it.
+
+Add them when you create the asset, or later with **Add purchase details** on the **Purchase** card, **Edit purchase** in the ⋮ menu, or **Edit** on the card.
+
+## Link income and expenses
+
+An asset accepts no income, expenses or transfers of its own. Rent, property tax, insurance, repairs, a down payment or the price you sold it for go on the account the money actually moves through. Link each one to the asset so its page lists them.
+
+<Steps>
+
+1. [Add the income or expense](/transactions/add-and-edit/) on the account the money moved through, or open an existing one.
+2. Under **More options**, click **Asset or vehicle** and pick the asset.
+3. Decide on **Exclude from stats**, which appears next to it, off. Leave it off for rent and running costs. Switch it on for a one-off amount you don't want in your income or spending, such as a down payment or a sale.
+4. Save.
+
+</Steps>
+
+Linking never changes the asset's value. Set a new value when what it's worth changes, for example after a renovation.
+
+A few rules:
+
+- **Only income and expenses.** A transfer, a loan payment or a payment to a portfolio can't be linked. Turning a linked transaction into one of those removes the link.
+- **One asset at most.** Pick another asset to move the link; clear the field to remove it.
+- **Your own assets and accounts.** The field appears once you own an asset or a vehicle, and isn't offered on an account someone shared with you. Archived assets are offered too.
+- **Planned transactions can be linked.** The link stays when the transaction is paid.
+- **Duplicating a transaction copies the link.**
+- **Deleting the asset removes the link.** The transactions stay.
+
+### Money in and out
+
+The **Money in and out** tab on the asset's page lists its linked transactions and adds them up for the period you pick (**Last 12 months** by default):
+
+- **In**: linked income.
+- **Out**: linked expenses.
+- **Net**: the two together.
+
+Totals are in the asset's currency, converted on each transaction's date. Planned transactions are listed with a **Planned** tag but aren't counted. Loan payments aren't here: they're on the loan.
+
+To leave a transaction out of these totals only, for example the down payment, open its ⋮ menu in the list and turn off **Count in money in and out**. It's then marked **Not counted**, and the note under the totals says how many aren't counted and their sum. This doesn't change your income or spending; **Exclude from stats** does that. The same menu has **Open transaction** and **Unlink from** the asset.
+
+Only the asset's owner sees this tab.
+
+## When you sell an asset
+
+<Steps>
+
+1. Add the sale price as income on the account that received the money, dated the day you sold it. Link it to the asset and switch on **Exclude from stats** if you don't want it counted as income.
+2. [Set the value](#set-the-value) to 0, as of the same day.
+3. Optionally archive the asset: ⋮ → **Settings** → **Archive account**.
+
+</Steps>
+
+Your net worth then has the money in your account and nothing left in the asset, and your history before the sale is kept.
+
+## Mortgage and other loans
+
+If you have a loan for it, pick the asset under **Secured by** in the loan's form. The asset's page then shows your equity, what you still owe, and each linked loan's rate, monthly payment and payoff date. See [link a loan to what it paid for](/accounts/loans/#link-a-loan-to-what-it-paid-for).
+
+Loan payments stay on the loan. Linking the loan doesn't change the asset's value.
+
+## Where assets show up
+
+- **In the sidebar**, under **Assets**, with their total. The section appears once you have an asset. You can hide it in the [sidebar sections](/settings/general-settings/#sidebar-sections) settings.
+- **On the Accounts page**, in their own **Assets** section with a total and the **Add asset** button, and as a separate **Real assets** figure in the overview. They're not part of **Total balance**.
+- **In your net worth.** The dashboard's [Net worth](/stats/dashboard/#net-worth) widget always includes your assets, and so does the **Total** line of the [Balance trend](/stats/dashboard/#balance-trend) widget. Neither has a switch to leave them out. Balance trend also has a **Real assets** line, and the **Accounts** line doesn't include them. The **Assets & liabilities** widget shows them as **Real assets**.
+- **In [Net worth history](/stats/analytics-reports/#net-worth-history)**, as the **Real assets** asset type.
+- **In the [FIRE planner](/stats/fire-planner/#what-counts-toward-fire)**, as the **Real assets** switch under **What counts toward FIRE**. It's off by default. Switch it on to count your assets' value minus the loans linked to them.
+- **Not in income and spending.** Setting a value never counts as income or spending. Linked income and expenses count like any other, unless you switch on **Exclude from stats**.
+- **Not in projected balances.** The **Projected** line on the **Accounts** page and the **Planned overview** widget leave assets out.
+
+## What an asset can't do
+
+- **Hold transactions.** Assets aren't offered as the account of an income, expense or transfer, a loan payment or a payment to a portfolio. [Link the transaction](#link-income-and-expenses) instead.
+- **Connect to a bank.** An asset can't be linked to a [bank connection](/import/bank-connections/), and a bank-connected account can't become an asset.
+- **Take imported transactions.** Imports don't offer assets as the destination account.
+- **Join an account group.** Assets can't be added to [account groups](/accounts/account-groups/).
+- **Back a goal.** Assets aren't offered for [goals](/goals/create-and-edit/#which-accounts-can-back-a-goal).
+- **Be part of a budget.** A [budget](/budgeting/start-budgeting/) can't hold an asset.
+- **Have a credit limit.** **Include credit limits in balance** never changes an asset's value.
+- **Have an initial balance or Adjust balance.** Use [Set value](#set-the-value) instead.
+
+## Assets shared with you
+
+If someone shares an asset with you, for example through a [household](/settings/household-and-sharing/), it's listed under **Shared with me** on the **Accounts** page. You can see its value, gain, chart, purchase details and value history, but only the owner can set or delete its values, edit it, or see and link its transactions.
+
+## Related
+
+- [Create an account](/accounts/create-an-account/)
+- [Manage accounts](/accounts/manage-accounts/)
+- [Vehicles](/accounts/vehicles/)
+- [Loans](/accounts/loans/)
+- [How stats are calculated](/stats/how-stats-are-calculated/#balances-and-net-worth)

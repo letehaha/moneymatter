@@ -8,6 +8,8 @@ import {
   CreateAIConnectionBody,
   FireSettings,
   FireSettingsSnapshot,
+  SetupAnswers,
+  SetupCatalog,
   ListAIConnectionModelsBody,
   ListAIConnectionModelsResponse,
   TestAIConnectionBody,
@@ -17,6 +19,7 @@ import {
 } from '@bt/shared/types';
 import UserSettings, { type StoredConnection } from '@models/user-settings.model';
 import Users from '@models/users.model';
+import { applySetupAnswers as apiApplySetupAnswers } from '@root/services/onboarding-setup/apply-setup-answers.service';
 import { getUserSettings as apiGetUserSettings } from '@root/services/user-settings/get-user-settings';
 import {
   getOnboardingState as apiGetOnboardingState,
@@ -30,6 +33,7 @@ import {
   CUSTOM_ENDPOINT_MODEL,
 } from '@tests/mocks/openai-compatible/mock-api';
 import { OPENAI_LISTED_MODELS, VALID_OPENAI_API_KEY } from '@tests/mocks/openai/mock-api';
+import type { Response } from 'express';
 
 import { CustomResponse, makeRequest } from './common';
 
@@ -95,6 +99,36 @@ export async function updateOnboarding<R extends boolean | undefined = undefined
     url: '/user/settings/onboarding',
     payload: onboardingState,
     raw,
+  });
+}
+
+export async function applyOnboardingSetup<R extends boolean | undefined = undefined>({
+  raw,
+  answers,
+}: {
+  answers: SetupAnswers;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof apiApplySetupAnswers>>, R>({
+    method: 'post',
+    url: '/user/settings/onboarding/setup',
+    payload: { answers },
+    raw,
+  });
+}
+
+export async function getOnboardingSetupCatalog<R extends boolean | undefined = undefined>({
+  raw,
+  headers,
+}: {
+  raw?: R;
+  headers?: Record<string, string>;
+} = {}) {
+  return makeRequest<SetupCatalog, R>({
+    method: 'get',
+    url: '/user/settings/onboarding/setup/catalog',
+    raw,
+    headers,
   });
 }
 
@@ -423,6 +457,6 @@ export async function createOpenAiConnection({
 }
 
 /** The typed helpers describe success bodies only, so an error message needs its own read. */
-export function errorMessage({ response }: { response: { body: unknown } }): string | undefined {
-  return (response.body as { response?: { message?: string } }).response?.message;
+export function errorMessage({ response }: { response: { body: unknown } | Response }): string | undefined {
+  return (response as { body: { response?: { message?: string } } }).body.response?.message;
 }

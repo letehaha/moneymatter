@@ -5,11 +5,12 @@
     enter-from-class="opacity-0 translate-y-4"
     leave-to-class="opacity-0 translate-y-4"
   >
+    <!-- pointer-events-auto: open modals (e.g. the mobile sidebar sheet) set `pointer-events: none` on body -->
     <div
       v-if="isStale"
       role="status"
       aria-live="polite"
-      class="bg-popover text-popover-foreground xs:left-auto xs:w-90 fixed inset-x-4 bottom-4 z-(--z-notifications) flex items-start gap-3 rounded-lg border p-4 shadow-lg"
+      class="bg-popover text-popover-foreground xs:left-auto xs:w-90 pointer-events-auto fixed inset-x-4 bottom-4 z-(--z-notifications) flex items-start gap-3 rounded-lg border p-4 shadow-lg"
     >
       <div
         class="bg-primary/10 text-primary-text mt-0.5 flex size-8 flex-none items-center justify-center rounded-full"

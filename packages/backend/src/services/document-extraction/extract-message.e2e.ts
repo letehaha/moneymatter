@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   PLANS,
   RESOURCE_TYPES,
@@ -364,7 +365,7 @@ describe('POST /transactions/extract-message', () => {
         expect(result.response).toMatchObject({ isTransaction: true, suggestedAccountId: null });
       });
 
-      it('leaves archived, loan and vehicle accounts out of the candidates', async () => {
+      it('leaves archived, loan, vehicle and asset accounts out of the candidates', async () => {
         await createFirstConnection();
         const archived = await createAccount({ name: 'Old card' });
         await helpers.updateAccount({ id: archived.id, payload: { status: ACCOUNT_STATUSES.archived }, raw: true });
@@ -381,6 +382,14 @@ describe('POST /transactions/extract-message', () => {
           vehicleClass: VEHICLE_CLASS.sedan,
           purchasePrice: 25000,
           purchaseDate: '2024-01-15',
+          raw: true,
+        });
+        await helpers.createAccount({
+          payload: helpers.buildAccountPayload({
+            name: 'Seaside flat',
+            accountCategory: ACCOUNT_CATEGORIES.asset,
+            initialBalance: 500,
+          }),
           raw: true,
         });
         await createAccount({ name: 'Wallet' });
@@ -401,6 +410,7 @@ describe('POST /transactions/extract-message', () => {
         expect(prompt).not.toContain('Old card');
         expect(prompt).not.toContain('Test loan');
         expect(prompt).not.toContain('Car (');
+        expect(prompt).not.toContain('Seaside flat');
       });
 
       it("never suggests another user's account, even one shared with the caller", async () => {

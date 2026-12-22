@@ -10,6 +10,7 @@ import { withTransaction } from '@services/common/with-transaction';
 
 import { covers } from './date-ranges';
 import { findLine, findPlan } from './find-plan';
+import { isEmptyAssignment } from './fold/resolve-assigned';
 import { toLineEntry } from './get-plan';
 import { ensureCurrentPeriods } from './periods/ensure-periods';
 import { validateLineCategories } from './validate-line-categories';
@@ -54,8 +55,8 @@ const zeroArchivedPeriods = async ({
 };
 
 /**
- * A line that never owned a period starts over at `currentStart`, so the baseline
- * and carry policy of its archive period move there; that period's one-off does not.
+ * A line that never owned a period starts over at `currentStart`, so the baseline,
+ * carry policy and auto-cover setting of its archive period move there; that period's one-off does not.
  */
 const moveArchivePeriodRow = async ({
   lineId,
@@ -77,11 +78,14 @@ const moveArchivePeriodRow = async ({
   const row = await BudgetAssignments.findOne({ where: { lineId, periodId: from.id } });
   if (!row) return;
 
-  const { baselineAmount, carryPolicy } = row;
+  const moved = {
+    baselineAmount: row.baselineAmount,
+    overrideAmount: null,
+    carryPolicy: row.carryPolicy,
+    autoCover: row.autoCover,
+  };
   await row.destroy();
-  if (baselineAmount !== null || carryPolicy !== null) {
-    await BudgetAssignments.create({ periodId: to.id, lineId, baselineAmount, carryPolicy });
-  }
+  if (!isEmptyAssignment(moved)) await BudgetAssignments.create({ periodId: to.id, lineId, ...moved });
 };
 
 /**

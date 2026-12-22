@@ -1,5 +1,5 @@
 import { api } from '@/api/_api';
-import type { BillingCycle, BillingTier } from '@bt/shared/types';
+import type { BillingCycle, BillingTier, RedeemGiftResponse } from '@bt/shared/types';
 
 /** Stripe-hosted checkout; the backend owns the URL Stripe sends the buyer back to. */
 export const createBillingCheckout = async ({
@@ -12,6 +12,11 @@ export const createBillingCheckout = async ({
   return api.post('/billing/checkout', { tier, cycle }, { silent: true });
 };
 
+/** One-time Stripe-hosted checkout for a tier kept for life. */
+export const createLifetimeCheckout = async ({ tier }: { tier: BillingTier }): Promise<{ url: string }> => {
+  return api.post('/billing/lifetime/checkout', { tier }, { silent: true });
+};
+
 /**
  * Stripe-hosted customer portal — cancel, payment method, invoices, and with
  * `flow: 'subscription_update'` the plan switch too.
@@ -22,4 +27,8 @@ export const createBillingPortalSession = async ({
   flow?: 'subscription_update';
 } = {}): Promise<{ url: string }> => {
   return api.post('/billing/portal', { flow }, { silent: true });
+};
+
+export const redeemGift = async ({ code }: { code: string }): Promise<RedeemGiftResponse> => {
+  return api.post('/billing/gifts/redeem', { code }, { silent: true });
 };

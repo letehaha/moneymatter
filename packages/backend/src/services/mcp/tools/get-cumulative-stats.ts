@@ -1,6 +1,7 @@
 import { CUMULATIVE_METRICS } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
 import { getCumulativeDataReport } from '@services/stats/reports/cumulative-data.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -26,7 +27,7 @@ export const getCumulativeStatsTool = defineTool({
     categoryIds: ids({ description: 'Only these categories (a parent includes its subcategories)' }),
     excludedCategoryIds: ids({ description: 'Leave out these categories (a parent hides its subcategories)' }),
   },
-  run: ({ userId, args }) => {
+  run: async ({ userId, args }) => {
     assertStatsRangeOrder({ from: args.from, to: args.to });
 
     return getCumulativeDataReport({
@@ -42,6 +43,7 @@ export const getCumulativeStatsTool = defineTool({
       excludedTagIds: args.excludedTagIds,
       categoryIds: args.categoryIds,
       excludedCategoryIds: args.excludedCategoryIds,
+      timezone: await getUserTimezone({ userId }),
     });
   },
 });

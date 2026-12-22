@@ -1,6 +1,6 @@
 <template>
   <!-- Loading -->
-  <div v-if="isLoading" class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+  <div v-if="isLoading" class="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
     <div v-for="i in 2" :key="i" class="bg-muted/30 flex items-center gap-3 rounded-lg p-3">
       <div class="bg-muted size-8 animate-pulse rounded-full" />
       <div class="flex-1 space-y-1.5">
@@ -19,17 +19,13 @@
   </p>
 
   <!-- Balances grid -->
-  <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+  <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
     <div
       v-for="balance in nonZeroBalances"
       :key="balance.currencyCode"
       class="bg-muted/30 flex items-center gap-3 rounded-lg p-3"
     >
-      <img
-        :src="getCurrencyIcon(balance.currencyCode)"
-        :alt="balance.currencyCode"
-        class="size-8 rounded-full object-cover"
-      />
+      <CurrencyIcon :code="balance.currencyCode" size="size-8" />
       <div class="min-w-0 flex-1">
         <p class="text-sm font-semibold">{{ balance.currencyCode }}</p>
         <p v-if="balance.currency?.currency" class="text-muted-foreground truncate text-xs">
@@ -39,10 +35,12 @@
 
       <div class="text-right">
         <p class="text-sm font-semibold">
-          {{ formatAmountByCurrencyCode(Number(balance.availableCash), balance.currencyCode) }}
+          {{
+            formatAmountByCurrencyCode({ amount: Number(balance.availableCash), currencyCode: balance.currencyCode })
+          }}
         </p>
         <p v-if="baseCurrencyCode && balance.currencyCode !== baseCurrencyCode" class="text-muted-foreground text-xs">
-          {{ formatAmountByCurrencyCode(Number(balance.refAvailableCash), baseCurrencyCode) }}
+          {{ formatAmountByCurrencyCode({ amount: Number(balance.refAvailableCash), currencyCode: baseCurrencyCode }) }}
         </p>
       </div>
     </div>
@@ -50,9 +48,9 @@
 </template>
 
 <script setup lang="ts">
+import CurrencyIcon from '@/components/common/currency-icon.vue';
 import { usePortfolioBalances } from '@/composable/data-queries/portfolio-balances';
 import { useFormatCurrency } from '@/composable/formatters';
-import { getCurrencyIcon } from '@/js/helpers/currencyImage';
 import { useCurrenciesStore } from '@/stores/currencies';
 import { storeToRefs } from 'pinia';
 import { computed, toRef } from 'vue';

@@ -17,6 +17,23 @@
       "voteOnRoadmap": "Vota sulla roadmap",
       "roadmapNote": "Nessun costo. Votare la funzione e verrà inviata una notifica al rilascio.",
       "saveUpTo": "Risparmia fino al {percent}%",
+      "promotion": {
+        "title": "{name}: {percent}% di sconto sul primo pagamento",
+        "subtitle": "Applicato automaticamente al checkout, nessun codice necessario. Termina il {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ primo anno",
+          "month": "/ primo mese"
+        },
+        "renews": {
+          "year": "Poi {amount}/anno",
+          "month": "Poi {amount}/mese"
+        },
+        "billedToday": "Addebito oggi: {amount}. Annullabile in qualsiasi momento.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "Impossibile aprire il portale di fatturazione. Riprovare.",
       "pastDueNote": "L'ultimo pagamento non è riuscito. Stripe ritenterà automaticamente l'addebito sulla carta nei prossimi giorni. Aggiornare il metodo di pagamento tramite Gestisci fatturazione per mantenere l'accesso dopo il {date}.",
       "priceNote": "I prezzi sono in USD, IVA esclusa. La valuta locale e le eventuali imposte applicabili vengono mostrate al checkout.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} · a vita",
         "lifetimeMeta": "Tutto ciò che è incluso in Plus. Nessun rinnovo, nessuna carta registrata.",
+        "lifetimePurchaseMeta": "Nessun rinnovo, nessuna carta registrata.",
         "earlyAdopterNote": "Grazie per essere arrivati presto. Tutto ciò che Plus include oggi è tuo a vita. Le funzioni aggiunte da qui in poi, e tutto ciò che ha un costo per utente, appartengono ai piani a pagamento. Le vuoi? Sconto del 50% su qualsiasi piano, per sempre, applicato automaticamente al checkout.",
         "seats": "1 posto nel Nucleo Familiare | {count} posti nel Nucleo Familiare",
         "subscription": "{tier} · {cycle}",
@@ -57,7 +75,8 @@
         "cancelNote": "Ci hai ripensato? Rinnova dal portale di fatturazione e la data di rinnovo resta invariata.",
         "monthlyHint": "Passa all'annuale e risparmia {amount} all'anno.",
         "noCard": "Nessuna carta registrata",
-        "readOnlyHelp": "Cosa significa sola lettura?"
+        "readOnlyHelp": "Cosa significa sola lettura?",
+        "gift": "{tier} in regalo"
       },
       "status": {
         "pastDue": "Pagamento non riuscito",
@@ -67,21 +86,42 @@
         "trial": "Funzioni Plus",
         "processing": "In elaborazione",
         "earlyAdopter": "Early adopter",
-        "endsOn": "Termina il {date}"
+        "endsOn": "Termina il {date}",
+        "gift": "Regalo"
       },
       "cta": {
         "activating": "Attivazione in corso...",
         "switchTo": "Passa a {tier}",
         "switchToCycle": "Passa alla fatturazione {cycle}",
         "subscribeAgain": "Abbonati di nuovo",
-        "getTier": "Ottieni {tier}"
+        "getTier": "Ottieni {tier}",
+        "ownedForLife": "Tuo a vita"
       },
       "ctaNote": {
         "keepIt": "Aggiornare il metodo di pagamento per mantenerlo.",
         "viaPortal": "Modificabile nel portale di fatturazione.",
         "viaAppStore": "Le modifiche al piano avvengono nell'App Store",
         "billedToday": "Addebito oggi. Annullabile in qualsiasi momento.",
-        "earlyAdopter": "Sconto del 50% a vita, applicato al checkout"
+        "earlyAdopter": "Sconto del 50% a vita, applicato al checkout",
+        "afterGift": "Disponibile al termine del regalo il {date}"
+      },
+      "gift": {
+        "title": "Riscatta un codice regalo",
+        "description": "Si è ricevuto un abbonamento in regalo? Inserire il codice ricevuto via email.",
+        "placeholder": "Inserire il codice regalo",
+        "redeem": "Riscatta",
+        "redeemed": "Regalo riscattato: {tier} fino al {date}",
+        "redeemedQueued": "Regalo riscattato. {tier} inizia il {start} e dura fino al {date}.",
+        "redeemFailed": "Impossibile riscattare il codice regalo. Riprovare."
+      },
+      "lifetime": {
+        "title": "Si preferisce pagare una volta sola? Essential a vita",
+        "note": "Un unico pagamento. Tutti i futuri aggiornamenti di Essential inclusi.",
+        "earlyAdopterNote": "Lo sconto early adopter del 50% viene applicato al checkout.",
+        "once": "una tantum",
+        "buy": "Acquista licenza a vita",
+        "stopsRenewal": "L'acquisto interrompe il rinnovo dell'abbonamento {tier}. L'abbonamento resta attivo fino al {date}, poi Essential rimane tuo a vita.",
+        "success": "Essential è tuo a vita"
       },
       "plans": {
         "essential": "Essential",
@@ -115,9 +155,10 @@
           "tagline": "Tutto ciò che riguarda le connessioni bancarie configurate in autonomia.",
           "features": {
             "everythingInEssential": "Tutto ciò che è incluso in Essential",
-            "bankProviders": "Connessioni bancarie (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
+            "bankProviders": "Connessioni bancarie (Monobank, Enable Banking, SimpleFIN, LunchFlow, Synci, Walutomat)",
             "ourAiKey": "Funzioni IA con la nostra chiave, con limite di utilizzo equo",
             "firePlanner": "Pianificatore FIRE",
+            "customCurrencies": "Valute personalizzate",
             "seats": "5 posti nel Nucleo Familiare"
           }
         },

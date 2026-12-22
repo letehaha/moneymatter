@@ -181,6 +181,31 @@ const DEFAULT_CATEGORY_STRUCTURE = Object.freeze({
 });
 
 /**
+ * Seeded only when the setup questions say the user runs a business. Kept out of
+ * `DEFAULT_CATEGORY_STRUCTURE`, which every signup and the demo seeder consume.
+ * Keys follow the same persisted-identity rules as `CATEGORY_KEYS`.
+ */
+const BUSINESS_CATEGORY_STRUCTURE = Object.freeze({
+  main: { key: 'business', type: CATEGORY_TYPES.custom, color: '#6c5ce7', icon: 'briefcase-20-filled' },
+  values: [
+    { key: 'software-services', type: CATEGORY_TYPES.custom, icon: 'apps-20-filled' },
+    { key: 'equipment', type: CATEGORY_TYPES.custom, icon: 'laptop-20-filled' },
+    { key: 'accounting-legal', type: CATEGORY_TYPES.custom, icon: 'calculator-20-filled' },
+  ],
+});
+
+export function getTranslatedBusinessCategory({ locale }: { locale: string }) {
+  const { main, values } = BUSINESS_CATEGORY_STRUCTURE;
+  return {
+    main: { ...main, name: t({ key: `defaultCategories.main.${main.key}`, locale }) },
+    subcategories: values.map((sub) => ({
+      ...sub,
+      name: t({ key: `defaultCategories.subcategories.${main.key}.${sub.key}`, locale }),
+    })),
+  };
+}
+
+/**
  * Get translated default categories for a given locale.
  * Returns category structure with names resolved via i18n. Each item's `key` is the same
  * stable identifier persisted on the resulting `Categories.key` row — used by both

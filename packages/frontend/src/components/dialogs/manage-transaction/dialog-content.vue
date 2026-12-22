@@ -5,12 +5,14 @@ import { getExchangeRatePair } from '@/api/currencies';
 import { loadTransactionById } from '@/api/transactions';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES, VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import { getMaxLoanPayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import { isBankAccount, isBankLockedLeg } from '@/common/utils/bank-row-permissions';
 import { isHttpUrl } from '@/common/utils/external-url';
+import { isValuation } from '@/common/utils/valuation-dates';
 import { roundCoordinate } from '@/common/utils/coordinates';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { isMacPlatform } from '@/common/utils/platform';
-import { findFormattedCategoryById } from '@/stores/categories/helpers';
+import { findFirstFormattedCategory, findFormattedCategoryById } from '@/stores/categories/helpers';
 import { captureException } from '@/lib/sentry';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
@@ -18,34 +20,40 @@ import FieldLabel from '@/components/fields/components/field-label.vue';
 import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import AccountSelectField from '@/components/fields/account-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import HintIcon from '@/components/common/hint-icon.vue';
+import FieldHint from '@/components/common/field-hint.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { Switch } from '@/components/lib/ui/switch';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
-import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyName, useFormatCurrency } from '@/composable/formatters';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
-import { formatUIAmount, toLocalCurrencyNumber } from '@/js/helpers';
+import {
+  formatUIAmount,
+  getCurrencyDecimals,
+  getSmallestCurrencyUnit,
+  roundToDecimals,
+  toLocalCurrencyNumber,
+} from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
 import {
   isDedicatedFlowAccountCategory,
   isTwoLegTransfer,
   ACCOUNT_CATEGORIES,
-  ACCOUNT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type AccountModel,
-  type CurrencyModel,
   type TransactionLocation,
   type TransactionModel,
 } from '@bt/shared/types';
@@ -54,6 +62,7 @@ import { between, helpers, maxLength, minValue, required } from '@vuelidate/vali
 import { createReusableTemplate, useEventListener, watchOnce } from '@vueuse/core';
 import { endOfDay, format } from 'date-fns';
 import {
+  AlertTriangleIcon,
   CommandIcon,
   CopyIcon,
   CornerDownLeftIcon,
@@ -67,6 +76,7 @@ import {
   XIcon,
 } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
+import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -78,10 +88,12 @@ import FormRow from './components/form-row.vue';
 import DestinationPanel from './components/destination-panel.vue';
 import LinkTransactionSection from './components/link-transaction-section.vue';
 import PlannedToggle from './components/planned-toggle.vue';
+import ManualMatchNotice from './components/manual-match-notice.vue';
 import PlannedUnlockHint from './components/planned-unlock-hint.vue';
 import PortfolioLinkedView from './components/portfolio-linked-view.vue';
-import VehicleLinkedView from './components/vehicle-linked-view.vue';
+import ManagedValueView from './components/managed-value-view.vue';
 import VentureLinkedView from './components/venture-linked-view.vue';
+import LoanPaymentField from './components/loan-payment/loan-payment-field.vue';
 import MarkAsRefundField from './components/mark-as-refund/mark-as-refund-field.vue';
 import AmountWithCurrencyField from './components/amount-with-currency-field.vue';
 import LabelPill from './components/label-pill.vue';
@@ -94,7 +106,10 @@ import TemplatesDrawer from './components/templates/templates-drawer.vue';
 import TemplatesPanel from './components/templates/templates-panel.vue';
 import { openCreateTransactionDialog } from '@/composable/global-state/create-transaction-dialog';
 import { useAccountAccess } from '@/composable/use-account-access';
-import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
+import {
+  resolveDefaultAccount as resolvePreselectableAccount,
+  useAccountDropdownPrefs,
+} from '@/composable/use-account-dropdown-prefs';
 import { useAccountCategories } from '@/composable/data-queries/categories';
 import { useLoans } from '@/composable/data-queries/loans';
 import { usePortfolios } from '@/composable/data-queries/portfolios';
@@ -123,15 +138,30 @@ import { useUserSettings } from '@/composable/data-queries/user-settings';
 
 import {
   canDeleteTransaction,
+  getLoanPaymentLegs,
   getUnlistedCategoryIds,
+  realignLoanPayment,
+  getFormLoanPayment,
+  isLoanLinkRemoved,
   isPaymentTransaction,
-  isConnectedAccount,
   isTxEditableAsManual,
   prepopulateForm,
 } from './helpers';
-import { FORM_TYPES, type FormPaymentLeg, type TransactionPrefill, UI_FORM_STRUCT } from './types';
+import {
+  FORM_TYPES,
+  type FormLoanPayment,
+  type FormPaymentLeg,
+  type TransactionPrefill,
+  UI_FORM_STRUCT,
+} from './types';
 import { canSuggestOriginalAmount, resolveSuggestedOriginalAmount } from './utils/suggest-original-amount';
-import { hasPaymentParts, isPaymentLegIncomplete, sumMainWithCreatedLegs, sumPaymentRows } from './utils/payment-legs';
+import {
+  getPaymentLegExcessDecimals,
+  hasPaymentParts,
+  isPaymentLegIncomplete,
+  sumMainWithCreatedLegs,
+  sumPaymentRows,
+} from './utils/payment-legs';
 
 defineOptions({
   name: 'record-form',
@@ -158,13 +188,19 @@ const props = withDefaults(defineProps<CreateRecordModalProps>(), {
 
 // Keep `transaction` as the user-facing primary tx (set by useManageTransactionDialog
 // — for external transfers, this is always the external side). Form-data mapping
-// (which side is "from"/"to") is handled in prepopulateForm based on transactionType,
-// so we no longer swap the props.
-const transaction = computed(() => props.transaction);
+// (which side is "from"/"to") is handled in prepopulateForm based on transactionType.
+// A loan payment is the exception: its loan leg is read-only, so the cash leg is the primary.
+const isOpenedOnLoanLeg = computed(
+  () =>
+    props.transaction?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+    props.transaction.transactionType === TRANSACTION_TYPES.income &&
+    !!props.oppositeTransaction,
+);
+const transaction = computed(() => (isOpenedOnLoanLeg.value ? props.oppositeTransaction : props.transaction));
+const oppositeTransaction = computed(() => (isOpenedOnLoanLeg.value ? props.transaction : props.oppositeTransaction));
 
 // While an existing transaction is open here, "this" in the chat means it, whatever page it opened from.
 provideChatPageContext(() => (transaction.value ? { focus: { kind: 'transaction', id: transaction.value.id } } : {}));
-const oppositeTransaction = computed(() => props.oppositeTransaction);
 
 const emit = defineEmits<{
   'close-modal': [];
@@ -189,22 +225,26 @@ const route = useRoute();
 const { t } = useI18n();
 watch(() => route.path, closeModal);
 
-const { currenciesMap, systemCurrencies } = storeToRefs(useCurrenciesStore());
+const { systemCurrencies } = storeToRefs(useCurrenciesStore());
 const {
   accounts: allAccounts,
   accountsRecord,
   isAccountsFetched,
   txTargetableAccountsActiveFirst,
   txTargetableSourceAccountsActiveFirst,
+  manualSourceAccountsActiveFirst,
+  ownAssetAndVehicleAccounts,
   plannedTargetableAccountsActiveFirst,
 } = storeToRefs(useAccountsStore());
 
 // Vehicle balance-adjustments are reused `transfer_out_wallet` rows on a
 // vehicle-category account. Editing them in this generic dialog would let the
 // user desync amount/date from Vehicle.valueAnchor (which the override service
-// keeps in sync). Lock the form and bounce them to the vehicle detail page.
-const isVehicleLinkedView = computed(() => {
+// keeps in sync). A valuation's amount is derived from its value the same way.
+// Lock the form and bounce them to the page that sets the value.
+const isManagedValueView = computed(() => {
   if (!props.transaction) return false;
+  if (isValuation({ transaction: props.transaction })) return true;
   if (props.transaction.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return false;
   const account = accountsRecord.value[props.transaction.accountId];
   return account?.accountCategory === ACCOUNT_CATEGORIES.vehicle;
@@ -244,6 +284,7 @@ const form = ref<UI_FORM_STRUCT>({
   categoryUserTouched: false,
   isPlanned: false,
   excludeFromStats: false,
+  linkedAssetId: null,
   originalAmount: null,
   originalCurrency: null,
 });
@@ -335,7 +376,7 @@ const {
   isOriginalRefundsOverriden,
   refundTransactionsTypeBasedOnFormType,
 } = getRefundInfo({
-  initialTransaction: props.transaction,
+  initialTransaction: transaction.value,
   form,
   onRefundLinkCleared: () => {
     addInfoNotification(t('dialogs.manageTransaction.markAsRefund.linkRemovedOnTypeChange'));
@@ -373,6 +414,7 @@ const toggleMultiAccount = () => {
         mainAmount: form.value.amount,
         legs: form.value.paymentLegs ?? [],
         mainCurrencyCode: form.value.account?.currencyCode,
+        decimals: amountDecimals.value,
       });
     }
     form.value.paymentLegs = undefined;
@@ -385,25 +427,15 @@ const splitsTotal = computed(() => {
   return form.value.splits.reduce((sum, split) => sum + (split.amount ?? 0), 0);
 });
 
-const isRecordExternal = computed(() => {
-  if (!transaction.value) return false;
-  // Check the account type, not the transaction type
-  // A system transaction in a monobank account should be treated as external
-  const account = accountsRecord.value[transaction.value.accountId];
-  return (account && account.type !== ACCOUNT_TYPES.system) ?? false;
+const toLeg = ({ tx }: { tx: TransactionModel | undefined }) => ({
+  transaction: tx,
+  account: tx ? accountsRecord.value[tx.accountId] : undefined,
 });
-const isOppositeTxExternal = computed(() => {
-  if (!oppositeTransaction.value) return false;
-  // Check the account type, not the transaction type
-  // A system transaction in a monobank account should be treated as external
-  const account = accountsRecord.value[oppositeTransaction.value.accountId];
-  return (account && account.type !== ACCOUNT_TYPES.system) ?? false;
-});
-// If record is external (and not a transfer), the account field will be disabled,
-// so we need to preselect the account. For transfer cases, prepopulateForm fills
-// form.account based on which side is the source – bypassing this preselection.
+const isRecordBankLocked = computed(() => isBankLockedLeg(toLeg({ tx: transaction.value })));
+const isOppositeBankLocked = computed(() => isBankLockedLeg(toLeg({ tx: oppositeTransaction.value })));
+// A bank row's account field is disabled outside transfers, so it is preselected here.
 watch(
-  () => isRecordExternal.value,
+  () => isRecordBankLocked.value,
   (value) => {
     if (!value) return;
     if (transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return;
@@ -424,11 +456,15 @@ const isCreateMoreAvailable = computed(() => isFormCreation.value && props.creat
 let shouldKeepOpen = false;
 let isHandedOffToNextEntry = false;
 
+const { resolveDefaultAccount, rememberLastUsedAccount } = useAccountDropdownPrefs();
 const submitMutation = useSubmitTransaction({
   onSuccess: ({ created, attachmentsFailed }) => {
     // Emitted for every creation submit: only a plain creation answers with the new row, and a
     // listener that prefilled the form needs to know when it did not get one.
-    if (isFormCreation.value) emit('created', { transaction: created, attachmentsFailed: Boolean(attachmentsFailed) });
+    if (isFormCreation.value) {
+      if (form.value.account) rememberLastUsedAccount({ id: form.value.account.id });
+      emit('created', { transaction: created, attachmentsFailed: Boolean(attachmentsFailed) });
+    }
     if (shouldKeepOpen) {
       addSuccessNotification(t('dialogs.manageTransaction.form.createMore.createdToast'));
       isHandedOffToNextEntry = true;
@@ -441,9 +477,14 @@ const submitMutation = useSubmitTransaction({
 const unlinkMutation = useUnlinkTransactions({ onSuccess: closeModal });
 const deleteMutation = useDeleteTransaction({ onSuccess: closeModal });
 const isDeleteConfirmOpen = ref(false);
+const isUnmatchPending = ref(false);
 
 const isLoading = computed(
-  () => submitMutation.isPending.value || unlinkMutation.isPending.value || deleteMutation.isPending.value,
+  () =>
+    submitMutation.isPending.value ||
+    unlinkMutation.isPending.value ||
+    deleteMutation.isPending.value ||
+    isUnmatchPending.value,
 );
 
 // Resolve the account whose share state drives auth + category routing. In edit mode
@@ -484,8 +525,19 @@ const isCategoriesReady = computed(
     sharedAccountCategories.isSuccess.value ||
     sharedAccountCategories.isError.value,
 );
+// A loan payment whose loan account the caller can't see prepopulates as a transfer with no destination.
+const isLoanUnavailable = computed(
+  () =>
+    isAccountsFetched.value &&
+    transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+    !getLoanPaymentLegs({
+      transaction: transaction.value,
+      oppositeTransaction: oppositeTransaction.value,
+      accounts: accountsRecord.value,
+    }),
+);
 // Until a shared account's categories load, the selected category may belong to another owner.
-const isSubmitBlocked = computed(() => isFormCreation.value && !isCategoriesReady.value);
+const isSubmitBlocked = computed(() => (isFormCreation.value && !isCategoriesReady.value) || isLoanUnavailable.value);
 
 const canMutateCurrentTx = computed(() => canMutateTx(transaction.value, currentUser.value?.id));
 
@@ -552,18 +604,21 @@ const unlistedCategoryIds = computed(() =>
       }),
 );
 
-// The Loan pill only narrows the picker to loan accounts; the backend stamps transfer_to_loan from the destination's accountCategory.
-const isLoanDestination = computed(() => isTransferTx.value && transferDestinationType.value === 'loan');
-
 const loanDestinationAccounts = computed(() =>
   txTargetableAccountsActiveFirst.value.filter((item) => item.accountCategory === ACCOUNT_CATEGORIES.loan),
 );
+
+const loanPayment = computed(() => getFormLoanPayment({ form: form.value }));
+const isLoanSet = computed(() => !!loanPayment.value);
+const isLoanRemoved = computed(() => isLoanLinkRemoved({ form: form.value }));
+const guardedLoanAccount = computed(() => loanPayment.value?.account ?? null);
 
 // Transfer kind is frozen on a live pair (backend rejects relabeling) – switching
 // the pill mid-edit would 422. Lock it; unlink the transfer first to change destination type.
 const isDestinationTypeLocked = computed(() => isTwoLegTransfer(transaction.value?.transferNature));
 
 const {
+  isAmountFieldDisabled,
   isTargetFieldVisible,
   isTargetAmountFieldDisabled,
   targetCurrency,
@@ -573,8 +628,8 @@ const {
 } = useTransferFormLogic({
   form,
   isTransferTx,
-  isRecordExternal,
-  isOppositeTxExternal,
+  isRecordBankLocked,
+  isOppositeBankLocked,
   transaction: transaction.value,
   oppositeTransaction: oppositeTransaction.value,
   linkedTransaction,
@@ -589,41 +644,27 @@ const {
 // 3. When editing, validate refAmount in the same way
 
 const isEditableAsManual = computed(() =>
-  isTxEditableAsManual({ transaction: transaction.value, isRecordExternal: isRecordExternal.value }),
+  isTxEditableAsManual({ transaction: transaction.value, isRecordBankLocked: isRecordBankLocked.value }),
 );
 
-const isAmountFieldDisabled = computed(() => {
-  if (!isEditableAsManual.value) {
-    if (!isTransferTx.value) return true;
-    if (transaction.value?.transactionType === TRANSACTION_TYPES.expense) {
-      return true;
-    }
-  }
-  // Means it's "Out of wallet"
-  if (form.value.account?.id === OUT_OF_WALLET_ACCOUNT_MOCK.id) return true;
-  if (isTransferTx.value && linkedTransaction.value) return true;
-  return false;
-});
-
-// Only the bank sync confirms a plan on a connected account, so edit mode keeps the
-// toggle interactive solely for manual-account plans: turning it off books the money
-// for real on save. Plans on accounts shared *with* the caller belong to the owner only.
-const isSavedManualPlanTogglable = computed(
+// Edit mode keeps the toggle interactive only for plans: turning it off books the money for
+// real on save, and a real row never turns back into a plan from here. Plans on accounts
+// shared *with* the caller belong to the owner only.
+const isSavedPlanTogglable = computed(
   () =>
     !isFormCreation.value &&
     Boolean(transaction.value?.isPlanned) &&
-    transaction.value?.accountType === ACCOUNT_TYPES.system &&
-    !isAccountSharedWithCaller.value,
+    !isAccountSharedWithCaller.value &&
+    !isLoanSet.value,
 );
 
 // Loan and vehicle balances are recomputed by replaying transactions, and plans on
 // accounts shared *with* the caller belong to the owner only.
 const isPlannedToggleVisible = computed(() => {
-  if (!isFormCreation.value) return isSavedManualPlanTogglable.value;
-  if (isTransferTx.value) return false;
+  if (!isFormCreation.value) return isSavedPlanTogglable.value;
+  if (isTransferTx.value || isLoanSet.value) return false;
   if (isAccountSharedWithCaller.value) return false;
-  // The toggle is what unlocks bank-connected accounts in the picker, so an empty picker
-  // must not hide it. Only a user with no accounts at all has nothing to plan against.
+  // Only a user with no accounts at all has nothing to plan against.
   if (!allAccounts.value?.length) return false;
   const account = resolvedAccount.value;
   if (!account) return true;
@@ -631,34 +672,41 @@ const isPlannedToggleVisible = computed(() => {
 });
 
 const isPlannedBadgeVisible = computed(
-  () => !isFormCreation.value && Boolean(form.value.isPlanned) && !isSavedManualPlanTogglable.value,
+  () => !isFormCreation.value && Boolean(form.value.isPlanned) && !isSavedPlanTogglable.value,
 );
 
-// Real transactions on a bank-connected account come from the sync, so the account picker
-// only offers those once the row is a plan.
-const isSelectedAccountConnected = computed(() => {
-  const account = resolvedAccount.value;
-  if (!account) return false;
-  return isConnectedAccount({ account });
+const hintBankAccounts = computed(() =>
+  isFormCreation.value && !form.value.isPlanned
+    ? [form.value.account, isTransferTx.value ? form.value.toAccount : undefined].filter(
+        (account): account is AccountModel => !!account && isBankAccount({ account }),
+      )
+    : [],
+);
+// A bank row merges only into a row its account owner typed, so a share recipient's row stays apart.
+const bankBalanceHintKey = computed(() => {
+  if (!hintBankAccounts.value.length) return null;
+  return hintBankAccounts.value.every((account) => !account.share || account.share.isOwner)
+    ? 'dialogs.manageTransaction.form.bankOwnsBalanceHint'
+    : 'dialogs.manageTransaction.form.bankOwnsBalanceNoMergeHint';
 });
+const BANK_BALANCE_HINT_ID = 'manage-transaction:bank-owns-balance';
+const isFromAccountBankHint = computed(
+  () => !!form.value.account && hintBankAccounts.value.includes(form.value.account),
+);
+const isToAccountBankHint = computed(
+  () => !!form.value.toAccount && hintBankAccounts.value.includes(form.value.toAccount),
+);
+
+const manualMatchLeg = computed(() => [transaction.value, oppositeTransaction.value].find((tx) => tx?.manualMatch));
 
 const nonTransferSourceAccounts = computed(() =>
   form.value.isPlanned ? plannedTargetableAccountsActiveFirst.value : txTargetableSourceAccountsActiveFirst.value,
 );
 
-const hasConnectedAccountsToOffer = computed(() =>
-  plannedTargetableAccountsActiveFirst.value.some((account) => account.type !== ACCOUNT_TYPES.system),
+// In edit mode the toggle means "the money actually moved", which deserves its own wording.
+const plannedTooltipOverride = computed(() =>
+  isFormCreation.value ? undefined : t('dialogs.manageTransaction.form.plannedConfirmTooltip'),
 );
-
-// Turning the mode off strands both fields it had unlocked, so the tooltip warns before
-// the click rather than explaining the empty account afterwards. In edit mode the toggle
-// means "the money actually moved", which deserves its own wording.
-const plannedTooltipOverride = computed(() => {
-  if (!isFormCreation.value) return t('dialogs.manageTransaction.form.plannedConfirmTooltip');
-  return isSelectedAccountConnected.value
-    ? t('dialogs.manageTransaction.form.plannedConnectedAccountTooltip')
-    : undefined;
-});
 
 watch(isPlannedToggleVisible, (isVisible) => {
   // Edit mode: visibility only shifts while shared-account access resolves; the saved
@@ -669,32 +717,18 @@ watch(isPlannedToggleVisible, (isVisible) => {
   addInfoNotification(t('dialogs.manageTransaction.form.plannedUnavailableNotification'));
 });
 
-// In edit mode `isPlanned` mirrors the saved row, so nothing here may touch it. The accounts
-// store resolves the account after mount, and stamping the flag on an already-saved
-// bank-synced row makes the update fail.
-watch(isSelectedAccountConnected, (isConnected) => {
-  if (!isFormCreation.value) return;
-  if (!isConnected || !isPlannedToggleVisible.value) return;
-  form.value.isPlanned = true;
-});
-
 // A future date is legitimate on a planned row, and plain rows in the wild already carry
 // them, so only a date the user edits after unchecking gets validated.
 const isDateUserTouched = ref(false);
 const wasPlannedUnchecked = ref(false);
 
-// Turning the mode off (or losing it to a type switch) strands the two things it had
-// unlocked: a connected account the picker no longer offers, and a future date. Clear both
-// so the user re-picks deliberately instead of submitting a shape the backend rejects.
+// Turning the mode off (or losing it to a type switch) strands a future date it had unlocked.
+// Clear it so the user re-picks deliberately instead of submitting a date the backend rejects.
 watch(
   () => form.value.isPlanned,
   (isPlanned, wasPlanned) => {
     if (isPlanned) return;
     if (wasPlanned) wasPlannedUnchecked.value = true;
-
-    if (isSelectedAccountConnected.value) {
-      form.value.account = null;
-    }
 
     if (form.value.time && form.value.time.getTime() > Date.now()) {
       form.value.time = new Date();
@@ -712,18 +746,24 @@ const isCurrenciesDifferent = computed(() => {
   return form.value.account.currencyCode !== form.value.toAccount.currencyCode;
 });
 
-const currencyCode = computed(() => {
-  const accountCurrencyCode = form.value.account?.currencyCode;
-  if (accountCurrencyCode) {
-    return currenciesMap.value[accountCurrencyCode]?.currency?.code;
-  }
-  return undefined;
+const currencyCode = computed(() => form.value.account?.currencyCode);
+
+// Amount inputs keep only the decimals their currency stores.
+// An account's amounts follow the account owner's definition of its currency (`currencyMeta`),
+// which differs from the viewer's own list when a shared account's code is defined twice.
+const amountDecimals = computed(() =>
+  getCurrencyDecimals({ code: currencyCode.value, meta: form.value.account?.currencyMeta }),
+);
+const targetAmountDecimals = computed(() =>
+  getCurrencyDecimals({ code: form.value.toAccount?.currencyCode, meta: form.value.toAccount?.currencyMeta }),
+);
+const amountDecimalRule = useCurrencyDecimalRule({ decimals: amountDecimals });
+const targetAmountDecimalRule = useCurrencyDecimalRule({ decimals: targetAmountDecimals });
+const originalAmountDecimalRule = useCurrencyDecimalRule({
+  decimals: () => getCurrencyDecimals({ code: form.value.originalCurrency?.code }),
 });
 
-const { formatAmountByCurrencyCode } = useFormatCurrency();
-const { convert: convertCurrency, data: exchangeRates } = useExchangeRates();
-
-// --- Transfer → Loan payment guards ---
+// --- Loan payment guards ---
 
 // Credit already reflected in the loan's balance for THIS specific payment –
 // mirrors the backend's `currentLegAmount`/`isSameDestination` pair in
@@ -734,7 +774,7 @@ const { convert: convertCurrency, data: exchangeRates } = useExchangeRates();
 // balance. Naturally 0 in creation mode too (`transaction`/`oppositeTransaction`
 // are both undefined there).
 const existingLoanLegAmount = computed(() => {
-  const loanAccountId = form.value.toAccount?.id;
+  const loanAccountId = guardedLoanAccount.value?.id;
   if (!loanAccountId) return 0;
   const existingLeg = [transaction.value, oppositeTransaction.value].find(
     (tx) => tx?.transactionType === TRANSACTION_TYPES.income && tx.accountId === loanAccountId,
@@ -749,23 +789,22 @@ const liveAccount = ({ account }: { account: AccountModel | null | undefined }) 
 // Largest payment that keeps the destination loan at or above zero.
 const loanOverpayMax = computed(() =>
   getMaxLoanPayment({
-    loanCurrentBalance: liveAccount({ account: form.value.toAccount })?.currentBalance ?? 0,
+    loanCurrentBalance: liveAccount({ account: guardedLoanAccount.value })?.currentBalance ?? 0,
     existingLegAmount: existingLoanLegAmount.value,
   }),
 );
 
-// Inline overpay guard, mirroring the dedicated payment dialog so the user
-// sees the exact remaining balance inline instead of a figureless toast after
-// submit. Active for both creation and edits (e.g. promoting an existing
-// transaction into a loan payment via the type/destination pickers) –
-// `existingLoanLegAmount` above keeps the threshold aligned with the
-// backend's row-locked guard in either case.
-const isLoanOverpayCheckActive = computed(() => isLoanDestination.value && !!form.value.toAccount);
+const loanDecimals = computed(() =>
+  getCurrencyDecimals({
+    code: guardedLoanAccount.value?.currencyCode,
+    meta: guardedLoanAccount.value?.currencyMeta,
+  }),
+);
 
 // Soft warning when a loan payment would overdraw the source. Only flags a positive
 // balance going negative – credit lines already in the red overdraw by design. Non-blocking.
 const wouldOverdrawLoanSource = computed(() => {
-  if (!isLoanDestination.value) return false;
+  if (!guardedLoanAccount.value) return false;
   const account = liveAccount({ account: form.value.account });
   if (!account) return false;
   const amount = Number(form.value.amount);
@@ -774,50 +813,97 @@ const wouldOverdrawLoanSource = computed(() => {
 });
 
 // Reuses the Loans page's TanStack Query cache – no extra request fires when the dialog opens.
-const { data: loansData } = useLoans();
+const { data: loansData, isPending: isLoansPending, isError: isLoansError } = useLoans();
+// A failed loans load leaves no candidates, so the user's default never stands in for an unknown loan default.
+const getLoanDefaultCategoryIds = ({ loanAccountId }: { loanAccountId: string }) =>
+  isLoansError.value
+    ? []
+    : [
+        loansData.value?.find((loan) => loan.id === loanAccountId)?.loanDetails.defaultCategoryId,
+        currentUser.value?.defaultCategoryId,
+      ];
 
 // Hint: tx date is before the loan's balance anchor date, so this payment is already
 // baked into the opening snapshot and won't adjust the outstanding balance.
 const isPreAnchorLoanPayment = computed(() => {
-  if (!isLoanDestination.value) return false;
-  const toAccountId = form.value.toAccount?.id;
-  if (!toAccountId) return false;
-  const loan = loansData.value?.find((l) => l.id === toAccountId);
+  const loanAccountId = guardedLoanAccount.value?.id;
+  if (!loanAccountId) return false;
+  const loan = loansData.value?.find((l) => l.id === loanAccountId);
   return isLoanPaymentPreAnchor({
     paymentDate: form.value.time,
     balanceAnchorDate: loan?.loanDetails.balanceAnchorDate,
   });
 });
 
-// Pre-fills the loan-currency target from the live rate so cross-currency payments
-// default to the converted amount. Reruns on each Amount blur; a hand-typed value survives.
-const prefillLoanTargetAmount = () => {
-  if (!isLoanDestination.value || !isCurrenciesDifferent.value) return;
-  if (form.value.amount == null) return;
-  const sourceCode = form.value.account?.currencyCode;
-  const loanCode = form.value.toAccount?.currencyCode;
-  if (!sourceCode || !loanCode) return;
-  const converted = convertCurrency({ amount: Number(form.value.amount), from: sourceCode, to: loanCode });
-  if (converted == null) return;
-  form.value.targetAmount = converted;
+// Same-currency only: what the payment leaves after principal and interest. Negative is invalid.
+const loanOtherAmount = computed(() => {
+  const loan = loanPayment.value;
+  if (loan?.kind !== 'same-currency') return null;
+  if (form.value.amount == null || (form.value.amount as unknown) === '') return null;
+  return roundToDecimals({
+    value: Number(form.value.amount) - Number(loan.principal ?? 0) - Number(loan.interest ?? 0),
+    decimals: amountDecimals.value,
+  });
+});
+
+const storedLoanLeg = computed(() =>
+  transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan
+    ? (oppositeTransaction.value ?? null)
+    : null,
+);
+
+const touchLoanFields = () => {
+  const loan = loanPayment.value;
+  if (loan?.kind === 'same-currency') {
+    touchField('form.loan.principal');
+    touchField('form.loan.interest');
+  } else if (loan?.kind === 'cross-currency') {
+    touchField('form.loan.amountApplied');
+  }
 };
 
-watch(transferDestinationType, (type, prev) => {
+const applyLoanPayment = (payment: FormLoanPayment) => {
+  form.value.loan = payment;
+  if (isFormCreation.value && !form.value.categoryUserTouched) {
+    const category = findFirstFormattedCategory({
+      categories: effectiveFormattedCategories.value,
+      ids: getLoanDefaultCategoryIds({ loanAccountId: payment.account.id }),
+    });
+    if (category) {
+      form.value.category = category;
+      applyCategoryTags({ category });
+    }
+  }
+  // Shows an Other below zero under the card right away, not only on Save.
+  nextTick(touchLoanFields);
+};
+
+// The kind's values are meaningless once the source currency crosses the loan's,
+// so they reset to pending under the other kind.
+watch(
+  () => form.value.account?.currencyCode,
+  () => {
+    const loan = loanPayment.value;
+    if (!loan) return;
+    const realigned = realignLoanPayment({ loan, account: form.value.account });
+    if (realigned === loan) return;
+    form.value.loan = realigned;
+    nextTick(touchLoanFields);
+  },
+);
+
+const removeLoanPayment = () => {
+  form.value.loan =
+    transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan ? { kind: 'removed' } : null;
+};
+
+watch(transferDestinationType, (type) => {
   if (type === 'portfolio') {
     form.value.toAccount = null;
     return;
   }
-  // Auto-pick first loan on switch to 'loan' unless already selected (edit prepop runs first).
-  // Clear toAccount on exit so a loan selection doesn't leak into the account picker.
   form.value.toPortfolio = null;
   form.value.portfolioCashAlreadyReflected = false;
-  if (type === 'loan' && prev !== 'loan') {
-    if (form.value.toAccount?.accountCategory !== ACCOUNT_CATEGORIES.loan) {
-      form.value.toAccount = loanDestinationAccounts.value[0] ?? null;
-    }
-  } else if (prev === 'loan' && type !== 'loan') {
-    form.value.toAccount = null;
-  }
 });
 
 watch(
@@ -909,35 +995,55 @@ const isAmountFilled = (value: unknown) => value !== null && value !== undefined
 // resolves through `rules.value.form.amount` instead of failing on a nested
 // ComputedRef and silently dropping the error message.
 const validationRules = computed(() => {
-  // Cross-currency loan payments validate targetAmount; same-currency ones validate Amount directly.
-  const loanOverpayRule = helpers.withMessage(
-    () =>
-      t('dialogs.loanPayment.overpayError', {
-        max: formatAmountByCurrencyCode(loanOverpayMax.value, form.value.toAccount?.currencyCode ?? ''),
+  const loanRules = getLoanPaymentRules({
+    t,
+    amount: () => form.value.amount,
+    minAmount: getSmallestCurrencyUnit({
+      code: guardedLoanAccount.value?.currencyCode,
+      meta: guardedLoanAccount.value?.currencyMeta,
+    }),
+    maxPayment: loanOverpayMax,
+    formattedMaxPayment: () =>
+      formatUIAmount(loanOverpayMax.value, {
+        currency: guardedLoanAccount.value?.currencyCode ?? '',
+        revealed: true,
       }),
-    (value: unknown) => {
-      if (value == null || value === '') return true;
-      return !isLoanOverpayment({ amount: Number(value), maxPayment: loanOverpayMax.value });
+    decimals: loanDecimals,
+    isPreAnchor: isPreAnchorLoanPayment,
+    isInterestWithinRemainder: () => {
+      const loan = loanPayment.value;
+      return loan?.kind !== 'same-currency' || !Number(loan.interest) || (loanOtherAmount.value ?? 0) >= 0;
     },
-  );
-  // A pre-anchor payment is exempt from the overpay guard on the backend (it never
-  // enters the post-anchor balance sum), so mirror that and skip the rule here too.
-  const overpayActive = isLoanOverpayCheckActive.value && !isPreAnchorLoanPayment.value;
-  const overpayOnAmount = overpayActive && !isCurrenciesDifferent.value;
-  const overpayOnTarget = overpayActive && isCurrenciesDifferent.value;
+    requiredRule: isAmountFilled,
+  });
+  const getLoanFieldRules = () => {
+    const loanKind = loanPayment.value?.kind;
+    if (loanKind === 'same-currency') return { principal: loanRules.principal, interest: loanRules.interest };
+    if (loanKind === 'cross-currency') return { amountApplied: loanRules.targetAmount };
+    return NO_LOAN_RULES;
+  };
 
   return {
     form: {
       amount: {
         ...(isAmountRequired.value ? { required: isAmountFilled, minValue: minValue(0) } : {}),
-        ...(overpayOnAmount ? { notOverpay: loanOverpayRule } : {}),
+        ...(isAmountRequired.value ? { currencyDecimal: amountDecimalRule.rule.value } : {}),
       },
       targetAmount: {
         ...(isTargetAmountRequired.value ? { required: isAmountFilled, minValue: minValue(0) } : {}),
-        ...(overpayOnTarget ? { notOverpay: loanOverpayRule } : {}),
+        ...(isTargetFieldVisible.value && !isTargetAmountFieldDisabled.value
+          ? { targetCurrencyDecimal: targetAmountDecimalRule.rule.value }
+          : {}),
+      },
+      loan: getLoanFieldRules(),
+      originalAmount: {
+        ...(isTransferTx.value || isLoanSet.value
+          ? {}
+          : { originalCurrencyDecimal: originalAmountDecimalRule.rule.value }),
       },
       category: {
-        ...(isTransferTx.value ? {} : { required }),
+        // A saved loan payment may have no category the picker can show; saving it must not force one.
+        ...(isTransferTx.value || (isLoanSet.value && !isFormCreation.value) ? {} : { required }),
       },
       time: {
         ...(isPastDateRequired.value
@@ -1000,6 +1106,9 @@ const { isFormValid, getFieldErrorMessage, touchField } = useFormValidation(
     customValidationMessages: {
       required: t('dialogs.manageTransaction.form.validation.required'),
       minValue: t('dialogs.manageTransaction.form.validation.minValue'),
+      currencyDecimal: amountDecimalRule.message,
+      targetCurrencyDecimal: targetAmountDecimalRule.message,
+      originalCurrencyDecimal: originalAmountDecimalRule.message,
     },
   },
 );
@@ -1007,21 +1116,17 @@ const { isFormValid, getFieldErrorMessage, touchField } = useFormValidation(
 const amountErrorMessage = computed(() => getFieldErrorMessage('form.amount'));
 const categoryErrorMessage = computed(() => getFieldErrorMessage('form.category'));
 const targetAmountErrorMessage = computed(() => getFieldErrorMessage('form.targetAmount'));
+const loanPrincipalErrorMessage = computed(
+  () => getFieldErrorMessage('form.loan.principal') || getFieldErrorMessage('form.loan.amountApplied'),
+);
+const loanInterestErrorMessage = computed(() => getFieldErrorMessage('form.loan.interest'));
+const originalAmountErrorMessage = computed(() => getFieldErrorMessage('form.originalAmount'));
 const timeErrorMessage = computed(() => getFieldErrorMessage('form.time'));
 const noteErrorMessage = computed(() => getFieldErrorMessage('form.note'));
 const externalUrlErrorMessage = computed(() => getFieldErrorMessage('form.externalUrl'));
 const externalReferenceErrorMessage = computed(() => getFieldErrorMessage('form.externalReference'));
 const latitudeErrorMessage = computed(() => getFieldErrorMessage('form.latitude'));
 const longitudeErrorMessage = computed(() => getFieldErrorMessage('form.longitude'));
-
-const onAmountBlur = () => {
-  touchField('form.amount');
-  prefillLoanTargetAmount();
-};
-
-const { formatCurrencyLabel } = useCurrencyName();
-const currencyOptionLabel = (item: CurrencyModel) =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
 
 const isOriginalAmountSuggestVisible = computed(
   () =>
@@ -1067,7 +1172,7 @@ const suggestedOriginalAmount = computed(() => {
   return resolveSuggestedOriginalAmount({
     amount: Number(form.value.amount),
     rate,
-    currencyDigits: form.value.originalCurrency?.digits,
+    decimals: getCurrencyDecimals({ code: form.value.originalCurrency?.code }),
   });
 });
 
@@ -1086,16 +1191,12 @@ const onDateUpdate = (value: Date) => {
   touchField('form.time');
 };
 
-// Rates load async – fill the loan target once they arrive, but only if still empty so a manual entry isn't clobbered.
-watch(exchangeRates, () => {
-  if (form.value.targetAmount != null) return;
-  prefillLoanTargetAmount();
-});
-
 const submit = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
   if (isSubmitBlocked.value) return;
   touchField('form.amount');
   touchField('form.targetAmount');
+  touchLoanFields();
+  touchField('form.originalAmount');
   touchField('form.time');
   touchField('form.category');
   touchField('form.note');
@@ -1104,11 +1205,10 @@ const submit = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
 
   if (!isFormValid('form')) return;
   if (
-    form.value.paymentLegs?.some((leg) =>
-      isPaymentLegIncomplete({
-        leg,
-        mainCurrencyCode: form.value.account?.currencyCode,
-      }),
+    form.value.paymentLegs?.some(
+      (leg) =>
+        isPaymentLegIncomplete({ leg, mainCurrencyCode: form.value.account?.currencyCode }) ||
+        getPaymentLegExcessDecimals({ leg, mainCurrencyCode: form.value.account?.currencyCode }) !== null,
     )
   ) {
     showLegErrors.value = true;
@@ -1123,8 +1223,9 @@ const submit = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
     isTransferTx: isTransferTx.value,
     isCurrenciesDifferent: isCurrenciesDifferent.value,
     isOriginalRefundsOverriden: isOriginalRefundsOverriden.value,
-    isRecordExternal: isRecordExternal.value,
+    isRecordBankLocked: isRecordBankLocked.value,
     transaction: transaction.value,
+    oppositeTransaction: oppositeTransaction.value,
     linkedTransaction: linkedTransaction.value,
     pendingAttachments: pendingAttachments.value,
   });
@@ -1150,7 +1251,11 @@ const isMultiAccountPillDisabled = computed(
   () =>
     isFormFieldsDisabled.value ||
     (!isMultiAccount.value &&
-      (Boolean(form.value.isPlanned) || hasSplits.value || isRefundLinked.value || isAccountSharedWithCaller.value)),
+      (Boolean(form.value.isPlanned) ||
+        hasSplits.value ||
+        isRefundLinked.value ||
+        isAccountSharedWithCaller.value ||
+        isLoanSet.value)),
 );
 const paymentLegsLabel = computed(() =>
   currentTxType.value === FORM_TYPES.income
@@ -1199,9 +1304,55 @@ const isAttachmentsAvailable = computed(() => !!transaction.value?.id || !form.v
 const isLocationFilled = computed(() => form.value.latitude != null || form.value.longitude != null);
 
 const isRefundAvailable = computed(
-  () => !isTransferTx.value && !isAccountSharedWithCaller.value && !isMultiAccount.value && !form.value.isPlanned,
+  () =>
+    !isTransferTx.value &&
+    !isAccountSharedWithCaller.value &&
+    !isMultiAccount.value &&
+    !form.value.isPlanned &&
+    !isLoanSet.value,
 );
+// Only the owner of both the transaction's account and the asset can link them.
+const isLinkedAssetAvailable = computed(
+  () =>
+    !isTransferTx.value &&
+    !isAccountSharedWithCaller.value &&
+    isAccountLocallyKnown.value &&
+    ownAssetAndVehicleAccounts.value.length > 0 &&
+    !isLoanSet.value,
+);
+const linkedAsset = computed(
+  () => ownAssetAndVehicleAccounts.value.find((account) => account.id === form.value.linkedAssetId) ?? null,
+);
+// The picker is hidden for a shared account, so a kept link would be submitted unseen and rejected.
+watch(isAccountSharedWithCaller, (isShared) => {
+  if (isFormCreation.value && isShared) form.value.linkedAssetId = null;
+});
+
 const isRefundLinked = computed(() => !!(form.value.refundsTx?.length || form.value.refundedByTxs?.length));
+
+// A loan payment is a transfer pair, which can't be planned, split, multi-account, refund-linked, asset-linked
+// or carry an original amount. Its update payload sends none of those, so they must not be cleared under it.
+const isLoanPaymentAvailable = computed(
+  () =>
+    currentTxType.value === FORM_TYPES.expense &&
+    !form.value.isPlanned &&
+    !isAccountSharedWithCaller.value &&
+    !isMultiAccount.value &&
+    !hasSplits.value &&
+    !isRefundLinked.value &&
+    !hasInAppRefundLinks.value &&
+    !hasExternalRefundLink.value &&
+    !isRefundsLoadFailed.value &&
+    !isSavedMultiAccount.value &&
+    form.value.originalAmount == null &&
+    transaction.value?.originalAmount == null &&
+    !form.value.linkedAssetId &&
+    loanDestinationAccounts.value.length > 0 &&
+    // The nature of a saved transfer is frozen, so only a plain row or a loan payment can carry a loan.
+    [undefined, TRANSACTION_TRANSFER_NATURE.not_transfer, TRANSACTION_TRANSFER_NATURE.transfer_to_loan].includes(
+      transaction.value?.transferNature,
+    ),
+);
 // The field is hidden then, so a kept link would be submitted unseen and its errors could not be shown.
 watch(isRefundAvailable, (isAvailable) => {
   if (isAvailable) return;
@@ -1210,6 +1361,7 @@ watch(isRefundAvailable, (isAvailable) => {
   if (form.value.refundedByTxs?.length) form.value.refundedByTxs = emptyValue;
 });
 const refundFieldRef = ref<InstanceType<typeof MarkAsRefundField> | null>(null);
+const loanPaymentFieldRef = ref<InstanceType<typeof LoanPaymentField> | null>(null);
 
 const moreOptionsRef = ref<HTMLElement | null>(null);
 
@@ -1219,12 +1371,15 @@ const { shown: shownFields, chips: addFieldChips } = useFieldReveal({
   isMobileView,
   isSavedTransaction: () => !!transaction.value?.id,
   isTransferTx,
-  isLoanDestination,
   isAttachmentsAvailable,
   isRefundAvailable: () => isRefundAvailable.value && !isRefundsLoadFailed.value,
   isRefundLinked,
+  isLinkedAssetAvailable,
+  isLoanPaymentAvailable,
+  isLoanSet,
   isOptionalFieldEnabled,
   onLinkRefund: () => refundFieldRef.value!.open(),
+  onLinkLoanPayment: () => loanPaymentFieldRef.value!.open(),
   onReveal: async ({ field }) => {
     await nextTick();
     const fieldElement = moreOptionsRef.value?.querySelector(`[data-optional-field="${field}"]`);
@@ -1296,7 +1451,6 @@ const applyPickedLocation = ({
 // the global Pinia map is loaded synchronously on app boot; for shared-with-caller txs
 // we route through `useAccountCategories`, which fires after mount – populate then.
 const hasPrepopulated = ref(false);
-const { resolveDefaultAccount } = useAccountDropdownPrefs();
 const prepopulateIfReady = () => {
   if (hasPrepopulated.value) return;
   // Wait for the first accounts fetch: the query serves `placeholderData: []` until then, and
@@ -1306,8 +1460,10 @@ const prepopulateIfReady = () => {
     const accounts = txTargetableSourceAccountsActiveFirst.value;
     // On an account page the open account wins over the favorite one.
     const pageAccount =
-      route.name === ROUTES_NAMES.account ? accounts.find((account) => account.id === route.params.id) : undefined;
-    form.value.account = pageAccount ?? resolveDefaultAccount({ accounts });
+      route.name === ROUTES_NAMES.account
+        ? resolvePreselectableAccount({ accounts, defaultAccountId: String(route.params.id), fallbackToFirst: false })
+        : null;
+    form.value.account = pageAccount ?? resolveDefaultAccount({ accounts, useLastUsed: true });
     Object.assign(form.value, initialPrefill);
     form.value.paymentType =
       initialPrefill?.paymentType ??
@@ -1319,6 +1475,13 @@ const prepopulateIfReady = () => {
     if (!initialPrefill?.category) applyCategoryTags({ category: form.value.category });
   } else {
     if (!isCategoriesReady.value) return;
+    const loanLegs = getLoanPaymentLegs({
+      transaction: transaction.value,
+      oppositeTransaction: oppositeTransaction.value,
+      accounts: accountsRecord.value,
+    });
+    // A loan payment saved without a category prefills with its loan's default, so wait for the loans.
+    if (loanLegs && loanLegs.cashLeg.categoryId == null && isLoansPending.value) return;
     const data = prepopulateForm({
       transaction: transaction.value,
       oppositeTransaction: oppositeTransaction.value,
@@ -1326,18 +1489,15 @@ const prepopulateIfReady = () => {
       categories: effectiveCategoriesMap.value,
       formattedCategories: effectiveFormattedCategories.value,
       systemCurrencies: systemCurrencies.value,
+      getLoanDefaultCategoryIds,
     });
     if (data) form.value = data;
-  }
-  // A loan destination switches the picker to the Loan pill so it matches the account.
-  if (form.value.toAccount?.accountCategory === ACCOUNT_CATEGORIES.loan) {
-    transferDestinationType.value = 'loan';
   }
   hasPrepopulated.value = true;
 };
 
 onMounted(prepopulateIfReady);
-watch([isCategoriesReady, isAccountsFetched], prepopulateIfReady);
+watch([isCategoriesReady, isAccountsFetched, isLoansPending], prepopulateIfReady);
 
 // The category set swaps whenever the picked account moves between own and shared. Drop a
 // selection the new set no longer contains, so the required rule blocks Create with a visible
@@ -1370,8 +1530,9 @@ const paymentTotalLabel = computed(() =>
       mainAmount: form.value.amount,
       legs: form.value.paymentLegs ?? [],
       mainCurrencyCode: form.value.account?.currencyCode,
+      decimals: amountDecimals.value,
     }),
-    { currency: currencyCode.value },
+    { currency: currencyCode.value, meta: form.value.account?.currencyMeta, fullPrecision: true, revealed: true },
   ),
 );
 const targetAmountFieldRef = ref<InstanceType<typeof InputField> | null>(null);
@@ -1422,7 +1583,7 @@ const isDuplicateVisible = computed(
       transferNature: transaction.value?.transferNature,
       form: form.value,
       transferDestinationType: transferDestinationType.value,
-      hasLockedLeg: !!linkedTransaction.value || isRecordExternal.value || isOppositeTxExternal.value,
+      hasLockedLeg: !!linkedTransaction.value || isRecordBankLocked.value || isOppositeBankLocked.value,
       hasOppositeTransaction: !!oppositeTransaction.value,
       sourceAccounts: txTargetableSourceAccountsActiveFirst.value,
       plannedAccounts: plannedTargetableAccountsActiveFirst.value,
@@ -1485,21 +1646,27 @@ onUnmounted(() => {
             maxDate: form.isPlanned ? undefined : new Date(),
           }"
           @update:model-value="onDateUpdate"
-        />
+        >
+          <template v-if="isPreAnchorLoanPayment" #label-after>
+            <ResponsiveTooltip :content="$t('dialogs.loanPayment.preAnchorHint')" content-class-name="max-w-72">
+              <AlertTriangleIcon
+                class="text-warning-text size-3.5 shrink-0"
+                role="img"
+                :aria-label="$t('dialogs.loanPayment.preAnchorHint')"
+              />
+            </ResponsiveTooltip>
+          </template>
+        </date-field>
 
         <PlannedUnlockHint v-if="isFormCreation && form.isPlanned">
           {{ $t('dialogs.manageTransaction.form.plannedDatesUnlockedHint') }}
         </PlannedUnlockHint>
       </form-row>
-
-      <p v-if="isPreAnchorLoanPayment" class="text-muted-foreground -mt-1 px-1 text-xs">
-        {{ $t('dialogs.loanPayment.preAnchorHint') }}
-      </p>
     </div>
   </DefineDateField>
 
   <DefinePaymentType>
-    <FormRow v-if="!isLoanDestination">
+    <FormRow>
       <SelectField
         v-model="form.paymentType"
         :label="$t('dialogs.manageTransaction.form.paymentTypeLabel')"
@@ -1542,7 +1709,7 @@ onUnmounted(() => {
           @focusout="touchField('form.note')"
         />
       </FormRow>
-      <FormRow v-if="!isLoanDestination && shownFields.tags" data-optional-field="tags">
+      <FormRow v-if="shownFields.tags" data-optional-field="tags">
         <TagSelectField
           v-model="form.tagIds"
           :label="$t('dialogs.manageTransaction.form.tagsLabel')"
@@ -1662,7 +1829,7 @@ onUnmounted(() => {
                 type="button"
                 variant="secondary"
                 size="icon"
-                class="size-10 shrink-0 md:size-9"
+                class="shrink-0"
                 :disabled="isFormFieldsDisabled"
                 :aria-label="$t('dialogs.manageTransaction.form.location.pickOnMap')"
                 @click="isLocationPickerOpen = true"
@@ -1684,19 +1851,32 @@ onUnmounted(() => {
         :longitude="form.longitude"
         @select="applyPickedLocation"
       />
-      <FormRow v-if="!isTransferTx && shownFields.originalAmount" data-optional-field="originalAmount">
+      <FormRow v-if="!isTransferTx && !isLoanSet && shownFields.originalAmount" data-optional-field="originalAmount">
         <AmountWithCurrencyField
           v-model:amount="form.originalAmount"
           v-model:currency="form.originalCurrency"
           :currencies="systemCurrencies"
-          :option-label="currencyOptionLabel"
           :label="$t('dialogs.manageTransaction.form.originalAmountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.originalAmountPlaceholder')"
           :disabled="isFormFieldsDisabled"
           :suggest-visible="isOriginalAmountSuggestVisible"
           :suggested-amount="suggestedOriginalAmount"
           :suggested-date="form.time"
+          :error-message="originalAmountErrorMessage"
           @apply-suggestion="applySuggestedOriginalAmount"
+          @blur="touchField('form.originalAmount')"
+        />
+      </FormRow>
+      <FormRow v-if="isLinkedAssetAvailable && shownFields.linkedAsset" data-optional-field="linkedAsset">
+        <AccountSelectField
+          :model-value="linkedAsset"
+          :accounts="ownAssetAndVehicleAccounts"
+          include-archived
+          clearable
+          :label="$t('dialogs.manageTransaction.form.linkedAssetLabel')"
+          :placeholder="$t('dialogs.manageTransaction.form.linkedAssetPlaceholder')"
+          :disabled="isFormFieldsDisabled"
+          @update:model-value="(account) => (form.linkedAssetId = account?.id ?? null)"
         />
       </FormRow>
       <FormRow v-if="shownFields.excludeFromStats" data-optional-field="excludeFromStats">
@@ -1739,6 +1919,22 @@ onUnmounted(() => {
           :is-over-assigned="isRefundSharesOverAssigned"
         />
       </div>
+      <div
+        v-if="isLoanPaymentAvailable || isLoanSet || isLoanRemoved"
+        :class="cn((isLoanSet || isLoanRemoved) && 'mb-3.5')"
+      >
+        <LoanPaymentField
+          ref="loanPaymentFieldRef"
+          :form="form"
+          :loan-accounts="loanDestinationAccounts"
+          :stored-loan-leg="storedLoanLeg"
+          :disabled="isFormFieldsDisabled"
+          :principal-error="loanPrincipalErrorMessage"
+          :interest-error="loanInterestErrorMessage"
+          @apply="applyLoanPayment"
+          @remove="removeLoanPayment"
+        />
+      </div>
       <div v-if="addFieldChips.length" class="flex flex-wrap items-center gap-1.5">
         <span class="text-muted-foreground mr-0.5 text-sm">{{
           $t('dialogs.manageTransaction.form.addFieldsLabel')
@@ -1748,8 +1944,8 @@ onUnmounted(() => {
           :key="chip.key"
           type="button"
           variant="outline"
-          size="sm"
-          class="h-8 gap-1.5 rounded-full px-3 text-sm"
+          size="xs"
+          class="gap-1.5 rounded-full text-sm"
           :disabled="isFormFieldsDisabled"
           @click="chip.onClick"
         >
@@ -1762,7 +1958,7 @@ onUnmounted(() => {
 
   <PortfolioLinkedView v-if="isPortfolioLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
   <VentureLinkedView v-else-if="isVentureLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
-  <VehicleLinkedView v-else-if="isVehicleLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
+  <ManagedValueView v-else-if="isManagedValueView" :transaction="$props.transaction!" @close-modal="closeModal" />
   <div
     v-else
     class="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] overflow-hidden rounded-t-xl"
@@ -1822,9 +2018,17 @@ onUnmounted(() => {
             :account="transaction ? accountsRecord[transaction.accountId] : undefined"
             :disabled="isFormFieldsDisabled"
             :is-transfer-disabled="Boolean(form.isPlanned) || isMultiAccount"
-            :is-type-locked="isSavedMultiAccount || hasLinkedPaymentLegs"
+            :is-type-locked="isSavedMultiAccount || hasLinkedPaymentLegs || isLoanSet || isLoanRemoved"
             class="mb-6"
             @change-tx-type="selectTransactionType"
+          />
+
+          <ManualMatchNotice
+            v-if="manualMatchLeg"
+            v-model:pending="isUnmatchPending"
+            class="mb-6"
+            :transaction="manualMatchLeg"
+            @unmatched="closeModal"
           />
 
           <div>
@@ -1852,12 +2056,13 @@ onUnmounted(() => {
                   v-model="form.amount"
                   :label="$t('dialogs.manageTransaction.form.amountLabel')"
                   type="number"
+                  :decimals="amountDecimals"
                   :disabled="isFormFieldsDisabled || isAmountFieldDisabled"
                   only-positive
                   :placeholder="$t('dialogs.manageTransaction.form.amountPlaceholder')"
                   :error-message="amountErrorMessage"
                   autofocus
-                  @blur="onAmountBlur"
+                  @blur="touchField('form.amount')"
                 >
                   <template #iconTrailing>
                     <CurrencyChip v-if="currencyCode" :code="currencyCode" />
@@ -1871,6 +2076,10 @@ onUnmounted(() => {
               {{ $t('dialogs.loanPayment.overdrawWarning', { account: form.account?.name ?? '' }) }}
             </p>
 
+            <p v-if="isLoanUnavailable" class="text-warning-text -mt-1 px-1 text-sm" data-test="loan-unavailable">
+              {{ $t('dialogs.manageTransaction.loanPayment.loanUnavailable') }}
+            </p>
+
             <PaymentLegsField
               v-if="isMultiAccount && !isTransferTx"
               ref="paymentLegsFieldRef"
@@ -1879,7 +2088,7 @@ onUnmounted(() => {
               :legs="form.paymentLegs ?? []"
               :label="paymentLegsLabel"
               :main-accounts="nonTransferSourceAccounts"
-              :leg-accounts="txTargetableSourceAccountsActiveFirst"
+              :leg-accounts="manualSourceAccountsActiveFirst"
               :currency-code="currencyCode"
               :transaction-type="
                 currentTxType === FORM_TYPES.income ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense
@@ -1892,7 +2101,7 @@ onUnmounted(() => {
               :main-amount-error="amountErrorMessage"
               :show-leg-errors="showLegErrors"
               @update:legs="setPaymentLegs"
-              @main-amount-blur="onAmountBlur"
+              @main-amount-blur="touchField('form.amount')"
             >
               <template #label-right>
                 <ReuseMultiAccountPill />
@@ -1908,14 +2117,12 @@ onUnmounted(() => {
               :disabled="isFormFieldsDisabled"
               :is-transfer-transaction="isTransferTx"
               :is-transaction-linking="!!linkedTransaction"
-              :transaction-type="transaction?.transactionType || TRANSACTION_TYPES.expense"
               :accounts="isTransferTx ? txTargetableSourceAccountsActiveFirst : nonTransferSourceAccounts"
               :from-account-disabled="fromAccountFieldDisabled"
               :to-account-disabled="toAccountFieldDisabled"
               :destination-type-disabled="isDestinationTypeLocked"
               :filtered-accounts="transferDestinationAccounts"
               :portfolios="portfolios ?? []"
-              :loan-accounts="loanDestinationAccounts"
             >
               <template v-if="isPlannedToggleVisible || isPlannedBadgeVisible" #account-field-right>
                 <PlannedToggle
@@ -1929,8 +2136,7 @@ onUnmounted(() => {
               </template>
 
               <!-- The zero-accounts fallback renders an input-field, which has no field-right
-                   slot — the toggle stays in its label row (and toggling planned there is the
-                   path that unlocks connected accounts). -->
+                   slot, so the toggle stays in its label row. -->
               <template v-if="isPlannedToggleVisible || isPlannedBadgeVisible" #account-label-right>
                 <PlannedToggle
                   :model-value="Boolean(form.isPlanned)"
@@ -1945,10 +2151,22 @@ onUnmounted(() => {
                 <ReuseMultiAccountPill />
               </template>
 
+              <template v-if="bankBalanceHintKey && isFromAccountBankHint" #account-label-after>
+                <FieldHint :id="BANK_BALANCE_HINT_ID" :text="$t(bankBalanceHintKey)" variant="icon" />
+              </template>
+
+              <template v-if="bankBalanceHintKey && isToAccountBankHint" #to-account-label-after>
+                <FieldHint :id="BANK_BALANCE_HINT_ID" :text="$t(bankBalanceHintKey)" variant="icon" />
+              </template>
+
               <template #account-hint>
-                <PlannedUnlockHint v-if="isFormCreation && form.isPlanned && hasConnectedAccountsToOffer">
-                  {{ $t('dialogs.manageTransaction.form.plannedAccountsUnlockedHint') }}
-                </PlannedUnlockHint>
+                <FieldHint
+                  v-if="bankBalanceHintKey"
+                  :id="BANK_BALANCE_HINT_ID"
+                  :text="$t(bankBalanceHintKey)"
+                  variant="callout"
+                  class="mt-1"
+                />
               </template>
 
               <template #destination-bottom>
@@ -1976,6 +2194,7 @@ onUnmounted(() => {
                       :label="$t('dialogs.manageTransaction.form.targetAmountLabel')"
                       :placeholder="$t('dialogs.manageTransaction.form.targetAmountPlaceholder')"
                       type="number"
+                      :decimals="targetAmountDecimals"
                       :error-message="targetAmountErrorMessage"
                       @blur="touchField('form.targetAmount')"
                     >
@@ -1988,8 +2207,7 @@ onUnmounted(() => {
 
                 <!-- Transfer linking on accounts shared *with* the caller isn't supported by
                    the backend yet – hide the linker for recipients rather than letting
-                   them trigger a confusing server error. Loan payments never link two
-                   pre-existing legs (single source → one loan), so it's irrelevant here. -->
+                   them trigger a confusing server error. -->
                 <LinkTransactionSection
                   v-if="transferDestinationType === 'account' && !isAccountSharedWithCaller"
                   v-model:linked-transaction="linkedTransaction"
@@ -2048,7 +2266,7 @@ onUnmounted(() => {
                       data-test="split-toggle"
                       variant="addon"
                       :active="hasSplits"
-                      :disabled="isFormFieldsDisabled || isMultiAccount"
+                      :disabled="isFormFieldsDisabled || isMultiAccount || isLoanSet"
                       :aria-label="$t('dialogs.manageTransaction.form.splitPillLabel')"
                       @click="isSplitDialogOpen = true"
                     >
@@ -2081,7 +2299,13 @@ onUnmounted(() => {
                     </span>
                   </span>
                   <span class="text-muted-foreground flex items-center gap-1.5 tabular-nums">
-                    {{ formatUIAmount(splitsTotal, { currency: currencyCode }) }}
+                    {{
+                      formatUIAmount(splitsTotal, {
+                        currency: currencyCode,
+                        meta: form.account?.currencyMeta,
+                        revealed: true,
+                      })
+                    }}
                     <span aria-hidden="true">·</span>
                     {{ $t('dialogs.manageTransaction.form.editSplit') }}
                   </span>
@@ -2094,6 +2318,7 @@ onUnmounted(() => {
                 v-model="form.splits"
                 :total-amount="form.amount ? Number(form.amount) : null"
                 :currency-code="currencyCode"
+                :currency-meta="form.account?.currencyMeta"
                 :main-category="form.category"
                 :categories="effectiveFormattedCategories"
               />
@@ -2141,10 +2366,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div
-          v-if="!isMobileView"
-          class="bg-muted border-border border-l px-6 py-6 [--color-input-background:var(--card)] dark:bg-black/20 dark:[--color-input-background:var(--input-background)]"
-        >
+        <div v-if="!isMobileView" class="bg-muted border-border border-l px-6 py-6 dark:bg-black/20">
           <ReuseMoreOptions />
         </div>
       </div>
@@ -2156,7 +2378,7 @@ onUnmounted(() => {
         class="min-w-25"
         :disabled="isFormFieldsDisabled"
         :aria-label="$t('dialogs.manageTransaction.form.deleteAriaLabel')"
-        variant="destructive"
+        variant="soft-destructive"
         @click="isDeleteConfirmOpen = true"
       >
         <Trash2Icon class="size-4" />

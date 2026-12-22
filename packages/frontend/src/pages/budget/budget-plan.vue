@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { loadBudgetPlan, loadBudgetPlanPeriodView, loadBudgetPlanPeriods } from '@/api/budget-plans';
+import { loadBudgetPlan, loadBudgetPlanPeriodView, loadBudgetPlanPeriods, updateBudgetPlan } from '@/api/budget-plans';
 import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -14,6 +15,7 @@ import {
 } from '@/components/common/dropdown-menu';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import ResizeHandle from '@/components/common/resize-handle.vue';
+import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
@@ -21,6 +23,7 @@ import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/lib/ui/drawer';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
+import { useInvalidatingMutation } from '@/composable/data-queries/use-invalidating-mutation';
 import { budgetPeriodToChatPeriod } from '@/composable/chat/budget-period-context';
 import { provideChatPageContext } from '@/composable/chat/use-chat-page-context';
 import { isResourceMissingError } from '@/js/errors';
@@ -32,6 +35,7 @@ import {
   BookOpenIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  EyeOffIcon,
   InfoIcon,
   LayoutListIcon,
   ListChecksIcon,
@@ -39,8 +43,10 @@ import {
   PanelRightOpenIcon,
   PieChartIcon,
   PlusIcon,
+  RotateCcwIcon,
   Settings2Icon,
   SlidersHorizontalIcon,
+  Undo2Icon,
 } from '@lucide/vue';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { createReusableTemplate, onKeyStroke, useElementSize } from '@vueuse/core';
@@ -60,17 +66,19 @@ import AssignPopover from './components/assign-popover.vue';
 import LineDialog from './components/line-dialog.vue';
 import ManageLayoutDialog from './components/manage-layout-dialog.vue';
 import PeriodPicker from './components/period-picker.vue';
-import LineActionsMenu from './components/line-actions-menu.vue';
+import LineActionsMenu, { type LineAction } from './components/line-actions-menu.vue';
 import PlanSettingsSheet from './components/plan-settings-sheet.vue';
 import { ROW_BAR_MODES, type RowBarMode, useGridDisplayOptions } from './composables/use-grid-display-options';
 import { useLineSelection } from './composables/use-line-selection';
-import { useFrameLayout } from './composables/use-panel-layout';
+import { useFrameLayout } from '@/composable/use-frame-panel-layout';
+import { useSetCarryReset } from './composables/use-set-carry-reset';
 import {
   amountToneClass,
   goalPeriodUnit,
   groupLines,
   headerStats,
   lineIdsWithHistory,
+  movableLines,
   periodProgress,
   sumLineTotals,
 } from './helpers';
@@ -79,7 +87,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
-const { formatBaseCurrency } = useFormatCurrency();
+const { formatBaseCurrency, baseCurrencyDecimals } = useFormatCurrency();
 const { categoriesMap } = storeToRefs(useCategoriesStore());
 
 const planId = computed(() => String(route.params.planId));
@@ -90,6 +98,7 @@ const lineToEdit = ref<Pick<BudgetPlanLineEntry, 'id' | 'name' | 'groupId' | 'ca
 const lineGroupId = ref<string | null>(null);
 const lineCategoryIds = ref<string[]>([]);
 const isLayoutOpen = ref(false);
+const isCarryResetOpen = ref(false);
 const isPanelSheetOpen = ref(false);
 const frameRef = ref<HTMLElement | null>(null);
 // The desktop stats strip wraps at some widths, so everything sticking below it reads its measured height.
@@ -98,10 +107,11 @@ const { height: stripHeight } = useElementSize(stripRef, undefined, { box: 'bord
 // The floating panel is absolutely positioned inside the clipping frame, so the frame must be at least as tall.
 const floatingPanelRef = ref<HTMLElement | null>(null);
 const { height: floatingPanelHeight } = useElementSize(floatingPanelRef, undefined, { box: 'border-box' });
-const { rowBars } = useGridDisplayOptions();
+const { rowBars, paceHint } = useGridDisplayOptions();
 const { panelWidth, panelOpen, startResize, resetPanelWidth, isNarrow, isPanelAttached, isPanelFloating, isPanelTab } =
   useFrameLayout({
     frameRef,
+    storageKey: 'budget-plan',
   });
 
 // Sits right under the sticky page title row, which is h-11.
@@ -183,6 +193,15 @@ const {
   placeholderData: keepPreviousData,
 });
 
+const { isPending: isSavingCarryReset, mutate: saveCarryReset } = useSetCarryReset({
+  onSuccess: () => {
+    isCarryResetOpen.value = false;
+  },
+});
+const isCarryResetLocked = computed(() => !view.value || isViewPlaceholder.value || isSavingCarryReset.value);
+const setCarryReset = ({ reset }: { reset: boolean }) =>
+  saveCarryReset({ planId: planId.value, periodId: view.value!.period.id, payload: { reset } });
+
 const isPlanMissing = computed(
   () => isResourceMissingError(planError.value) || isResourceMissingError(periodsError.value),
 );
@@ -228,6 +247,13 @@ const goalUnit = computed(() =>
 );
 
 const archivedLines = computed(() => (plan.value?.lines ?? []).filter((line) => line.activeUntil !== null));
+const canMoveLines = computed(
+  () =>
+    movableLines({
+      lines: view.value?.lines ?? [],
+      archivedIds: new Set(archivedLines.value.map((line) => line.id)),
+    }).length > 1,
+);
 
 const liveGroupIds = computed(
   () =>
@@ -248,6 +274,17 @@ const pastActiveFrom = computed(() => {
   const current = periods.value?.find((period) => period.isCurrent);
   const selected = selectedPeriod.value;
   return selected && current && selected.startDate < current.startDate ? selected.startDate : undefined;
+});
+
+const { isPending: isIgnoringCategory, mutate: ignoreCategory } = useInvalidatingMutation({
+  mutationFn: ({ categoryId }: { categoryId: string }) =>
+    updateBudgetPlan({
+      planId: planId.value,
+      payload: { ignoredCategoryIds: [...(plan.value?.plan.ignoredCategoryIds ?? []), categoryId] },
+    }),
+  invalidateKeys: [VUE_QUERY_CACHE_KEYS.budgetPlans],
+  successKey: 'budgetPlans.unbudgeted.ignored',
+  errorKey: 'budgetPlans.settings.error',
 });
 
 const unbudgetedTotal = computed(() =>
@@ -297,15 +334,17 @@ watch(isPanelSheetOpen, (open) => {
 const selectedLine = computed(() => (selectedLines.value.length === 1 ? selectedLines.value[0] : undefined));
 
 const gridRef = ref<InstanceType<typeof BudgetLinesGrid> | null>(null);
-// Archive and delete confirm in their own dialog, so the drawer steps aside for them.
-const pickDrawerLineAction = ({ action }: { action: 'edit' | 'archive' | 'delete' }) => {
+// Every action but edit opens its own dialog, so the drawer steps aside for them.
+const pickDrawerLineAction = ({ action }: { action: LineAction }) => {
   const line = selectedLine.value;
   if (!line) return;
   if (action !== 'edit') isPanelSheetOpen.value = false;
   gridRef.value?.pickMenuAction({ line, action });
 };
 
-const selectionAvailable = computed(() => sumLineTotals({ lines: selectedLines.value }).available);
+const selectionAvailable = computed(
+  () => sumLineTotals({ lines: selectedLines.value, decimals: baseCurrencyDecimals.value }).available,
+);
 const panelTabAvailable = computed(() =>
   selectedLines.value.length ? selectionAvailable.value : (view.value?.header.totalAvailable ?? 0),
 );
@@ -373,9 +412,26 @@ const openLineDialog = ({
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem v-model="paceHint">
+              {{ $t('budgetPlans.options.paceHint') }}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem @select="isLayoutOpen = true">
               <LayoutListIcon class="size-4" />
               {{ $t('budgetPlans.options.manageLayout') }}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              v-if="view?.period.carryReset"
+              :disabled="isCarryResetLocked"
+              @select="setCarryReset({ reset: false })"
+            >
+              <Undo2Icon class="size-4" />
+              {{ $t('budgetPlans.carryReset.undo') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem v-else :disabled="isCarryResetLocked" @select="isCarryResetOpen = true">
+              <RotateCcwIcon class="size-4" />
+              {{ $t('budgetPlans.carryReset.action') }}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -533,6 +589,7 @@ const openLineDialog = ({
               :view="view"
               :previous-period="previousPeriod"
               :zero-sum="plan?.plan.zeroSum ?? false"
+              @add-line="openLineDialog({})"
             />
             <dl
               v-if="overviewStats"
@@ -619,6 +676,7 @@ const openLineDialog = ({
               :view="view"
               :previous-period="previousPeriod"
               :zero-sum="plan?.plan.zeroSum ?? false"
+              @add-line="openLineDialog({})"
             />
 
             <MobileToolbar v-if="isNarrow" />
@@ -655,6 +713,7 @@ const openLineDialog = ({
                   <BudgetSidePanel
                     v-if="plan"
                     :plan-id="planId"
+                    :account-ids="plan.accountIds"
                     :cadence="plan.plan.cadence"
                     :unit="goalUnit"
                     :view="view"
@@ -680,6 +739,7 @@ const openLineDialog = ({
               :live-group-ids="liveGroupIds"
               :unit="goalUnit"
               :row-bars="rowBars"
+              :pace-hint="paceHint"
               :narrow="isNarrow"
               :select-mode="isNarrow && selectMode"
               @edit="(line) => openLineDialog({ line })"
@@ -731,13 +791,27 @@ const openLineDialog = ({
                     {{ formatBaseCurrency(Math.abs(entry.activity)) }}
                   </span>
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     class="ml-4"
                     @click="openLineDialog({ categoryIds: [entry.categoryId] })"
                   >
+                    <PlusIcon class="size-4" />
                     {{ $t('budgetPlans.grid.addLine') }}
                   </Button>
+                  <DesktopOnlyTooltip :content="$t('budgetPlans.unbudgeted.ignore')" :disabled="!isNarrow">
+                    <Button
+                      variant="secondary"
+                      :size="isNarrow ? 'icon-sm' : 'sm'"
+                      :class="isNarrow && 'size-9'"
+                      :disabled="!plan || isIgnoringCategory"
+                      :aria-label="$t('budgetPlans.unbudgeted.ignore')"
+                      @click="ignoreCategory({ categoryId: entry.categoryId })"
+                    >
+                      <EyeOffIcon class="size-4" />
+                      <template v-if="!isNarrow">{{ $t('budgetPlans.unbudgeted.ignore') }}</template>
+                    </Button>
+                  </DesktopOnlyTooltip>
                 </div>
               </CollapsibleContent>
             </Collapsible>
@@ -760,6 +834,7 @@ const openLineDialog = ({
               <BudgetSidePanel
                 v-if="view && plan"
                 :plan-id="planId"
+                :account-ids="plan.accountIds"
                 :cadence="plan.plan.cadence"
                 :unit="goalUnit"
                 :view="view"
@@ -810,6 +885,7 @@ const openLineDialog = ({
               <BudgetSidePanel
                 drawer
                 :plan-id="planId"
+                :account-ids="plan.accountIds"
                 :cadence="plan.plan.cadence"
                 :unit="goalUnit"
                 :view="view"
@@ -844,11 +920,12 @@ const openLineDialog = ({
                   </dl>
                 </template>
                 <template v-if="selectedLine" #actions>
-                  <AssignPopover :plan-id="planId" :period-id="view.period.id" :line="selectedLine">
+                  <AssignPopover :plan-id="planId" :period="view.period" :has-pool="!!view.pool" :line="selectedLine">
                     <Button size="sm">{{ $t('budgetPlans.pool.assign') }}</Button>
                   </AssignPopover>
                   <LineActionsMenu
                     v-if="!archivedLines.some((line) => line.id === selectedLine?.lineId)"
+                    :can-move="canMoveLines"
                     @pick="(action) => pickDrawerLineAction({ action })"
                   />
                 </template>
@@ -879,6 +956,16 @@ const openLineDialog = ({
       />
 
       <PlanSettingsSheet v-if="plan" v-model:open="isSettingsOpen" :plan="plan" />
+
+      <ResponsiveAlertDialog
+        v-model:open="isCarryResetOpen"
+        :confirm-label="$t('budgetPlans.carryReset.confirm')"
+        :confirm-disabled="isSavingCarryReset"
+        @confirm="setCarryReset({ reset: true })"
+      >
+        <template #title>{{ $t('budgetPlans.carryReset.confirmTitle') }}</template>
+        <template #description>{{ $t('budgetPlans.carryReset.confirmDescription') }}</template>
+      </ResponsiveAlertDialog>
     </div>
   </PageWrapper>
 </template>

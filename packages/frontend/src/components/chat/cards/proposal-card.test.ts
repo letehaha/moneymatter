@@ -1004,7 +1004,7 @@ describe('ProposalCard', () => {
     describe('when the card names no currency', () => {
       const cases = [
         { toolName: 'update_transaction', path: 'amount' },
-        { toolName: 'update_subscription', path: 'expectedAmount' },
+        { toolName: 'update_recurring_payment', path: 'expectedAmount' },
       ];
 
       it.each(cases)('$toolName edits $path in the currency of the record', async ({ toolName, path }) => {
@@ -1087,7 +1087,7 @@ describe('ProposalCard', () => {
       it('reads a new amount in the new currency it states, and the old amount in the old one', () => {
         const wrapper = mountCard({
           card: updateCard({
-            toolName: 'update_subscription',
+            toolName: 'update_recurring_payment',
             fields: [
               moneyField({ path: 'expectedAmount', value: 20, before: 10 }),
               codeField({ path: 'expectedCurrencyCode', value: 'EUR', before: 'USD' }),
@@ -1104,7 +1104,7 @@ describe('ProposalCard', () => {
       it('keeps its stored currency when it moves to an account in another one', () => {
         const wrapper = mountCard({
           card: updateCard({
-            toolName: 'update_subscription',
+            toolName: 'update_recurring_payment',
             fields: [
               moneyField({ path: 'expectedAmount', value: 20, before: 10 }),
               accountField({ value: 'acc-gbp', before: 'acc-1' }),
@@ -1121,7 +1121,7 @@ describe('ProposalCard', () => {
       it('edits its amount in the stored currency, whichever account the form picks', async () => {
         const wrapper = await openEditors({
           card: updateCard({
-            toolName: 'update_subscription',
+            toolName: 'update_recurring_payment',
             fields: [moneyField({ path: 'expectedAmount', value: 20 }), accountField({ value: 'acc-gbp' })],
             target,
           }),

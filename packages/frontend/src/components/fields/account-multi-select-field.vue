@@ -10,11 +10,16 @@
     :error-message="errorMessage"
     :disabled="disabled"
     :trigger-class="triggerClass"
+    :size="size"
     :selected="modelValue"
     content-class="w-80"
+    :mobile-drawer-title="label || $t('fields.accountMultiSelect.title')"
     @clear="clearSelection"
   >
-    <ScrollArea class="max-h-80" viewport-class="max-h-80">
+    <template v-if="$slots.trigger" #trigger>
+      <slot name="trigger" />
+    </template>
+    <ScrollArea class="max-h-[70dvh] md:max-h-80" viewport-class="max-h-[70dvh] md:max-h-80">
       <ListboxContent class="p-2">
         <div v-if="isLoading" class="text-muted-foreground py-4 text-center text-sm">
           {{ $t('common.loading') }}
@@ -26,7 +31,7 @@
         <template v-for="section in displaySections" :key="section.id">
           <!-- Grouped accounts: collapsible section with a tri-state select-all header. -->
           <Collapsible v-if="section.showHeader" :open="isSectionExpanded(section.id)" class="mb-0.5">
-            <div class="hover:bg-accent flex items-center gap-2 rounded-md pr-2" @mousedown.prevent @keydown.enter.stop>
+            <div class="hover:bg-hover flex items-center gap-2 rounded-md pr-2" @mousedown.prevent @keydown.enter.stop>
               <div class="flex shrink-0 cursor-pointer items-center py-2 pr-1 pl-2" @click="toggleSection(section)">
                 <Checkbox
                   :model-value="sectionCheckState(section)"
@@ -56,13 +61,13 @@
                 v-for="account in section.accounts"
                 :key="account.id"
                 :value="account.id"
-                class="data-[state=checked]:bg-primary/5 gap-2.5 py-1.5 pr-2 pl-8"
+                :class="[ACCOUNT_ITEM_CLASS, 'pl-8']"
                 @toggle="toggleAccount(account)"
               >
                 <Checkbox :model-value="isSelected(account)" class="pointer-events-none" tabindex="-1" />
                 <AccountLogo :account="account" class="size-5 shrink-0" />
                 <span class="min-w-0 flex-1 truncate text-sm">{{ account.name }}</span>
-                <span class="text-muted-foreground shrink-0 text-xs">{{ account.currencyCode }}</span>
+                <CurrencyChip :code="account.currencyCode" />
               </MultiSelectItem>
             </CollapsibleContent>
           </Collapsible>
@@ -73,13 +78,13 @@
               v-for="account in section.accounts"
               :key="account.id"
               :value="account.id"
-              class="data-[state=checked]:bg-primary/5 gap-2.5 px-2 py-1.5"
+              :class="[ACCOUNT_ITEM_CLASS, 'pl-2']"
               @toggle="toggleAccount(account)"
             >
               <Checkbox :model-value="isSelected(account)" class="pointer-events-none" tabindex="-1" />
               <AccountLogo :account="account" class="size-5 shrink-0" />
               <span class="min-w-0 flex-1 truncate text-sm">{{ account.name }}</span>
-              <span class="text-muted-foreground shrink-0 text-xs">{{ account.currencyCode }}</span>
+              <CurrencyChip :code="account.currencyCode" />
             </MultiSelectItem>
           </template>
         </template>
@@ -90,12 +95,14 @@
 
 <script setup lang="ts">
 import AccountLogo from '@/components/common/account-logo.vue';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import MultiSelectField from '@/components/fields/multi-select-field.vue';
 import { Checkbox, type CheckedState } from '@/components/lib/ui/checkbox';
 import { Collapsible, CollapsibleContent } from '@/components/lib/ui/collapsible';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { type GroupedAccountsGroup, useGroupedAccounts } from '@/composable/use-grouped-accounts';
 import { AccountModel } from '@bt/shared/types';
+import { type ControlSize } from '@/components/lib/ui/control-size';
 import { ChevronDownIcon } from '@lucide/vue';
 import MultiSelectItem from '@/components/fields/multi-select-item.vue';
 import { ListboxContent } from 'reka-ui';
@@ -112,6 +119,9 @@ import {
 
 /** Sentinel section id for the accounts that belong to no group. */
 const UNGROUPED_SECTION_ID = '__ungrouped__';
+// Adjacent checked rows read as one block: only its first and last row keep their rounded corners.
+const ACCOUNT_ITEM_CLASS =
+  'gap-2.5 py-1.5 pr-2 data-[state=checked]:has-[+[data-state=checked]]:rounded-b-none [[data-state=checked]+&]:data-[state=checked]:rounded-t-none';
 
 interface DisplaySection {
   id: string;
@@ -140,11 +150,12 @@ const props = withDefaults(
      * matches the account-group endpoint (active accounts only); the /transactions
      * filter opts in so history can still be narrowed to a since-archived account. */
     includeArchived?: boolean;
-    /** Drop dedicated-flow accounts (loans, vehicles) from the list. The Pivot Report
+    /** Drop non-cash accounts (`isCashCategory`) from the list. The Pivot Report
      * opts in so its account filter only offers regular cash-flow accounts. */
-    excludeDedicatedFlow?: boolean;
+    cashOnly?: boolean;
     /** Extra predicate narrowing the offered accounts, e.g. to the categories a budget plan may attach. */
     filterAccounts?: (account: AccountModel) => boolean;
+    size?: ControlSize;
   }>(),
   {
     label: undefined,
@@ -163,7 +174,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { groups, ungroupedAccounts, isLoading } = useGroupedAccounts({
   includeArchived: props.includeArchived,
-  excludeDedicatedFlow: props.excludeDedicatedFlow,
+  cashOnly: props.cashOnly,
 });
 
 const isOpen = ref(false);

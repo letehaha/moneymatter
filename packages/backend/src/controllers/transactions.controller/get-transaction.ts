@@ -2,7 +2,9 @@ import { SORT_DIRECTIONS, TRANSACTION_SORT_FIELD } from '@bt/shared/types';
 import { booleanQuery, withDateOrder } from '@common/lib/zod/custom-types';
 import { createController } from '@controllers/helpers/controller-factory';
 import { serializeTransactions } from '@root/serializers';
+import { attachTransactionCurrencyMeta } from '@services/currencies/effective-currency';
 import * as transactionsService from '@services/transactions';
+import { attachLockedBalanceAdjustments } from '@services/transactions/attach-locked-balance-adjustments';
 import { z } from 'zod';
 
 import {
@@ -28,6 +30,7 @@ const schema = z.object({
           .optional()
           .default(0),
         includeRefundedAmount: booleanQuery().optional(),
+        includeTransferTarget: booleanQuery().optional(),
         ...transactionFilterFields,
       })
       .refine(isAmountRangeOrdered, amountRangeIssue)
@@ -44,6 +47,9 @@ export default createController(schema, async ({ user, query }) => {
     userId: user.id,
   });
 
-  // Serialize: convert cents to decimal for API response
+  await attachTransactionCurrencyMeta({ transactions });
+  await attachLockedBalanceAdjustments({ transactions });
+
+  // Serialize: Money amounts to API decimals
   return { data: serializeTransactions(transactions) };
 });

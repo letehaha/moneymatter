@@ -1,6 +1,7 @@
 import { config } from '@/common/config';
 import type { DemoBlockedFeature, DemoEndReason } from '@/common/const/demo';
 import type { FeedbackType } from '@/components/dialogs/feedback-submission';
+import { rememberSignupAttribution } from '@bt/shared/signup-attribution/browser';
 import type { AI_PROVIDER, BillingCycle, BillingTier, Feature, Plan } from '@bt/shared/types';
 import posthog from 'posthog-js';
 import type { Router } from 'vue-router';
@@ -35,6 +36,9 @@ type AnalyticsEvent =
   // Onboarding funnel
   | { event: 'onboarding_visited' }
   | { event: 'onboarding_completed'; properties: { base_currency: string } }
+  | { event: 'feature_tour_opened' }
+  | { event: 'feature_tour_closed'; properties: { slide_index: number; slide_count: number; finished: boolean } }
+  | { event: 'feature_tour_sidebar_toggled'; properties: { slide: string; visible: boolean } }
   // Account creation funnel
   | { event: 'account_creation_opened' }
   | { event: 'account_created'; properties: { currency: string } }
@@ -68,13 +72,15 @@ type AnalyticsEvent =
   | { event: 'dashboard_edit_opened' }
   | { event: 'dashboard_layout_saved'; properties: { widget_count: number } }
   | { event: 'dashboard_widget_config_saved'; properties: { widget_id: string } }
+  // Holiday mode
+  | { event: 'holiday_mode_toggled'; properties: { enabled: boolean } }
   // FIRE planner
   | { event: 'fire_page_viewed' }
   | { event: 'fire_assumption_changed'; properties: { field: string } }
   | { event: 'fire_widget_added' }
   // Billing (completions, cancellations and refunds live in Stripe)
   | { event: 'paywall_hit'; properties: { feature: Feature; required_plan: Plan; path: string } }
-  | { event: 'checkout_opened'; properties: { tier: BillingTier; cycle: BillingCycle; plan: Plan | null } }
+  | { event: 'checkout_opened'; properties: { tier: BillingTier; cycle: BillingCycle | 'lifetime'; plan: Plan | null } }
   // Feedback
   | { event: 'feedback_button_clicked' }
   | { event: 'feedback_button_hovered' }
@@ -110,6 +116,8 @@ export function initPostHog(): void {
   if (!isPostHogEnabled() || !posthogKey) {
     return;
   }
+
+  rememberSignupAttribution();
 
   posthog.init(posthogKey, {
     // Use reverse proxy to bypass ad blockers (nginx proxies /helper to PostHog)
@@ -183,23 +191,17 @@ export function trackAnalyticsEvent(eventData: AnalyticsEvent): boolean {
 export function identifyUser({
   userId,
   email,
-  username,
   properties,
 }: {
   userId: string | number;
   email?: string;
-  username?: string;
   properties?: Record<string, unknown>;
 }): void {
   if (!isPostHogEnabled()) {
     return;
   }
 
-  posthog.identify(String(userId), {
-    email,
-    username,
-    ...properties,
-  });
+  posthog.identify(String(userId), { email, ...properties });
 }
 
 /**

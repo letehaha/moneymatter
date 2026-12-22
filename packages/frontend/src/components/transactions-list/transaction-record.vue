@@ -1,13 +1,14 @@
 <template>
   <div
     :class="[
-      'group/row hover:bg-muted/50 grid w-full cursor-pointer rounded-md px-2 py-1 transition-colors [content-visibility:auto]',
+      'group/row hover:bg-hover grid w-full cursor-pointer rounded-md px-2 py-1 transition-colors [contain-intrinsic-block-size:auto_40px] [content-visibility:auto]',
       showCheckbox
         ? 'grid-cols-[auto_minmax(0,1fr)_max-content] items-center gap-2'
         : (shouldShowGroupedTransfer && !compact) || isLoadingGroupedTransfer
           ? 'grid-cols-[minmax(0,1fr)_max-content] items-end gap-3'
           : 'grid-cols-[minmax(0,1fr)_max-content] items-center gap-2',
       shouldShowGroupedTransfer && compact && '@container/tx-record',
+      columns && (showCheckbox ? TX_COLUMNS_GRID_WITH_CHECKBOX : TX_COLUMNS_GRID),
     ]"
     aria-haspopup="true"
     @click="transactionEmit"
@@ -26,10 +27,18 @@
       <div v-else class="size-4" />
     </label>
 
+    <div
+      v-if="columns"
+      class="text-muted-foreground hidden text-sm whitespace-nowrap tabular-nums @3xl/tx-columns:block"
+    >
+      {{ hideDate ? '' : formattedRowDate }}
+    </div>
+
     <div class="flex items-center gap-2 overflow-x-clip">
       <template v-if="!isTransferTransaction && !linkTarget && category">
         <div class="relative shrink-0">
-          <CategoryCircle :category="category" />
+          <BrandLogo v-if="payeeLogo" v-bind="payeeLogo" class="size-6 rounded-full" />
+          <CategoryCircle v-else :category="category" />
           <ResponsiveTooltip v-if="showAccount && accountFrom" :content="accountFrom.name" :delay-duration="100">
             <!-- Backing tracks the row's hover fill so the badge's cut-out never shows as a halo. -->
             <span
@@ -50,7 +59,7 @@
           <!-- Loading skeleton: known leg renders on its side (source left, dest
                right); the still-loading opposite leg is a placeholder. -->
           <div class="mb-1 flex items-center gap-1.5">
-            <div v-if="ownLegIsIncome" class="h-4 w-20 animate-pulse rounded bg-white/10"></div>
+            <div v-if="ownLegIsIncome" class="bg-muted h-4 w-20 animate-pulse rounded"></div>
             <template v-else>
               <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
               <span class="text-sm font-medium tracking-wide">
@@ -64,14 +73,21 @@
                 {{ accountFrom?.name }}
               </span>
             </template>
-            <div v-else class="h-4 w-20 animate-pulse rounded bg-white/10"></div>
+            <div v-else class="bg-muted h-4 w-20 animate-pulse rounded"></div>
           </div>
           <div class="flex items-center gap-3 text-sm">
-            <div v-if="ownLegIsIncome" class="h-4 w-16 animate-pulse rounded bg-white/10"></div>
-            <span v-else class="text-amount text-app-expense-color">{{ formattedExpenseAmount }}</span>
+            <div v-if="ownLegIsIncome" class="bg-muted h-4 w-16 animate-pulse rounded"></div>
+            <span v-else class="text-amount text-app-expense-color"
+              ><CurrencyAmount v-if="transferSourceLeg" :amount="-transferSourceLeg.amount" :owner="transferSourceLeg"
+            /></span>
             <ArrowRight :size="12" class="opacity-40" />
-            <span v-if="ownLegIsIncome" class="text-amount text-app-income-color">{{ formattedIncomeAmount }}</span>
-            <div v-else class="h-4 w-16 animate-pulse rounded bg-white/10"></div>
+            <span v-if="ownLegIsIncome" class="text-amount text-app-income-color"
+              ><CurrencyAmount
+                v-if="transferDestinationLeg"
+                :amount="transferDestinationLeg.amount"
+                :owner="transferDestinationLeg"
+            /></span>
+            <div v-else class="bg-muted h-4 w-16 animate-pulse rounded"></div>
           </div>
         </template>
         <div v-else-if="shouldShowGroupedTransfer && compact" class="min-w-0">
@@ -84,10 +100,23 @@
             <span class="truncate">{{ transferToAccount?.name }}</span>
           </div>
           <!-- Too narrow for one line: amounts drop under the accounts. -->
-          <div class="mt-1 flex items-center gap-3 text-sm @lg/tx-record:hidden">
-            <span class="text-amount text-muted-foreground whitespace-nowrap">{{ formattedExpenseAmount }}</span>
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm @lg/tx-record:hidden">
+            <span class="text-amount text-muted-foreground whitespace-nowrap"
+              ><CurrencyAmount v-if="transferSourceLeg" :amount="-transferSourceLeg.amount" :owner="transferSourceLeg"
+            /></span>
             <ArrowRight :size="12" class="shrink-0 opacity-40" />
-            <span class="text-amount whitespace-nowrap">{{ formattedIncomeAmount }}</span>
+            <span class="text-amount whitespace-nowrap"
+              ><CurrencyAmount
+                v-if="transferDestinationLeg"
+                :amount="transferDestinationLeg.amount"
+                :owner="transferDestinationLeg"
+            /></span>
+            <span
+              v-if="!hideDate"
+              :class="cn('text-muted-foreground ml-auto text-xs whitespace-nowrap', columnsDateClass)"
+            >
+              {{ formattedRowDate }}
+            </span>
           </div>
         </div>
         <template v-else-if="shouldShowGroupedTransfer">
@@ -110,9 +139,16 @@
           </div>
           <!-- Show both amounts on bottom with better spacing and typography -->
           <div class="flex items-center gap-3 text-sm">
-            <span class="text-amount text-app-expense-color whitespace-nowrap">{{ formattedExpenseAmount }}</span>
+            <span class="text-amount text-app-expense-color whitespace-nowrap"
+              ><CurrencyAmount v-if="transferSourceLeg" :amount="-transferSourceLeg.amount" :owner="transferSourceLeg"
+            /></span>
             <ArrowRight :size="12" class="opacity-40" />
-            <span class="text-amount text-app-income-color whitespace-nowrap">{{ formattedIncomeAmount }}</span>
+            <span class="text-amount text-app-income-color whitespace-nowrap"
+              ><CurrencyAmount
+                v-if="transferDestinationLeg"
+                :amount="transferDestinationLeg.amount"
+                :owner="transferDestinationLeg"
+            /></span>
           </div>
         </template>
         <template v-else-if="linkTarget">
@@ -121,7 +157,7 @@
             <span class="line-clamp-1 text-sm tracking-wider">
               {{ accountFrom?.name }}
             </span>
-            <ArrowRight :size="14" :class="['shrink-0 opacity-60', linkTarget.flowsToAccount && 'rotate-180']" />
+            <ArrowRight :size="14" :class="['shrink-0 opacity-60', ownLegIsIncome && 'rotate-180']" />
             <BrandLogo
               v-if="linkTarget.logoSelection"
               v-bind="toLogoDisplayProps({ selection: linkTarget.logoSelection })"
@@ -129,7 +165,7 @@
               class="size-5 shrink-0"
             />
             <component :is="linkTarget.icon" v-else :size="14" class="text-app-transfer-color shrink-0" />
-            <div v-if="linkTarget.isLoading" class="h-4 w-16 animate-pulse rounded bg-white/10" />
+            <div v-if="linkTarget.isLoading" class="bg-muted h-4 w-16 animate-pulse rounded" />
             <template v-else>
               <span
                 class="line-clamp-1 text-sm tracking-wider"
@@ -139,6 +175,21 @@
               </span>
               <DeletedBadge v-if="linkTarget.isDeleted" />
             </template>
+          </div>
+        </template>
+        <template v-else-if="isValuationRow">
+          <div :class="['flex items-center gap-1.5 text-sm tracking-wider', compact && 'min-w-0']">
+            <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
+            <span class="line-clamp-1">{{ accountFrom?.name }}</span>
+            <i18n-t
+              keypath="common.transactions.record.valueSetTo"
+              tag="span"
+              class="text-muted-foreground line-clamp-1"
+            >
+              <template #value>
+                <span class="text-foreground"><CurrencyAmount :amount="transaction.valueSetTo!" :owner="tx" /></span>
+              </template>
+            </i18n-t>
           </div>
         </template>
         <template v-else-if="isTransferTransaction">
@@ -193,7 +244,7 @@
             <SplitIndicator :transaction="transaction" />
             <PaymentIndicator :transaction="transaction" />
             <RefundIndicator v-if="!hideRefundMarker" :transaction="transaction" />
-            <TagsIndicator :tags="transaction.tags ?? []" :variant="tagsVariant" />
+            <TagsIndicator :tags="getTransactionTags({ transaction })" :variant="tagsVariant" />
             <AttachmentIndicator :transaction="transaction" />
             <ResponsiveTooltip
               v-if="externalLinkHref && !compact"
@@ -239,57 +290,62 @@
               : 'text-muted-foreground line-clamp-1 text-sm tracking-wider [word-break:break-word]'
           "
         >
-          {{ transaction.note }}
+          <LinkifiedText v-if="transaction.note" :text="transaction.note" />
         </span>
       </div>
+    </div>
+    <div v-if="columns" class="text-muted-foreground hidden min-w-0 items-center gap-1.5 text-sm @3xl/tx-columns:flex">
+      <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-4 shrink-0" />
+      <span class="truncate">{{ transferFromLabel }}</span>
     </div>
     <div
       v-if="shouldShowGroupedTransfer && compact"
       class="flex items-center justify-end gap-2 self-end @lg/tx-record:self-center"
     >
-      <div v-if="!hideDate" class="text-muted-foreground text-xs whitespace-nowrap">
-        {{ formateDate(transaction.time) }}
+      <div
+        v-if="!hideDate"
+        :class="cn('text-muted-foreground hidden text-xs whitespace-nowrap @lg/tx-record:block', columnsDateClass)"
+      >
+        {{ formattedRowDate }}
       </div>
       <div class="hidden items-center gap-1.5 text-sm whitespace-nowrap @lg/tx-record:flex">
-        <span class="text-amount text-muted-foreground">{{ formattedExpenseAmount }}</span>
+        <span class="text-amount text-muted-foreground"
+          ><CurrencyAmount v-if="transferSourceLeg" :amount="-transferSourceLeg.amount" :owner="transferSourceLeg"
+        /></span>
         <ArrowRight :size="12" class="shrink-0 opacity-40" />
-        <span class="text-amount">{{ formattedIncomeAmount }}</span>
+        <span class="text-amount"
+          ><CurrencyAmount
+            v-if="transferDestinationLeg"
+            :amount="transferDestinationLeg.amount"
+            :owner="transferDestinationLeg"
+        /></span>
       </div>
     </div>
     <div v-else-if="shouldShowGroupedTransfer || isLoadingGroupedTransfer" class="flex items-start pt-0.5">
-      <div v-if="!hideDate" class="text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums">
-        {{ formateDate(transaction.time) }}
+      <div
+        v-if="!hideDate"
+        :class="cn('text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums', columnsDateClass)"
+      >
+        {{ formattedRowDate }}
       </div>
     </div>
     <div v-else-if="compact" class="flex items-baseline justify-end gap-2">
-      <div v-if="!hideDate" class="text-muted-foreground text-xs whitespace-nowrap">
-        {{ formateDate(transaction.time) }}
+      <div v-if="!hideDate" :class="cn('text-muted-foreground text-xs whitespace-nowrap', columnsDateClass)">
+        {{ formattedRowDate }}
       </div>
-      <div
-        :class="[
-          'text-amount text-right text-sm whitespace-nowrap',
-          transaction.transactionType === TRANSACTION_TYPES.income && 'text-app-income-color',
-          transaction.transactionType === TRANSACTION_TYPES.expense && 'text-app-expense-color',
-        ]"
-      >
-        {{ formattedAmount }}
+      <div :class="['text-amount text-right text-sm whitespace-nowrap', amountColorClass]">
+        <CurrencyAmount :amount="signedRowAmount" :owner="tx" />
       </div>
     </div>
     <div v-else>
-      <div
-        :class="[
-          'text-amount text-right',
-          transaction.transactionType === TRANSACTION_TYPES.income && 'text-app-income-color',
-          transaction.transactionType === TRANSACTION_TYPES.expense && 'text-app-expense-color',
-        ]"
-      >
-        {{ formattedAmount }}
+      <div :class="['text-amount text-right', amountColorClass]">
+        <CurrencyAmount :amount="signedRowAmount" :owner="tx" />
       </div>
       <div v-if="formattedPaymentShare" class="text-muted-foreground text-amount text-right text-xs">
         ≈ {{ formattedPaymentShare }}
       </div>
-      <div v-if="!hideDate" class="text-muted-foreground text-right text-xs">
-        {{ formateDate(transaction.time) }}
+      <div v-if="!hideDate" :class="cn('text-muted-foreground text-right text-xs', columnsDateClass)">
+        {{ formattedRowDate }}
       </div>
     </div>
   </div>
@@ -301,14 +357,19 @@ import BrandLogo from '@/components/common/brand-logo.vue';
 import { toLogoDisplayProps, toLogoSelection } from '@/components/common/logo-selection';
 import CategoryCircle from '@/components/common/category-circle.vue';
 import DeletedBadge from '@/components/common/deleted-badge.vue';
+import CurrencyAmount from '@/components/common/currency-amount.vue';
+import LinkifiedText from '@/components/common/linkified-text.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
+import { cn } from '@/lib/utils';
 import { isHttpUrl } from '@/common/utils/external-url';
+import { getTransactionRowDate, isValuation } from '@/common/utils/valuation-dates';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { useOppositeTxRecord } from '@/composable/data-queries/opposite-tx-record';
 import type { BulkUnselectableReason } from '@/composable/transaction-selection';
 import { useTransactionPortfolioLink } from '@/composable/data-queries/portfolio-transfers';
 import { useTransactionVentureLink } from '@/composable/data-queries/venture/events';
+import { usePayeeLogos } from '@/composable/use-payee-logos';
 import {
   getPaymentMainCurrencyCode,
   getPaymentRowAmounts,
@@ -342,12 +403,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ExcludeFromStatsIndicator from './indicators/exclude-from-stats-indicator.vue';
+import { TX_COLUMNS_GRID, TX_COLUMNS_GRID_WITH_CHECKBOX } from './transaction-columns';
 import PlannedIndicator from './indicators/planned-indicator.vue';
 import AttachmentIndicator from './indicators/attachment-indicator.vue';
 import PaymentIndicator from './indicators/payment-indicator.vue';
 import RefundIndicator from './indicators/refund-indicator.vue';
 import SplitIndicator from './indicators/split-indicator.vue';
 import TagsIndicator, { type TagsIndicatorVariant } from '@/components/common/tags-indicator.vue';
+import { getTransactionTags } from '@/common/utils/transaction-legs';
 
 const { t } = useI18n();
 
@@ -370,6 +433,10 @@ const props = withDefaults(
     compact?: boolean;
     /** Set where a parent already shows the date, e.g. a single-day group. */
     hideDate?: boolean;
+    /** Set when every row in the list falls in one year. */
+    hideYear?: boolean;
+    /** Date, account and amount get their own columns once the nearest `tx-columns` container is wide enough. */
+    columns?: boolean;
     /** Set where planned rows already sit under their own collapsible header. */
     hidePlannedMarker?: boolean;
     hideRefundMarker?: boolean;
@@ -423,6 +490,14 @@ const oppositeTransferTransaction = computed(() =>
   props.oppositeTx === undefined ? fetchedOppositeTx.value : props.oppositeTx,
 );
 
+const isValuationRow = computed(() => isValuation({ transaction: transaction.value }));
+const amountColorClass = computed(() => {
+  if (isValuationRow.value) return 'text-muted-foreground';
+  if (transaction.value.transactionType === TRANSACTION_TYPES.income) return 'text-app-income-color';
+  if (transaction.value.transactionType === TRANSACTION_TYPES.expense) return 'text-app-expense-color';
+  return undefined;
+});
+
 const isPortfolioLinked = computed(
   () => transaction.value.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio,
 );
@@ -441,7 +516,6 @@ const linkTarget = computed(() => {
       name: portfolioName.value,
       isDeleted: isPortfolioDeleted.value,
       isLoading: isLoadingPortfolioLink.value,
-      flowsToAccount: false,
     };
   }
   if (transaction.value.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_venture) {
@@ -451,8 +525,6 @@ const linkTarget = computed(() => {
       name: ventureLinkData.value?.dealName ?? '',
       isDeleted: ventureLinkData.value?.isDealDeleted ?? false,
       isLoading: isLoadingVentureLink.value,
-      // Distributions and exits pay out of the deal into the account.
-      flowsToAccount: transaction.value.transactionType === TRANSACTION_TYPES.income,
     };
   }
   return null;
@@ -474,6 +546,8 @@ const isLoadingGroupedTransfer = computed(() => {
 const isCompactInline = computed(() => props.compact && !isLoadingGroupedTransfer.value);
 
 const category = computed(() => categoriesMap.value[transaction.value.categoryId]);
+const { getPayeeLogo } = usePayeeLogos();
+const payeeLogo = computed(() => getPayeeLogo({ payeeId: transaction.value.payeeId }));
 const externalLinkHref = computed(() =>
   transaction.value.externalUrl && isHttpUrl(transaction.value.externalUrl) ? transaction.value.externalUrl : null,
 );
@@ -523,7 +597,10 @@ const transferToLabel = computed(() => {
   return accountTo.value?.name ?? t('common.transactions.record.hiddenAccount');
 });
 
-const formateDate = (date: string | number | Date) => format(new Date(date), 'd MMM y');
+const formattedRowDate = computed(() =>
+  format(getTransactionRowDate({ transaction: transaction.value }), props.hideYear ? 'd MMM' : 'd MMM y'),
+);
+const columnsDateClass = computed(() => (props.columns ? '@3xl/tx-columns:hidden' : undefined));
 
 const transactionEmit = () => {
   emit('record-click', [transaction.value, oppositeTransferTransaction.value ?? undefined]);
@@ -542,16 +619,9 @@ const checkedModel = computed({
   },
 });
 
-const formattedAmount = computed(() => {
-  let { amount } = getPaymentRowAmounts({ transaction: transaction.value });
-
-  if (transaction.value.transactionType === TRANSACTION_TYPES.expense) {
-    amount *= -1;
-  }
-
-  return formatUIAmount(amount, {
-    currency: props.tx.currencyCode,
-  });
+const signedRowAmount = computed(() => {
+  const { amount } = getPaymentRowAmounts({ transaction: transaction.value });
+  return transaction.value.transactionType === TRANSACTION_TYPES.expense ? -amount : amount;
 });
 
 // A part shown on its own account, in a currency other than the payment's.
@@ -561,21 +631,5 @@ const formattedPaymentShare = computed(() => {
   if (!own || !isAccountScopedPaymentRow({ transaction: transaction.value }) || own.currencyCode === mainCurrencyCode)
     return '';
   return formatUIAmount(own.paymentAmount, { currency: mainCurrencyCode });
-});
-
-const formattedExpenseAmount = computed(() => {
-  const leg = transferSourceLeg.value;
-  if (!leg) return '';
-  return formatUIAmount(-leg.amount, {
-    currency: leg.currencyCode,
-  });
-});
-
-const formattedIncomeAmount = computed(() => {
-  const leg = transferDestinationLeg.value;
-  if (!leg) return '';
-  return formatUIAmount(leg.amount, {
-    currency: leg.currencyCode,
-  });
 });
 </script>

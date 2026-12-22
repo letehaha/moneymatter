@@ -77,10 +77,10 @@ describe('Chat cards that link transactions to a subscription', () => {
     await helpers.linkTransactionsToSubscription({ id: spotify.id, transactionIds: [taken.id], raw: true });
 
     const { cards } = await propose({
-      toolName: 'link_transactions_to_subscription',
+      toolName: 'link_transactions_to_recurring_payment',
       args: { subscriptionId: netflix.id, transactionIds: [free.id, taken.id], matchSource: 'manual' },
     });
-    const card = cardFor({ cards, toolName: 'link_transactions_to_subscription' });
+    const card = cardFor({ cards, toolName: 'link_transactions_to_recurring_payment' });
 
     expect(card.labels?.[`subscription:${netflix.id}`]).toBe('Netflix');
     expect(card.labels?.[`transaction:${free.id}`]).toBe(
@@ -109,10 +109,10 @@ describe('Chat cards that link transactions to a subscription', () => {
     await helpers.linkTransactionsToSubscription({ id: netflix.id, transactionIds: [linked.id], raw: true });
 
     const { cards, script } = await propose({
-      toolName: 'link_transactions_to_subscription',
+      toolName: 'link_transactions_to_recurring_payment',
       args: { subscriptionId: netflix.id, transactionIds: [linked.id], matchSource: 'manual' },
     });
-    const card = cardFor({ cards, toolName: 'link_transactions_to_subscription' });
+    const card = cardFor({ cards, toolName: 'link_transactions_to_recurring_payment' });
 
     expect(card.error).toEqual({
       messageKey: 'chat.cards.nothingToLink',
@@ -129,10 +129,10 @@ describe('Chat cards that link transactions to a subscription', () => {
     const transaction = await noteTransaction({ accountId: account.id, note: 'NFLX' });
 
     const { cards } = await propose({
-      toolName: 'link_transactions_to_subscription',
+      toolName: 'link_transactions_to_recurring_payment',
       args: { subscriptionId: netflix.id, transactionIds: [transaction.id], matchSource: 'manual' },
     });
-    const proposed = cardFor({ cards, toolName: 'link_transactions_to_subscription' });
+    const proposed = cardFor({ cards, toolName: 'link_transactions_to_recurring_payment' });
     expect(proposed.canApply).toEqual({ ok: true });
 
     await helpers.linkTransactionsToSubscription({ id: netflix.id, transactionIds: [transaction.id], raw: true });
@@ -153,10 +153,10 @@ describe('Chat cards that link transactions to a subscription', () => {
     await helpers.linkTransactionsToSubscription({ id: netflix.id, transactionIds: [linked.id], raw: true });
 
     const { cards, script } = await propose({
-      toolName: 'link_transactions_to_subscription',
+      toolName: 'link_transactions_to_recurring_payment',
       args: { subscriptionId: netflix.id, transactionIds: [linked.id, free.id], matchSource: 'manual' },
     });
-    const card = cardFor({ cards, toolName: 'link_transactions_to_subscription' });
+    const card = cardFor({ cards, toolName: 'link_transactions_to_recurring_payment' });
 
     const warning = { key: 'chat.warnings.subscriptionAlreadyLinkedHere', params: { count: 1 }, blocksApproval: true };
     expect(card.warnings).toEqual([warning]);
@@ -173,14 +173,14 @@ describe('Chat cards that link transactions to a subscription', () => {
 
   it('refuses a subscription that is not there, with a key the card translates', async () => {
     const { cards } = await propose({
-      toolName: 'link_transactions_to_subscription',
+      toolName: 'link_transactions_to_recurring_payment',
       args: {
         subscriptionId: '3f1b9c2e-8d4a-4b6e-9c1d-2a7e5f0b8c11',
         transactionIds: ['9a7c5e31-2b84-4d0f-8e66-1c3a5b7d9f20'],
         matchSource: 'manual',
       },
     });
-    const card = cardFor({ cards, toolName: 'link_transactions_to_subscription' });
+    const card = cardFor({ cards, toolName: 'link_transactions_to_recurring_payment' });
 
     expect(card.error).toMatchObject({ messageKey: 'chat.cards.targetNotFound' });
     expect(card.canApply).toMatchObject({ ok: false });
@@ -200,10 +200,10 @@ describe('Chat cards that link transactions to a subscription', () => {
     await helpers.linkTransactionsToSubscription({ id: netflix.id, transactionIds: [linked.id], raw: true });
 
     const { cards } = await propose({
-      toolName: 'unlink_transactions_from_subscription',
+      toolName: 'unlink_transactions_from_recurring_payment',
       args: { subscriptionId: netflix.id, transactionIds: [linked.id, loose.id] },
     });
-    const card = cardFor({ cards, toolName: 'unlink_transactions_from_subscription' });
+    const card = cardFor({ cards, toolName: 'unlink_transactions_from_recurring_payment' });
 
     expect(card.labels?.[`subscription:${netflix.id}`]).toBe('Netflix');
     expect(card.affected).toMatchObject({ count: 1 });
@@ -222,10 +222,10 @@ describe('Chat card of a subscription update', () => {
     );
 
     const { cards } = await propose({
-      toolName: 'update_subscription',
+      toolName: 'update_recurring_payment',
       args: { id: netflix.id, matchingRules: { rules: [] }, tagIds: [] },
     });
-    const card = cardFor({ cards, toolName: 'update_subscription' });
+    const card = cardFor({ cards, toolName: 'update_recurring_payment' });
     const field = ({ path }: { path: string }) => card.fields.find((candidate) => candidate.path === path);
 
     expect(field({ path: 'matchingRules' })).toMatchObject({

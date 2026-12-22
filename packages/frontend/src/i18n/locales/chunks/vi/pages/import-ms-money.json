@@ -73,7 +73,7 @@
             "orphanRowSkipped": "Đã bỏ qua {count} giao dịch",
             "transferCounterpartNotImported": "Đã nhập {count} vế giao dịch chuyển tiền dưới dạng giao dịch ngoài Wallet",
             "rowLimitReached": "Đã loại bỏ {count} giao dịch vượt quá giới hạn",
-            "accountCurrencyMissing": "{count} account(s) had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
+            "accountCurrencyMissing": "{count} account had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong | {count} accounts had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
             "rowMissingDate": "Đã bỏ qua {count} giao dịch không có ngày hợp lệ",
             "accountNameMissing": "{count} tài khoản không có tên",
             "accountNameDuplicated": "{count} tài khoản trùng tên",
@@ -84,7 +84,7 @@
             "label": "Nhập {count} giao dịch đã hủy",
             "hint": "Microsoft Money giữ các mục đã hủy trong sổ giao dịch nhưng không tính chúng vào số dư. Vì vậy, các mục này được nhập với số tiền bằng 0 và gắn nhãn “Void”, đồng thời giữ nguyên ngày, người nhận, danh mục, ghi chú và số séc."
           },
-          "duplicatesTitle": "{count} possible duplicate(s)",
+          "duplicatesTitle": "{count} possible duplicate | {count} possible duplicates",
           "duplicatesHint": "Các giao dịch này có vẻ đã có trong tài khoản của bạn. Chọn một hàng để vẫn nhập giao dịch đó; các mục trùng lặp không được chọn sẽ bị bỏ qua.",
           "back": "Quay lại",
           "importing": "Đang bắt đầu nhập…",

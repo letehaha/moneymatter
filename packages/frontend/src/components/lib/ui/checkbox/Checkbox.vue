@@ -24,7 +24,7 @@ const model = computed({
     :id="props.id"
     :class="
       cn(
-        'border-primary ring-offset-background focus-visible:ring-ring data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground peer size-4 shrink-0 rounded-[3px] border focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
+        'border-muted-foreground/30 bg-muted-foreground/5 data-[state=unchecked]:hover:border-muted-foreground/55 data-[state=checked]:border-primary data-[state=indeterminate]:border-primary focus-visible:ring-ring/25 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground peer size-4 shrink-0 rounded-[3px] border transition-colors focus-visible:ring-[3px] focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
         props.class,
       )
     "

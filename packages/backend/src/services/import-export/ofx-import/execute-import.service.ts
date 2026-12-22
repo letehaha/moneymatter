@@ -17,6 +17,11 @@ import { UnexpectedError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import * as Accounts from '@models/accounts.model';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
+import { lockImportTargets, mayConfirmPlan } from '@services/import-export/core/assert-import-target-sync-settled';
+import {
+  getAccountDecimals,
+  roundToAccountDecimals,
+} from '@services/import-export/core/duplicates/get-account-decimals';
 import { type OpenImportBatch, withImportBatchRecord } from '@services/import-export/core/import-batch-record';
 import { partitionReconcileAccounts } from '@services/import-export/core/partition-reconcile-accounts';
 import { startBalanceReconciliation } from '@services/import-export/core/reconcile-account-balances';
@@ -36,7 +41,7 @@ import { selectAccountsWithPlannedRows } from '@services/transactions/planned-ma
 import { UniqueConstraintError } from 'sequelize';
 import { v4 as uuidv4 } from 'uuid';
 
-import { findTransactionsByOriginalIds } from './detect-duplicates.service';
+import { findTransactionsByOriginalIds, originalIdKeysOf } from './detect-duplicates.service';
 import { deleteOfxUpload, readOfxUpload } from './upload-cache';
 
 function resolveAccountCategory({ statementType, accountType }: { statementType: string; accountType: string }) {
@@ -182,7 +187,11 @@ async function executeOfxImportImpl({
     importDetails,
     createdAccountIds: createdAccounts.map((account) => account.accountId),
   });
+  const seamStartByAccountId = await lockImportTargets({ userId, accountIds: capturedAccountIds });
   const reconciler = await startBalanceReconciliation({ userId, accountIds: capturedAccountIds });
+  // Every amount is rounded to its account currency's decimals before it is written and tallied, so
+  // the tally that `finalize` undoes is what the rows stored.
+  const decimalsByAccountId = await getAccountDecimals({ accountIds: accountIdByKey.values() });
   const plannedAccountIds = await selectAccountsWithPlannedRows({ accountIds: capturedAccountIds });
 
   const skipSet = new Set(skipDuplicateIndices);
@@ -198,7 +207,7 @@ async function executeOfxImportImpl({
 
   const originalIds = rowsToWrite.map((tx) => tx.sourceTransactionKey).filter((id): id is string => Boolean(id));
   const existingIdRows = originalIds.length > 0 ? await findTransactionsByOriginalIds({ userId, originalIds }) : [];
-  const existingKeys = new Set(existingIdRows.map((tx) => `${tx.accountId}:${tx.originalId}`));
+  const existingKeys = new Set(existingIdRows.flatMap((transaction) => originalIdKeysOf({ transaction })));
 
   let processedCount = 0;
   let failureTally = createImportFailureTally();
@@ -217,7 +226,7 @@ async function executeOfxImportImpl({
     }
 
     try {
-      const amount = Money.fromDecimal(tx.amount).abs();
+      const amount = roundToAccountDecimals({ decimalsByAccountId, accountId, amount: tx.amount }).abs();
       const result = await createTransaction({
         userId,
         accountId,
@@ -240,7 +249,8 @@ async function executeOfxImportImpl({
             referenceNumber: tx.referenceNumber,
           },
         },
-        matchPlanned: plannedAccountIds.has(accountId),
+        matchPlanned:
+          plannedAccountIds.has(accountId) && mayConfirmPlan({ seamStartByAccountId, accountId, time: tx.date }),
       });
 
       reconciler.recordRow({

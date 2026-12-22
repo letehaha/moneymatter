@@ -1,98 +1,176 @@
 ---
 import '@/styles/home/pricing.css';
-import { GITHUB_URL } from '@/lib/github-api';
+import { PLANS } from '@/lib/plans';
 import { useI18n } from '@/i18n';
+import { parseBillingTier, type BillingCycle, type BillingTier } from '@bt/shared/types/billing';
+import { PROMOTIONS, applyPercentOff, getActivePromotion, isPromotionInScope } from '@bt/shared/types/promotions';
 
-const { t } = useI18n(Astro);
+const { t, url, locale } = useI18n(Astro);
 
-const plans: {
-  name: string;
-  tagline: string;
-  yearly: number;
-  monthly: number;
-  tag?: string;
-  highlight?: boolean;
-  planned?: boolean;
-  lead?: number;
-  features: string[];
-}[] = [
-  {
-    name: 'Essential',
-    tagline: 'Manual entry and everything that is local math.',
-    yearly: 30,
-    monthly: 5,
-    features: [
-      'Imports: CSV, OFX, YNAB, Wallet, MS Money',
-      'Investments, loans, vehicles, venture',
-      'AI features with your own API key',
-      'Backup export and restore',
-      'MCP server for AI agents',
-      '2 household seats',
-    ],
-  },
-  {
-    name: 'Plus',
-    tagline: 'Everything around bring-your-own bank connections.',
-    yearly: 55,
-    monthly: 8,
-    tag: 'Includes bank sync',
-    highlight: true,
-    lead: 1,
-    features: [
-      'Everything in Essential',
-      'Bank sync: LunchFlow, SimpleFIN, Monobank, Akahu',
-      'AI features on our key, no setup',
-      'FIRE planner',
-      '5 household seats',
-    ],
-  },
-  {
-    name: 'Premium',
-    tagline: 'Bank connections we run for you.',
-    planned: true,
-    yearly: 80,
-    monthly: 12,
-    features: [
-      'Everything in Plus',
-      'Bank sync we run: no API keys, no provider subscription',
-      '2 banks included (unlimited accounts), extra banks $2/mo',
-      'Real-time security prices',
-      'Higher AI usage cap',
-      '10 household seats',
-    ],
-  },
-];
+// ponytail: one promotion per build (live now, else the next to start); a later one needs a landing deploy.
+const buildNow = Date.now();
+const nextStart = Math.min(...PROMOTIONS.map((p) => Date.parse(p.startsAt)).filter((start) => start > buildNow));
+const promotion =
+  getActivePromotion({ now: new Date(buildNow) }) ??
+  (Number.isFinite(nextStart) ? getActivePromotion({ now: new Date(nextStart) }) : null);
+const promotionEnds =
+  promotion &&
+  new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(promotion.endsAt));
+
+const usd = (amount: number) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+const discounted = ({ tier, cycle, price }: { tier: BillingTier | null; cycle: BillingCycle; price: number }) =>
+  promotion && tier && isPromotionInScope({ promotion, tier, cycle })
+    ? usd(applyPercentOff({ price, percentOff: promotion.percentOff }))
+    : null;
+
+const SALE_TEXT = {
+  pill: '{percent}% off your first payment, applied at checkout',
+  ends: 'Ends {date}',
+  firstYear: 'first year',
+  firstMonth: 'first month',
+  renews: 'Renews at {renew}/year',
+  renewsWithMonth: 'Renews at {renew}/year · or <s>{was}</s> <b>{price}</b> first month',
+};
+// `i18n:sync` drops strings a build did not render, so these stay translated between sales.
+Object.values(SALE_TEXT).forEach((text) => t(text));
+
+const yearlySavingsPercent = Math.max(
+  ...PLANS.filter((plan) => !plan.planned).map((plan) =>
+    Math.round(((plan.monthly * 12 - plan.yearly) / (plan.monthly * 12)) * 100),
+  ),
+);
+
+const plans = PLANS.map((plan) => {
+  const tier = parseBillingTier({ value: plan.id });
+  return {
+    ...plan,
+    saleYearly: discounted({ tier, cycle: 'year', price: plan.yearly }),
+    saleMonthly: discounted({ tier, cycle: 'month', price: plan.monthly }),
+  };
+});
 ---
 
-<section class="sec sec-soft" id="pricing">
+<section
+  class="sec sec-soft"
+  id="pricing"
+  data-cycle="year"
+  data-promo-starts={promotion?.startsAt}
+  data-promo-ends={promotion?.endsAt}
+>
   <div class="wrap">
     <p class="eyebrow">{t('Pricing')}</p>
     <h2>{t('Simple pricing, with 40 days to decide')}</h2>
     <p class="lede">{t('Try every cloud feature for 40 days, no card needed.')}</p>
+    {
+      promotion && (
+        <p class="promo-only promo-pill">
+          <span class="promo-pill-name">{t(promotion.name)}</span>
+          <span>{t(SALE_TEXT.pill, { percent: promotion.percentOff })}</span>
+          <span class="promo-pill-ends">{t(SALE_TEXT.ends, { date: promotionEnds! })}</span>
+        </p>
+      )
+    }
+    <div class="cycle-switch" role="group" aria-label={t('Billing period')}>
+      <span class="cycle-thumb" aria-hidden="true"></span>
+      <button type="button" aria-pressed="false" data-cycle-tab="month">{t('Monthly')}</button>
+      <button type="button" aria-pressed="true" data-cycle-tab="year">
+        {t('Annual')}<span class="cycle-chip">{t('up to −{percent}%', { percent: yearlySavingsPercent })}</span>
+      </button>
+      <button type="button" aria-pressed="false" data-cycle-tab="lifetime">{t('Lifetime')}</button>
+    </div>
     <div class="tiers">
       {
         plans.map((plan) => (
-          <article class:list={['plate tier', { 'tier-main': plan.highlight, 'tier-soon': plan.planned }]}>
+          <article
+            class:list={[
+              'plate tier',
+              { 'tier-main': plan.highlight, 'tier-soon': plan.planned, 'tier-lifetime': plan.lifetimePrice },
+            ]}
+          >
             <div class="tier-top">
               <h3>{t(plan.name)}</h3>
               {plan.tag && <span class="tier-tag">{t(plan.tag)}</span>}
               {plan.planned && <span class="tag">{t('Planned')}</span>}
             </div>
-            <p class="tier-desc">{t(plan.tagline)}</p>
-            <div class="tier-price">
+            <p class:list={['tier-desc', { 'cycle-sub': plan.lifetimePrice }]}>{t(plan.tagline)}</p>
+            {plan.lifetimePrice && <p class="tier-desc cycle-lifetime">{t('One payment, every future update included.')}</p>}
+            <div class:list={['cycle-month tier-price', { 'regular-only': plan.saleMonthly }]}>
+              <strong>${plan.monthly}</strong>
+              <span>
+                {t('/month')}
+                <small>{t(`or $${plan.yearly}/year`)}</small>
+              </span>
+            </div>
+            {promotion && plan.saleMonthly && (
+              <div class="cycle-month promo-only tier-price">
+                <strong>{plan.saleMonthly}</strong>
+                <span class="tier-sale-was">
+                  <s>${plan.monthly}</s>
+                  {t(SALE_TEXT.firstMonth)}
+                </span>
+                <span class="tier-sale-chip">−{promotion.percentOff}%</span>
+              </div>
+            )}
+            <div class:list={['cycle-year tier-price', { 'regular-only': plan.saleYearly }]}>
               <strong>${plan.yearly}</strong>
               <span>
                 {t('/year')}<em class="save">{t(`Save $${plan.monthly * 12 - plan.yearly}/yr`)}</em>
                 <small>{t(`or $${plan.monthly}/month`)}</small>
               </span>
             </div>
+            {promotion && plan.saleYearly && (
+              <div class="cycle-year promo-only">
+                <div class="tier-price">
+                  <strong>{plan.saleYearly}</strong>
+                  <span class="tier-sale-was">
+                    <s>${plan.yearly}</s>
+                    {t(SALE_TEXT.firstYear)}
+                  </span>
+                  <span class="tier-sale-chip">−{promotion.percentOff}%</span>
+                </div>
+                <p
+                  class="tier-sale-note"
+                  set:html={
+                    plan.saleMonthly
+                      ? t(SALE_TEXT.renewsWithMonth, {
+                          renew: `$${plan.yearly}`,
+                          was: `$${plan.monthly}`,
+                          price: plan.saleMonthly,
+                        })
+                      : t(SALE_TEXT.renews, { renew: `$${plan.yearly}` })
+                  }
+                />
+              </div>
+            )}
+            {plan.lifetimePrice ? (
+              <div class="cycle-lifetime tier-price">
+                <strong>${plan.lifetimePrice}</strong>
+                <span>{t('one-time payment')}</span>
+              </div>
+            ) : (
+              <p class="cycle-lifetime tier-price tier-sub-only">{t('Subscription only')}</p>
+            )}
+            {plan.lifetimePrice ? (
+              <a
+                class="cycle-lifetime btn btn-primary"
+                href="/sign-up"
+                data-track="landing_cta_clicked"
+                data-track-location="pricing_lifetime"
+              >
+                {t('Try for free')}
+              </a>
+            ) : (
+              <button type="button" class="cycle-lifetime btn btn-quiet" data-cycle-go="year">
+                {t('See annual prices')}
+              </button>
+            )}
             {plan.planned ? (
-              <button type="button" class="btn btn-quiet" id="premium-early-access">
+              <button type="button" class="cycle-sub btn btn-quiet" id="premium-early-access">
                 {t('Get early access')}
               </button>
             ) : (
               <a
-                class:list={['btn', plan.highlight ? 'btn-primary' : 'btn-quiet']}
+                class:list={['cycle-sub btn', plan.highlight ? 'btn-primary' : 'btn-quiet']}
                 href="/sign-up"
                 data-track="landing_cta_clicked"
                 data-track-location="pricing"
@@ -114,22 +192,10 @@ const plans: {
         ))
       }
     </div>
-    <div class="plate strip selfhost">
-      <span class="itile"><svg aria-hidden="true" class="ic"><use href="#r-server" /></svg></span>
-      <div>
-        <strong>{t('Self-hosting is free, forever')}</strong>
-        <span>{t('The same app on your own server, with Docker Compose.')}</span>
-      </div>
-      <a
-        href={`${GITHUB_URL}/tree/main/self-hosting`}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-track="landing_github_clicked"
-        data-track-location="self_host"
-        >{t('Self-host guide')}<svg aria-hidden="true" class="ic"><use href="#f-to" /></svg></a
-      >
-    </div>
-    <p class="plans-note">{t('Prices in USD. Taxes are calculated at checkout. Cancel anytime.')}</p>
+    <p class="plans-note">
+      {t('Prices in USD. Taxes are calculated at checkout. Cancel anytime.')}
+      <a class="gift-link" href={url({ href: '/gift' })}>{t('Give a year as a gift')}</a>
+    </p>
   </div>
 
   <dialog id="premium-early-access-dialog" class="ea-dialog" aria-labelledby="premium-early-access-title" closedby="any">
@@ -169,6 +235,41 @@ const plans: {
 
 <script>
   import { deliverAnalyticsEvent, trackAnalyticsEvent } from '@/lib/posthog';
+
+  const pricing = document.getElementById('pricing');
+  const cycleSwitch = document.querySelector<HTMLElement>('.cycle-switch');
+  const cycleTabs = document.querySelectorAll<HTMLButtonElement>('[data-cycle-tab]');
+  // The thumb slides under the selected tab; without this script the tab paints its own background.
+  const moveThumb = () => {
+    const selected = cycleSwitch?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!cycleSwitch || !selected) return;
+    cycleSwitch.style.setProperty('--thumb-x', `${selected.offsetLeft}px`);
+    cycleSwitch.style.setProperty('--thumb-w', `${selected.offsetWidth}px`);
+    cycleSwitch.classList.add('has-thumb');
+  };
+  const selectCycle = ({ cycle }: { cycle: string }) => {
+    if (pricing) pricing.dataset.cycle = cycle;
+    cycleTabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.cycleTab === cycle)));
+    moveThumb();
+  };
+  cycleTabs.forEach((tab) => tab.addEventListener('click', () => selectCycle({ cycle: tab.dataset.cycleTab ?? 'year' })));
+  // The clicked button hides with its tier's lifetime view, so focus moves to the tab it selects.
+  document.querySelectorAll<HTMLButtonElement>('[data-cycle-go]').forEach((button) =>
+    button.addEventListener('click', () => {
+      const cycle = button.dataset.cycleGo ?? 'year';
+      selectCycle({ cycle });
+      document.querySelector<HTMLButtonElement>(`[data-cycle-tab="${cycle}"]`)?.focus();
+    }),
+  );
+  moveThumb();
+  requestAnimationFrame(() => cycleSwitch?.classList.add('animate'));
+  void document.fonts.ready.then(moveThumb);
+  window.addEventListener('resize', moveThumb);
+  const { promoStarts, promoEnds } = pricing?.dataset ?? {};
+  if (pricing && promoStarts && promoEnds) {
+    const now = Date.now();
+    pricing.classList.toggle('promo-on', Date.parse(promoStarts) <= now && now <= Date.parse(promoEnds));
+  }
 
   const VOTED_KEY = 'premium-early-access';
 

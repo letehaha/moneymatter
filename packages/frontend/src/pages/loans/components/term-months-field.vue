@@ -2,10 +2,12 @@
   <InputField
     :model-value="modelValue"
     type="number"
+    only-positive
     :label="label"
     :placeholder="placeholder"
     :disabled="disabled"
     :error-message="errorMessage"
+    :error-placement="errorPlacement"
     @update:model-value="(value) => emit('update:modelValue', value === '' ? null : Number(value))"
     @blur="emit('blur')"
   >
@@ -34,7 +36,7 @@
             variant="ghost"
             size="sm"
             class="flex w-full items-center justify-between px-2 font-normal"
-            :class="modelValue === preset.months && 'bg-accent'"
+            :class="modelValue === preset.months && 'bg-accent hover:bg-accent'"
             @click="selectPreset(preset.months)"
           >
             <span>{{ preset.label }}</span>
@@ -62,6 +64,7 @@ const props = defineProps<{
   placeholder?: string;
   disabled?: boolean;
   errorMessage?: string;
+  errorPlacement?: 'inline' | 'absolute';
 }>();
 
 const emit = defineEmits<{

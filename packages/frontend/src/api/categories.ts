@@ -53,6 +53,14 @@ export const deleteCategory = async ({
   });
 };
 
+export const applyCategoryTagsToExisting = async ({
+  categoryId,
+}: {
+  categoryId: string;
+}): Promise<{ updatedTransactionsCount: number }> => {
+  return api.post(`/categories/${categoryId}/apply-tags`, {});
+};
+
 export const getCategoryTransactionCount = async ({
   categoryId,
 }: {

@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Weekly",
         "biweekly": "Biweekly",
+        "semiMonthly": "Twice a month",
         "monthly": "Monthly",
         "quarterly": "Quarterly",
         "semiAnnual": "Semi-annual",
@@ -104,6 +105,28 @@
         "intervalUnitLabel": "Unit",
         "intervalUnitPlaceholder": "Select a unit",
         "validationIntervalCount": "Enter a whole number from 1 to {max}",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Start date",
         "endDateLabel": "End date",
         "accountLabel": "Account",
@@ -122,7 +145,7 @@
         "notesPlaceholder": "Optional notes about this subscription",
         "update": "Update",
         "create": "Create",
-        "rulesCount": "{count} matching rules configured",
+        "rulesCount": "{count} matching rule configured | {count} matching rules configured",
         "validationAmountCurrency": "Both amount and currency must be provided together.",
         "validationSubscriptionRequiresAmount": "Subscriptions require an amount and currency.",
         "typeInstallmentDesc": "Financed purchase paid over a fixed number of payments",
@@ -170,7 +193,8 @@
           "note": "Note",
           "amount": "Amount",
           "transactionType": "Transaction type",
-          "account": "Account"
+          "account": "Account",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Income",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "No payment periods yet.",
         "dueOn": "Due {date}",
         "paidAt": "Paid {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "View transaction",
         "paymentInTrash": "Payment in Trash",
         "actions": {
           "markPaid": "Mark paid",
-          "skip": "Skip"
+          "skip": "Skip",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Mark as paid",
           "skip": "Skip",
           "unlinkTransaction": "Unlink transaction",
-          "revert": "Revert"
+          "revert": "Revert",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Revert period",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "The linked transaction will be detached, and this period will be marked as unpaid.",
           "revertDescriptionDeletesTransaction": "The generated transaction will be deleted, and this period will be marked as unpaid."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Period skipped",
           "skipFailed": "Failed to skip period",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Failed to unlink transaction",
           "periodReverted": "Period reverted",
           "revertFailed": "Failed to revert period",
-          "transactionLoadFailed": "Failed to load transaction"
+          "transactionLoadFailed": "Failed to load transaction",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

@@ -1,12 +1,11 @@
 <template>
   <div ref="wrapperRef" class="@container/payees-table">
-    <div class="rounded-md border">
+    <div class="bg-card rounded-md border">
       <PayeesBulkActions class="hidden @3xl/payees-table:flex" :selected-ids="selectedIds" @clear="clearSelection" />
 
       <!-- Compact-only toolbar: select mode + sort (column headers handle sorting on wide layouts) -->
-      <!-- Sticks below the app header plus the settings BackLink (py-2 + text-sm line = 2.25rem) -->
       <div
-        class="bg-card sticky top-[calc(var(--header-height)+2.25rem)] z-(--z-navbar) flex min-h-11 items-center justify-between gap-2 rounded-t-md border-b px-3 py-1.5 text-xs @3xl/payees-table:hidden"
+        class="bg-card sticky top-[var(--header-height)] z-(--z-navbar) flex min-h-11 items-center justify-between gap-2 rounded-t-md border-b px-3 py-1.5 text-xs @3xl/payees-table:hidden"
       >
         <template v-if="selecting">
           <label class="flex cursor-pointer items-center gap-3">
@@ -19,15 +18,15 @@
               $t('payees.bulk.selectedCount', { count: selectedIds.length })
             }}</span>
           </label>
-          <UiButton variant="ghost" size="sm" class="h-8 px-2" @click="clearSelection">
+          <UiButton variant="ghost" size="xs" class="px-2" @click="clearSelection">
             {{ $t('common.actions.cancel') }}
           </UiButton>
         </template>
         <template v-else>
           <UiButton
             variant="ghost-primary"
-            size="sm"
-            class="h-8 px-2"
+            size="xs"
+            class="px-2"
             :disabled="list.length === 0"
             @click="selecting = true"
           >
@@ -35,7 +34,7 @@
           </UiButton>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <UiButton variant="ghost" size="sm" class="h-8 gap-1 px-2">
+              <UiButton variant="ghost" size="xs" class="gap-1 px-2">
                 {{ currentSortLabel }}
                 <component :is="sortDir === 'asc' ? ArrowUpIcon : ArrowDownIcon" class="size-3.5" />
               </UiButton>
@@ -136,8 +135,8 @@
               v-if="list[virtualRow.index]"
               :class="
                 cn(
-                  'hover:bg-muted/40 flex border-b transition-colors',
-                  selected.has(list[virtualRow.index]!.id) && 'bg-muted/40',
+                  'hover:bg-hover flex border-b transition-colors',
+                  selected.has(list[virtualRow.index]!.id) && 'bg-accent hover:bg-accent',
                   isRowSelectable && 'cursor-pointer select-none',
                 )
               "
@@ -160,7 +159,7 @@
                     ? undefined
                     : { name: ROUTES_NAMES.settingsPayeeDetail, params: { id: list[virtualRow.index]!.id } }
                 "
-                class="focus-visible:bg-muted/40 focus-visible:ring-ring block min-w-0 flex-1 px-3 py-2 focus-visible:ring-2 focus-visible:outline-none"
+                class="focus-visible:bg-hover focus-visible:ring-ring/25 block min-w-0 flex-1 px-3 py-2 focus-visible:ring-[3px] focus-visible:outline-none"
               >
                 <!-- Compact (two-line row) -->
                 <div class="flex items-center gap-2.5 @3xl/payees-table:hidden">
@@ -278,6 +277,7 @@ import { ArrowDownIcon, ArrowUpIcon, InfoIcon, PackageOpenIcon } from '@lucide/v
 import { useElementSize, useLocalStorage } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { computed, ref, shallowReactive, watch } from 'vue';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
@@ -420,12 +420,14 @@ const getRowKey = (index: number) => list.value[index]?.id ?? `pending-${index}`
 const { data: baseCurrency } = useBaseCurrency();
 const refCurrencyCode = computed(() => baseCurrency.value?.currencyCode ?? NET_FLOW_FALLBACK_CURRENCY);
 const formatNetFlow = (val: number) =>
-  new Intl.NumberFormat(locale.value, {
-    style: 'currency',
-    currency: refCurrencyCode.value,
-    signDisplay: 'always',
-    maximumFractionDigits: 0,
-  }).format(val);
+  maskAmountText({
+    text: new Intl.NumberFormat(locale.value, {
+      style: 'currency',
+      currency: refCurrencyCode.value,
+      signDisplay: 'always',
+      maximumFractionDigits: 0,
+    }).format(val),
+  });
 
 const netFlowClass = (val: number) => {
   if (val > 0) return 'text-app-income-color';

@@ -93,7 +93,8 @@ import { formatAxisCurrency } from '@/composable/charts/format-axis-currency';
 import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-position';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
+import { areAmountsHidden } from '@/js/helpers/formatters';
 import type { NetWorthDriversGranularity } from '@bt/shared/types';
 import { useResizeObserver } from '@vueuse/core';
 import * as d3 from 'd3';
@@ -304,6 +305,12 @@ const renderChart = () => {
       axis.select('.domain').attr('stroke', colors.grid);
       axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', fontSize);
       axis.selectAll('.tick line').attr('stroke', colors.grid);
+      // A centred label on the last tick spills past the right margin and gets clipped.
+      axis.selectAll<SVGTextElement, number>('.tick text').each(function (value) {
+        if (xScale(value) + this.getComputedTextLength() / 2 > innerWidth + margin.right) {
+          d3.select(this).attr('text-anchor', 'end');
+        }
+      });
     });
 
   g.append('g')
@@ -387,5 +394,8 @@ useResizeObserver(containerRef, renderChart);
 
 // `flush: 'post'` so the container has been laid out with the new data before
 // the render reads its dimensions — the stat cards above can change height.
-watch([() => props.points, () => props.granularity, currentTheme], renderChart, { deep: true, flush: 'post' });
+watch([() => props.points, () => props.granularity, themeSignature, areAmountsHidden], renderChart, {
+  deep: true,
+  flush: 'post',
+});
 </script>

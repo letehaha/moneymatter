@@ -2,17 +2,17 @@
   "accounts": {
     "title": "Счета",
     "createAccount": "Создать счёт",
-    "createVehicle": "Добавить транспортное средство",
-    "actionsMenu": "Действия со счётом",
+    "addAsset": "Add asset",
     "sections": {
       "archived": "Архивные",
       "manual": "Счета с ручным управлением",
       "sharedWithMe": "Предоставленные мне",
       "vehicles": "Транспортные средства",
+      "assets": "Assets",
       "bankConnections": "Банковские подключения"
     },
     "empty": {
-      "title": "Счетов пока нет",
+      "title": "Еще нет счетов",
       "description": "Подключите банк или создайте счёт вручную, чтобы начать отслеживать финансы, балансы и транзакции.",
       "connectBank": "Подключить банковский счёт",
       "createManual": "Создать счёт вручную"
@@ -22,6 +22,7 @@
       "assets": "Активы",
       "liabilities": "Обязательства",
       "vehicles": "Транспортные средства",
+      "realAssets": "Real assets",
       "projected": "Прогноз {amount} · {count} запланированная запись до {date} | Прогноз {amount} · {count} запланированные записи до {date} | Прогноз {amount} · {count} запланированных записей до {date}"
     },
     "sharedBy": "Предоставлено пользователем {handle}",
@@ -39,10 +40,10 @@
       "balance": "Баланс",
       "ariaLabel": "Сортировать счета",
       "direction": {
-        "aToZ": "A to Z",
-        "zToA": "Z to A",
-        "highestFirst": "Highest first",
-        "lowestFirst": "Lowest first"
+        "aToZ": "А-Я",
+        "zToA": "Я-А",
+        "highestFirst": "По убыванию",
+        "lowestFirst": "По возрастанию"
       }
     },
     "status": {

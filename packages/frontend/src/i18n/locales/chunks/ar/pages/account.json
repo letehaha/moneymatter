@@ -13,24 +13,45 @@
         "resetToast": "تم حذف الشعار",
         "error": "Failed to update account logo"
       },
+      "rebuildBalanceHistory": {
+        "title": "Rebuild balance history",
+        "description": "Recalculate past balances from this account's transactions, so your balance and net worth charts include the history you add yourself.",
+        "confirmTitle": "Rebuild balance history?",
+        "confirmText": "Balances before your bank's first reported balance will be recalculated from this account's transactions. Balances reported by your bank, including today's, won't change. You can't undo this.",
+        "success": "Balance history rebuilt",
+        "error": "Couldn't rebuild the balance history. Please try again."
+      },
+      "valueChart": {
+        "title": "Value over time",
+        "ariaLabel": "Chart of the account value over time",
+        "tooltipValue": "Value",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1Y",
+          "5y": "5Y",
+          "all": "All"
+        }
+      },
       "header": {
         "updateSuccess": "Account data changed successfully",
         "updateError": "An error occured while trying to update account",
         "nameLabel": "Account name",
         "namePlaceholder": "Account name",
+        "openExternalUrl": "Open external link",
         "transferToPortfolio": "Transfer to portfolio",
         "editAccountName": "Edit account name",
         "save": "Save",
         "accountActions": "Account actions",
         "renameAccount": "Rename account",
         "adjustBalance": "Adjust balance",
+        "setValue": "Set value",
         "adjustBalanceTooltip": "Only available for manually-managed accounts",
         "share": "Share account",
         "shareBadge": {
           "read": "View only",
           "writeOwn": "Can edit own transactions",
           "writeAll": "Can edit transactions",
-          "manage": "Manager"
+          "manage": "Can manage"
         },
         "projectedBalance": "Projected balance {amount} · {count} planned entry through {date} | Projected balance {amount} · {count} planned entries through {date}"
       },
@@ -57,6 +78,32 @@
         "successNotification": "Balance adjusted successfully",
         "errorNotification": "Failed to adjust balance"
       },
+      "setValueDialog": {
+        "title": "Set value",
+        "newBalance": "Value",
+        "enterTargetBalance": "Enter the value",
+        "effectiveDate": "As of",
+        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you.",
+        "successNotification": "Value saved",
+        "errorNotification": "Couldn't save the value"
+      },
+      "valueCard": {
+        "title": "Current value",
+        "setValue": "Set value"
+      },
+      "valuationHistory": {
+        "title": "Value history",
+        "firstValue": "First value",
+        "singleValueHint": "Set a new value when it changes, and the difference shows up here.",
+        "empty": "No values set yet",
+        "delete": "Delete value",
+        "deleteTitle": "Delete this value?",
+        "deleteDescription": "The account's value is worked out again from the values that remain.",
+        "deleteConfirm": "Delete",
+        "deleteSuccess": "Value deleted",
+        "deleteError": "Couldn't delete the value",
+        "loadError": "Couldn't load the value history."
+      },
       "unlink": {
         "success": "Account {accountName} unlinked successfully",
         "error": "An error occured while trying to unlink account",
@@ -78,7 +125,20 @@
         "connectionHistorySaved": "Connection history will be saved for potential future reconnection",
         "confirmAccountName": "Type the account name to confirm:",
         "collapsedDescription": "Converts to system account — auto-sync stops, all data preserved.",
-        "collapsedNote": "You can reconnect later from this tab."
+        "collapsedNote": "You can reconnect later from this tab.",
+        "residual": {
+          "loadFailed": "Couldn't check the balance.",
+          "differenceLine": "Your transactions don't add up to the bank's balance. Difference: {amount}.",
+          "manualRowsTitle": "Transactions you added while the bank was connected",
+          "manualRowsSummary": "You added or imported {count} transaction while the bank was connected. | You added or imported {count} transactions while the bank was connected.",
+          "viewManualRows": "View all",
+          "andMore": "and {count} more",
+          "question": "How should we fix it?",
+          "adjustmentLabel": "Add a balance adjustment",
+          "adjustmentHint": "We'll add one balance adjustment transaction, so today's balance matches the real one. Transactions you added while the bank was connected didn't change the balance, because the bank was in charge of it.",
+          "openingLabel": "Change the initial balance",
+          "openingHint": "We'll change the initial balance. All past balances will shift, so today's balance matches the real one."
+        }
       },
       "deletion": {
         "success": "Account {accountName} removed successfully",
@@ -86,9 +146,7 @@
         "confirmPlaceholder": "Type account name to confirm",
         "dangerZone": "Danger zone",
         "title": "Delete this account",
-        "description": "Once you delete the account, there is no going back.",
-        "transactionsWarning": "All the transactions will be deleted.",
-        "certaintyWarning": "Please be certain.",
+        "description": "Deletes the account and all its transactions. This can't be undone.",
         "confirmTitle": "Are you absolutely sure?",
         "deleteButton": "Delete this account",
         "cannotUndo": "This action cannot be undone.",
@@ -96,18 +154,121 @@
         "deleteConfirm": "Do you really want to delete this account?",
         "noTransactions": "You have zero transactions associated.",
         "accountNameLabel": "Account name (click to copy)",
-        "removePortfolioTransfers": "Also delete portfolio contribution records linked to this account"
+        "removePortfolioTransfers": "Also delete portfolio contribution records linked to this account",
+        "securedLoans": "{count} loan is secured by this. It stays, without the link. | {count} loans are secured by this. They stay, without the link.",
+        "securedLoansLoadError": "Couldn't check for loans secured by this. Any that exist will stay, without the link."
+      },
+      "asset": {
+        "gain": {
+          "title": "Gain",
+          "since": "Gain since {date}",
+          "vsTotalCost": "vs total cost",
+          "vsPurchasePrice": "vs purchase price"
+        },
+        "equity": {
+          "yoursShare": "{pct} yours",
+          "owed": "{amount} owed"
+        },
+        "worth": {
+          "title": "Worth",
+          "asOf": "As of {date}"
+        },
+        "purchase": {
+          "title": "Purchase",
+          "detailsTitle": "Purchase details",
+          "edit": "Edit",
+          "price": "Purchase price",
+          "otherCosts": "Other purchase costs",
+          "add": "Add",
+          "totalCost": "Total cost",
+          "bought": "Bought",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Add what you paid to see the gain. With an earlier purchase date, the value history starts at the purchase price.",
+          "addDetails": "Add purchase details",
+          "dialogTitle": "Edit purchase",
+          "saveSuccess": "Purchase details saved",
+          "saveError": "Couldn't save the purchase details"
+        },
+        "menu": {
+          "editPurchase": "Edit purchase",
+          "editLink": "Edit link",
+          "settings": "Settings"
+        }
+      },
+      "linkedLoans": {
+        "title": "Loans",
+        "equity": "Equity",
+        "owed": "Owed",
+        "loanToValue": "Loan to value",
+        "terms": {
+          "rate": "Rate",
+          "monthly": "Monthly",
+          "payoff": "Payoff"
+        },
+        "loadError": "Couldn't load linked loans",
+        "linkLoan": "Link a loan",
+        "empty": "No loans linked. Link one to see how much of it you own.",
+        "manage": "Manage",
+        "unlink": "Unlink",
+        "unlinkLoan": "Unlink {loan}",
+        "unlinkTitle": "Unlink {loan}?",
+        "unlinkDescription": "The loan stays as it is. It just no longer secures {asset}.",
+        "unlinkSuccess": "Loan unlinked",
+        "unlinkError": "Couldn't unlink the loan",
+        "linkDialog": {
+          "title": "Link a loan to {asset}",
+          "description": "A loan secures one asset. An asset can have several loans.",
+          "notLinked": "Not linked",
+          "linkedHere": "Already linked here",
+          "securesOther": "Secures {asset}",
+          "moveNote": "{loan} secures {asset}. Linking it here removes it from {asset}.",
+          "moveAndLink": "Move and link",
+          "link": "Link",
+          "createLoan": "Create a new loan",
+          "noLoans": "You don't have any loans yet.",
+          "success": "Loan linked",
+          "error": "Couldn't link the loan"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Money in and out",
+        "empty": "Link income or expenses about this asset from the transaction form. Their totals show up here.",
+        "emptyTitle": "No linked transactions in this period",
+        "loadError": "Couldn't load linked transactions",
+        "loadingMore": "Loading more transactions",
+        "periods": {
+          "currentMonth": "Current month",
+          "last12Months": "Last 12 months",
+          "thisYear": "This year",
+          "previousYear": "Previous year",
+          "last5Years": "Last 5 years",
+          "allTime": "All time"
+        },
+        "in": "In",
+        "out": "Out",
+        "net": "Net",
+        "note": "In {currency}, converted on each transaction's date. Loan payments are on the loan.",
+        "notCounted": "{count} not counted: {amount} | {count} not counted: {amount}",
+        "plannedTag": "Planned",
+        "notCountedTag": "Not counted",
+        "rowActions": "Transaction actions",
+        "openTransaction": "Open transaction",
+        "countIn": "Count in money in and out",
+        "countInHint": "Only for this asset's totals",
+        "unlinkFrom": "Unlink from {asset}",
+        "countedUpdated": "Transaction updated",
+        "unlinked": "Transaction unlinked",
+        "updateError": "Couldn't update the transaction"
       },
       "archive": {
         "title": "Archive account",
-        "description": "Archiving preserves all transactions but removes the account from your active list. Bank connections and group memberships will be disconnected.",
+        "description": "Removes the account from your active list and keeps all its transactions. Bank connections and group memberships are disconnected. You can unarchive it anytime.",
         "compareOptionsLink": "Archive, exclude or delete?",
         "archiveButton": "Archive account",
-        "confirmTitle": "Archive account",
-        "confirmDescription": "Are you sure you want to archive \"{name}\"? This will:",
+        "confirmTitle": "Archive \"{name}\"?",
+        "confirmDescription": "It leaves the sidebar and account pickers. Its transactions stay, and you can unarchive it anytime.",
         "effect": {
-          "sidebar": "Remove the account from sidebar and dropdowns",
-          "bankSync": "Disconnect bank sync"
+          "bankSync": "Bank sync is disconnected."
         },
         "alsoExcludeFromStats": "Also exclude from statistics",
         "success": "Account archived",
@@ -145,11 +306,13 @@
         "externalAccount": "External account:",
         "difference": "Difference",
         "residualTitle": "How should we handle the difference?",
-        "residualAdjustmentLabel": "Add a balance correction",
+        "residualAdjustmentLabel": "Add a balance adjustment",
         "residualAdjustmentDescription": "Adds one balance adjustment transaction dated today. Your past balances stay exactly as they are.",
-        "residualOpeningLabel": "Change the starting balance",
-        "residualOpeningDescription": "Moves the account's starting balance by the difference, so every past balance shifts too. Pick this if transactions are missing from the start of the history.",
-        "residualHint": "The final amount is set after the first sync, so it can differ a little from this preview."
+        "residualOpeningLabel": "Change the initial balance",
+        "residualOpeningDescription": "Moves the account's initial balance by the difference, so every past balance shifts too. Pick this if transactions are missing from the start of the history.",
+        "residualHint": "The final amount is set after the first sync, so it can differ a little from this preview.",
+        "linkFailed": "An error occurred while trying to link account",
+        "refreshFailed": "Account linked, but refreshing your accounts failed. Reload the page if anything looks stale."
       },
       "tabs": {
         "details": "Details",
@@ -179,6 +342,12 @@
         "editDefaultPaymentType": "Edit default payment type",
         "defaultPaymentTypeUpdateSuccess": "Default payment type updated",
         "defaultPaymentTypeUpdateError": "Failed to update default payment type",
+        "externalUrl": "External URL:",
+        "externalUrlPlaceholder": "https://bank.example.com",
+        "externalUrlNotSet": "Not set",
+        "editExternalUrl": "Edit external URL",
+        "externalUrlUpdateSuccess": "External URL updated",
+        "externalUrlUpdateError": "Failed to update external URL",
         "currency": "Currency:",
         "main": "(main)",
         "exchangeRate": "Exchange rate:",
@@ -204,6 +373,20 @@
         "title": "Load transactions for selected period",
         "notLinked": "This account is not linked to a bank connection",
         "dateRangeExceeds": "Date range cannot exceed 1 year",
+        "allAvailable": "All available",
+        "longPeriodConfirm": {
+          "title": "Load more than 1 year of data?",
+          "allHistoryTitle": "Load your full Monobank history?",
+          "estimateUpTo": "Takes up to {minutes} min, often much less",
+          "estimateAbout": "Takes about {minutes} min",
+          "points": {
+            "rateLimit": "Monobank allows 1 request per minute, each covering up to 1 month.",
+            "backwards": "Goes back month by month from your oldest transaction.",
+            "stops": "Stops after {emptyMonths} months in a row with no transactions, since there's no way to know when your first one happened.",
+            "background": "Runs in the background, so you can keep using the app."
+          },
+          "confirm": "Start loading"
+        },
         "loading": "Loading...",
         "selectPeriod": "Select period",
         "loadButton": "Load transactions",
@@ -212,7 +395,7 @@
       },
       "syncTransactions": {
         "title": "Sync latest transactions",
-        "autoSyncInfo": "Transactions are auto-synced every 12 hours",
+        "autoSyncInfo": "Transactions sync automatically on your bank sync schedule (Settings → General), and when you open the app if 12 hours have passed since the last sync.",
         "syncing": "Syncing...",
         "syncButton": "Sync",
         "notLinked": "This account is not linked to a bank connection",
@@ -229,7 +412,7 @@
         "confirm": "Merge",
         "confirmTitle": "Merge duplicate transactions?",
         "confirmDescription": "Pending rows that match a booked transaction on this account will be deleted. Notes and categories you set on them move to the booked transaction. This cannot be undone.",
-        "result": "Merged {merged} duplicate(s), skipped {skipped}.",
+        "result": "Duplicates merged: {merged}, skipped: {skipped}.",
         "failed": "Failed to merge duplicates."
       },
       "relinkWarning": {
@@ -264,9 +447,9 @@
         "pendingHeading": "Pending invitations",
         "loadError": "Failed to load sharing details.",
         "permissions": {
-          "read": "Read",
-          "write": "Write",
-          "manage": "Manage"
+          "read": "View only",
+          "write": "Can edit",
+          "manage": "Can manage"
         },
         "writeScope": {
           "all": "All transactions",
@@ -279,7 +462,7 @@
           "ownerHint": "Full control",
           "revoke": "Remove access",
           "revokeTitle": "Remove access?",
-          "revokeDescription": "{user} will lose access to {account}. They won't be notified.",
+          "revokeDescription": "{user} will lose access to {account}. We'll let them know in the app and by email.",
           "revokeConfirm": "Remove",
           "updateSuccess": "Member updated.",
           "updateError": "Could not update member.",
@@ -357,7 +540,8 @@
         "deleteDescription": "Removing this override re-anchors the depreciation to the previous override (or original purchase if none). The associated transaction will be moved to Trash, where you can restore it for 30 days.",
         "deleteConfirm": "Delete",
         "deleteSuccess": "Override removed and its transaction moved to Trash",
-        "deleteError": "Failed to remove override"
+        "deleteError": "Failed to remove override",
+        "loadError": "Couldn't load the override history."
       },
       "sections": {
         "vehicle": "Vehicle",

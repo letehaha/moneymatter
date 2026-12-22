@@ -32,6 +32,8 @@
   "sidebar": {
     "collapse": "Réduire la barre latérale",
     "expand": "Développer la barre latérale",
+    "hideAmounts": "Hide amounts",
+    "resize": "Resize sidebar",
     "settings": {
       "title": "Paramètres",
       "sections": {
@@ -42,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Masquer les soldes nuls",
         "description": "Masquer les comptes et groupes ayant un solde nul"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -54,6 +60,7 @@
       "noPortfolios": "Aucun portefeuille pour le moment",
       "ventures": "Projets",
       "cars": "Véhicules",
+      "assets": "Assets",
       "loans": "Emprunts",
       "collapseNavigation": "Réduire le menu",
       "viaHousehold": "Partagé via le foyer de {handle}",
@@ -93,6 +100,11 @@
       "allSkipped": "L'IA n'a pas pu catégoriser l'opération avec certitude | L'IA n'a pu catégoriser avec certitude aucune des {count} opérations",
       "queued": "En attente...",
       "transactions": "opérations"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

@@ -2,6 +2,7 @@ import { Money } from '@common/types/money';
 import { createController } from '@controllers/helpers/controller-factory';
 import { removeUndefinedKeys } from '@js/helpers';
 import { deserializePaymentLegs, serializeTransactionTuple } from '@root/serializers';
+import { attachTransactionCurrencyMeta } from '@services/currencies/effective-currency';
 import * as transactionsService from '@services/transactions';
 import { type UpdateTransactionParams } from '@services/transactions/types';
 import { z } from 'zod';
@@ -44,6 +45,10 @@ export default createController(schema, async ({ user, params, body }) => {
     payeeLocked,
     isPlanned,
     excludeFromStats,
+    linkedAssetId,
+    excludeFromAssetTotals,
+    countPrincipalAsSpending,
+    loanInterest,
     originalAmount,
     originalCurrencyCode,
     paymentLegs,
@@ -101,15 +106,21 @@ export default createController(schema, async ({ user, params, body }) => {
       payeeLocked,
       isPlanned,
       excludeFromStats,
+      excludeFromAssetTotals,
+      countPrincipalAsSpending,
     }),
     // payeeId can be null to clear the link, so don't strip undefined here.
     ...(payeeId !== undefined ? { payeeId } : {}),
+    ...(linkedAssetId !== undefined ? { linkedAssetId } : {}),
     // Both original-currency fields can be null to clear the metadata, so keep them out of
     // removeUndefinedKeys too.
     ...(originalAmount !== undefined
       ? { originalAmount: originalAmount === null ? null : Money.fromDecimal(originalAmount) }
       : {}),
     ...(originalCurrencyCode !== undefined ? { originalCurrencyCode } : {}),
+    ...(loanInterest !== undefined
+      ? { loanInterest: loanInterest === null ? null : Money.fromDecimal(loanInterest) }
+      : {}),
     // splits can be null to clear all splits, so don't use removeUndefinedKeys
     ...(splits !== undefined ? { splits: splits === null ? null : splitsAsMoney } : {}),
     // tagIds can be null to clear all tags, so don't use removeUndefinedKeys
@@ -117,7 +128,9 @@ export default createController(schema, async ({ user, params, body }) => {
     ...(paymentLegs !== undefined ? { paymentLegs: paymentLegs && deserializePaymentLegs({ legs: paymentLegs }) } : {}),
   });
 
-  // Serialize: convert cents to decimal for API response
+  await attachTransactionCurrencyMeta({ transactions });
+
+  // Serialize: Money amounts to API decimals
   // updateTransaction returns [baseTx, oppositeTx?] tuple
   return { data: serializeTransactionTuple(transactions) };
 });

@@ -1,4 +1,5 @@
-import { type ACCOUNT_CATEGORIES, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { type ACCOUNT_CATEGORIES, isValueTrackedCategory, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 
 /**
@@ -21,5 +22,17 @@ export function assertNotDerivedBalanceAccount({
     throw new ValidationError({
       message: `Account "${account.name}" is a ${account.accountCategory} account and cannot ${actionPhrase}.`,
     });
+  }
+}
+
+export function assertNotValueTracked({
+  category,
+  errorKey,
+}: {
+  category: ACCOUNT_CATEGORIES;
+  errorKey: 'accounts.valueTrackedBankLinkNotAllowed' | 'transactions.assetAccountReadonly';
+}): void {
+  if (isValueTrackedCategory({ category })) {
+    throw new ValidationError({ message: t({ key: errorKey }) });
   }
 }

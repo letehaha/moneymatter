@@ -1,0 +1,53 @@
+name: Update README sponsors
+
+# Opens a PR when the GitHub Sponsors list differs from the one in README.md.
+
+on:
+  schedule:
+    - cron: '0 7 * * 1' # Mon 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BRANCH: chore/readme-sponsors
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # PAT: a branch pushed with GITHUB_TOKEN starts no PR checks
+          token: ${{ secrets.CROWDIN_GH_TOKEN }}
+
+      - uses: JamesIves/github-sponsors-readme-action@02650b8cd445fc16dfef73195f9c406dce041623 # v1.6.1
+        with:
+          # Classic PAT of the sponsored account, scopes: read:user, read:org
+          token: ${{ secrets.SPONSORS_READ_TOKEN }}
+          file: README.md
+          # Keeps past sponsors listed, including one-time ones after they expire
+          active-only: false
+          template: '<a href="https://github.com/{{ login }}"><img src="https://github.com/{{ login }}.png" width="60px" alt="{{ login }}" /></a>&nbsp;&nbsp;'
+
+      - name: Open a PR if the list changed
+        env:
+          GH_TOKEN: ${{ secrets.CROWDIN_GH_TOKEN }}
+        run: |
+          # The action writes an empty list and exits 0 when the token is rejected
+          if grep -q '<!-- sponsors --><!-- sponsors -->' README.md; then
+            echo '::error::Empty sponsors list. Check SPONSORS_READ_TOKEN.'
+            exit 1
+          fi
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git commit -am 'docs(readme): update sponsors'
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
+            gh pr create --base dev --head "$BRANCH" \
+              --title 'docs(readme): update sponsors' \
+              --body 'Synced from GitHub Sponsors by `readme-sponsors.yml`.'
+          fi

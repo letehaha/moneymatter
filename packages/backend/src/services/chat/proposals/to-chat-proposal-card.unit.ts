@@ -75,7 +75,7 @@ describe('toChatProposalCard', () => {
     });
 
     it.each([
-      ['pay_subscription_period', 'action', 'amount', { subscriptionId: ID, periodId: ID, amount: 9 }],
+      ['pay_recurring_payment_period', 'action', 'amount', { subscriptionId: ID, periodId: ID, amount: 9 }],
       ['update_transaction_template', 'update', 'amount', { templateId: ID, amount: 9 }],
       ['update_transaction', 'update', 'destinationAmount', { id: ID, destinationAmount: 9 }],
       ['create_transaction', 'create', 'destinationAmount', { destinationTransactionId: ID, destinationAmount: 9 }],
@@ -93,7 +93,12 @@ describe('toChatProposalCard', () => {
 
     it.each([
       ['an account the amount moves to', 'update_transaction_template', 'amount', { templateId: ID, accountId: ID }],
-      ['an account the payment books on', 'pay_subscription_period', 'amount', { subscriptionId: ID, accountId: ID }],
+      [
+        'an account the payment books on',
+        'pay_recurring_payment_period',
+        'amount',
+        { subscriptionId: ID, accountId: ID },
+      ],
       ['a destination account', 'update_transaction', 'destinationAmount', { id: ID, destinationAccountId: ID }],
     ])('leaves the amount to %s', (_name, toolName, path, args) => {
       const field = fieldOf({
@@ -143,7 +148,7 @@ describe('toChatProposalCard', () => {
   it('offers only the alternatives that could replace the value of the field', () => {
     const card = toChatProposalCard({
       row: row({
-        toolName: 'update_subscription',
+        toolName: 'update_recurring_payment',
         entity: 'subscription',
         args: { id: ID, expectedAmount: 2.59, note: 'Gas' },
         preview: null,

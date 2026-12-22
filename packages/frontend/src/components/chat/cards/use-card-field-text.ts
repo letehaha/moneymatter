@@ -26,6 +26,7 @@ const NAMED_FROM_APP_LISTS: ReadonlySet<ChatEntityKind> = new Set([
   'tag',
   'payee',
   'userCurrency',
+  'customCurrency',
 ]);
 
 /** A list of records longer than this shows its first ones and the count of the rest. */

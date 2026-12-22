@@ -8,7 +8,6 @@ import {
 } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
-import { ERROR_CODES } from '@js/errors';
 import UsersCurrencies from '@models/users-currencies.model';
 import * as helpers from '@tests/helpers';
 import { addDays, addMonths, format } from 'date-fns';
@@ -475,7 +474,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
       expect(paySkippedRes.statusCode).toBe(409);
     }, 60_000);
 
-    it('returns an error when createTransaction is true but the subscription has no account', async () => {
+    it('rejects create-mode when the subscription has no account, books it on a bank-connected account as the user’s row without moving its balance, and still allows a plain mark-paid', async () => {
       const sub = await helpers.createSubscription({
         name: 'No Account Sub',
         type: SUBSCRIPTION_TYPES.subscription,
@@ -498,9 +497,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
         raw: false,
       });
       expect(res.statusCode).toBe(422);
-    });
 
-    it('rejects create-mode on a bank-connected account but still allows a plain mark-paid', async () => {
       const bankAccount = await helpers.createAccount({
         payload: { ...helpers.buildAccountPayload(), type: ACCOUNT_TYPES.monobank },
         raw: true,
@@ -532,13 +529,15 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
         (p) => p.status === SUBSCRIPTION_PERIOD_STATUSES.upcoming,
       );
 
+      const bankBalanceBefore = (await helpers.readAccount({ accountId: bankAccount.id })).currentBalance;
+
       const linkedRes = await helpers.markSubscriptionPeriodPaid({
         id: linkedSub.id,
         periodId: linkedPeriod!.id,
         createTransaction: true,
-        raw: false,
+        raw: true,
       });
-      expect(linkedRes.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(linkedRes.status).toBe(SUBSCRIPTION_PERIOD_STATUSES.paid);
 
       const pickedRes = await helpers.markSubscriptionPeriodPaid({
         id: accountlessSub.id,
@@ -546,22 +545,28 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
         createTransaction: true,
         accountId: bankAccount.id,
         amount: 10,
-        raw: false,
+        raw: true,
       });
-      expect(pickedRes.statusCode).toBe(ERROR_CODES.ValidationError);
-
-      const accountlessAfter = await helpers.getSubscriptionById({ id: accountlessSub.id, raw: true });
-      expect(accountlessAfter.accountId).toBeNull();
-      expect(accountlessAfter.periods.find((p) => p.id === accountlessPeriod!.id)!.status).toBe(
-        SUBSCRIPTION_PERIOD_STATUSES.upcoming,
-      );
+      expect(pickedRes.status).toBe(SUBSCRIPTION_PERIOD_STATUSES.paid);
+      expect((await helpers.getSubscriptionById({ id: accountlessSub.id, raw: true })).accountId).toBe(bankAccount.id);
 
       const txs = await helpers.getTransactions({ raw: true });
-      expect(txs.filter((tx) => tx.accountId === bankAccount.id)).toEqual([]);
+      expect(
+        txs
+          .filter((tx) => tx.accountId === bankAccount.id)
+          .map((tx) => ({ id: tx.id, accountType: tx.accountType }))
+          .toSorted((x, y) => x.id.localeCompare(y.id)),
+      ).toEqual(
+        [linkedRes.transactionId!, pickedRes.transactionId!]
+          .map((id) => ({ id, accountType: ACCOUNT_TYPES.system }))
+          .toSorted((x, y) => x.id.localeCompare(y.id)),
+      );
+      expect((await helpers.readAccount({ accountId: bankAccount.id })).currentBalance).toBe(bankBalanceBefore);
 
+      const nextPeriod = await helpers.getOpenSubscriptionPeriod({ id: linkedSub.id });
       const markedOnly = await helpers.markSubscriptionPeriodPaid({
         id: linkedSub.id,
-        periodId: linkedPeriod!.id,
+        periodId: nextPeriod.id,
         raw: true,
       });
       expect(markedOnly.status).toBe(SUBSCRIPTION_PERIOD_STATUSES.paid);

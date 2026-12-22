@@ -1,16 +1,14 @@
 import type { LoanBalanceHistoryPoint } from '@bt/shared/types';
-import { centsToApiDecimal } from '@common/types/money';
+import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { getLoanById } from '@services/loans/get-loan-by-id.service';
-import { getPostAnchorPaymentLegs } from '@services/loans/get-post-anchor-payment-legs';
-import { replayLoanOutstanding } from '@services/loans/replay-loan-outstanding';
+import { getLoanPaymentLegs } from '@services/loans/get-loan-payment-legs';
+import { replayLoanHistory } from '@services/loans/replay-loan-outstanding';
 
 /**
- * Outstanding-balance series of a loan in its native currency: the anchor
- * snapshot (`Accounts.initialBalance`, stored negative per the liability
- * convention) followed by one cumulative end-of-day point per day that has
- * payment legs. Mirrors the Balances-history rebuild in
- * `recompute-loan-balance.service` — same anchor-day grouping, same
- * floor-at-zero — but sums nominal `amount` instead of `refAmount`: the
+ * Outstanding-balance series of a loan in its native currency, built by
+ * `replayLoanHistory` off the anchor snapshot (`Accounts.initialBalance`, stored
+ * negative per the liability convention). Mirrors the Balances-history rebuild in
+ * `recompute-loan-balance.service` but sums nominal `amount` instead of `refAmount`: the
  * Balances table stores base-currency figures, which cannot be plotted on a
  * loan-currency axis for foreign-currency loans.
  *
@@ -30,23 +28,17 @@ export const getLoanBalanceHistory = async ({
     throw new Error('getLoanBalanceHistory: loanDetails.account is missing — include Accounts in the query');
   }
 
-  const anchorDate = loanDetails.balanceAnchorDate;
+  const legs = await getLoanPaymentLegs({ loanAccountId: accountId, userId });
 
-  // Only DATE(time) >= anchor adjusts the outstanding; the anchor snapshot
-  // already accounts for earlier payments.
-  const legs = await getPostAnchorPaymentLegs({ loanAccountId: accountId, userId, anchorDate });
-
-  // Native-currency figures: the Balances table stores base-currency amounts,
-  // which cannot be plotted on a loan-currency axis for foreign-currency loans,
-  // so this series sums each leg's nominal `amount` off the nominal anchor
-  // snapshot (`Accounts.initialBalance`, stored negative per the liability
-  // convention).
-  const series = replayLoanOutstanding({
+  const decimals = await getCurrencyDecimals({ userId, code: account.currencyCode });
+  const series = replayLoanHistory({
     legs,
-    anchorDate,
+    anchorDate: loanDetails.balanceAnchorDate,
+    startDate: loanDetails.startDate,
     openingBalance: account.initialBalance,
-    pickCents: ({ leg }) => leg.amount.toCents(),
+    decimals,
+    pickAmount: ({ leg }) => leg.amount,
   });
 
-  return series.map((point) => ({ date: point.date, amount: centsToApiDecimal(point.balance) }));
+  return series.map((point) => ({ date: point.date, amount: point.balance.toNumber() }));
 };

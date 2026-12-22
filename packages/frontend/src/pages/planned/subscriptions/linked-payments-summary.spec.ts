@@ -399,6 +399,23 @@ describe('buildLinkedPaymentsSummary', () => {
       ]);
     });
 
+    it('counts a skipped semi-monthly payday as one missed period', () => {
+      const summary = buildSummary({
+        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+        transactions: [
+          buildTx({ id: 'a', time: '2026-01-15T10:00:00.000Z' }),
+          buildTx({ id: 'b', time: '2026-01-31T10:00:00.000Z' }),
+          buildTx({ id: 'c', time: '2026-02-15T10:00:00.000Z' }),
+          buildTx({ id: 'd', time: '2026-03-15T10:00:00.000Z' }),
+          buildTx({ id: 'e', time: '2026-03-31T10:00:00.000Z' }),
+        ],
+      });
+
+      expect(gaps({ chart: summary.chart })).toEqual([
+        { kind: 'gap', id: 'gap-c-d', missedCount: 1, slotCount: 1, rangeLabel: 'Mar 26' },
+      ]);
+    });
+
     it('keeps two payments inside one period adjacent', () => {
       const summary = buildSummary({
         transactions: [

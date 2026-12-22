@@ -9,21 +9,21 @@
         <LockIcon class="text-primary-text size-6" />
         <p class="font-medium">{{ $t(`billing.planRequired.${requiredPlan}`) }}</p>
         <p class="text-muted-foreground text-sm">{{ hint ?? $t('billing.planRequired.hint') }}</p>
-        <RouterLink v-if="userStore.canSeeBilling" :to="{ name: ROUTES_NAMES.settingsPlanBilling }" class="mt-2">
-          <Button size="sm">{{ $t('billing.seePlans') }}</Button>
-        </RouterLink>
+        <Button v-if="userStore.canSeeBilling" as-child size="sm">
+          <RouterLink :to="{ name: ROUTES_NAMES.settingsPlanBilling }" class="mt-2">{{
+            $t('billing.seePlans')
+          }}</RouterLink>
+        </Button>
       </div>
     </div>
   </div>
   <Callout v-else variant="info" :icon="LockIcon" :title="$t(`billing.planRequired.${requiredPlan}`)">
     <p class="text-muted-foreground text-sm">{{ hint ?? $t('billing.planRequired.hint') }}</p>
-    <RouterLink
-      v-if="userStore.canSeeBilling"
-      :to="{ name: ROUTES_NAMES.settingsPlanBilling }"
-      class="mt-3 inline-block"
-    >
-      <Button variant="soft-primary" size="sm">{{ $t('billing.seePlans') }}</Button>
-    </RouterLink>
+    <Button v-if="userStore.canSeeBilling" as-child variant="soft-primary" size="sm">
+      <RouterLink :to="{ name: ROUTES_NAMES.settingsPlanBilling }" class="mt-3">{{
+        $t('billing.seePlans')
+      }}</RouterLink>
+    </Button>
   </Callout>
 </template>
 

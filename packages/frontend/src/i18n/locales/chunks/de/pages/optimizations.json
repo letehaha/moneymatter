@@ -9,7 +9,7 @@
         "description": "Finde Ausgaben-Einnahmen-Paare, die Umbuchungen zwischen deinen Konten sein könnten, und verknüpfe sie automatisch."
       },
       "aiCategorization": {
-        "title": "AI categorization",
+        "title": "KI-Kategorisierung",
         "description": "Lass die KI unkategorisierte Transaktionen sortieren und überprüfe vergangene Durchläufe."
       },
       "applyRules": {
@@ -18,11 +18,11 @@
       },
       "reconciliation": {
         "title": "Abgleich",
-        "description": "Führe doppelte Banktransaktionen zusammen, entferne falsche Einträge und kläre ausstehende Transaktionen, die die Bank nie gebucht hat."
+        "description": "Führe doppelte Transaktionen auf Bankkonten zusammen, entferne falsche und kläre ausstehende Transaktionen, die die Bank nie gebucht hat."
       }
     },
     "aiCategorization": {
-      "title": "AI categorization",
+      "title": "KI-Kategorisierung",
       "description": "Führe die KI für Transaktionen aus, die sich noch in deiner Standardkategorie befinden, und lass sie eine bessere auswählen. Du kannst eine Kategorie später jederzeit ändern.",
       "tabs": {
         "categorize": "Kategorisieren",
@@ -51,10 +51,10 @@
         "runEmptyDescription": "Jede Transaktion, die in diesem Durchlauf kategorisiert wurde, wurde seitdem neu kategorisiert oder gelöscht.",
         "transactionCount": "{count} Transaktion | {count} Transaktionen",
         "trigger": {
-          "manual": "Manual",
+          "manual": "Manuell",
           "import": "Datenimport",
           "sync": "Banksynchronisierung",
-          "unknown": "Unknown"
+          "unknown": "Unbekannt"
         },
         "triggerTooltip": {
           "manual": "Du hast diesen Durchlauf manuell gestartet",
@@ -65,7 +65,7 @@
       },
       "setup": {
         "title": "KI-Konfiguration",
-        "model": "Model",
+        "model": "Modell",
         "notConfigured": "Nicht konfiguriert",
         "connection": "KI-Modell",
         "limits": "Limits",
@@ -121,7 +121,7 @@
         "previousYear": "Vorheriges Jahr"
       },
       "includeOutOfWallet": "Externe Umbuchungen einschließen",
-      "outOfWalletSwitch": "Out-of-wallet transfers",
+      "outOfWalletSwitch": "Externe Umbuchungen",
       "skip": {
         "action": "Ablehnen",
         "title": "Diesen Vorschlag ablehnen?",
@@ -142,7 +142,7 @@
         "plusBadge": "Plus",
         "description": "Die KI prüft jeden Treffer und zeigt nur diejenigen an, die wie echte Umbuchungen zwischen deinen Konten aussehen.",
         "cost": "Jeder Scan nutzt dein monatliches KI-Guthaben. Bei einem eigenen KI-Anbieter rechnet dieser direkt ab. Wähle das Modell in {link}.",
-        "aiSettingsLink": "AI settings",
+        "aiSettingsLink": "KI-Einstellungen",
         "openAiSettings": "KI-Einstellungen öffnen",
         "blocked": {
           "plan": {
@@ -155,23 +155,53 @@
             "body": "Es wird am {date} zurückgesetzt. Verbinde deinen eigenen KI-Anbieter, um die Funktion sofort weiterzunutzen."
           },
           "setup": {
-            "pill": "Set up",
+            "pill": "Einrichten",
             "title": "Kein KI-Modell antwortet",
             "body": "Überprüfe deinen KI-Anbieter oder wähle ein Modell für den Umbuchungserkennung aus."
           }
         },
-        "connectOwnModel": "Connect your own model",
+        "connectOwnModel": "Eigenes Modell verbinden",
         "reviewing": "KI überprüft Treffer...",
         "verdict": {
-          "likely": "Likely",
-          "possible": "Possible"
+          "likely": "Wahrscheinlich",
+          "possible": "Möglich"
         },
         "nudge": "Falsche Treffer mit der KI-Überprüfung reduzieren",
         "rescanHint": "Mit KI überprüfen",
-        "rescanHintTooltip": "Viele Paare lagen unter 70 %. Scanne erneut mit der KI-Überprüfung, um diejenigen auszublenden, die keine Umbuchungen sind. Verbraucht dein KI-Guthaben.",
         "rescanBanner": {
           "title": "Viele Paare lagen unter 70 %",
           "body": "Die KI-Überprüfung kann diejenigen ausblenden, die keine Umbuchungen sind. Verbraucht dein KI-Guthaben."
+        }
+      },
+      "scoreFilter": {
+        "all": "Alle",
+        "high": "75%+",
+        "exact": "100%"
+      },
+      "resizeList": "Liste anpassen",
+      "bulkLink": {
+        "action": "Alle 100%-Treffer verknüpfen ({count})",
+        "title": "{count} Paar als Umbuchung verknüpfen? | {count} Paare als Umbuchungen verknüpfen?",
+        "description": "Jede Ausgabe wird mit ihrem einzigen 100%-Treffer verknüpft. Ausgaben mit mehr als einem 100%-Treffer bleiben zur Auswahl in der Liste.",
+        "confirm": "Alle verknüpfen",
+        "success": "{count} Umbuchung verknüpft | {count} Umbuchungen verknüpft",
+        "error": "Umbuchungen konnten nicht verknüpft werden"
+      },
+      "rejected": {
+        "action": "Abgelehnt",
+        "title": "Abgelehnte Vorschläge",
+        "description": "Von dir abgelehnte Paare, neueste zuerst. Stelle einen Vorschlag wieder her, um ihn beim nächsten Scan zu sehen, oder verknüpfe ihn jetzt.",
+        "score": "{score}% Übereinstimmung",
+        "rejectedAt": "Abgelehnt am {time}",
+        "restore": "Wiederherstellen",
+        "loadError": "Abgelehnte Vorschläge konnten nicht geladen werden",
+        "empty": {
+          "title": "Keine abgelehnten Vorschläge",
+          "description": "Paare, die du während eines Scans ablehnst, erscheinen hier."
+        },
+        "notifications": {
+          "restoreSuccess": "Vorschlag wiederhergestellt",
+          "restoreError": "Vorschlag konnte nicht wiederhergestellt werden"
         }
       }
     },
@@ -183,18 +213,19 @@
         "history": "Verlauf"
       },
       "table": {
-        "hint": "Wähle Banktransaktionen aus, um Duplikate zusammenzuführen oder überflüssige zu entfernen"
+        "hint": "Wähle Transaktionen aus, um Duplikate zusammenzuführen oder überzählige zu entfernen"
       },
       "actions": {
-        "merge": "Merge",
-        "remove": "Remove"
+        "merge": "Zusammenführen",
+        "remove": "Entfernen"
       },
       "blockReasons": {
         "header": {
           "merge": "Zusammenführen aus {count} Gründen nicht möglich:",
           "remove": "Entfernen aus {count} Gründen nicht möglich:"
         },
-        "notBankConnected": "Nur mit der Bank verbundene Transaktionen können abgeglichen werden.",
+        "notBankConnected": "Nur Transaktionen auf mit einer Bank verbundenen Konten können abgeglichen werden.",
+        "balanceAdjustment": "Saldokorrekturen können nicht abgeglichen werden.",
         "planned": "Geplante Transaktionen können nicht abgeglichen werden.",
         "linkedTransfer": "Verknüpfte Umbuchungen können nicht abgeglichen werden. Hebe zuerst die Verknüpfung der Umbuchung auf.",
         "refundLinked": "Mit Erstattungen verknüpfte Transaktionen können nicht abgeglichen werden. Hebe zuerst die Verknüpfung der Erstattung auf.",
@@ -215,19 +246,20 @@
           "booked": "Gebucht"
         },
         "keep": "Behalten",
-        "remove": "Remove",
+        "remove": "Entfernen",
         "sameInAll": "In allen identisch:",
+        "keepBankRowHint": "Behalte eine Transaktion deiner Bank, damit die nächste Synchronisierung sie weiterhin findet.",
         "confirm": "Zusammenführen und {count} entfernen | Zusammenführen und {count} entfernen"
       },
       "remove": {
         "title": "{count} Transaktion entfernen? | {count} Transaktionen entfernen?",
         "description": "Entfernte Transaktionen werden nicht mehr für Kontostände und Statistiken berücksichtigt. Verknüpfungen zu Trackern, Gruppen und Abonnements werden getrennt. Du kannst sie aus dem Verlauf wiederherstellen, aber die Verknüpfungen werden nicht wiederhergestellt.",
-        "confirm": "Remove"
+        "confirm": "Entfernen"
       },
       "restoreDialog": {
         "title": "{count} Transaktion wiederherstellen? | {count} Transaktionen wiederherstellen?",
         "description": "Wiederhergestellte Transaktionen werden wieder für Kontostände und Statistiken berücksichtigt. Falls sie zusammengeführt wurden, bleibt die behaltene Transaktion bestehen, sodass du möglicherweise wieder Duplikate siehst. Verknüpfungen zu Trackern, Gruppen und Abonnements, die beim Entfernen getrennt wurden, werden nicht wiederhergestellt.",
-        "confirm": "Restore"
+        "confirm": "Wiederherstellen"
       },
       "notifications": {
         "removed": "{count} Transaktion entfernt | {count} Transaktionen entfernt",
@@ -261,13 +293,13 @@
         },
         "checkFirstHint": "Gleiche zuerst mit deiner Bank ab. Transaktionen, die sie seitdem gebucht hat, verschwinden aus dieser Liste.",
         "columns": {
-          "account": "Account",
+          "account": "Konto",
           "date": "Datum",
-          "category": "Category",
+          "category": "Kategorie",
           "pendingFor": "Ausstehend seit",
           "amount": "Betrag",
           "status": "Status",
-          "actions": "Actions"
+          "actions": "Aktionen"
         },
         "pendingDaysShort": "{count} T.",
         "status": {
@@ -287,9 +319,26 @@
           "merge": "Zusammengeführt",
           "remove": "Entfernt"
         },
-        "restore": "Restore",
+        "restore": "Wiederherstellen",
         "kept": "Behalten",
         "removedRows": "{count} entfernte Transaktion | {count} entfernte Transaktionen"
+      }
+    },
+    "illustration": {
+      "before": "Vorher",
+      "after": "Nachher",
+      "expense": "Ausgabe",
+      "income": "Einnahme",
+      "transfer": "Umbuchung",
+      "duplicate": "Duplikat",
+      "pending": "Ausstehend",
+      "removed": "Entfernt",
+      "amountOver": "Über {amount}",
+      "categories": {
+        "groceries": "Lebensmittel",
+        "fuel": "Kraftstoff",
+        "taxi": "Taxi",
+        "salary": "Gehalt"
       }
     }
   }

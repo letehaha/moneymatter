@@ -1,20 +1,13 @@
 <template>
-  <Card class="@container/export-configure max-w-4xl">
-    <CardHeader class="border-b">
-      <RouterLink
-        :to="{ name: ROUTES_NAMES.settingsDataManagementExport }"
-        class="text-muted-foreground hover:text-foreground mb-3 inline-flex w-fit items-center gap-1 text-sm transition-colors"
-      >
-        <ChevronLeftIcon class="size-4" />
-        {{ $t('settings.dataManagement.export.form.back') }}
-      </RouterLink>
-      <h2 class="mb-2 text-2xl font-semibold text-balance">
-        {{ $t('settings.dataManagement.export.form.title') }}
-      </h2>
-      <p class="text-sm opacity-80">{{ $t('settings.dataManagement.export.form.description') }}</p>
-    </CardHeader>
-
-    <CardContent class="mt-6 flex flex-col gap-8" :aria-busy="isPending">
+  <SettingsPage
+    :title="$t('settings.dataManagement.export.form.title')"
+    :description="$t('settings.dataManagement.export.form.description')"
+    :back-to="{
+      to: { name: ROUTES_NAMES.settingsDataManagementExport },
+      label: $t('settings.dataManagement.export.form.back'),
+    }"
+  >
+    <Card class="@container/export-configure flex flex-col gap-8 p-6" :aria-busy="isPending">
       <PlanRestricted :feature="FEATURES.data_export" />
 
       <section>
@@ -46,13 +39,11 @@
           >
             <template #trigger="{ triggerText }">
               <Button
-                variant="outline"
+                variant="field"
                 :disabled="isPending"
-                :class="
-                  cn('min-w-0 flex-1 justify-start text-left font-normal', !selectedPeriod && 'text-muted-foreground')
-                "
+                :class="cn('min-w-0 flex-1 justify-start text-left', !selectedPeriod && 'text-muted-foreground')"
               >
-                <CalendarIcon class="mr-2 size-4 shrink-0" />
+                <CalendarIcon class="size-4 shrink-0" />
                 <span class="truncate">
                   {{ selectedPeriod ? triggerText : $t('settings.dataManagement.export.dateRange.placeholder') }}
                 </span>
@@ -61,7 +52,7 @@
           </DateSelectorDialog>
           <Button
             v-if="selectedPeriod"
-            variant="soft-destructive"
+            variant="ghost"
             size="icon"
             :disabled="isPending"
             :aria-label="$t('settings.dataManagement.export.dateRange.clear')"
@@ -115,7 +106,7 @@
             :class="
               cn(
                 'group relative flex cursor-pointer flex-col gap-4 rounded-lg border p-4 transition-colors',
-                selectedGroups.has(group) ? 'border-primary/40 bg-primary/5' : 'border-border hover:bg-muted/50',
+                selectedGroups.has(group) ? 'border-primary/40 bg-primary/5' : 'border-border hover:bg-hover',
               )
             "
           >
@@ -150,11 +141,15 @@
       </section>
 
       <div class="flex justify-end gap-2 border-t pt-6">
-        <RouterLink :to="{ name: ROUTES_NAMES.settingsDataManagementExport }">
-          <Button variant="outline" :disabled="isPending">
+        <Button variant="outline" as-child :class="isPending && 'pointer-events-none opacity-50'">
+          <RouterLink
+            :to="{ name: ROUTES_NAMES.settingsDataManagementExport }"
+            :aria-disabled="isPending || undefined"
+            :tabindex="isPending ? -1 : undefined"
+          >
             {{ $t('common.actions.cancel') }}
-          </Button>
-        </RouterLink>
+          </RouterLink>
+        </Button>
         <DemoRestricted feature="data_export">
           <Button
             :disabled="noneSelected || isPending || userStore.isDemo || isFeatureGated(FEATURES.data_export)"
@@ -168,8 +163,8 @@
           </Button>
         </DemoRestricted>
       </div>
-    </CardContent>
-  </Card>
+    </Card>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
@@ -177,7 +172,7 @@ import PlanRestricted from '@/components/billing/plan-restricted.vue';
 import DemoRestricted from '@/components/demo/demo-restricted.vue';
 import AccountMultiSelectField from '@/components/fields/account-multi-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import { Card } from '@/components/lib/ui/card';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { DateSelectorDialog } from '@/components/lib/ui/date-selector';
 import { Label } from '@/components/lib/ui/label';
@@ -187,6 +182,7 @@ import { DataExportDownloadFailedError, useDataExport } from '@/composable/data-
 import { type Period } from '@/composable/use-period-navigation';
 import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
 import { useUserStore } from '@/stores';
@@ -199,15 +195,7 @@ import {
   type ExportFormat,
   type ExportGroup,
 } from '@bt/shared/types';
-import {
-  ArrowRightLeftIcon,
-  CalendarIcon,
-  ChevronLeftIcon,
-  RepeatIcon,
-  TrendingUpIcon,
-  WalletIcon,
-  XIcon,
-} from '@lucide/vue';
+import { ArrowRightLeftIcon, CalendarIcon, RepeatIcon, TrendingUpIcon, WalletIcon, XIcon } from '@lucide/vue';
 import { endOfMonth, format as formatDate, startOfMonth } from 'date-fns';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

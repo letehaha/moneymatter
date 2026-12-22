@@ -1,7 +1,7 @@
 {
   "settings": {
     "language": {
-      "title": "Lingua",
+      "title": "Lingua e regione",
       "description": "Lingua mostrata nell'interfaccia utente.",
       "community": {
         "title": "Traduzioni della Community",
@@ -13,6 +13,9 @@
         "requestNote": "In alternativa a Crowdin, è possibile richiedere una lingua su {boardLink}.",
         "requestNoteLink": "FeatureBase",
         "action": "Contribuisci su Crowdin"
+      },
+      "region": {
+        "title": "Regione"
       }
     }
   }

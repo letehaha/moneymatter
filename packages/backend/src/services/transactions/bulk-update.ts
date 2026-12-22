@@ -1,16 +1,24 @@
-import { type BulkUpdateTagMode, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
+import {
+  type BulkTransferTarget,
+  type BulkUpdateTagMode,
+  type BulkUpdateTransactionsResponse,
+  TRANSACTION_TRANSFER_NATURE,
+} from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
+import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
+import { updateTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { getUserDefaultCategory } from '@models/users.model';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { Op } from 'sequelize';
 
 import { withTransaction } from '../common/with-transaction';
+import { convertToTransfers, findConvertibleTransactions } from './bulk-transfer';
 import { buildManualCategorizationMeta } from './manual-categorization-meta';
 import { syncLegsOfMains } from './payment-legs';
 
@@ -26,11 +34,8 @@ interface BulkUpdateParams {
   // accounts owned by the caller — shared-account rows are silently skipped to
   // match the per-owner Payee namespace.
   payeeId?: string | null;
-}
-
-interface BulkUpdateResult {
-  updatedCount: number;
-  updatedIds: string[];
+  excludeFromStats?: boolean;
+  transfer?: BulkTransferTarget;
 }
 
 export const bulkUpdate = withTransaction(
@@ -42,17 +47,36 @@ export const bulkUpdate = withTransaction(
     tagMode = 'add',
     note,
     payeeId,
-  }: BulkUpdateParams): Promise<BulkUpdateResult> => {
+    excludeFromStats,
+    transfer,
+  }: BulkUpdateParams): Promise<BulkUpdateTransactionsResponse> => {
     // Validate at least one field is being updated
     const hasCategory = categoryId !== undefined;
     const hasTags = tagIds !== undefined;
     const hasNote = note !== undefined;
     const hasPayee = payeeId !== undefined;
+    const hasExcludeFromStats = excludeFromStats !== undefined;
 
-    if (!hasCategory && !hasTags && !hasNote && !hasPayee) {
+    const hasOtherFields = hasCategory || hasTags || hasNote || hasPayee || hasExcludeFromStats;
+
+    if (!hasOtherFields && !transfer) {
       throw new ValidationError({
         message: 'At least one field must be provided for bulk update',
       });
+    }
+
+    const convertible = transfer ? await findConvertibleTransactions({ userId, transactionIds, transfer }) : [];
+
+    if (transfer && !hasOtherFields) {
+      if (convertible.length === 0) {
+        throw new ValidationError({ message: t({ key: 'transactions.bulkTransferNothingToConvert' }) });
+      }
+      await convertToTransfers({ userId, transactions: convertible, transfer });
+      return {
+        updatedCount: convertible.length,
+        updatedIds: convertible.map((tx) => tx.id),
+        transferredCount: convertible.length,
+      };
     }
 
     // Validate category if provided
@@ -102,7 +126,7 @@ export const bulkUpdate = withTransaction(
         id: { [Op.in]: targetIds },
         userId,
       },
-      attributes: ['id', 'transferNature', 'accountId', 'categoryId'],
+      attributes: ['id', 'transferNature', 'transferId', 'accountId', 'categoryId'],
     });
 
     if (transactions.length === 0) {
@@ -213,6 +237,26 @@ export const bulkUpdate = withTransaction(
       );
     }
 
+    if (hasExcludeFromStats) {
+      await Transactions.updateTransactions(
+        { excludeFromStats },
+        { userId, id: { [Op.in]: allTransactionIds } },
+        { individualHooks: false },
+      );
+
+      const transferIds = transactions.flatMap((tx) => tx.transferId ?? []);
+      if (transferIds.length > 0) {
+        await updateTransactions({
+          planned: 'include',
+          // Only the caller's accounts: another user's leg feeds that user's reports.
+          access: { accountOwner: userId },
+          balanceAdjustments: 'include',
+          values: { excludeFromStats },
+          where: { transferId: { [Op.in]: transferIds } },
+        });
+      }
+    }
+
     // Handle tags update separately (many-to-many relationship)
     if (hasTags) {
       const fullTransactions = await Transactions.default.findAll({
@@ -254,12 +298,18 @@ export const bulkUpdate = withTransaction(
 
     await syncLegsOfMains({ mainIds: allTransactionIds });
 
-    // Return the appropriate count based on what was updated. Category remains
-    // the primary signal when present; otherwise prefer the Payee-restricted
-    // set (owned accounts only) when Payee was the trigger; fall back to the
-    // full set for tag/note-only updates.
+    // Last: the category write above skips transfers, and the created side copies the category and note.
+    if (transfer) await convertToTransfers({ userId, transactions: convertible, transfer });
+
+    // Return the appropriate count based on what was updated. excludeFromStats
+    // is written to every row, so it reports the full set; otherwise Category
+    // remains the primary signal when present; then the Payee-restricted set
+    // (owned accounts only) when Payee was the trigger; fall back to the full
+    // set for tag/note-only updates.
     let updatedIds: string[];
-    if (hasCategory) {
+    if (hasExcludeFromStats) {
+      updatedIds = allTransactionIds;
+    } else if (hasCategory) {
       updatedIds = nonTransferIds;
     } else if (hasPayee && !hasTags && !hasNote) {
       updatedIds = ownedAccountTxIds;
@@ -270,6 +320,7 @@ export const bulkUpdate = withTransaction(
     return {
       updatedCount: updatedIds.length,
       updatedIds,
+      ...(transfer ? { transferredCount: convertible.length } : {}),
     };
   },
 );

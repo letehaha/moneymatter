@@ -75,13 +75,13 @@
         </thead>
 
         <tbody>
-          <tr v-for="row in visibleRows" :key="row.id" class="group/row hover:bg-muted/30">
+          <tr v-for="row in visibleRows" :key="row.id" class="group/row hover:bg-hover">
             <!-- Row label (sticky first column) -->
             <th
               scope="row"
               :class="
                 cn(
-                  'border-border bg-card group-hover/row:bg-accent sticky left-0 z-10 border-r border-b px-3 py-1.5 text-left font-normal',
+                  'border-border bg-card sticky left-0 z-10 border-r border-b px-3 py-1.5 text-left font-normal group-hover/row:bg-[linear-gradient(var(--color-hover),var(--color-hover))]',
                   row.kind === 'child' && 'pl-8',
                 )
               "
@@ -143,7 +143,7 @@
             <td
               :class="
                 cn(
-                  'border-border bg-card group-hover/row:bg-accent sticky right-0 z-10 border-b border-l px-3 py-1.5 text-right font-semibold tabular-nums',
+                  'border-border bg-card sticky right-0 z-10 border-b border-l px-3 py-1.5 text-right font-semibold tabular-nums group-hover/row:bg-[linear-gradient(var(--color-hover),var(--color-hover))]',
                   hoveredColKey === TOTAL_COLUMN_KEY && 'bg-muted',
                 )
               "
@@ -220,6 +220,7 @@ import Button from '@/components/lib/ui/button/Button.vue';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { cn } from '@/lib/utils';
 import type { GetPivotReportResponse, PivotMeasure, PivotRowDimension, PivotRow } from '@bt/shared/types';
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from '@lucide/vue';
@@ -337,7 +338,7 @@ const formatMoney = (value: number): string => formatCompactAmount(value, curren
 
 const formatSignedMoney = (value: number): string => {
   if (value === 0) return formatMoney(0);
-  return `${value > 0 ? '+' : '−'}${formatMoney(Math.abs(value))}`;
+  return maskAmountText({ text: `${value > 0 ? '+' : '−'}${formatMoney(Math.abs(value))}` });
 };
 
 const netClass = (value: number): string | false =>

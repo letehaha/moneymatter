@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(щойно створено)",
         "differentCurrency": "Різна валюта",
-        "linkedToBanks": "Прив'язано до банків",
-        "linkedToBanksTooltip": "Наразі імпорт виписок обмежений лише ручними рахунками.",
         "noAccountsFound": "Рахунків не знайдено",
         "currencyAccounts": "Рахунки {currency}"
       },
@@ -105,8 +103,6 @@
         "currency": "Валюта:",
         "currencyNotDetected": "Не вдалося визначити валюту виписки. Будь ласка, виберіть валюту вручну:",
         "currencyMismatch": "Валюта виписки ({statementCurrency}) відрізняється від валюти рахунку ({accountCurrency}). Транзакції будуть імпортовані з використанням валюти рахунку.",
-        "yourCurrenciesGroup": "Ваші валюти",
-        "allCurrenciesGroup": "Усі валюти",
         "createNew": "Створити нову",
         "back": "Назад",
         "importTransactions": "Імпортувати транзакції",

@@ -24,8 +24,9 @@
         </div>
       </div>
 
-      <Callout v-if="progress.status === 'failed'" variant="destructive" role="alert">
+      <Callout v-if="failureMessage !== null" variant="destructive" role="alert">
         {{ $t('pages.importExport.msMoneyImport.execute.failed') }}
+        <p v-if="failureMessage" class="mt-1 text-xs opacity-80">{{ failureMessage }}</p>
         <p class="mt-2 text-xs opacity-80">
           {{ $t('pages.importExport.msMoneyImport.execute.partialImportNote') }}
         </p>
@@ -43,6 +44,7 @@
 
 <script setup lang="ts">
 import { Callout } from '@/components/lib/ui/callout';
+import { importJobFailureMessage } from '@/pages/import-export/utils/import-error-message';
 import { useImportMsMoneyStore } from '@/stores/import-ms-money';
 import type { MsMoneyImportJobStatus } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
@@ -72,4 +74,9 @@ const progressPercent = computed(() => {
 });
 
 const statusLabel = computed(() => (progress.value ? t(STATUS_LABEL_KEYS[progress.value.status]) : ''));
+
+const failureMessage = computed<string | null>(() => {
+  if (progress.value?.status !== 'failed') return null;
+  return importJobFailureMessage({ failure: progress.value.failure, t }) ?? '';
+});
 </script>

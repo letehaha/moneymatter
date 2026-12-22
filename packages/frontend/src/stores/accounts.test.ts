@@ -1,4 +1,5 @@
 import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
+import { formatUIAmount, registerCurrencyDecimals, resetCurrencyDecimals } from '@/js/helpers';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
@@ -28,7 +29,7 @@ vi.mock('@/api', () => ({
   unlinkAccountFromBankConnection: vi.fn(),
 }));
 
-import { loadAccounts as apiLoadAccounts } from '@/api';
+import { loadAccounts as apiLoadAccounts, unlinkAccountFromBankConnection as apiUnlink } from '@/api';
 
 const mockLoadAccounts = vi.mocked(apiLoadAccounts);
 
@@ -90,6 +91,39 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
     expect(Object.keys(store.accountsRecord)).toEqual(['acc-keep']);
   });
 
+  describe('shared accounts in a custom currency', () => {
+    beforeEach(() => {
+      resetCurrencyDecimals();
+    });
+
+    it('registers the owner definition so a code the viewer never defined renders as custom', async () => {
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-shared', {
+          currencyCode: 'SAT',
+          currencyMeta: { decimals: 8, symbol: null, isCustom: true },
+        }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(formatUIAmount(0.12345678, { currency: 'SAT', fullPrecision: true })).toBe('0.12345678 SAT');
+    });
+
+    it('does not override a code the viewer defines themselves', async () => {
+      registerCurrencyDecimals({ entries: [{ code: 'SAT', decimals: 0, isCustom: true }] });
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-shared', {
+          currencyCode: 'SAT',
+          currencyMeta: { decimals: 8, symbol: null, isCustom: true },
+        }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(formatUIAmount(1.5, { currency: 'SAT' })).toBe('2 SAT');
+    });
+  });
+
   describe('txTargetableSourceAccountsActiveFirst', () => {
     const seed = async (accounts: AccountWithRelinkStatus[]) => {
       mockLoadAccounts.mockResolvedValue(accounts);
@@ -127,6 +161,101 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
 
       expect(ids).toEqual(['acc-cash']);
     });
+
+    it('drops asset accounts, whose value is only set by hand', async () => {
+      const ids = await seed([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      ]);
+
+      expect(ids).toEqual(['acc-cash']);
+    });
+  });
+
+  describe('transaction pickers', () => {
+    const seed = async ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => {
+      mockLoadAccounts.mockResolvedValue(accounts);
+      mountStore();
+      await flushPromises();
+    };
+    const idsOf = ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => accounts.map((account) => account.id);
+
+    const buildFixture = () => [
+      buildAccount('acc-bank-archived', { type: ACCOUNT_TYPES.monobank, status: ACCOUNT_STATUSES.archived }),
+      buildAccount('acc-bank', { type: ACCOUNT_TYPES.enableBanking }),
+      buildAccount('acc-archived', { status: ACCOUNT_STATUSES.archived }),
+      buildAccount('acc-cash'),
+      buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
+      buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      buildAccount('acc-read', {
+        share: { isOwner: false, permission: SHARE_PERMISSIONS.read } as AccountWithRelinkStatus['share'],
+      }),
+    ];
+
+    it('txTargetableAccountsActiveFirst drops asset and vehicle accounts but keeps loans, manual before bank', async () => {
+      await seed({ accounts: buildFixture() });
+
+      expect(idsOf({ accounts: store.txTargetableAccountsActiveFirst })).toEqual([
+        'acc-cash',
+        'acc-loan',
+        'acc-read',
+        'acc-bank',
+        'acc-archived',
+        'acc-bank-archived',
+      ]);
+    });
+
+    it('txTargetableSourceAccountsActiveFirst also drops loans and read-only shares, the manual list drops bank accounts too', async () => {
+      await seed({ accounts: buildFixture() });
+
+      expect(idsOf({ accounts: store.txTargetableSourceAccountsActiveFirst })).toEqual([
+        'acc-cash',
+        'acc-bank',
+        'acc-archived',
+        'acc-bank-archived',
+      ]);
+      expect(idsOf({ accounts: store.manualSourceAccountsActiveFirst })).toEqual(['acc-cash', 'acc-archived']);
+    });
+  });
+
+  describe('unlinkAccountFromBankConnection', () => {
+    it('sends the chosen residual target', async () => {
+      mockLoadAccounts.mockResolvedValue([buildAccount('acc-1')]);
+      mountStore();
+      await flushPromises();
+
+      await store.unlinkAccountFromBankConnection({ id: 'acc-1', residualTarget: 'opening-balance' });
+
+      expect(apiUnlink).toHaveBeenCalledWith({ id: 'acc-1', residualTarget: 'opening-balance' });
+    });
+  });
+
+  describe('ownAssetAndVehicleAccounts', () => {
+    it('keeps own assets and vehicles, archived ones included, and drops the rest', async () => {
+      const asset = { accountCategory: ACCOUNT_CATEGORIES.asset };
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-cash'),
+        buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
+        buildAccount('acc-house', asset),
+        buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+        buildAccount('acc-sold-house', { ...asset, status: ACCOUNT_STATUSES.archived }),
+        buildAccount('acc-own-share', { ...asset, share: { isOwner: true } as AccountWithRelinkStatus['share'] }),
+        buildAccount('acc-their-house', {
+          ...asset,
+          share: { isOwner: false, permission: SHARE_PERMISSIONS.manage } as AccountWithRelinkStatus['share'],
+        }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(store.ownAssetAndVehicleAccounts.map((account) => account.id)).toEqual([
+        'acc-house',
+        'acc-car',
+        'acc-sold-house',
+        'acc-own-share',
+      ]);
+    });
   });
 
   describe('plannedTargetableAccountsActiveFirst', () => {
@@ -148,6 +277,15 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
         buildAccount('acc-cash'),
         buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
         buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      ]);
+
+      expect(ids).toEqual(['acc-cash']);
+    });
+
+    it('drops asset accounts, whose value is only set by hand', async () => {
+      const ids = await seed([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
       ]);
 
       expect(ids).toEqual(['acc-cash']);
@@ -208,12 +346,24 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
   });
 
   describe('importLinkableAccounts', () => {
-    it('offers only hand-managed accounts whose balance an import may shift', async () => {
+    it('offers system accounts and every bank-linked account, never loans or vehicles', async () => {
       mockLoadAccounts.mockResolvedValue([
         buildAccount('acc-cash'),
-        buildAccount('acc-mono', { type: ACCOUNT_TYPES.monobank }),
+        buildAccount('acc-mono', { type: ACCOUNT_TYPES.monobank, bankSeamAt: null }),
+        buildAccount('acc-seam', { type: ACCOUNT_TYPES.enableBanking, bankSeamAt: '2026-11-05T00:00:00.000Z' }),
         buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
         buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash', 'acc-mono', 'acc-seam']);
+    });
+
+    it('never offers asset accounts, which cannot be imported into', async () => {
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
       ]);
       mountStore();
       await flushPromises();

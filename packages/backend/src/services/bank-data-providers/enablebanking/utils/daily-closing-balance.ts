@@ -1,8 +1,14 @@
-/** One booked row's place in a booking day's balance ladder, in account-currency cents. */
+import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { Money } from '@common/types/money';
+
+import type { AmountType } from '../types';
+import { getBookingDate, getRawTransactionStatus, isPreBookingStatus } from './transaction-metadata';
+
+/** One booked row's place in a booking day's balance ladder, in the account currency's minor units. */
 export interface ClosingBalanceRow {
   id: string;
-  balanceAfterCents: number;
-  deltaCents: number;
+  balanceAfterMinorUnits: number;
+  deltaMinorUnits: number;
 }
 
 /**
@@ -26,7 +32,8 @@ export function findClosingRowId({ rows }: { rows: ClosingBalanceRow[] }): strin
     (candidate) =>
       !rows.some(
         (other) =>
-          other.id !== candidate.id && other.balanceAfterCents - other.deltaCents === candidate.balanceAfterCents,
+          other.id !== candidate.id &&
+          other.balanceAfterMinorUnits - other.deltaMinorUnits === candidate.balanceAfterMinorUnits,
       ),
   );
 
@@ -57,8 +64,8 @@ function walksBackOverEveryRow({
   let current = closingRow;
 
   for (;;) {
-    const previousBalance = current.balanceAfterCents - current.deltaCents;
-    const predecessors = rows.filter((row) => !visited.has(row.id) && row.balanceAfterCents === previousBalance);
+    const previousBalance = current.balanceAfterMinorUnits - current.deltaMinorUnits;
+    const predecessors = rows.filter((row) => !visited.has(row.id) && row.balanceAfterMinorUnits === previousBalance);
 
     if (predecessors.length !== 1) {
       return predecessors.length === 0 && visited.size === rows.length;
@@ -67,4 +74,95 @@ function walksBackOverEveryRow({
     current = predecessors[0]!;
     visited.add(current.id);
   }
+}
+
+/** A bank-reported decimal amount, or null when it is not a plain decimal. */
+export const parseBalanceAmount = ({ amount }: { amount: string }): Money | null => {
+  try {
+    return Money.fromDecimal(amount);
+  } catch {
+    return null;
+  }
+};
+
+interface LadderSourceRow {
+  id: string;
+  amount: Money;
+  transactionType: TRANSACTION_TYPES;
+  currencyCode: string;
+  externalData: Record<string, unknown> | null;
+}
+
+/**
+ * The closing row and balance of every booking day of `rows` whose ladder resolves, in ascending
+ * day order, plus how many days did not resolve. Pass every stored row of each day.
+ */
+export function resolveDailyClosingBalances<T extends LadderSourceRow>({
+  rows,
+  decimals,
+}: {
+  rows: T[];
+  decimals: number;
+}): { closings: Map<string, { row: T; balance: Money }>; unresolvedDays: number } {
+  const rowsByBookingDate = new Map<string, T[]>();
+  for (const row of rows) {
+    const bookingDate = getBookingDate({ externalData: row.externalData });
+    if (!bookingDate) continue;
+    const dayRows = rowsByBookingDate.get(bookingDate);
+    if (dayRows) dayRows.push(row);
+    else rowsByBookingDate.set(bookingDate, [row]);
+  }
+
+  const closings = new Map<string, { row: T; balance: Money }>();
+  let unresolvedDays = 0;
+
+  for (const bookingDate of [...rowsByBookingDate.keys()].toSorted()) {
+    const dayRows = rowsByBookingDate.get(bookingDate)!;
+    const ladder: ClosingBalanceRow[] = [];
+    const rowsById = new Map<string, T>();
+    const balanceAfterById = new Map<string, Money>();
+    let dayHasUnusableRow = false;
+
+    for (const row of dayRows) {
+      // A pre-booking row reports available funds, a ladder of its own, so its
+      // absence from this one is not a hole in the day.
+      if (isPreBookingStatus({ status: getRawTransactionStatus({ externalData: row.externalData }) })) continue;
+
+      const balanceAfter = (row.externalData as { balanceAfter?: AmountType } | null)?.balanceAfter;
+      const balanceAmount = balanceAfter ? parseBalanceAmount({ amount: balanceAfter.amount }) : null;
+
+      // A booked row the ladder cannot use is a missing rung, and a day with a
+      // hole in it has no determinable close: the rows either side of the hole
+      // no longer rule each other out, so a mid-day row can end up looking like
+      // the day's last.
+      if (!balanceAfter || balanceAfter.currency !== row.currencyCode || !balanceAmount) {
+        dayHasUnusableRow = true;
+        break;
+      }
+
+      try {
+        const amountMinorUnits = row.amount.toMinorUnits({ decimals });
+        ladder.push({
+          id: row.id,
+          balanceAfterMinorUnits: balanceAmount.toMinorUnits({ decimals }),
+          deltaMinorUnits: row.transactionType === TRANSACTION_TYPES.income ? amountMinorUnits : -amountMinorUnits,
+        });
+      } catch {
+        // A balance beyond the safe minor-unit range is as unusable as a missing one.
+        dayHasUnusableRow = true;
+        break;
+      }
+      rowsById.set(row.id, row);
+      balanceAfterById.set(row.id, balanceAmount);
+    }
+
+    const closingRowId = dayHasUnusableRow ? null : findClosingRowId({ rows: ladder });
+    if (closingRowId === null) {
+      if (ladder.length > 0 || dayHasUnusableRow) unresolvedDays++;
+      continue;
+    }
+    closings.set(bookingDate, { row: rowsById.get(closingRowId)!, balance: balanceAfterById.get(closingRowId)! });
+  }
+
+  return { closings, unresolvedDays };
 }

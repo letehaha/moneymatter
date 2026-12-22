@@ -361,6 +361,7 @@ describe('Data export (POST /user/data-export)', () => {
       const account = await helpers.createAccount({ raw: true });
       const food = await helpers.addCustomCategory({ name: 'Food', color: '#AABBCC', raw: true });
       const drinks = await helpers.addCustomCategory({ name: 'Drinks', color: '#AABBDD', raw: true });
+      const party = await helpers.createTag({ payload: { name: 'party', color: '#112233' }, raw: true });
       const tx = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
           accountId: account.id,
@@ -376,7 +377,7 @@ describe('Data export (POST /user/data-export)', () => {
         payload: {
           splits: [
             { categoryId: food.id, amount: 20 },
-            { categoryId: drinks.id, amount: 5 },
+            { categoryId: drinks.id, amount: 5, tagIds: [party.id] },
           ],
         },
         raw: true,
@@ -390,6 +391,12 @@ describe('Data export (POST /user/data-export)', () => {
       expect(jsonRow).toBeDefined();
       expect(Array.isArray(jsonRow?.splits)).toBe(true);
       expect(jsonRow?.splits).toHaveLength(2);
+      expect(jsonRow?.splits).toEqual(
+        expect.arrayContaining([
+          { category: 'Food', amount: 20, note: '', tags: [] },
+          { category: 'Drinks', amount: 5, note: '', tags: ['party'] },
+        ]),
+      );
 
       // CSV form collapses to a single SplitDetails string column.
       const csvResponse = await helpers.exportData({ format: 'csv' });
@@ -398,7 +405,74 @@ describe('Data export (POST /user/data-export)', () => {
       const csvRow = rows.find((r) => r.Account === account.name);
       expect(csvRow).toBeDefined();
       expect(csvRow?.SplitDetails).toContain('Food: 20.00');
-      expect(csvRow?.SplitDetails).toContain('Drinks: 5.00');
+      expect(csvRow?.SplitDetails).toContain('Drinks (party): 5.00');
+    });
+
+    it('writes split and refund amounts at the decimals of their currency', async () => {
+      await helpers.addUserCurrencies({ currencyCodes: ['KWD', 'JPY'], raw: true });
+      const kwdAccount = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ currencyCode: 'KWD', name: 'KWD wallet' }),
+        raw: true,
+      });
+      const jpyAccount = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ currencyCode: 'JPY', name: 'JPY wallet' }),
+        raw: true,
+      });
+      const food = await helpers.addCustomCategory({ name: 'Food', color: '#AABBCC', raw: true });
+      const drinks = await helpers.addCustomCategory({ name: 'Drinks', color: '#AABBDD', raw: true });
+
+      const [kwdTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: kwdAccount.id,
+          categoryId: food.id,
+          amount: 2,
+          transactionType: TRANSACTION_TYPES.expense,
+          note: 'KWD dinner',
+        }),
+        raw: true,
+      });
+      await helpers.updateTransaction({
+        id: kwdTx!.id,
+        payload: {
+          splits: [
+            { categoryId: food.id, amount: 1.234 },
+            { categoryId: drinks.id, amount: 0.766 },
+          ],
+        },
+        raw: true,
+      });
+
+      const [purchase] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: jpyAccount.id,
+          amount: 5000,
+          transactionType: TRANSACTION_TYPES.expense,
+          note: 'JPY purchase',
+        }),
+        raw: true,
+      });
+      const [refund] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: jpyAccount.id,
+          amount: 2000,
+          transactionType: TRANSACTION_TYPES.income,
+          note: 'JPY refund',
+        }),
+        raw: true,
+      });
+      await helpers.createSingleRefund({ originalTxId: purchase!.id, refundTxId: refund!.id, amount: 1500 }, true);
+
+      const response = await helpers.exportData({ format: 'csv' });
+      const archive = helpers.parseExportArchive({ buffer: response.body });
+      const rows = helpers.parseExportCsv({ buffer: archive.files.get('transactions.csv')! });
+
+      const splitRow = rows.find((r) => r.Note === 'KWD dinner');
+      expect(splitRow?.SplitDetails).toContain('Food: 1.234');
+      expect(splitRow?.SplitDetails).toContain('Drinks: 0.766');
+
+      const refundRow = rows.find((r) => r.Note === 'JPY refund');
+      expect(refundRow?.RefundOf).toContain('-5000 JPY');
+      expect(refundRow?.RefundOf).toContain('(1500 JPY)');
     });
 
     it('renders refund linkage as a human-readable string in RefundOf column', async () => {
@@ -719,6 +793,29 @@ describe('Data export (POST /user/data-export)', () => {
     });
   });
 
+  describe('Portfolio cash balances', () => {
+    it('writes each cash balance at the decimals of its currency', async () => {
+      await helpers.addUserCurrencies({ currencyCodes: ['KWD', 'JPY'], raw: true });
+      const portfolio = await helpers.createPortfolio({ payload: { name: 'Cash portfolio' }, raw: true });
+      for (const [currencyCode, amount] of [
+        ['KWD', '1.234'],
+        ['JPY', '5000'],
+      ] as const) {
+        await helpers.directCashTransaction({
+          portfolioId: portfolio.id,
+          payload: { type: 'deposit', amount, currencyCode, date: '2025-06-15' },
+          raw: true,
+        });
+      }
+
+      const response = await helpers.exportData({ format: 'csv' });
+      const archive = helpers.parseExportArchive({ buffer: response.body });
+      const rows = helpers.parseExportCsv({ buffer: archive.files.get('portfolios.csv')! });
+
+      expect(rows.find((r) => r.Name === 'Cash portfolio')?.CashBalances).toBe('JPY: 5000 | KWD: 1.234');
+    });
+  });
+
   describe('Portfolio transfers referencing a trashed portfolio', () => {
     it('resolves the trashed portfolio name instead of emitting the unresolved sentinel', async () => {
       const account = await helpers.createAccount({ raw: true });
@@ -1023,6 +1120,57 @@ describe('Data export (POST /user/data-export)', () => {
       const row = data.transactions.find((t) => t.note === 'Member row on shared account');
       expect(row).toBeDefined();
       expect(row?.account).toBe('Shared household account');
+    });
+
+    it("names a member's tag on a split of the user's transaction on a shared account", async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const food = await helpers.addCustomCategory({ name: 'Shared food', color: '#AABBCC', raw: true });
+      const drinks = await helpers.addCustomCategory({ name: 'Shared drinks', color: '#AABBDD', raw: true });
+      const [tx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          categoryId: food.id,
+          amount: 25,
+          transactionType: TRANSACTION_TYPES.expense,
+          note: 'Owner split row',
+          splits: [{ categoryId: drinks.id, amount: 5 }],
+        }),
+        raw: true,
+      });
+      const member = await helpers.provisionSecondUserWithBaseCurrency();
+      const invitation = await helpers.createShareInvitation({
+        inviteeEmail: member.email,
+        resourceType: RESOURCE_TYPES.account,
+        resourceId: account.id,
+        permission: SHARE_PERMISSIONS.write,
+        policy: { transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all },
+        raw: true,
+      });
+
+      const updateResponse = await helpers.asUser({
+        cookies: member.cookies,
+        fn: async () => {
+          await helpers.acceptShareInvitation({ token: invitation.token, raw: true });
+          const memberTag = await helpers.createTag({ payload: { name: 'member-tag', color: '#334455' }, raw: true });
+          return helpers.updateTransaction({
+            id: tx!.id,
+            payload: { splits: [{ categoryId: drinks.id, amount: 5, tagIds: [memberTag.id] }] },
+          });
+        },
+      });
+      expect(updateResponse.statusCode).toBe(200);
+
+      const jsonArchive = helpers.parseExportArchive({ buffer: (await helpers.exportData({ format: 'json' })).body });
+      const jsonRow = (jsonArchive.json as { transactions: Array<Record<string, unknown>> }).transactions.find(
+        (t) => t.note === 'Owner split row',
+      );
+      expect(jsonRow?.splits).toEqual([{ category: 'Shared drinks', amount: 5, note: '', tags: ['member-tag'] }]);
+
+      const csvArchive = helpers.parseExportArchive({ buffer: (await helpers.exportData({ format: 'csv' })).body });
+      const csvRow = helpers
+        .parseExportCsv({ buffer: csvArchive.files.get('transactions.csv')! })
+        .find((r) => r.Note === 'Owner split row');
+      expect(csvRow?.SplitDetails).toContain('Shared drinks (member-tag): 5.00');
     });
   });
 
@@ -1633,6 +1781,19 @@ describe('Data export (POST /user/data-export)', () => {
       await assign({ period: previous, lineId: groceriesLine.id, amount: 200.5 });
       await assign({ period: current, lineId: groceriesLine.id, amount: 150 });
       await assign({ period: next, lineId: transportLine.id, amount: 50 });
+      await helpers.setBudgetLineNote({
+        planId: plan.id,
+        periodId: current.id,
+        lineId: groceriesLine.id,
+        payload: { note: 'Party week' },
+        raw: true,
+      });
+      await helpers.setBudgetPeriodNote({
+        planId: plan.id,
+        periodId: current.id,
+        payload: { note: 'Moving month' },
+        raw: true,
+      });
 
       await helpers.createTransaction({
         payload: {
@@ -1693,6 +1854,8 @@ describe('Data export (POST /user/data-export)', () => {
             spent: 0 - line.activity,
             available: line.available,
             currency,
+            note: line.note ?? '',
+            periodNote: view.period.note ?? '',
           };
         });
       };
@@ -1741,6 +1904,138 @@ describe('Data export (POST /user/data-export)', () => {
       expect(data.budget_periods.map((row) => row.periodStart)).toEqual(
         periods.slice(0, 4).map((period) => period.startDate),
       );
+    });
+
+    it('keeps every period through the last future one holding a note', async () => {
+      const category = await helpers.addCustomCategory({ name: 'Plan noted', color: '#777777', raw: true });
+      const { plan } = await helpers.createBudgetPlan({ payload: { name: 'Noted plan' }, raw: true });
+      const line = await helpers.createBudgetPlanLine({
+        planId: plan.id,
+        payload: { name: 'Noted line', categoryIds: [category.id] },
+        raw: true,
+      });
+      const periods = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
+      await helpers.setBudgetLineNote({
+        planId: plan.id,
+        periodId: periods[2]!.id,
+        lineId: line.id,
+        payload: { note: 'Trip' },
+        raw: true,
+      });
+      await helpers.setBudgetPeriodNote({
+        planId: plan.id,
+        periodId: periods[3]!.id,
+        payload: { note: 'Bonus month' },
+        raw: true,
+      });
+
+      const data = await exportBudgets();
+
+      expect(data.budget_periods.map((row) => [row.periodStart, row.note, row.periodNote])).toEqual([
+        [periods[0]!.startDate, '', ''],
+        [periods[1]!.startDate, '', ''],
+        [periods[2]!.startDate, 'Trip', ''],
+        [periods[3]!.startDate, '', 'Bonus month'],
+      ]);
+    });
+
+    it('exports a period note from a plan without lines', async () => {
+      const { plan } = await helpers.createBudgetPlan({ payload: { name: 'Lineless plan' }, raw: true });
+      const periods = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
+      await helpers.setBudgetPeriodNote({
+        planId: plan.id,
+        periodId: periods[0]!.id,
+        payload: { note: 'Just a note' },
+        raw: true,
+      });
+
+      const data = await exportBudgets();
+
+      expect(data.budget_periods).toEqual([
+        expect.objectContaining({
+          plan: 'Lineless plan',
+          periodStart: periods[0]!.startDate,
+          line: '',
+          periodNote: 'Just a note',
+        }),
+      ]);
+    });
+
+    describe('plan currency decimals', () => {
+      /** Exports a one-line plan whose goal is 10.125 (or 10.12), assigned `assigned`, with `spent` on its category. */
+      const exportDecimalsPlan = async ({
+        currencyCode,
+        goal,
+        assigned,
+        spent,
+      }: {
+        currencyCode: string;
+        goal: number;
+        assigned: number;
+        spent: number;
+      }) => {
+        const account = await helpers.createAccount({
+          payload: helpers.buildAccountPayload({ currencyCode }),
+          raw: true,
+        });
+        const category = await helpers.addCustomCategory({ name: 'Plan decimals', color: '#111111', raw: true });
+        const { plan } = await helpers.createBudgetPlan({
+          payload: {
+            name: 'Decimals plan',
+            accountIds: [account.id],
+            epochDate: helpers.budgetPeriodStart({ monthsAgo: 0 }),
+          },
+          raw: true,
+        });
+        const [period] = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
+        const line = await helpers.createBudgetPlanLine({
+          planId: plan.id,
+          payload: { name: 'Decimals line', categoryIds: [category.id], activeFrom: period!.startDate },
+          raw: true,
+        });
+        await helpers.setBudgetLineGoal({
+          planId: plan.id,
+          lineId: line.id,
+          payload: { frequency: 'every_period', behavior: 'budget_another', amount: goal },
+          raw: true,
+        });
+        await helpers.setBudgetAssignment({
+          planId: plan.id,
+          periodId: period!.id,
+          lineId: line.id,
+          payload: { scope: 'this_period', amount: assigned },
+          raw: true,
+        });
+        await helpers.createTransaction({
+          payload: {
+            ...helpers.buildTransactionPayload({
+              accountId: account.id,
+              categoryId: category.id,
+              amount: spent,
+              transactionType: TRANSACTION_TYPES.expense,
+            }),
+            time: `${period!.startDate}T12:00:00.000Z`,
+          },
+          raw: true,
+        });
+
+        return exportBudgets();
+      };
+
+      it('exports a KWD plan at 3 decimals', async () => {
+        const data = await helpers.asNewUserWithBaseCurrency({
+          currencyCode: 'KWD',
+          fn: () => exportDecimalsPlan({ currencyCode: 'KWD', goal: 10.125, assigned: 1.234, spent: 0.5 }),
+        });
+
+        expect(data.budget_lines[0]).toMatchObject({ goal: 'Budget another 10.125 every period', currency: 'KWD' });
+        expect(data.budget_periods[0]).toMatchObject({
+          assigned: 1.234,
+          spent: 0.5,
+          available: 0.734,
+          currency: 'KWD',
+        });
+      });
     });
 
     it('emits empty budget plan files for a user without plans', async () => {

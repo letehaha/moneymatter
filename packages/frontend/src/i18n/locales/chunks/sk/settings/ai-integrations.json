@@ -3,7 +3,7 @@
     "aiIntegrations": {
       "mcpServer": {
         "title": "MCP server",
-        "description": "Pomocou tejto URL adresy pripojíte AI asistentov k svojmu účtu MoneyMatter. Vaše údaje sa zdieľajú len na čítanie.",
+        "description": "Pomocou tejto URL adresy pripojíte AI asistentov k svojmu účtu MoneyMatter. Pri pripojení si vyberiete, čo môže robiť: čítať vaše údaje, vykonávať zmeny a ak mu to povolíte, aj mazať. Prístup môžete kedykoľvek odvolať.",
         "copyTooltip": "Kopírovať URL adresu",
         "copiedNotification": "URL adresa MCP servera skopírovaná do schránky"
       },

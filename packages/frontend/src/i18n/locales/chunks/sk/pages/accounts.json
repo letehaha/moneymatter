@@ -2,13 +2,13 @@
   "accounts": {
     "title": "Účty",
     "createAccount": "Vytvoriť účet",
-    "createVehicle": "Pridať vozidlo",
-    "actionsMenu": "Operácie s účtom",
+    "addAsset": "Pridať majetok",
     "sections": {
       "archived": "Archivované",
       "manual": "Manuálne účty",
       "sharedWithMe": "Zdieľané so mnou",
       "vehicles": "Vozidlá",
+      "assets": "Majetok",
       "bankConnections": "Bankové pripojenia"
     },
     "empty": {
@@ -22,6 +22,7 @@
       "assets": "Aktíva",
       "liabilities": "Záväzky",
       "vehicles": "Vozidlá",
+      "realAssets": "Hmotný majetok",
       "projected": "Výhľad: {amount} · {count} plánovaný záznam do {date} | Výhľad: {amount} · {count} plánované záznamy do {date} | Výhľad: {amount} · {count} plánovaných záznamov do {date}"
     },
     "sharedBy": "Zdieľané {handle}",

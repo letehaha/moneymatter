@@ -159,6 +159,17 @@ describe('Patch user settings', () => {
     expect((await helpers.getUserSettings({ raw: true })).currencyDisplay).toBe('symbol');
   });
 
+  it('stores a timezone under its canonical name and rejects an unknown one', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBeUndefined();
+
+    const patched = await helpers.patchUserSettings({ raw: true, patch: { timezone: 'america/new_york' } });
+    expect(patched.timezone).toBe('America/New_York');
+
+    const invalid = await helpers.patchUserSettings({ patch: { timezone: 'Mars/Olympus' } });
+    expect(invalid.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBe('America/New_York');
+  });
+
   it('replaces arrays wholesale instead of appending', async () => {
     await helpers.patchUserSettings({
       raw: true,
@@ -204,6 +215,149 @@ describe('Patch user settings', () => {
     expect((await helpers.getUserSettings({ raw: true })).ui?.transactionForm?.optionalFields).toStrictEqual([]);
   });
 
+  it('merges notification preferences per category and rejects unknown categories and channels', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).notifications).toBeUndefined();
+
+    await helpers.patchUserSettings({ raw: true, patch: { notifications: { watchlistAlerts: { push: false } } } });
+    const patched = await helpers.patchUserSettings({
+      raw: true,
+      patch: { notifications: { watchlistAlerts: { email: false }, invitations: { enabled: false } } },
+    });
+    expect(patched.notifications).toEqual({
+      watchlistAlerts: { push: false, email: false },
+      invitations: { enabled: false },
+    });
+
+    await helpers.patchUserSettings({
+      raw: true,
+      patch: { notifications: { invitations: { browser: false }, unrealizedLoss: { browser: false } } },
+    });
+    const withBrowser = {
+      watchlistAlerts: { push: false, email: false },
+      invitations: { enabled: false, browser: false },
+      unrealizedLoss: { browser: false },
+    };
+    expect((await helpers.getUserSettings({ raw: true })).notifications).toEqual(withBrowser);
+
+    for (const notifications of [
+      { watchlistAlerts: { push: 'no' } },
+      { invitations: { email: true } },
+      { invitations: { browser: 'no' } },
+      { unrealizedLoss: { enabled: false } },
+      { watchlistAlert: { push: false } },
+      { appUpdates: { browser: true } },
+      { push: { groups: { reminders: false } } },
+    ]) {
+      const rejected = await helpers.patchUserSettings({ patch: { notifications } });
+      expect({ notifications, status: rejected.statusCode }).toEqual({
+        notifications,
+        status: ERROR_CODES.ValidationError,
+      });
+    }
+    expect((await helpers.getUserSettings({ raw: true })).notifications).toEqual(withBrowser);
+  });
+
+  it('persists showPayeeLogos and forceIncludeScheduled and rejects a non-boolean', async () => {
+    const initial = await helpers.getUserSettings({ raw: true });
+    expect(initial.showPayeeLogos).toBeUndefined();
+    expect(initial.forceIncludeScheduled).toBeUndefined();
+
+    const patched = await helpers.patchUserSettings({
+      raw: true,
+      patch: { showPayeeLogos: false, forceIncludeScheduled: true },
+    });
+    expect(patched.showPayeeLogos).toBe(false);
+    expect(patched.forceIncludeScheduled).toBe(true);
+
+    for (const patch of [{ showPayeeLogos: 'no' }, { forceIncludeScheduled: 'yes' }]) {
+      const rejected = await helpers.patchUserSettings({ patch });
+      expect({ patch, status: rejected.statusCode }).toEqual({ patch, status: ERROR_CODES.ValidationError });
+    }
+    const stored = await helpers.getUserSettings({ raw: true });
+    expect(stored.showPayeeLogos).toBe(false);
+    expect(stored.forceIncludeScheduled).toBe(true);
+
+    const cleared = await helpers.patchUserSettings({ raw: true, patch: { forceIncludeScheduled: false } });
+    expect(cleared.forceIncludeScheduled).toBe(false);
+  });
+
+  it('persists colorTheme, merges partial patches, clears a custom dark accent with null', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
+
+    await helpers.patchUserSettings({
+      raw: true,
+      patch: {
+        colorTheme: {
+          light: 'custom',
+          custom: { accent: '#2a6f6a', darkAccent: '#5fb8b0', background: 'warm', strength: 'medium' },
+        },
+      },
+    });
+    const patched = await helpers.patchUserSettings({
+      raw: true,
+      patch: { colorTheme: { separateDark: true, dark: 'ink', custom: { darkAccent: null } } },
+    });
+
+    expect(patched.colorTheme).toStrictEqual({
+      light: 'custom',
+      dark: 'ink',
+      separateDark: true,
+      custom: { accent: '#2a6f6a', darkAccent: null, background: 'warm', strength: 'medium' },
+    });
+  });
+
+  it('keeps colorTheme through a full update that omits it', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { colorTheme: { light: 'teal' } } });
+    await helpers.updateUserSettings({ raw: true, settings: { locale: 'uk' } });
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toStrictEqual({ light: 'teal' });
+  });
+
+  it('rejects an unknown theme and a color that is not #rrggbb', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { colorTheme: { light: 'teal' } } });
+
+    const unknownTheme = await helpers.patchUserSettings({ patch: { colorTheme: { light: 'neon' } } });
+    expect(unknownTheme.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const badColor = await helpers.patchUserSettings({
+      patch: {
+        colorTheme: {
+          custom: { accent: 'red;}body{display:none', darkAccent: null, background: 'plain', strength: 'subtle' },
+        },
+      },
+    });
+    expect(badColor.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toStrictEqual({ light: 'teal' });
+  });
+
+  it('rejects selecting the custom theme without custom colors', async () => {
+    const res = await helpers.patchUserSettings({ patch: { colorTheme: { light: 'custom' } } });
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
+  });
+
+  it('rejects a partial custom theme when no custom colors are stored yet', async () => {
+    const res = await helpers.patchUserSettings({
+      patch: { colorTheme: { light: 'custom', custom: { darkAccent: '#5fb8b0' } } },
+    });
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
+  });
+
+  it('persists includeSharedAccountsInSidebarTotal and rejects a non-boolean', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).includeSharedAccountsInSidebarTotal).toBeUndefined();
+
+    const patched = await helpers.patchUserSettings({
+      raw: true,
+      patch: { includeSharedAccountsInSidebarTotal: false },
+    });
+    expect(patched.includeSharedAccountsInSidebarTotal).toBe(false);
+
+    const rejected = await helpers.patchUserSettings({ patch: { includeSharedAccountsInSidebarTotal: 'no' } });
+    expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).includeSharedAccountsInSidebarTotal).toBe(false);
+  });
+
   it('persists ui.transactionForm.mapPicker and rejects a non-boolean', async () => {
     const patched = await helpers.patchUserSettings({
       raw: true,
@@ -239,6 +393,30 @@ describe('Patch user settings', () => {
     const rejected = await helpers.patchUserSettings({ patch: { sidebarNav: { venture: 'no' } } });
     expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
     expect((await helpers.getUserSettings({ raw: true })).sidebarNav).toStrictEqual({ venture: false, loans: false });
+  });
+
+  it('persists sidebarSections and calendarLayers switches one at a time and rejects a bad one', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { loans: false } } });
+    const patched = await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { assets: false } } });
+    expect(patched.sidebarSections?.assets).toBe(false);
+    expect(patched.sidebarSections?.loans).toBe(false);
+
+    const rejected = await helpers.patchUserSettings({ patch: { sidebarSections: { assets: 'no' } } });
+    expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).sidebarSections?.assets).toBe(false);
+
+    await helpers.patchUserSettings({ raw: true, patch: { calendarLayers: { trackers: false } } });
+    const layers = await helpers.patchUserSettings({ raw: true, patch: { calendarLayers: { reminders: false } } });
+    expect(layers.calendarLayers).toEqual({ trackers: false, reminders: false });
+
+    for (const calendarLayers of [{ dividends: false }, { trackers: 'no' }]) {
+      const bad = await helpers.patchUserSettings({ patch: { calendarLayers } });
+      expect(bad.statusCode).toBe(ERROR_CODES.ValidationError);
+    }
+    expect((await helpers.getUserSettings({ raw: true })).calendarLayers).toEqual({
+      trackers: false,
+      reminders: false,
+    });
   });
 
   it('persists ui.transactionForm.defaultPaymentType and rejects an unknown type', async () => {

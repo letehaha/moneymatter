@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Rumah Tangga",
-      "description": "Undang orang terpercaya untuk berbagi akses ke semua akun yang Anda miliki. Anggota melihat akun Anda dan (dengan akses tulis) dapat mencatat transaksi di dalamnya.",
       "myHousehold": {
         "title": "Rumah tangga saya",
         "description": "Orang di sini mendapatkan akses ke setiap akun yang Anda miliki. Berbagi per-akun selalu menggantikan akses rumah tangga."
@@ -71,6 +69,12 @@
         "resendError": "Gagal mengirim ulang undangan.",
         "resendDeliveryFailed": "Undangan diperbarui, tetapi email tidak dapat dikirim. Coba lagi nanti."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

@@ -1,10 +1,9 @@
 import type { ChatCardDanger, ChatCardKind, ChatEntityKind } from '@bt/shared/types';
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import { CHAT_EXCLUDED_TOOLS } from './excluded';
-import { EGRESS_TOOLS } from './explicit';
 import { getToolPolicy, resolveToolPolicy } from './index';
-import { type ChatEgress, confirmationFor, HIGH_IMPACT_TOOLS, type PreviewResolverName } from './rules';
+import { confirmationFor, HIGH_IMPACT_TOOLS, type PreviewResolverName } from './rules';
 
 type PolicyRow = [
   tool: string,
@@ -77,7 +76,11 @@ describe('tool policy rules', () => {
     expect(getToolPolicy({ name: 'search_transactions' })).toBeNull();
     expect(getToolPolicy({ name: 'create_attachment_upload_url' })).toBeNull();
     expect(getToolPolicy({ name: 'frobnicate' })).toBeNull();
-    expect(Object.keys(CHAT_EXCLUDED_TOOLS).toSorted()).toEqual(['create_attachment_upload_url']);
+    expect(getToolPolicy({ name: 'test_currency_rate_source' })).toBeNull();
+    expect(Object.keys(CHAT_EXCLUDED_TOOLS).toSorted()).toEqual([
+      'create_attachment_upload_url',
+      'test_currency_rate_source',
+    ]);
   });
 
   describe('ignore_payee_name', () => {
@@ -101,31 +104,44 @@ describe('tool policy rules', () => {
     });
   });
 
-  describe('egress', () => {
-    const egressTools = EGRESS_TOOLS as Record<string, (params: { args: unknown }) => ChatEgress | null>;
+  describe('set_currency_rate_source', () => {
+    it('is an egress card for an http source and names the URL and host', () => {
+      const resolved = resolveToolPolicy({
+        name: 'set_currency_rate_source',
+        args: {
+          code: 'GEL2',
+          rateSource: 'http',
+          config: { urlTemplate: 'https://rates.example.com/v1/{code}?date={date}', jsonPath: 'data.price' },
+        },
+      });
 
-    afterEach(() => {
-      delete egressTools.create_category;
-    });
-
-    it('is declared by no write tool today', () => {
-      expect(Object.keys(EGRESS_TOOLS)).toEqual([]);
-      expect(resolveToolPolicy({ name: 'create_category', args: { name: 'Food' } })?.egress).toBeNull();
-    });
-
-    it('names the URL and host a listed tool sends the server to', () => {
-      egressTools.create_category = () => ({ url: 'https://rates.example.com/v1/x', host: 'rates.example.com' });
-
-      expect(resolveToolPolicy({ name: 'create_category', args: { name: 'Food' } })?.egress).toEqual({
-        url: 'https://rates.example.com/v1/x',
-        host: 'rates.example.com',
+      expect(resolved).toMatchObject({
+        kind: 'update',
+        entity: 'customCurrency',
+        egress: { url: 'https://rates.example.com/v1/{code}?date={date}', host: 'rates.example.com' },
       });
     });
 
-    it('is no egress card when the listed function answers null for the arguments', () => {
-      egressTools.create_category = () => null;
+    it.each([
+      ['coingecko', { coinId: 'bitcoin' }],
+      ['peg', { pegCurrency: 'USD', factor: 1 }],
+      ['manual', undefined],
+    ])('is not an egress card for a %s source', (rateSource, config) => {
+      const resolved = resolveToolPolicy({
+        name: 'set_currency_rate_source',
+        args: { code: 'GEL2', rateSource, config },
+      });
 
-      expect(resolveToolPolicy({ name: 'create_category', args: { name: 'Food' } })?.egress).toBeNull();
+      expect(resolved?.egress).toBeNull();
+    });
+
+    it('stays egress when the URL does not parse, with an empty host', () => {
+      const resolved = resolveToolPolicy({
+        name: 'set_currency_rate_source',
+        args: { code: 'GEL2', rateSource: 'http', config: { urlTemplate: 'not a url', jsonPath: 'x' } },
+      });
+
+      expect(resolved?.egress).toEqual({ url: 'not a url', host: '' });
     });
   });
 

@@ -8,14 +8,14 @@ import Securities from '@models/investments/securities.model';
 import SecurityPricing from '@models/investments/security-pricing.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRefAmountFromParams } from '@services/calculate-ref-amount.service';
+import { INVESTMENT_CONVERSION_DECIMALS } from '@services/calculate-ref-amount.utils';
 import { withDeduplication } from '@services/common/with-deduplication';
 import { calculateAllGains } from '@services/investments/gains/gains-calculator.utils';
 import * as userExchangeRateService from '@services/user-exchange-rate';
-import { Op, WhereOptions, fn, col } from 'sequelize';
+import { Op, fn, col } from 'sequelize';
 
 interface GetHoldingValuesParams {
   portfolioId: string;
-  date?: Date; // If not provided, uses latest available prices
   userId?: number; // For reference currency conversion
 }
 
@@ -33,6 +33,8 @@ interface GainsTransactionRow {
   /** DECIMAL(20,10) strings. */
   price: string;
   fees: string;
+  /** DECIMAL(20,10) string. Cash moved in the holding's currency; net of fees for dividends. */
+  amount: string;
 }
 
 interface HoldingValue {
@@ -54,12 +56,14 @@ interface HoldingValue {
   unrealizedGainPercent?: string;
   realizedGainValue?: string;
   realizedGainPercent?: string;
+  dividendIncome: string;
   // Present only when the portfolio has a displayCurrencyCode; percent fields are ratios and need no conversion
   displayCurrencyCode?: string;
   displayCostBasis?: string;
   displayMarketValue?: string;
   displayUnrealizedGainValue?: string;
   displayRealizedGainValue?: string;
+  displayDividendIncome?: string;
   // Internal: holding→base rate already resolved here; not part of the holdings API response
   baseRate?: number;
 }
@@ -68,7 +72,7 @@ interface HoldingValue {
  * Gets holdings with dynamically calculated market values based on prices.
  * This replaces the need to store stale value fields in the Holdings model.
  */
-const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingValuesParams): Promise<HoldingValue[]> => {
+const getHoldingValuesImpl = async ({ portfolioId, userId }: GetHoldingValuesParams): Promise<HoldingValue[]> => {
   // Get all holdings for the portfolio
   const holdings = await Holdings.findAll({
     where: { portfolioId },
@@ -106,7 +110,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       ['date', 'ASC'],
       ['createdAt', 'ASC'],
     ],
-    attributes: ['securityId', 'date', 'category', 'quantity', 'price', 'fees'],
+    attributes: ['securityId', 'date', 'category', 'quantity', 'price', 'fees', 'amount'],
     raw: true,
   })) as unknown as GainsTransactionRow[];
 
@@ -122,18 +126,9 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
     {} as Record<string, GainsTransactionRow[]>,
   );
 
-  // Build price query - fetch only the latest price per security
-  const priceWhere: WhereOptions = {
-    securityId: { [Op.in]: securityIds },
-  };
-
-  if (date) {
-    priceWhere.date = { [Op.lte]: date };
-  }
-
   // Step 1: Get the latest price date for each security (fast GROUP BY on index)
   const latestPriceDates = (await SecurityPricing.findAll({
-    where: priceWhere,
+    where: { securityId: { [Op.in]: securityIds } },
     attributes: ['securityId', [fn('MAX', col('date')), 'date']],
     group: ['securityId'],
     raw: true,
@@ -180,7 +175,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       try {
         const { rate } = await userExchangeRateService.getExchangeRate({
           userId,
-          date: date || new Date(),
+          date: new Date(),
           baseCode: holdingCurrencyCode,
           quoteCode: baseCurrencyCode,
           requireUserConnection: false,
@@ -208,7 +203,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       try {
         const { rate } = await userExchangeRateService.getExchangeRate({
           userId,
-          date: date || new Date(),
+          date: new Date(),
           baseCode: holdingCurrencyCode,
           quoteCode: displayCurrencyCode,
           requireUserConnection: false,
@@ -229,7 +224,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
 
   // oxlint-disable-next-line unicorn/consistent-function-scoping
   const toDisplay = ({ decimal, rate }: { decimal: string; rate: number }): string =>
-    calculateRefAmountFromParams({ amount: Money.fromDecimal(decimal), rate })
+    calculateRefAmountFromParams({ amount: Money.fromDecimal(decimal), rate, ...INVESTMENT_CONVERSION_DECIMALS })
       .toNumber()
       .toFixed(2);
 
@@ -258,6 +253,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
           refMarketValue = calculateRefAmountFromParams({
             amount: Money.fromDecimal(marketValue),
             rate: baseRate,
+            ...INVESTMENT_CONVERSION_DECIMALS,
           }).toDecimalString(INVESTMENT_DECIMAL_SCALE);
         }
       }
@@ -272,6 +268,12 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       // shape `TransactionForGains` accepts.
       securityTransactions,
     );
+
+    const dividendIncome = securityTransactions
+      .filter((tx) => tx.category === INVESTMENT_TRANSACTION_CATEGORY.dividend)
+      .reduce((sum, tx) => sum.add(Money.fromDecimal(tx.amount)), Money.zero())
+      .toNumber()
+      .toFixed(2);
 
     const displayRate = await getDisplayRate(holding.currencyCode);
 
@@ -292,6 +294,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       unrealizedGainPercent: gains.unrealizedGainPercent.toFixed(2),
       realizedGainValue: gains.realizedGainValue.toFixed(2),
       realizedGainPercent: gains.realizedGainPercent.toFixed(2),
+      dividendIncome,
       ...(baseRate !== null && { baseRate }),
       ...(displayRate !== null && {
         displayCurrencyCode,
@@ -302,6 +305,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
         displayMarketValue: toDisplay({ decimal: marketValue, rate: displayRate }),
         displayUnrealizedGainValue: toDisplay({ decimal: gains.unrealizedGainValue.toFixed(2), rate: displayRate }),
         displayRealizedGainValue: toDisplay({ decimal: gains.realizedGainValue.toFixed(2), rate: displayRate }),
+        displayDividendIncome: toDisplay({ decimal: dividendIncome, rate: displayRate }),
       }),
     });
   }
@@ -315,8 +319,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
 // It is read-only, so a run without `withTransaction` leaves nothing to undo.
 
 export const getHoldingValues = withDeduplication(getHoldingValuesImpl, {
-  keyGenerator: ({ portfolioId, date, userId }) =>
-    `holdings-${portfolioId}-${userId || 'no-user'}-${date?.toISOString() || 'latest'}`,
+  keyGenerator: ({ portfolioId, userId }) => `holdings-${portfolioId}-${userId || 'no-user'}`,
   ttl: 1000, // 1 second cache to handle concurrent requests, yet not that much to be stale
   maxCacheSize: 5, // Reasonable limit for portfolio operations. It's not expected to have huge amount of calls
 });

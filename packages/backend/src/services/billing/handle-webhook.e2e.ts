@@ -93,8 +93,18 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       sendSpy.mockRestore();
     });
 
-    it('is sent once when the subscription starts', async () => {
+    it('is sent once when the subscription starts, never for one first seen unpaid, past due or paused', async () => {
       const userId = await getCurrentUserId();
+
+      for (const status of ['unpaid', SUBSCRIPTION_STATUSES.past_due, SUBSCRIPTION_STATUSES.paused]) {
+        const res = await helpers.sendBillingWebhook({
+          payload: helpers.buildStripeSubscriptionEvent({ userId, status, subscriptionId: `sub_${status}` }),
+        });
+        expect(res.body.outcome).toBe('processed');
+      }
+      expect(await BillingSubscriptions.count({ where: { userId } })).toBe(3);
+      expect(sendSpy).not.toHaveBeenCalled();
+
       const created = helpers.buildStripeSubscriptionEvent({ userId });
 
       await helpers.sendBillingWebhook({ payload: created });
@@ -110,6 +120,9 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
           replyTo: 'support@moneymatter.app',
         }),
       );
+      const html = sendSpy.mock.calls[0]![0].html;
+      expect(html).toContain('· renews ');
+      expect(html).not.toContain('· ends ');
     });
 
     it('is sent when an update activates an incomplete subscription', async () => {
@@ -130,16 +143,6 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
         }),
       });
       expect(sendSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('is not sent for a subscription first seen unpaid', async () => {
-      const userId = await getCurrentUserId();
-
-      await helpers.sendBillingWebhook({
-        payload: helpers.buildStripeSubscriptionEvent({ userId, status: 'unpaid' }),
-      });
-
-      expect(sendSpy).not.toHaveBeenCalled();
     });
 
     it('leaves the webhook processed when the send fails', async () => {

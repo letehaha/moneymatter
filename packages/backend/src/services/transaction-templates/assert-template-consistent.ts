@@ -1,4 +1,4 @@
-import { ACCOUNT_STATUSES, ACCOUNT_TYPES, type RecordId } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, type RecordId } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -7,7 +7,10 @@ import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
 
-/** Validates the merged post-write state, so a partial update cannot leave an invalid row. */
+/**
+ * Validates the merged post-write state, so a partial update cannot leave an invalid row. Returns the
+ * currency of the account it checked, which a pinned amount is denominated in.
+ */
 export const assertTemplateConsistent = async ({
   userId,
   amount,
@@ -22,25 +25,24 @@ export const assertTemplateConsistent = async ({
   categoryId: RecordId | null;
   payeeId: RecordId | null;
   tagIds: RecordId[];
-}) => {
+}): Promise<{ accountCurrencyCode: string | null }> => {
   if (amount !== null && accountId == null) {
     throw new ValidationError({ message: t({ key: 'transactionTemplates.amountRequiresAccount' }) });
   }
 
+  let accountCurrencyCode: string | null = null;
   if (accountId) {
     const account = await Accounts.findOne({
       where: { id: accountId, userId },
-      attributes: ['id', 'type', 'status'],
+      attributes: ['id', 'status', 'currencyCode'],
     });
     if (!account) {
       throw new NotFoundError({ message: t({ key: 'transactionTemplates.accountNotFound' }) });
     }
-    if (account.type !== ACCOUNT_TYPES.system) {
-      throw new ValidationError({ message: t({ key: 'transactionTemplates.accountMustBeSystem' }) });
-    }
     if (account.status !== ACCOUNT_STATUSES.active) {
       throw new ValidationError({ message: t({ key: 'transactionTemplates.accountArchived' }) });
     }
+    accountCurrencyCode = account.currencyCode;
   }
 
   if (categoryId) {
@@ -63,4 +65,6 @@ export const assertTemplateConsistent = async ({
       throw new NotFoundError({ message: t({ key: 'transactionTemplates.tagsNotFound' }) });
     }
   }
+
+  return { accountCurrencyCode };
 };

@@ -11,7 +11,10 @@
           "thisMonth": "Questo mese",
           "last3Months": "Ultimi 3 mesi",
           "last6Months": "Ultimi 6 mesi",
-          "last12Months": "Ultimi 12 mesi"
+          "last12Months": "Ultimi 12 mesi",
+          "lastMonth": "Mese scorso",
+          "thisYear": "Quest'anno",
+          "lastYear": "Anno scorso"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Tutti i tipi"
       },
       "amountRange": {
-        "from": "Importo da (≥)",
-        "to": "A (≤)",
-        "placeholderFrom": "≥ di",
-        "placeholderTo": "≤ di",
+        "label": "Importo",
         "compactFrom": "Importo minimo",
-        "compactTo": "Importo massimo"
+        "compactTo": "Importo massimo",
+        "baseCurrencyTitle": "Valuta base",
+        "baseCurrencyHint": "Se attivo, gli importi vengono filtrati in base al controvalore nella valuta base."
       },
       "refundsFilter": {
         "label": "Rimborsi"
@@ -45,16 +47,15 @@
         "exclude": "Escludi",
         "only": "Solo"
       },
-      "noteIncludes": {
-        "label": "La nota contiene (separati da virgola):",
-        "placeholder": "Amazon,nike",
-        "compactPlaceholder": "Cercare nelle note"
+      "search": {
+        "placeholder": "Cercare in note, beneficiari ed etichette"
       },
       "tags": {
         "allTags": "Tutte le etichette",
         "tagSingular": "etichetta",
         "tagPlural": "etichette",
         "selected": "selezionate",
+        "excluded": "escluse",
         "searchPlaceholder": "Cerca etichette...",
         "blankOption": "Nessuna etichetta"
       },
@@ -68,8 +69,7 @@
         "type": "Tipo",
         "tags": "Etichette",
         "budgets": "Tracker",
-        "amount": "Intervallo di importo",
-        "note": "Note"
+        "amount": "Intervallo di importo"
       },
       "transferNature": {
         "label": "Tipi di trasferimento",
@@ -115,6 +115,7 @@
       "cancelButton": "Annulla",
       "confirmApplyButton": "Applica",
       "successMessage": "{count} transazioni aggiornate",
+      "transferredMessage": "– {count} contrassegnata come trasferimento | – {count} contrassegnate come trasferimenti",
       "unexpectedError": "Si è verificato un errore imprevisto",
       "tagModeLabel": "Azione sulle etichette",
       "tagModeAdd": "Aggiungere alle etichette esistenti",
@@ -126,6 +127,18 @@
       "tagModeAddHint": "Mantiene le etichette attuali e aggiunge queste.",
       "tagModeReplaceHint": "Rimuove tutte le etichette attuali, poi aggiunge queste.",
       "tagModeRemoveHint": "Rimuove solo queste etichette. Le altre restano.",
+      "excludeFromStatsHint": "Attivo: le transazioni selezionate vengono escluse dai report, dai widget della dashboard, dai Budget e dai Tracker. Disattivo: vengono reincluse. I saldi non cambiano.",
+      "excludeFromStatsDontChange": "Non modificare le statistiche",
+      "confirmExcludeFromStats": "Escludi dalle statistiche",
+      "confirmIncludeInStats": "Includi nelle statistiche",
+      "transferLabel": "Trasferimento",
+      "transferHint": "Le uscite spostano denaro verso la destinazione scelta, le entrate provengono da essa. L'altro lato di ogni trasferimento viene creato automaticamente. Se è già registrato sull'altro conto, usare invece Abbinamento dei trasferimenti, per non aggiungerlo due volte.",
+      "transferAccountLabel": "Altro conto",
+      "transferPortfolioLabel": "Portafoglio",
+      "transferRemove": "Non contrassegnare come trasferimento",
+      "confirmTransferLabel": "Contrassegna come trasferimento",
+      "transferSkipped": "{count} transazione non verrà contrassegnata come trasferimento | {count} transazioni non verranno contrassegnate come trasferimenti",
+      "transferSkippedHint": "Alcune transazioni non possono diventare trasferimenti: quelle che sono già trasferimenti, pianificate, suddivise, collegate come rimborso, pagate da più conti, con importo zero o aggiunte da una persona con cui si condivide il conto. Vengono saltate anche le transazioni sul conto scelto o in un'altra valuta e, quando si sceglie un portafoglio, quelle in valuta personalizzata.",
       "totals": {
         "income": "Entrate",
         "expense": "Uscite",
@@ -191,9 +204,15 @@
         "nameRequired": "Il nome del gruppo è obbligatorio",
         "minTransactions": "Selezionare almeno {min} transazioni",
         "alreadyInGroup": "Alcune transazioni selezionate appartengono già a un gruppo",
+        "tooManyTransactions": "Un gruppo può contenere fino a {max} transazioni, così diventerebbero {count}. I trasferimenti contano entrambi i lati. Deselezionarne alcune o suddividerle in più gruppi.",
+        "alreadyInNamedGroup": "Alcune transazioni selezionate sono già in: {name}. Una transazione può far parte di un solo gruppo – rimuoverla prima da lì.",
         "createFailed": "Impossibile creare il gruppo",
         "addFailed": "Impossibile aggiungere le transazioni al gruppo"
       }
+    },
+    "excludeFromStats": {
+      "label": "Esclusa dalle statistiche",
+      "tooltip": "Esclusa dai report, dai widget della dashboard, dai Budget e dai Tracker. Continua a essere conteggiata nel saldo e resta nell'elenco delle transazioni."
     },
     "planned": {
       "label": "Pianificata",
@@ -205,6 +224,9 @@
     "pending": {
       "label": "In attesa",
       "tooltip": "La banca non ha ancora contabilizzato questa transazione. Non influisce sul saldo del conto."
+    },
+    "manualMatch": {
+      "tooltip": "Unita a una transazione bancaria"
     },
     "table": {
       "columns": {
@@ -222,9 +244,13 @@
         "refund": "Rimborso",
         "split": "Suddivisione"
       },
+      "splitBreakdown": {
+        "label": "Mostra dettaglio suddivisione",
+        "total": "Totale"
+      },
       "outOfWallet": "Fuori dai conti",
       "hint": "Fare clic su una cella per modificarla, oppure su ↗ per aprire la transazione completa. Selezionare le righe per la modifica multipla.",
-      "plannedRows": "{count} transazioni pianificate",
+      "plannedRows": "{count} transazione pianificata | {count} transazioni pianificate",
       "emptyTitle": "Nessuna transazione corrisponde a questi filtri",
       "emptyDescription": "Provare a modificare o reimpostare i filtri.",
       "columnConfig": {
@@ -255,7 +281,7 @@
     },
     "bulkDelete": {
       "button": "Elimina",
-      "externalTooltip": "La selezione contiene transazioni sincronizzate dalla banca, che non possono essere eliminate.",
+      "externalTooltip": "La selezione contiene transazioni sincronizzate dalla banca o rettifiche del saldo effettuate dopo il collegamento del conto. Non possono essere eliminate.",
       "confirmButton": "Elimina",
       "confirmTitle": "Eliminare {count} transazioni?",
       "confirmDescription": "Restano nel Cestino per 30 giorni e fino ad allora sarà possibile ripristinarle. Per i trasferimenti vengono spostati entrambi i lati.",
@@ -268,6 +294,7 @@
       "saveFailed": "Impossibile salvare {field}. Riprovare.",
       "bankTitle": "Impostato dalla banca",
       "bankDescription": "Data, conto e importo vengono sincronizzati dalla connessione bancaria. Tutto il resto di questa transazione è modificabile.",
+      "lockedAdjustmentDescription": "Il saldo di questo conto è impostato dalla banca, quindi data, conto e importo di questa rettifica non possono essere modificati. Tutto il resto è modificabile.",
       "managedTitle": "Gestita altrove",
       "managedDescription": "Questa transazione appartiene a un portafoglio, un investimento, un veicolo o un prestito. Modificarla dalla relativa pagina affinché i saldi restino corretti.",
       "gotIt": "Ho capito",

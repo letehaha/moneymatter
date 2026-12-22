@@ -26,7 +26,7 @@ export const CHAT_CORE_TOOL_REASONS: Readonly<Record<string, string>> = {
   get_expenses_for_period: 'Expense total for a period, excluding chosen categories.',
   get_pivot_report: 'Group any measure by any dimension without a custom analysis.',
   get_user_currencies: 'The currencies the user holds, for amounts and conversions.',
-  get_subscriptions: 'Recurring payments, a frequent question and a frequent match target for imports.',
+  get_recurring_payments: 'Recurring payments, a frequent question and a frequent match target for imports.',
 };
 
 export const CHAT_CORE_TOOLS: readonly string[] = Object.keys(CHAT_CORE_TOOL_REASONS);

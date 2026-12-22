@@ -1,10 +1,11 @@
-import { TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
+import { type RecordId, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import { findTransactions, updateTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { withTransaction } from '@root/services/common/with-transaction';
+import { categoryIdOrOwnerDefault } from '@services/categories/owned-category';
 import { assertTxWriteAccess } from '@services/sharing/auth/authorize-account-write.service';
 import { Op } from 'sequelize';
 
@@ -22,12 +23,14 @@ export const unlinkTransferTransactions = withTransaction(
         where: { transferId: { [Op.in]: payload.transferIds } },
       });
 
+      const categoryIds = new Map<string, RecordId | undefined>();
       for (const tx of transactions) {
-        await assertTxWriteAccess({
+        const { ownerUserId } = await assertTxWriteAccess({
           userId: payload.userId,
           tx,
           notFoundKey: 'transactions.linkCannotFind',
         });
+        categoryIds.set(tx.id, await categoryIdOrOwnerDefault({ categoryId: tx.categoryId, ownerUserId }));
       }
 
       // Unlinking a loan payment would strand its income leg as a standalone tx
@@ -38,16 +41,20 @@ export const unlinkTransferTransactions = withTransaction(
       }
 
       const txIds = transactions.map((tx) => tx.id);
-      await updateTransactions({
-        planned: 'include',
-        access: 'unscoped-internal',
-        balanceAdjustments: 'include',
-        values: {
-          transferId: null,
-          transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
-        },
-        where: { id: { [Op.in]: txIds } },
-      });
+      for (const id of txIds) {
+        const categoryId = categoryIds.get(id);
+        await updateTransactions({
+          planned: 'include',
+          access: 'unscoped-internal',
+          balanceAdjustments: 'include',
+          values: {
+            transferId: null,
+            transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+            ...(categoryId && { categoryId }),
+          },
+          where: { id },
+        });
+      }
 
       const updatedTxs = await findTransactions({
         planned: 'include',

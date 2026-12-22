@@ -13,17 +13,38 @@
         "resetToast": "Логотип удалён",
         "error": "Не удалось обновить логотип счёта"
       },
+      "rebuildBalanceHistory": {
+        "title": "Rebuild balance history",
+        "description": "Recalculate past balances from this account's transactions, so your balance and net worth charts include the history you add yourself.",
+        "confirmTitle": "Rebuild balance history?",
+        "confirmText": "Balances before your bank's first reported balance will be recalculated from this account's transactions. Balances reported by your bank, including today's, won't change. You can't undo this.",
+        "success": "Balance history rebuilt",
+        "error": "Couldn't rebuild the balance history. Please try again."
+      },
+      "valueChart": {
+        "title": "Value over time",
+        "ariaLabel": "Chart of the account value over time",
+        "tooltipValue": "Value",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1Y",
+          "5y": "5Y",
+          "all": "All"
+        }
+      },
       "header": {
         "updateSuccess": "Данные счёта успешно изменены",
         "updateError": "Произошла ошибка при обновлении счёта",
         "nameLabel": "Название счёта",
         "namePlaceholder": "Название счёта",
+        "openExternalUrl": "Open external link",
         "transferToPortfolio": "Перенести в портфель",
         "editAccountName": "Изменить название счёта",
         "save": "Сохранить",
         "accountActions": "Действия со счётом",
         "renameAccount": "Переименовать счёт",
         "adjustBalance": "Скорректировать баланс",
+        "setValue": "Set value",
         "adjustBalanceTooltip": "Доступно только для счетов с ручным управлением",
         "share": "Поделиться счётом",
         "shareBadge": {
@@ -57,6 +78,32 @@
         "successNotification": "Баланс успешно скорректирован",
         "errorNotification": "Не удалось скорректировать баланс"
       },
+      "setValueDialog": {
+        "title": "Set value",
+        "newBalance": "Value",
+        "enterTargetBalance": "Enter the value",
+        "effectiveDate": "As of",
+        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you.",
+        "successNotification": "Значение сохранено",
+        "errorNotification": "Couldn't save the value"
+      },
+      "valueCard": {
+        "title": "Current value",
+        "setValue": "Set value"
+      },
+      "valuationHistory": {
+        "title": "Value history",
+        "firstValue": "First value",
+        "singleValueHint": "Set a new value when it changes, and the difference shows up here.",
+        "empty": "No values set yet",
+        "delete": "Delete value",
+        "deleteTitle": "Delete this value?",
+        "deleteDescription": "The account's value is worked out again from the values that remain.",
+        "deleteConfirm": "Delete",
+        "deleteSuccess": "Value deleted",
+        "deleteError": "Couldn't delete the value",
+        "loadError": "Couldn't load the value history."
+      },
       "unlink": {
         "success": "Счёт {accountName} успешно отвязан",
         "error": "Произошла ошибка при отвязке счёта",
@@ -78,7 +125,20 @@
         "connectionHistorySaved": "История подключения будет сохранена для возможного повторного подключения в будущем",
         "confirmAccountName": "Введите название счёта для подтверждения:",
         "collapsedDescription": "Преобразует в системный счёт — автосинхронизация остановится, все данные сохранятся.",
-        "collapsedNote": "Позже вы сможете снова подключить счёт на этой вкладке."
+        "collapsedNote": "Позже вы сможете снова подключить счёт на этой вкладке.",
+        "residual": {
+          "loadFailed": "Couldn't check the balance.",
+          "differenceLine": "Your transactions don't add up to the bank's balance. Difference: {amount}.",
+          "manualRowsTitle": "Transactions you added while the bank was connected",
+          "manualRowsSummary": "You added or imported {count} transaction while the bank was connected. | You added or imported {count} transactions while the bank was connected.",
+          "viewManualRows": "View all",
+          "andMore": "and {count} more",
+          "question": "How should we fix it?",
+          "adjustmentLabel": "Add a balance adjustment",
+          "adjustmentHint": "We'll add one balance adjustment transaction, so today's balance matches the real one. Transactions you added while the bank was connected didn't change the balance, because the bank was in charge of it.",
+          "openingLabel": "Change the initial balance",
+          "openingHint": "We'll change the initial balance. All past balances will shift, so today's balance matches the real one."
+        }
       },
       "deletion": {
         "success": "Счёт {accountName} успешно удалён",
@@ -87,8 +147,6 @@
         "dangerZone": "Опасная зона",
         "title": "Удалить этот счёт",
         "description": "После удаления счёта восстановить его будет невозможно.",
-        "transactionsWarning": "Все транзакции будут удалены.",
-        "certaintyWarning": "Убедитесь, что хотите продолжить.",
         "confirmTitle": "Вы абсолютно уверены?",
         "deleteButton": "Удалить этот счёт",
         "cannotUndo": "Это действие нельзя отменить.",
@@ -96,7 +154,111 @@
         "deleteConfirm": "Вы действительно хотите удалить этот счёт?",
         "noTransactions": "С этим счётом не связано ни одной транзакции.",
         "accountNameLabel": "Название счёта (нажмите, чтобы скопировать)",
-        "removePortfolioTransfers": "Также удалить записи о пополнениях портфеля, связанные с этим счётом"
+        "removePortfolioTransfers": "Также удалить записи о пополнениях портфеля, связанные с этим счётом",
+        "securedLoans": "{count} loan is secured by this. It stays, without the link. | {count} loans are secured by this. They stay, without the link.",
+        "securedLoansLoadError": "Couldn't check for loans secured by this. Any that exist will stay, without the link."
+      },
+      "asset": {
+        "gain": {
+          "title": "Gain",
+          "since": "Прибыль {date}",
+          "vsTotalCost": "vs total cost",
+          "vsPurchasePrice": "vs purchase price"
+        },
+        "equity": {
+          "yoursShare": "{pct} yours",
+          "owed": "{amount} owed"
+        },
+        "worth": {
+          "title": "Worth",
+          "asOf": "As of {date}"
+        },
+        "purchase": {
+          "title": "Purchase",
+          "detailsTitle": "Purchase details",
+          "edit": "Edit",
+          "price": "Purchase price",
+          "otherCosts": "Other purchase costs",
+          "add": "Add",
+          "totalCost": "Total cost",
+          "bought": "Bought",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Add what you paid to see the gain. With an earlier purchase date, the value history starts at the purchase price.",
+          "addDetails": "Add purchase details",
+          "dialogTitle": "Edit purchase",
+          "saveSuccess": "Purchase details saved",
+          "saveError": "Couldn't save the purchase details"
+        },
+        "menu": {
+          "editPurchase": "Edit purchase",
+          "editLink": "Edit link",
+          "settings": "Settings"
+        }
+      },
+      "linkedLoans": {
+        "title": "Loans",
+        "equity": "Equity",
+        "owed": "Owed",
+        "loanToValue": "Loan to value",
+        "terms": {
+          "rate": "Rate",
+          "monthly": "Monthly",
+          "payoff": "Payoff"
+        },
+        "loadError": "Couldn't load linked loans",
+        "linkLoan": "Link a loan",
+        "empty": "No loans linked. Link one to see how much of it you own.",
+        "manage": "Manage",
+        "unlink": "Unlink",
+        "unlinkLoan": "Unlink {loan}",
+        "unlinkTitle": "Unlink {loan}?",
+        "unlinkDescription": "The loan stays as it is. It just no longer secures {asset}.",
+        "unlinkSuccess": "Loan unlinked",
+        "unlinkError": "Couldn't unlink the loan",
+        "linkDialog": {
+          "title": "Link a loan to {asset}",
+          "description": "A loan secures one asset. An asset can have several loans.",
+          "notLinked": "Not linked",
+          "linkedHere": "Already linked here",
+          "securesOther": "Secures {asset}",
+          "moveNote": "{loan} secures {asset}. Linking it here removes it from {asset}.",
+          "moveAndLink": "Move and link",
+          "link": "Link",
+          "createLoan": "Create a new loan",
+          "noLoans": "You don't have any loans yet.",
+          "success": "Loan linked",
+          "error": "Couldn't link the loan"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Money in and out",
+        "empty": "Link income or expenses about this asset from the transaction form. Their totals show up here.",
+        "emptyTitle": "No linked transactions in this period",
+        "loadError": "Couldn't load linked transactions",
+        "loadingMore": "Loading more transactions",
+        "periods": {
+          "currentMonth": "Current month",
+          "last12Months": "Last 12 months",
+          "thisYear": "This year",
+          "previousYear": "Previous year",
+          "last5Years": "Last 5 years",
+          "allTime": "All time"
+        },
+        "in": "In",
+        "out": "Out",
+        "net": "Net",
+        "note": "In {currency}, converted on each transaction's date. Loan payments are on the loan.",
+        "notCounted": "{count} not counted: {amount} | {count} not counted: {amount}",
+        "plannedTag": "Planned",
+        "notCountedTag": "Not counted",
+        "rowActions": "Transaction actions",
+        "openTransaction": "Open transaction",
+        "countIn": "Count in money in and out",
+        "countInHint": "Only for this asset's totals",
+        "unlinkFrom": "Unlink from {asset}",
+        "countedUpdated": "Transaction updated",
+        "unlinked": "Transaction unlinked",
+        "updateError": "Couldn't update the transaction"
       },
       "archive": {
         "title": "Архивировать счёт",
@@ -106,7 +268,6 @@
         "confirmTitle": "Архивировать счёт",
         "confirmDescription": "Вы уверены, что хотите архивировать «{name}»? В результате:",
         "effect": {
-          "sidebar": "Счёт будет удалён с боковой панели и из выпадающих списков",
           "bankSync": "Синхронизация с банком будет отключена"
         },
         "alsoExcludeFromStats": "Также исключить из статистики",
@@ -145,11 +306,13 @@
         "externalAccount": "Внешний счёт:",
         "difference": "Difference",
         "residualTitle": "How should we handle the difference?",
-        "residualAdjustmentLabel": "Add a balance correction",
+        "residualAdjustmentLabel": "Add a balance adjustment",
         "residualAdjustmentDescription": "Adds one balance adjustment transaction dated today. Your past balances stay exactly as they are.",
-        "residualOpeningLabel": "Change the starting balance",
-        "residualOpeningDescription": "Moves the account's starting balance by the difference, so every past balance shifts too. Pick this if transactions are missing from the start of the history.",
-        "residualHint": "The final amount is set after the first sync, so it can differ a little from this preview."
+        "residualOpeningLabel": "Change the initial balance",
+        "residualOpeningDescription": "Moves the account's initial balance by the difference, so every past balance shifts too. Pick this if transactions are missing from the start of the history.",
+        "residualHint": "The final amount is set after the first sync, so it can differ a little from this preview.",
+        "linkFailed": "An error occurred while trying to link account",
+        "refreshFailed": "Account linked, but refreshing your accounts failed. Reload the page if anything looks stale."
       },
       "tabs": {
         "details": "Сведения",
@@ -165,20 +328,26 @@
         "creditLimitUpdateError": "Не удалось обновить кредитный лимит",
         "save": "Сохранить",
         "initialBalance": "Начальный баланс:",
-        "editInitialBalance": "Edit initial balance",
-        "initialBalancePlaceholder": "Enter initial balance",
-        "initialBalanceHint": "Changing the initial balance also changes your current balance and your entire balance history by the same amount.",
-        "initialBalanceUpdateSuccess": "Initial balance updated",
-        "initialBalanceUpdateError": "Failed to update initial balance",
+        "editInitialBalance": "Редактировать начальный баланс",
+        "initialBalancePlaceholder": "Введите начальный баланс",
+        "initialBalanceHint": "Изменение первоначального баланса также меняет ваш текущий баланс и всю историю баланса на ту же сумму.",
+        "initialBalanceUpdateSuccess": "Начальный баланс обновлен",
+        "initialBalanceUpdateError": "Не удалось обновить начальный баланс",
         "accountType": "Тип счёта:",
         "accountCategory": "Категория счёта:",
         "editAccountCategory": "Изменить категорию",
         "accountCategoryUpdateSuccess": "Категория счёта обновлена",
         "accountCategoryUpdateError": "Не удалось обновить категорию счёта",
-        "defaultPaymentType": "Default payment type:",
-        "editDefaultPaymentType": "Edit default payment type",
-        "defaultPaymentTypeUpdateSuccess": "Default payment type updated",
-        "defaultPaymentTypeUpdateError": "Failed to update default payment type",
+        "defaultPaymentType": "Тип платежа по умолчанию:",
+        "editDefaultPaymentType": "Изменить тип платежа по умолчанию",
+        "defaultPaymentTypeUpdateSuccess": "Тип платежа по умолчанию обновлен",
+        "defaultPaymentTypeUpdateError": "Не удалось обновить тип платежа по умолчанию",
+        "externalUrl": "External URL:",
+        "externalUrlPlaceholder": "https://bank.example.com",
+        "externalUrlNotSet": "Not set",
+        "editExternalUrl": "Edit external URL",
+        "externalUrlUpdateSuccess": "External URL updated",
+        "externalUrlUpdateError": "Failed to update external URL",
         "currency": "Валюта:",
         "main": "(основной)",
         "exchangeRate": "Обменный курс:",
@@ -204,6 +373,20 @@
         "title": "Загрузить транзакции за выбранный период",
         "notLinked": "Этот счёт не привязан к банковскому подключению",
         "dateRangeExceeds": "Диапазон дат не может превышать 1 год",
+        "allAvailable": "All available",
+        "longPeriodConfirm": {
+          "title": "Load more than 1 year of data?",
+          "allHistoryTitle": "Load your full Monobank history?",
+          "estimateUpTo": "Takes up to {minutes} min, often much less",
+          "estimateAbout": "Takes about {minutes} min",
+          "points": {
+            "rateLimit": "Monobank allows 1 request per minute, each covering up to 1 month.",
+            "backwards": "Goes back month by month from your oldest transaction.",
+            "stops": "Stops after {emptyMonths} months in a row with no transactions, since there's no way to know when your first one happened.",
+            "background": "Runs in the background, so you can keep using the app."
+          },
+          "confirm": "Start loading"
+        },
         "loading": "Загрузка...",
         "selectPeriod": "Выберите период",
         "loadButton": "Загрузить транзакции",
@@ -229,7 +412,7 @@
         "confirm": "Merge",
         "confirmTitle": "Merge duplicate transactions?",
         "confirmDescription": "Pending rows that match a booked transaction on this account will be deleted. Notes and categories you set on them move to the booked transaction. This cannot be undone.",
-        "result": "Merged {merged} duplicate(s), skipped {skipped}.",
+        "result": "Duplicates merged: {merged}, skipped: {skipped}.",
         "failed": "Failed to merge duplicates."
       },
       "relinkWarning": {
@@ -357,7 +540,8 @@
         "deleteDescription": "Удаление этой корректировки пересчитает амортизацию от предыдущей корректировки или от исходной цены покупки, если предыдущих корректировок нет. Связанная транзакция будет удалена.",
         "deleteConfirm": "Удалить",
         "deleteSuccess": "Корректировка удалена",
-        "deleteError": "Не удалось удалить корректировку"
+        "deleteError": "Не удалось удалить корректировку",
+        "loadError": "Couldn't load the override history."
       },
       "sections": {
         "vehicle": "Транспортное средство",

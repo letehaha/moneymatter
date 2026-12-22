@@ -9,6 +9,7 @@ import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import type { ChatCardDependency, ChatCardField } from '@bt/shared/types';
 import { format, isValid, parseISO } from 'date-fns';
 import { computed } from 'vue';
@@ -83,6 +84,7 @@ const editorKind = computed<EditorKind>(() => {
 
 const label = computed(() => keyText({ key: props.field.labelKey }) ?? props.field.path);
 const amountLabel = computed(() => (props.currencyCode ? `${label.value} (${props.currencyCode})` : label.value));
+const amountDecimals = computed(() => getCurrencyDecimals({ code: props.currencyCode }));
 const set = (value: unknown) => emit('update:modelValue', value);
 
 const placeholder = computed(() => {
@@ -152,6 +154,7 @@ const tagIds = computed(() => (Array.isArray(props.modelValue) ? props.modelValu
       v-else-if="editorKind === 'money'"
       :model-value="numberValue"
       :label="amountLabel"
+      :decimals="amountDecimals"
       :placeholder="placeholder"
       @update:model-value="set($event)"
     />

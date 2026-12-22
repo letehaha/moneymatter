@@ -10,7 +10,7 @@ import {
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
-import { waitForSuccessToast } from '../../helpers/ui';
+import { fieldCombobox, waitForSuccessToast } from '../../helpers/ui';
 
 const CURRENCY = 'USD';
 const creds = buildTestCredentials({ prefix: 'tpl' });
@@ -50,8 +50,8 @@ test.describe('Transaction templates: save from form, apply, create transaction'
     const templateDialog = page
       .getByRole('dialog')
       .filter({ has: page.getByRole('button', { name: 'Save template' }) });
-    const amountInput = txDialog.locator('input[type="number"]').first();
-    const accountSelect = txDialog.getByRole('combobox').first();
+    const amountInput = txDialog.locator('input[data-type="number"]').first();
+    const accountSelect = fieldCombobox({ scope: txDialog, label: 'Account' });
     const categoryTrigger = txDialog.getByRole('button', { name: 'Select category' });
     const noteInput = txDialog.locator('textarea');
     const templatesTrigger = txDialog.getByRole('button', { name: 'Templates' });

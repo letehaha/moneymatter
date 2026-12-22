@@ -17,6 +17,8 @@
       </AlertDialog.AlertDialogHeader>
 
       <AlertDialog.AlertDialogFooter>
+        <AlertDialog.AlertDialogCancel>{{ $t('common.actions.cancel') }}</AlertDialog.AlertDialogCancel>
+
         <AlertDialog.AlertDialogAction variant="destructive" :disabled="isPending" @click="handleConfirm">
           {{
             isPending
@@ -24,8 +26,6 @@
               : t('pages.integrations.dialogs.reconnect.continue')
           }}
         </AlertDialog.AlertDialogAction>
-
-        <AlertDialog.AlertDialogCancel>{{ $t('common.actions.cancel') }}</AlertDialog.AlertDialogCancel>
       </AlertDialog.AlertDialogFooter>
     </AlertDialog.AlertDialogContent>
   </AlertDialog.AlertDialog>

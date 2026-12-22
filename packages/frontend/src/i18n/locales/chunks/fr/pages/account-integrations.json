@@ -24,6 +24,10 @@
           "name": "SimpleFIN",
           "description": "Synchronisez les opérations des banques américaines et canadiennes via SimpleFIN Bridge"
         },
+        "synci": {
+          "name": "Synci",
+          "description": "Sync transactions from EU and UK banks via Synci"
+        },
         "walutomat": {
           "name": "Walutomat",
           "description": "Plateforme de change polonaise prenant en charge 23 devises"
@@ -31,6 +35,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sync transactions from New Zealand banks for free via an Akahu personal app"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Connect supported banks through Plaid Link"
         }
       },
       "monobank": {
@@ -253,6 +261,23 @@
           "importFailed": "Échec de l'importation des comptes. Veuillez réessayer."
         }
       },
+      "synci": {
+        "apiKeyLabel": "API token",
+        "apiKeyPlaceholder": "Paste your Synci API token",
+        "help": {
+          "trigger": "Where do I find my API token?",
+          "title": "How to get a Synci API token",
+          "step1": "Create a Synci account at {link} and connect your banks there.",
+          "step2": "Open Developers → API tokens.",
+          "step3": "Create a token and copy it. It's shown only once and is valid for 1 year.",
+          "step4": "Paste the token here."
+        },
+        "errors": {
+          "connectFailed": "Failed to connect to Synci"
+        },
+        "renewConsentButton": "Renew in Synci",
+        "consentExpired": "A bank's consent has expired. Renew it in Synci to resume syncing."
+      },
       "walutomat": {
         "help": {
           "trigger": "Comment configurer l'accès à l'API Walutomat ?"
@@ -315,16 +340,24 @@
         "connectingButton": "Connecting...",
         "connectButton": "Connect",
         "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
         "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "skipButton": "Skip",
         "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {
           "connectFailed": "Failed to connect to Akahu",
           "importFailed": "Failed to import accounts"
         }
+      },
+      "plaid": {
+        "connectDescription": "Sign in to your bank through Plaid. Then choose which accounts MoneyMatter should sync.",
+        "continueButton": "Continue with Plaid",
+        "flowFailed": "Couldn't complete the Plaid connection. Try again.",
+        "restoredDescription": "This connection needs Plaid authorization again. Disconnect it without deleting your local accounts, then create a new Plaid connection without importing duplicate accounts. In each existing account's Data Connection settings, link the corresponding new bank account. When relinking a fresh Plaid Item on the same day as existing imported transactions, Plaid may assign new transaction IDs. Review same-day postings for duplicates.",
+        "resuming": "Resuming Plaid Link",
+        "resumeUnavailable": "There’s no Plaid session to resume in this tab. Return to Accounts and start again."
       },
       "notifications": {
         "disconnectSuccess": "Intégration déconnectée avec succès",
@@ -372,6 +405,7 @@
           "syncFailed": "Échec du lancement de la synchronisation"
         },
         "actions": {
+          "openExternalUrl": "Open external link",
           "renameButton": "Renommer la connexion",
           "disconnectButton": "Déconnecter l'intégration",
           "manage": "Gérer"
@@ -401,7 +435,6 @@
           "accountsCount": "aucun compte | {count} compte | {count} comptes",
           "lastSync": "Dernière synchronisation",
           "consent": "Consentement",
-          "every": "Toutes les {hours} h",
           "autoSyncOff": "Désactivée",
           "connectedOf": "{connected} sur {total}",
           "connectedSub": "connectés",
@@ -431,6 +464,8 @@
           "title": "Modifier le nom de la connexion",
           "description": "Attribuez un nom personnalisé à votre connexion pour l'identifier facilement.",
           "label": "Nom de la connexion",
+          "externalUrlLabel": "External URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Enregistrement...",
           "save": "Enregistrer"
         },
@@ -457,10 +492,11 @@
       },
       "labels": {
         "free": "Gratuit",
-        "paid": "Payant",
         "easySetup": "Configuration facile",
         "mediumSetup": "Configuration intermédiaire",
-        "veryDifficultSetup": "Configuration très difficile"
+        "veryDifficultSetup": "Configuration très difficile",
+        "priceFrom": "from {price}/mo",
+        "priceCheckedAt": "checked {date}"
       },
       "regions": {
         "ukraine": "Ukraine",
@@ -482,8 +518,10 @@
         "enableBanking": "Comme une intégration fluide coûte plusieurs milliers de dollars par mois, la connexion n'est possible qu'en créant votre propre compte développeur EnableBanking, puis en configurant une application « test » reliée à vos propres banques, en conservant les certificats et clés, et en les téléversant ici. Connaissances techniques modérées requises",
         "lunchflow": "Connectez simplement vos banques sur LunchFlow, puis créez et collez votre clé d'API LunchFlow",
         "simplefin": "SimpleFIN Bridge est un service payant. Créez un compte passerelle, associez votre banque et collez un jeton de configuration — aucune configuration développeur n'est requise.",
+        "synci": "Create a personal access token in Synci and paste it here.",
         "walutomat": "Nécessite de générer une paire de clés RSA et de téléverser la clé publique sur le tableau de bord Walutomat",
-        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens"
+        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens",
+        "plaid": "No API key or setup token required."
       }
     },
     "connectionName": {

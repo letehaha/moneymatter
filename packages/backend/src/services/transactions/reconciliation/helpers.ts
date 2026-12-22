@@ -1,6 +1,7 @@
 import { isLinkedTransfer, ACCOUNT_TYPES, RecordId, SUBSCRIPTION_LINK_STATUS } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
+import Accounts from '@models/accounts.model';
 import RefundTransactions from '@models/refund-transactions.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import SubscriptionTransactions from '@models/subscription-transactions.model';
@@ -10,6 +11,7 @@ import { dissolveUndersizedGroups } from '@models/transaction-groups.model';
 import { findTransactions, updateTransactions } from '@models/transactions-query';
 import { reconciliationRemovedWhere } from '@models/transactions-query/deletion-where';
 import type Transactions from '@models/transactions.model';
+import { scheduleBalanceRevalue } from '@services/balances/revalue-balance-history.service';
 import { assertNotInPayment, unlinkPaymentLegs } from '@services/transactions/payment-legs';
 import { Op } from 'sequelize';
 
@@ -39,8 +41,24 @@ export const loadReconcilableRows = async ({
     throw new NotFoundError({ message: t({ key: 'transactions.notFound' }) });
   }
 
+  // A manual row moves no bank balance only on a bank account; elsewhere hiding it with hooks off would.
+  const bankAccountIds = new Set(
+    (
+      await Accounts.findAll({
+        where: {
+          id: { [Op.in]: [...new Set(rows.map((row) => row.accountId))] },
+          type: { [Op.ne]: ACCOUNT_TYPES.system },
+        },
+        attributes: ['id'],
+      })
+    ).map((account) => account.id),
+  );
   rejectIfAny({
-    rows: rows.filter((row) => row.accountType === ACCOUNT_TYPES.system),
+    rows: rows.filter(
+      (row) =>
+        row.accountType === ACCOUNT_TYPES.system &&
+        (!bankAccountIds.has(row.accountId) || row.externalData?.balanceAdjustment === true),
+    ),
     key: 'transactions.reconciliation.systemNotAllowed',
   });
   rejectIfAny({ rows: rows.filter((row) => row.isPlanned), key: 'transactions.reconciliation.plannedNotAllowed' });
@@ -78,7 +96,7 @@ export const detachLinks = async ({ transactionIds }: { transactionIds: RecordId
   await dissolveUndersizedGroups({ groupIds: [...new Set(groupItems.map((item) => item.groupId))] });
 };
 
-// Hooks stay off: provider balances are bank-authoritative, so hiding a row moves no balance.
+// Hooks stay off: on a bank account no row moves the balance from the seam on, so hiding one moves none.
 // A linked row leaves its payment first. Main rows holding other rows and the rows a payment
 // created are rejected: hiding one with hooks off would strand the rest of its payment.
 export const softDeleteTransactions = async ({
@@ -100,4 +118,11 @@ export const softDeleteTransactions = async ({
     access: { creator: userId },
     balanceAdjustments: 'include',
   });
+};
+
+/** Reconciliation writes run with hooks off, so a seam account's history before the link day is rebuilt here. */
+export const scheduleRevalueOfAccounts = async ({ rows }: { rows: Pick<Transactions, 'accountId'>[] }) => {
+  for (const accountId of new Set(rows.map((row) => row.accountId))) {
+    await scheduleBalanceRevalue({ accountId });
+  }
 };

@@ -1,5 +1,5 @@
 import { type RecurrenceInput, resolveRecurrenceStep } from '@bt/shared/subscriptions/recurrence';
-import { SUBSCRIPTION_INTERVAL_UNITS } from '@bt/shared/types';
+import { SUBSCRIPTION_FREQUENCIES, SUBSCRIPTION_INTERVAL_UNITS } from '@bt/shared/types';
 import { addDays, differenceInCalendarDays, format } from 'date-fns';
 
 /** Fallback bar height when every refAmount is zero, so the chart still renders bars. */
@@ -34,6 +34,17 @@ const UNIT_STEP_DAYS: Record<SUBSCRIPTION_INTERVAL_UNITS, number> = {
   [SUBSCRIPTION_INTERVAL_UNITS.week]: 7,
   [SUBSCRIPTION_INTERVAL_UNITS.month]: 30.44,
   [SUBSCRIPTION_INTERVAL_UNITS.year]: 365.25,
+};
+
+/** Payments a semi-monthly schedule makes in a year. */
+const SEMI_MONTHLY_PAYMENTS_PER_YEAR = 24;
+
+const recurrenceStepDays = (recurrence: RecurrenceInput): number => {
+  if (recurrence.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly) {
+    return UNIT_STEP_DAYS[SUBSCRIPTION_INTERVAL_UNITS.year] / SEMI_MONTHLY_PAYMENTS_PER_YEAR;
+  }
+  const step = resolveRecurrenceStep(recurrence);
+  return UNIT_STEP_DAYS[step.unit] * step.count;
 };
 
 /** Shape the summary reads off a linked transaction; callers keep their own richer type. */
@@ -276,8 +287,7 @@ export const buildLinkedPaymentsSummary = <T extends LinkedPaymentLike>({
       return BAR_RANGE_FLOOR_PCT + ((refAmount - minRefAmount) / refRange) * (100 - BAR_RANGE_FLOOR_PCT);
     };
 
-    const step = resolveRecurrenceStep({ frequency, intervalUnit, intervalCount });
-    const stepDays = UNIT_STEP_DAYS[step.unit] * step.count;
+    const stepDays = recurrenceStepDays({ frequency, intervalUnit, intervalCount });
 
     return charted.flatMap((payment, index) => {
       const previous = charted[index - 1];

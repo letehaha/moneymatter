@@ -1,4 +1,11 @@
-import { DISPLAY_PRICES, RECOMMENDED_TIER, liveSubscription, yearlySavings } from '@/common/const/billing';
+import {
+  DISPLAY_PRICES,
+  EARLY_ADOPTER_PERCENT_OFF,
+  LIFETIME_DISPLAY_PRICES,
+  RECOMMENDED_TIER,
+  liveSubscription,
+  yearlySavings,
+} from '@/common/const/billing';
 import type { Variant as StatusBadgeVariant } from '@/components/lib/ui/status-badge';
 import {
   BILLING_PROVIDERS,
@@ -6,13 +13,18 @@ import {
   PLANS,
   SUBSCRIPTION_STATUSES,
   TRIAL_DAYS,
+  applyPercentOff,
+  getActivePromotion,
   isEntitledSubscription,
   isTerminalSubscription,
+  ownsTierForLife,
   type BillingCycle,
   type BillingSubscriptionSummary,
   type BillingTier,
   type Entitlements,
+  type Promotion,
 } from '@bt/shared/types';
+import { parseISO } from 'date-fns';
 
 const TRIAL_URGENT_DAYS = 7;
 
@@ -54,6 +66,8 @@ interface TierView {
   isCurrent: boolean;
   isRecommended: boolean;
   cta: TierCta;
+  /** First-payment price for the selected cycle. Set only when checkout would apply the promotion. */
+  promotion: { badge: string; price: number; renews: string } | null;
 }
 
 interface TrialProgress {
@@ -64,18 +78,33 @@ interface TrialProgress {
   urgent: boolean;
 }
 
+/** The checkout Stripe just returned from, read off `?checkout=`. */
+export type PendingCheckout = 'subscription' | 'lifetime';
+
+interface LifetimeOffer {
+  tier: BillingTier;
+  price: number;
+  /** Set when a discount lowers `price`. */
+  regularPrice: number | null;
+  /** The grant stops a running Stripe subscription from renewing. */
+  renewalWarning: string | null;
+}
+
 export interface PlanBillingViewInput {
   entitlements: Entitlements | null;
   selectedCycle: BillingCycle;
-  checkoutSucceeded: boolean;
+  pendingCheckout: PendingCheckout | null;
   activationOutcome: 'timedOut' | 'unreachable' | null;
   trialDaysLeft: number | null;
   t: Translate;
   formatDate: (iso: string) => string;
+  now: Date;
 }
 
 interface PlanBillingView {
   status: StatusView | null;
+  isActivating: boolean;
+  lifetimeOffer: LifetimeOffer | null;
   trialProgress: TrialProgress | null;
   activeTier: BillingTier | null;
   lastTier: BillingTier | null;
@@ -84,16 +113,18 @@ interface PlanBillingView {
   hasAppStoreSubscription: boolean;
   hasStripeSubscription: boolean;
   tiers: Record<BillingTier, TierView>;
+  promotion: { title: string; subtitle: string; percentOff: number } | null;
 }
 
 export const buildPlanBillingView = ({
   entitlements,
   selectedCycle,
-  checkoutSucceeded,
+  pendingCheckout,
   activationOutcome,
   trialDaysLeft,
   t,
   formatDate,
+  now,
 }: PlanBillingViewInput): PlanBillingView => {
   const tr = (key: string, params?: Record<string, unknown> | number) => t(`settings.planBilling.${key}`, params);
 
@@ -106,16 +137,22 @@ export const buildPlanBillingView = ({
     isEntitledSubscription({ status: subscription.status, currentPeriodEndsAt: subscription.currentPeriodEndsAt })
       ? subscription.tier
       : null;
-  const isActivating = checkoutSucceeded && !activeTier;
   const managedByAppStore = subscription?.provider === BILLING_PROVIDERS.apple;
+  const activeGift = activeTier && subscription?.provider === BILLING_PROVIDERS.gift ? subscription : null;
   const hasProvider = (provider: BillingSubscriptionSummary['provider']) =>
     Boolean(entitlements?.subscriptions.some((sub) => sub.provider === provider));
   const plan = entitlements?.plan ?? null;
+  const lifetimePlan = entitlements?.lifetimePlan ?? null;
   const isEarlyAdopter = plan === PLANS.early_adopter;
+  const isActivating =
+    (pendingCheckout === 'subscription' && !activeTier) || (pendingCheckout === 'lifetime' && !lifetimePlan);
 
   // Monthly and yearly are separate plans in the picker; only the exact one the user pays for is current.
+  // A gift is not bought per cycle, so its tier is current on both tabs.
   const isCurrent = (tier: BillingTier) =>
-    plan === tier || (activeTier === tier && subscription?.billingCycle === selectedCycle);
+    plan === tier ||
+    lifetimePlan === tier ||
+    (activeTier === tier && (activeGift !== null || subscription?.billingCycle === selectedCycle));
   const isRecommended = (tier: BillingTier) => !activeTier && !plan && tier === (lastTier ?? RECOMMENDED_TIER);
 
   // App Store prices are set per storefront in App Store Connect, so the web price would be wrong.
@@ -155,6 +192,16 @@ export const buildPlanBillingView = ({
       const amount = subscriptionAmount(subscription);
       const endsAt = subscription.scheduledChange?.effectiveAt ?? subscription.currentPeriodEndsAt;
       const date = endsAt ? formatDate(endsAt) : '';
+
+      if (subscription.provider === BILLING_PROVIDERS.gift) {
+        return {
+          tone: null,
+          title: tr('current.gift', { tier: tr(`plans.${subscription.tier}`) }),
+          badge: { variant: 'success', label: tr('status.gift') },
+          meta: [tr('current.accessUntil', { date }), tr('current.noFurtherCharges')],
+          note: '',
+        };
+      }
 
       if (subscription.status === SUBSCRIPTION_STATUSES.past_due) {
         return {
@@ -205,8 +252,11 @@ export const buildPlanBillingView = ({
       return {
         tone: null,
         title: tr('current.lifetime', { plan: tr(`plans.${plan}`) }),
-        badge: { variant: 'success', label: tr('status.earlyAdopter') },
-        meta: [tr('current.lifetimeMeta'), tr('current.seats', entitlements.seats)],
+        badge: { variant: 'success', label: tr(isEarlyAdopter ? 'status.earlyAdopter' : 'status.active') },
+        meta: [
+          tr(isEarlyAdopter ? 'current.lifetimeMeta' : 'current.lifetimePurchaseMeta'),
+          tr('current.seats', entitlements.seats),
+        ],
         note: isEarlyAdopter ? tr('current.earlyAdopterNote') : '',
       };
     }
@@ -250,6 +300,37 @@ export const buildPlanBillingView = ({
     };
   };
 
+  const buildLifetimeOffer = (): LifetimeOffer | null => {
+    const tier: BillingTier = 'essential';
+    const regularPrice = LIFETIME_DISPLAY_PRICES[tier];
+    // A return that never activated may still grant, so a second payment would need a refund.
+    if (!entitlements || !regularPrice || isActivating || activationOutcome) return null;
+    if (lifetimePlan || ownsTierForLife({ plans: [plan], tier })) return null;
+    // The grant can't stop an App Store renewal, so those buyers would keep paying twice.
+    if (entitlements.subscriptions.some((s) => s.provider === BILLING_PROVIDERS.apple && isEntitledSubscription(s))) {
+      return null;
+    }
+
+    // The grant sets every live Stripe subscription to cancel, paused ones included.
+    const renewing = entitlements.subscriptions.find(
+      (s) =>
+        s.provider === BILLING_PROVIDERS.stripe && !isTerminalSubscription(s) && s.scheduledChange?.action !== 'cancel',
+    );
+    return {
+      tier,
+      price: isEarlyAdopter
+        ? applyPercentOff({ price: regularPrice, percentOff: EARLY_ADOPTER_PERCENT_OFF })
+        : regularPrice,
+      regularPrice: isEarlyAdopter ? regularPrice : null,
+      renewalWarning: renewing
+        ? tr('lifetime.stopsRenewal', {
+            tier: tr(`plans.${renewing.tier}`),
+            date: formatDate(renewing.currentPeriodEndsAt),
+          })
+        : null,
+    };
+  };
+
   const buildCta = (tier: BillingTier): TierCta => {
     const tierName = tr(`tiers.${tier}.name`);
 
@@ -257,10 +338,19 @@ export const buildPlanBillingView = ({
       return { label: tr('cta.activating'), variant: 'outline', disabled: true, note: '', action: null };
     if (isCurrent(tier)) {
       return {
-        label: tr('currentPlan'),
+        label: tr(lifetimePlan === tier ? 'cta.ownedForLife' : 'currentPlan'),
         variant: 'outline',
         disabled: true,
         note: subscription?.status === SUBSCRIPTION_STATUSES.past_due ? tr('ctaNote.keepIt') : '',
+        action: null,
+      };
+    }
+    if (activeGift) {
+      return {
+        label: tr('cta.getTier', { tier: tierName }),
+        variant: 'outline',
+        disabled: true,
+        note: tr('ctaNote.afterGift', { date: formatDate(activeGift.currentPeriodEndsAt) }),
         action: null,
       };
     }
@@ -303,16 +393,41 @@ export const buildPlanBillingView = ({
     };
   };
 
-  const tiers = BILLING_TIERS.reduce(
-    (acc, tier) => {
-      acc[tier] = { isCurrent: isCurrent(tier), isRecommended: isRecommended(tier), cta: buildCta(tier) };
-      return acc;
-    },
-    {} as Record<BillingTier, TierView>,
-  );
+  // Checkout is the only path that applies a coupon, and early adopters keep their own.
+  const promotionFor = ({ tier, cta }: { tier: BillingTier; cta: TierCta }): Promotion | null =>
+    cta.action?.kind === 'checkout' && !isEarlyAdopter ? getActivePromotion({ now, tier, cycle: selectedCycle }) : null;
+
+  const entries = BILLING_TIERS.map((tier) => {
+    const cta = buildCta(tier);
+    return { tier, cta, promotion: promotionFor({ tier, cta }) };
+  });
+  const promotionName = (promotion: Promotion) => tr(`promotion.names.${promotion.id}`);
+  const tierView = ({ tier, cta, promotion }: (typeof entries)[number]): TierView => {
+    const view = { isCurrent: isCurrent(tier), isRecommended: isRecommended(tier), cta, promotion: null };
+    if (!promotion) return view;
+
+    const regularPrice = DISPLAY_PRICES[tier][selectedCycle];
+    const price = applyPercentOff({ price: regularPrice, percentOff: promotion.percentOff });
+    return {
+      ...view,
+      cta: { ...cta, note: tr('promotion.billedToday', { amount: formatUsd(price) }) },
+      promotion: {
+        badge: tr('promotion.badge', { name: promotionName(promotion), percent: promotion.percentOff }),
+        price,
+        renews: tr(`promotion.renews.${selectedCycle}`, { amount: formatUsd(regularPrice) }),
+      },
+    };
+  };
+  const tiers = Object.fromEntries(entries.map((entry) => [entry.tier, tierView(entry)])) as Record<
+    BillingTier,
+    TierView
+  >;
+  const shownPromotion = entries.find((entry) => entry.promotion)?.promotion ?? null;
 
   return {
     status: buildStatus(),
+    isActivating,
+    lifetimeOffer: buildLifetimeOffer(),
     trialProgress: buildTrialProgress(),
     activeTier,
     lastTier,
@@ -320,5 +435,13 @@ export const buildPlanBillingView = ({
     hasAppStoreSubscription: hasProvider(BILLING_PROVIDERS.apple),
     hasStripeSubscription: hasProvider(BILLING_PROVIDERS.stripe),
     tiers,
+    promotion: shownPromotion && {
+      title: tr('promotion.title', { name: promotionName(shownPromotion), percent: shownPromotion.percentOff }),
+      // The UTC calendar day: a local-time format shows Dec 2 east of UTC for a Dec 1 23:59 UTC end.
+      subtitle: tr('promotion.subtitle', {
+        date: formatDate(parseISO(shownPromotion.endsAt.slice(0, 10)).toISOString()),
+      }),
+      percentOff: shownPromotion.percentOff,
+    },
   };
 };

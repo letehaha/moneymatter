@@ -9,7 +9,7 @@
  * blank lets the imported transactions' sum drive the final balance.
  */
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import { captureException } from '@/lib/sentry';
@@ -17,6 +17,7 @@ import RecalculateBalanceToggle from '@/pages/import-export/components/recalcula
 import AccountMappingTable from '@/pages/import-export/components/resolve-values-step/account-mapping-table.vue';
 import CategoryMappingTable from '@/pages/import-export/components/resolve-values-step/category-mapping-table.vue';
 import { type QuickAction } from '@/pages/import-export/components/resolve-values-step/quick-action-toolbar.vue';
+import { getBankTargets } from '@/pages/import-export/utils/bank-targets';
 import { useAccountsStore } from '@/stores/accounts';
 import { useCategoriesStore } from '@/stores/categories/categories';
 import { useCurrenciesStore } from '@/stores/currencies';
@@ -35,6 +36,10 @@ const categoriesStore = useCategoriesStore();
 const { importLinkableAccounts } = storeToRefs(accountsStore);
 const { formattedCategories } = storeToRefs(categoriesStore);
 const { systemCurrencies } = storeToRefs(useCurrenciesStore());
+
+const bankTargets = computed(() =>
+  getBankTargets({ accountMapping: store.accountMapping, accountsRecord: accountsStore.accountsRecord }),
+);
 
 // ---- Table items ----
 
@@ -181,14 +186,12 @@ async function handleContinue() {
     >
       <template #currency-cell="{ item }">
         <div v-if="item.currencyDefaulted" class="w-full">
-          <SelectField
-            :model-value="systemCurrencies.find((c) => c.code === item.currency) ?? null"
-            :values="systemCurrencies"
-            value-key="code"
-            label-key="code"
-            with-search
-            :search-keys="['code', 'currency']"
-            @update:model-value="$event && store.setAccountCurrency({ name: item.name, currencyCode: $event.code })"
+          <CurrencySelectField
+            compact
+            :trigger-aria-label="$t('importShared.columns.currency')"
+            :model-value="item.currency ?? ''"
+            :currencies="systemCurrencies"
+            @update:model-value="store.setAccountCurrency({ name: item.name, currencyCode: $event })"
           />
           <span class="text-warning-text text-xs">
             {{ $t('pages.importExport.msMoneyImport.resolve.accounts.currencyNotInFile') }}
@@ -257,6 +260,7 @@ async function handleContinue() {
       v-model="store.recalculateBalance"
       :settings-loading="store.recalculateBalanceSettingLoading"
       :settings-load-failed="store.recalculateBalanceSettingLoadFailed"
+      :bank-targets="bankTargets"
     />
 
     <!-- Detect error from store (e.g. network failure during detectDuplicates) -->

@@ -1,10 +1,17 @@
-import { RESOURCE_TYPES, SHARE_PERMISSIONS, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  NOTIFICATION_TYPES,
+  RESOURCE_TYPES,
+  SHARE_PERMISSIONS,
+  TRANSACTION_TRANSFER_NATURE,
+  TRANSACTION_TYPES,
+} from '@bt/shared/types';
 import { API_ERROR_CODES, API_RESPONSE_STATUS } from '@bt/shared/types/api';
 import { VENTURE_CASH_FLOW_MODE, VENTURE_EVENT_TYPE } from '@bt/shared/types/venture';
 import { describe, expect, it } from '@jest/globals';
 import Accounts from '@models/accounts.model';
 import BudgetLineGoals from '@models/budget-line-goals.model';
 import BudgetLineGroups from '@models/budget-line-groups.model';
+import BudgetLineNotes from '@models/budget-line-notes.model';
 import BudgetLines from '@models/budget-lines.model';
 import BudgetPlans from '@models/budget-plans.model';
 import Categories from '@models/categories.model';
@@ -20,8 +27,16 @@ import TransactionTemplateTags from '@models/transaction-template-tags.model';
 import Transactions from '@models/transactions.model';
 import Users from '@models/users.model';
 import { BACKUP_TABLES, type BackupFileName } from '@services/backup/registry';
+import { PNG_1X1_BYTES } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 import { randomUUID } from 'crypto';
+
+const shareTracker = async () => {
+  const tracker = await helpers.createTracker({ name: 'Groceries', raw: true });
+  const recipient = await helpers.provisionSecondUserWithBaseCurrency();
+  await helpers.shareTrackerWith({ trackerId: tracker.id, recipient, permission: SHARE_PERMISSIONS.write });
+  return { tracker, recipient };
+};
 
 describe('User data wipe (POST /user/wipe-data)', () => {
   it('wipes user-owned data, hard-deletes paranoid models, reseeds defaults, and keeps better-auth records', async () => {
@@ -59,6 +74,14 @@ describe('User data wipe (POST /user/wipe-data)', () => {
       planId,
       lineId: planLine.id,
       payload: { frequency: 'every_period', behavior: 'budget_another', amount: 100 },
+      raw: true,
+    });
+    const [planPeriod] = await helpers.listBudgetPlanPeriods({ planId, raw: true });
+    await helpers.setBudgetLineNote({
+      planId,
+      periodId: planPeriod!.id,
+      lineId: planLine.id,
+      payload: { note: 'Wipe note' },
       raw: true,
     });
     await helpers.deleteBudgetPlan({ planId });
@@ -116,6 +139,7 @@ describe('User data wipe (POST /user/wipe-data)', () => {
     expect(await BudgetLineGroups.findAll({ where: { planId } })).toHaveLength(0);
     expect(await BudgetLines.findAll({ where: { planId } })).toHaveLength(0);
     expect(await BudgetLineGoals.findAll({ where: { lineId: planLine.id } })).toHaveLength(0);
+    expect(await BudgetLineNotes.findAll({ where: { lineId: planLine.id } })).toHaveLength(0);
     expect(await TransactionTemplateTags.findAll({ where: { templateId: template.id } })).toHaveLength(0);
     expect(await Trackers.findAll({ where: { id: tracker.id } })).toHaveLength(0);
     expect(await GoalAccounts.findAll({ where: { goalId: goal.id } })).toHaveLength(0);
@@ -331,9 +355,11 @@ describe('User data wipe (POST /user/wipe-data)', () => {
           }),
           raw: true,
         });
+        const upload = await helpers.uploadAttachment({ transactionId: created!.id, file: PNG_1X1_BYTES });
+        expect(upload.statusCode).toBe(201);
         const wipeRes = await helpers.wipeUserData();
         expect(wipeRes.statusCode).toBe(200);
-        return created!;
+        return { ...created!, attachmentId: upload.response!.id };
       },
     });
 
@@ -342,6 +368,11 @@ describe('User data wipe (POST /user/wipe-data)', () => {
     expect(txAfter).not.toBeNull();
     expect(txAfter!.accountId).toBe(primaryAccount.id);
     expect(txAfter!.userId).toBe(secondaryUser.id);
+
+    expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+      expect.objectContaining({ id: tx.attachmentId }),
+    ]);
+    expect((await helpers.downloadAttachment({ id: tx.attachmentId })).statusCode).toBe(200);
   });
 
   it('returns 409 when user owns shared resources and acknowledgeSharing is false', async () => {
@@ -397,5 +428,44 @@ describe('User data wipe (POST /user/wipe-data)', () => {
       where: { resourceType: RESOURCE_TYPES.account, resourceId: String(account.id) },
     });
     expect(shares).toHaveLength(0);
+  });
+
+  describe('shared trackers', () => {
+    it('returns 409 listing the tracker when the user only shares a tracker', async () => {
+      const { tracker } = await shareTracker();
+
+      const wipeRes = await helpers.wipeUserData();
+
+      expect(wipeRes.statusCode).toBe(409);
+      expect(wipeRes.body.response.code).toBe(API_ERROR_CODES.wipeDataSharingAcknowledgementRequired);
+      expect(wipeRes.body.response.details).toMatchObject({
+        sharedResources: {
+          accounts: [],
+          households: [],
+          trackers: [
+            expect.objectContaining({ id: tracker.id, name: 'Groceries', recipientUserId: expect.any(Number) }),
+          ],
+        },
+      });
+      expect(await helpers.getTrackerById({ id: tracker.id, raw: true })).toMatchObject({ id: tracker.id });
+    });
+
+    it('notifies tracker recipients when the owner wipes their data', async () => {
+      const { tracker, recipient } = await shareTracker();
+
+      const wipeRes = await helpers.wipeUserData({ acknowledgeSharing: true });
+      expect(wipeRes.statusCode).toBe(200);
+
+      const notifications = await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: () => helpers.getNotifications({ type: NOTIFICATION_TYPES.shareOwnerTrackerDeleted, raw: true }),
+      });
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0]!.payload).toMatchObject({
+        resourceType: RESOURCE_TYPES.tracker,
+        resourceId: tracker.id,
+        resourceName: 'Groceries',
+      });
+    });
   });
 });

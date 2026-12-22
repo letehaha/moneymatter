@@ -21,7 +21,7 @@
       "dateLabel": "Transaktionsdatum",
       "noteLabel": "Notiz",
       "notePlaceholder": "Optional. Notiz zu dieser Transaktion hinzufügen",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "submitButton": "Transaktion erstellen",
       "submitButtonLoading": "Wird erstellt...",
       "notifications": {
@@ -66,9 +66,11 @@
       "displayCurrencyPlaceholder": "Anzeigewährung auswählen",
       "displayCurrencyBaseOption": "Basiswährung ({code})",
       "displayCurrencyDescription": "Portfoliowert und Statistiken werden zum aktuellen Wechselkurs in diese Währung umgerechnet.",
-      "cancelButton": "Cancel",
+      "externalUrlLabel": "Externe URL (optional)",
+      "externalUrlPlaceholder": "https://broker.example.com",
+      "cancelButton": "Abbrechen",
       "submitButton": "Speichern",
-      "submitButtonLoading": "Saving...",
+      "submitButtonLoading": "Wird gespeichert …",
       "notifications": {
         "success": "Portfolio erfolgreich aktualisiert.",
         "error": "Portfolio konnte nicht aktualisiert werden. Bitte versuche es erneut."
@@ -98,7 +100,7 @@
       "dateLabel": "Datum",
       "descriptionLabel": "Beschreibung (optional)",
       "descriptionPlaceholder": "Notiz zu dieser Umbuchung hinzufügen...",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "submitButton": "Umbuchung",
       "submitButtonLoading": "Wird verarbeitet...",
       "confirmDialog": {
@@ -107,7 +109,7 @@
         "actionTransfer": "Umbuchung",
         "actionWithdrawal": "Auszahlung",
         "actionDeposit": "Einzahlung",
-        "cancelButton": "Cancel",
+        "cancelButton": "Abbrechen",
         "confirmButton": "Umbuchung bestätigen"
       },
       "validation": {
@@ -131,12 +133,18 @@
       "addCurrencyButton": "Neue Währung hinzufügen +",
       "initialBalanceLabel": "Anfangssaldo",
       "initialBalancePlaceholder": "Anfangssaldo",
+      "currentValueLabel": "Aktueller Wert",
+      "currentValuePlaceholder": "Gib den aktuellen Wert ein",
+      "valueAsOfLabel": "Zum Stichtag",
       "initialBalanceHelpLink": "Was soll ich hier eingeben?",
       "accountCategoryLabel": "Kontokategorie",
-      "accountCategoryPlaceholder": "Wähle eine Kontokategorie",
+      "accountCategoryDedicatedHint": "Kredite haben ihr eigenes Formular auf der Seite Kredite.",
+      "changeCategoryButton": "Ändern",
       "creditLimitLabel": "Kreditrahmen",
       "creditLimitPlaceholder": "Kreditrahmen",
-      "defaultPaymentTypeLabel": "Default payment type",
+      "defaultPaymentTypeLabel": "Standard-Zahlungsart",
+      "externalUrlLabel": "Externe URL (optional)",
+      "externalUrlPlaceholder": "https://bank.example.com",
       "submitButton": "Erstellen",
       "submitButtonLoading": "Wird erstellt...",
       "notifications": {
@@ -157,7 +165,7 @@
       "toAccountLabel": "Auf Konto",
       "accountPlaceholder": "Konto auswählen",
       "orSeparator": "oder",
-      "linkExistingTransaction": "Link existing transaction",
+      "linkExistingTransaction": "Bestehende Transaktion verknüpfen",
       "linkedTransactionLabel": "Verknüpfte Transaktion",
       "amountLabel": "Betrag",
       "amountPlaceholder": "Betrag eingeben",
@@ -168,20 +176,20 @@
       "adjustmentLabel": "Dies ist eine Saldenkorrektur",
       "adjustmentHint": "Der Cash-Bestand ändert sich weiterhin, jedoch wird dies im Bericht zu Investment-Einzahlungen nicht als eingezahltes Geld gewertet.",
       "descriptionPlaceholder": "Optionale Beschreibung",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "submitButton": "Absenden",
       "submitButtonLoading": "Wird gesendet...",
       "confirmDialog": {
         "title": "Umbuchung bestätigen",
         "description": "Eine {action} über {amount} von {from} nach {to} wird erstellt",
-        "cancelButton": "Cancel",
+        "cancelButton": "Abbrechen",
         "confirmButton": "Bestätigen",
         "actionDeposit": "Einzahlung",
         "actionWithdrawal": "Auszahlung"
       },
       "validation": {
         "required": "Dieses Feld ist erforderlich",
-        "minValue": "Amount must be greater than 0"
+        "minValue": "Betrag muss größer als 0 sein"
       },
       "notifications": {
         "success": "Cash-Transaktion erfolgreich erstellt",
@@ -189,8 +197,11 @@
       }
     },
     "validators": {
-      "invalidCurrencyDecimal": "Gib einen gültigen Betrag ein (bis zu 2 Nachkommastellen)",
-      "mustBePositive": "Betrag muss positiv sein"
+      "invalidCurrencyDecimal": "Gib einen gültigen Betrag ein (bis zu 1 Nachkommastelle) | Gib einen gültigen Betrag ein (bis zu {decimals} Nachkommastellen)",
+      "invalidCurrencyWholeAmount": "Gib einen ganzzahligen Betrag ein",
+      "mustBePositive": "Betrag muss positiv sein",
+      "httpUrl": "Gib eine gültige HTTP(S)-URL ein",
+      "maxLength": "Darf höchstens {max} Zeichen enthalten"
     },
     "exchangeCurrency": {
       "fromCurrencyLabel": "Quellwährung",
@@ -203,12 +214,12 @@
       "dateLabel": "Tauschdatum",
       "descriptionLabel": "Beschreibung (optional)",
       "descriptionPlaceholder": "Notiz zu diesem Währungstausch hinzufügen...",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "submitButton": "Tauschen",
       "submitButtonLoading": "Wird verarbeitet...",
       "validation": {
         "required": "Dieses Feld ist erforderlich",
-        "minValue": "Amount must be greater than 0",
+        "minValue": "Betrag muss größer als 0 sein",
         "sameCurrency": "Ausgangs- und Zielwährung müssen unterschiedlich sein"
       },
       "notifications": {
@@ -221,17 +232,40 @@
       "namePlaceholder": "z.B. Mein Camry",
       "currencyLabel": "Währung",
       "makeLabel": "Marke",
-      "modelLabel": "Model",
+      "makePlaceholder": "z.B. Toyota",
+      "modelLabel": "Modell",
+      "modelPlaceholder": "z.B. Camry",
       "trimLabel": "Ausstattungslinie (optional)",
+      "trimPlaceholder": "z.B. XLE",
       "yearLabel": "Baujahr",
       "vehicleClassLabel": "Fahrzeugklasse",
+      "vehicleClassHint": "Legt die Standard-Wertminderungskurve fest. Luxusautos verlieren am schnellsten an Wert, Nutzfahrzeuge am langsamsten.",
       "purchasePriceLabel": "Kaufpreis",
+      "purchasePricePlaceholder": "z.B. 32000",
       "purchaseDateLabel": "Kaufdatum",
+      "purchaseHint": "Die Wertschätzung beginnt ab diesem Preis zu diesem Datum.",
+      "depreciationTitle": "Wertminderung",
+      "depreciationDescription": "Wie der geschätzte Wert des Fahrzeugs im Laufe der Zeit sinkt. Du kannst dies später ändern.",
       "depreciationPresetLabel": "Wertverlustverlauf",
+      "presetHints": {
+        "classDefault": "Die typische Kurve für diese Fahrzeugklasse: in den ersten Jahren am steilsten, später flacher.",
+        "slow": "Die Klassenkurve, {slowPct}% langsamer. Für Modelle, die ihren Wert gut halten.",
+        "average": "Die Klassenkurve unverändert, entspricht dem Klassenstandard.",
+        "fast": "Die Klassenkurve, {fastPct}% schneller. Für Modelle, die schnell an Wert verlieren.",
+        "custom": "Ein fester Satz pro Jahr, unabhängig von der Fahrzeugklasse."
+      },
       "customAnnualRatePctLabel": "Benutzerdefinierte jährliche Wertverlustrate (%)",
+      "customAnnualRatePctPlaceholder": "z.B. 15",
       "salvageFloorPctLabel": "Mindestrestwert (% des Kaufpreises)",
+      "salvageFloorPctPlaceholder": "z.B. 10",
+      "salvageFloorHint": "Die Schätzung fällt nie unter diesen Anteil des Kaufpreises.",
+      "previewTitle": "Geschätzter Wertverlauf",
+      "previewEmpty": "Gib den Kaufpreis ein, um zu sehen, wie sich der Wert im Laufe der Zeit verändert.",
+      "previewNeedsCustomRate": "Gib einen benutzerdefinierten Satz zwischen 0 und 100 ein, um die Vorschau zu sehen.",
+      "previewNeedsSalvageFloor": "Lege eine Restwertuntergrenze zwischen 0 und 100 fest, um die Vorschau zu sehen.",
       "currentMileageLabel": "Aktueller Kilometerstand (optional)",
       "currentMileagePlaceholder": "z.B. 45000",
+      "currentMileageHint": "Für deine Unterlagen. Dies ändert nicht den geschätzten Wert.",
       "submitButton": "Fahrzeug hinzufügen",
       "submitButtonLoading": "Wird hinzugefügt...",
       "notifications": {
@@ -241,7 +275,7 @@
     },
     "editVehicle": {
       "submitButton": "Speichern",
-      "submitButtonLoading": "Saving...",
+      "submitButtonLoading": "Wird gespeichert …",
       "notifications": {
         "success": "Fahrzeug aktualisiert",
         "error": "Fahrzeug konnte nicht aktualisiert werden"
@@ -250,8 +284,6 @@
     "loan": {
       "nameLabel": "Kreditname",
       "namePlaceholder": "z.B. Baufinanzierung",
-      "loanTypeLabel": "Kreditart",
-      "loanTypePlaceholder": "Kreditart auswählen",
       "currencyLabel": "Währung",
       "currencyPlaceholder": "Währung auswählen",
       "originalPrincipalLabel": "Ursprünglicher Kreditbetrag",
@@ -270,9 +302,12 @@
       "termMonthsPlaceholder": "z.B. 360 für einen 30-Jahre-Kredit",
       "startDateLabel": "Startdatum",
       "startDatePlaceholder": "TT/MM/JJJJ",
-      "startDateTooltip": "Das Datum, an dem der Kredit aufgenommen wurde. Es dient nur zur Information und ändert weder den aktuellen offenen Saldo noch die Tilgungsprojektion.",
+      "startDateTooltip": "Das Datum, an dem du den Kredit aufgenommen hast. Dein Nettovermögensverlauf zählt die Verbindlichkeit ab diesem Tag. Dies ändert nicht den aktuellen Restsaldo oder die Tilgungsprognose.",
       "plannedPaymentLabel": "Geplante monatliche Rate",
-      "plannedPaymentPlaceholder": "Was du tatsächlich zahlst",
+      "plannedPaymentPlaceholder": "Nur Tilgung und Zinsen",
+      "fixedPrincipalLabel": "Feste monatliche Tilgung",
+      "fixedPrincipalPlaceholder": "Optional",
+      "fixedPrincipalHint": "Für Kredite, bei denen jeden Monat derselbe Tilgungsbetrag gezahlt wird, wie z.B. schwedische Hypotheken. Zahlungen tragen diesen Tilgungsbetrag vor und verbuchen den Rest als Zinsen.",
       "minPaymentLabel": "Mindestrate pro Monat",
       "minPaymentPlaceholder": "Optional, von deinem Kreditgeber",
       "paymentDayLabel": "Zahlungstag im Monat",
@@ -284,10 +319,21 @@
       "currentBalanceLabel": "Aktueller offener Saldo",
       "balanceAsOfLabel": "Saldo vom",
       "balanceAsOfPlaceholder": "TT/MM/JJJJ",
+      "balanceAsOfHint": "Der Kontostand an diesem Datum vor den Zahlungen des Tages. Verknüpfte Zahlungen ab diesem Datum reduzieren ihn.",
+      "securedByLabel": "Wofür wird der Kredit verwendet?",
+      "securedByPlaceholder": "Nicht verknüpft",
+      "applyToPaymentsTitle": "Auf bestehende Zahlungen anwenden?",
+      "applyToPaymentsDescription": "Dieser Kredit hat 1 Zahlung in seiner Währung. Neue Einstellung auch darauf anwenden? | Dieser Kredit hat {count} Zahlungen in seiner Währung. Neue Einstellung auch darauf anwenden?",
+      "applyToPaymentsConfirm": "Auf 1 Zahlung anwenden | Auf {count} Zahlungen anwenden",
+      "applyToPaymentsOnlyNew": "Nur neue Zahlungen",
+      "recategorizePaymentsTitle": "Vergangene Zahlungen in die neue Kategorie verschieben?",
+      "recategorizePaymentsDescription": "{count} vergangene Zahlung dieses Kredits ist in {from}. Nach {to} verschieben? Selbst kategorisierte Zahlungen bleiben unverändert. | {count} vergangene Zahlungen dieses Kredits sind in {from}. Nach {to} verschieben? Selbst kategorisierte Zahlungen bleiben unverändert.",
+      "recategorizePaymentsConfirm": "{count} Zahlung verschieben | {count} Zahlungen verschieben",
+      "recategorizePaymentsOnlyNew": "Nur neue Zahlungen",
       "saveButton": "Speichern",
       "submitButton": "Kredit erstellen",
       "submitButtonLoading": "Wird erstellt...",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "notifications": {
         "success": "Kredit erstellt.",
         "error": "Kredit konnte nicht erstellt werden. Bitte versuche es erneut.",
@@ -304,7 +350,58 @@
         "asOfInFuture": "Datum darf nicht in der Zukunft liegen",
         "startDateInFuture": "Das Startdatum kann nicht in der Zukunft liegen"
       },
-      "balanceExceedsPrincipalWarning": "Der offene Saldo ist höher als der ursprüngliche Kreditbetrag – bitte überprüfe diese Beträge."
+      "balanceExceedsPrincipalWarning": "Der offene Saldo ist höher als der ursprüngliche Kreditbetrag – bitte überprüfe diese Beträge.",
+      "wizard": {
+        "steps": {
+          "basics": "Grundlagen",
+          "amount": "Betrag",
+          "schedule": "Zeitplan",
+          "spending": "Ausgaben"
+        },
+        "basicsTitle": "Um welche Art von Kredit handelt es sich?",
+        "basicsSubtitle": "Wir richten es passend ein.",
+        "amountTitle": "Wie hoch ist der Betrag?",
+        "amountSubtitle": "Sieh in deinem letzten Kreditauszug nach.",
+        "scheduleTitle": "Zinssatz und Tilgungsplan",
+        "scheduleSubtitle": "Aus deinem Kreditvertrag und wie du tatsächlich zahlst.",
+        "spendingTitle": "Wie sollen Zahlungen gewertet werden?",
+        "spendingSubtitle": "Das legt fest, was in deinen Statistiken und Budgets als Ausgabe erscheint. Du kannst es später ändern.",
+        "termsGroup": "Kreditkonditionen",
+        "paymentsGroup": "Deine Zahlungen",
+        "paidOffSoFar": "bisher getilgt",
+        "securedByHint": "Verknüpfe das Haus oder Auto, das mit diesem Kredit gekauft wurde, um dein Eigenkapital den Schulden gegenüberzustellen.",
+        "securedByEmptyHint": "Du kannst einen Vermögenswert hinzufügen, den dieser Kredit finanziert, und ihn hier verknüpfen, um dein Eigenkapital zu sehen.",
+        "securedByEmptyPlaceholder": "Noch keine Immobilien oder Fahrzeuge",
+        "addExtraDetails": "Kreditgeber oder Kontonummer hinzufügen",
+        "continueButton": "Weiter",
+        "backButton": "Zurück",
+        "spending": {
+          "wholeTitle": "Gesamte Zahlung zählen",
+          "wholeDescription": "Das Geld hat dein Konto verlassen, daher gilt der gesamte Betrag als Ausgabe.",
+          "interestTitle": "Nur die Zinsen zählen",
+          "interestDescription": "Die Tilgung baut deine Schulden ab und zählt nicht als Ausgabe.",
+          "spendingAmount": "{amount} Ausgaben",
+          "toLoanAmount": "{amount} an Kredit",
+          "paymentTagsLabel": "Tags für Zahlungen",
+          "paymentTagsHint": "Wird jeder neuen Zahlung für diesen Kredit hinzugefügt.",
+          "defaultCategoryLabel": "Zahlungskategorie",
+          "defaultCategoryPlaceholder": "App-Standard ({name})",
+          "defaultCategoryHint": "Zahlungen für diesen Kredit werden dieser Kategorie zugeordnet. Leer lassen, um die Standardkategorie der App zu verwenden.",
+          "howItWorks": "So funktioniert es",
+          "howItWorksDetails": "<p>Eine Kreditrate besteht fast immer aus zwei Teilen:</p><ul><li><strong>Zinsen</strong> sind das, was du für die Nutzung des Kredits zahlst. Dieses Geld ist endgültig weg.</li><li><strong>Tilgung</strong> ist der eigentliche Kreditbetrag. Sie zu zahlen verschiebt Geld im Grunde nur zwischen deinen Taschen: weg von den Schulden und hinein in den Wert deines Vermögenswerts, sodass dein Nettovermögen gleich bleibt.</li></ul><p>Wann du was wählen solltest:</p><ul><li><strong>Gesamte Zahlung zählen</strong>, wenn der gesamte Betrag als deine monatliche Rate gelten und deine Statistiken beeinflussen soll.</li><li><strong>Nur die Zinsen zählen</strong>, wenn nur Zinsen und sonstige Gebühren als Ausgaben gelten sollen. Die Tilgung erscheint nicht in deinen monatlichen Ausgaben, da sie in das Eigenkapital deines Vermögenswerts fließt.</li></ul>"
+        }
+      }
+    },
+    "assetPurchase": {
+      "sectionTitle": "Kaufdetails",
+      "subtitle": "Optional. Bei einem früheren Kaufdatum beginnt der Wertverlauf beim Kaufpreis.",
+      "priceLabel": "Kaufpreis",
+      "pricePlaceholder": "Gib den Kaufpreis ein",
+      "dateLabel": "Kaufdatum",
+      "otherCostsLabel": "Weitere Kaufnebenkosten",
+      "otherCostsPlaceholder": "Gib weitere Kosten ein",
+      "otherCostsHint": "Gebühren, Steuern, Renovierung",
+      "collapsedHint": "Optional · Preis, Datum, weitere Kosten"
     }
   },
   "fields": {
@@ -322,11 +419,15 @@
     },
     "select": {
       "selectOption": "Option auswählen",
-      "searchPlaceholder": "Search..."
+      "searchPlaceholder": "Suchen..."
     },
     "currencySelect": {
       "yourCurrencies": "Deine Währungen",
       "otherCurrencies": "Weitere Währungen"
+    },
+    "accountSelect": {
+      "manualAccounts": "Manuelle Konten",
+      "connectedAccounts": "Verbundene Konten"
     },
     "comboboxAccounts": {
       "allAccounts": "Alle Konten",
@@ -350,12 +451,14 @@
     },
     "tagSelect": {
       "placeholder": "Tags auswählen...",
-      "noTagsAvailable": "Keine Tags verfügbar"
+      "noTagsAvailable": "Keine Tags verfügbar",
+      "addTag": "Tag",
+      "removeTag": "Tag {name} entfernen"
     },
     "categoryMultiSelect": {
       "placeholder": "Kategorien auswählen...",
-      "searchPlaceholder": "Search categories...",
-      "noCategoriesFound": "No categories found",
+      "searchPlaceholder": "Kategorien suchen...",
+      "noCategoriesFound": "Keine Kategorien gefunden",
       "takenBy": "In {name}"
     },
     "payeeMultiSelect": {

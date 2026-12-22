@@ -6,7 +6,13 @@ import { ERROR_CODES } from '@js/errors';
 import BrandLogos from '@models/brand-logos.model';
 import { PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
-import { getLogoDevSearchMock } from '@tests/mocks/logo-dev/mock-api';
+import { getLogoDevSearchMock, LOGO_DEV_SEARCH_URL_REGEX } from '@tests/mocks/logo-dev/mock-api';
+import { HttpResponse, http } from 'msw';
+
+const upload = async ({ id }: { id: string }) => {
+  await helpers.updateSubscription({ id, logoImage: PNG_1X1_DATA_URL, raw: true });
+  return (await helpers.getSubscriptionById({ id, raw: true })).logoImageId!;
+};
 
 // A bill needs only a name/frequency/startDate (no amount), keeping these logo
 // tests focused on the logo fields.
@@ -26,6 +32,17 @@ const buildBillPayload = (
   startDate: '2024-01-01',
   ...overrides,
 });
+
+const waitForAutoLogo = async ({ id }: { id: string }) => {
+  await until(
+    async () => {
+      const fetched = await helpers.getSubscriptionById({ id, raw: true });
+      return fetched.logoSource === 'auto';
+    },
+    { timeout: 10_000, interval: 200 },
+  );
+  return helpers.getSubscriptionById({ id, raw: true });
+};
 
 // ---------------------------------------------------------------------------
 // POST /api/subscriptions  – logoDomain field (manual logo at creation time)
@@ -179,6 +196,99 @@ describe('Subscription logo auto-resolution', () => {
 
     const cached = await BrandLogos.findOne({ where: { normalizedName: 'figma' } });
     expect(cached?.domain).toBe('figma.com');
+  });
+
+  it('records no logo when no provider result matches the name exactly', async () => {
+    global.mswMockServer.use(
+      getLogoDevSearchMock({
+        results: [
+          { name: 'Phone.com Inc', domain: 'phone.com', logoUrl: null },
+          { name: 'Phonebooth', domain: 'phonebooth.com', logoUrl: null },
+        ],
+      }),
+    );
+
+    const sub = await helpers.createSubscription({ ...buildBillPayload({ name: 'Phone' }), raw: true });
+    const resolved = await waitForAutoLogo({ id: sub.id });
+
+    expect(resolved.logoDomain).toBeNull();
+    expect(await BrandLogos.findOne({ where: { normalizedName: 'phone' } })).toBeNull();
+  });
+
+  it('accepts an exact name match even when it is not the top result', async () => {
+    global.mswMockServer.use(
+      getLogoDevSearchMock({
+        results: [
+          { name: 'Miro Board Tools', domain: 'miroboard.example', logoUrl: null },
+          { name: 'Miro', domain: 'miro.com', logoUrl: null },
+        ],
+      }),
+    );
+
+    const sub = await helpers.createSubscription({ ...buildBillPayload({ name: 'Miro' }), raw: true });
+    const resolved = await waitForAutoLogo({ id: sub.id });
+
+    expect(resolved.logoDomain).toBe('miro.com');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A linked payee's logo takes precedence over a lookup by the subscription name.
+// ---------------------------------------------------------------------------
+
+const createPayeeWithLogo = () =>
+  helpers.createPayee({
+    payload: helpers.buildPayeePayload({ name: 'Kyivstar', logoDomain: 'kyivstar.ua' }),
+    raw: true,
+  });
+
+describe('Subscription logo from linked payee', () => {
+  it("uses the payee's logo without searching by the subscription name", async () => {
+    const searchedQueries: string[] = [];
+    global.mswMockServer.use(
+      http.get(LOGO_DEV_SEARCH_URL_REGEX, ({ request }) => {
+        searchedQueries.push(new URL(request.url).searchParams.get('q') ?? '');
+        return HttpResponse.json([{ name: 'Phone', domain: 'phone.com', logo_url: null }]);
+      }),
+    );
+    const payee = await createPayeeWithLogo();
+
+    const sub = await helpers.createSubscription({
+      ...buildBillPayload({ name: 'Phone' }),
+      payeeId: payee.id,
+      raw: true,
+    });
+    const resolved = await waitForAutoLogo({ id: sub.id });
+
+    expect(resolved.logoDomain).toBe('kyivstar.ua');
+    expect(searchedQueries).not.toContain('Phone');
+    expect(await BrandLogos.findOne({ where: { normalizedName: 'phone' } })).toBeNull();
+  });
+
+  it('prefers the payee logo over a cached logo for the subscription name', async () => {
+    await BrandLogos.create({ normalizedName: 'mobile plan', domain: 'mobileplan.com', source: 'seed' });
+    const payee = await createPayeeWithLogo();
+
+    const sub = await helpers.createSubscription({
+      ...buildBillPayload({ name: 'Mobile Plan' }),
+      payeeId: payee.id,
+      raw: true,
+    });
+    const resolved = await waitForAutoLogo({ id: sub.id });
+
+    expect(resolved.logoDomain).toBe('kyivstar.ua');
+  });
+
+  it('re-resolves an automatic logo when a payee is linked later', async () => {
+    await BrandLogos.create({ normalizedName: 'gym pass', domain: 'gympass.com', source: 'seed' });
+    const sub = await helpers.createSubscription({ ...buildBillPayload({ name: 'Gym Pass' }), raw: true });
+    expect((await helpers.getSubscriptionById({ id: sub.id, raw: true })).logoDomain).toBe('gympass.com');
+
+    const payee = await createPayeeWithLogo();
+    await helpers.updateSubscription({ id: sub.id, payeeId: payee.id, raw: true });
+    const resolved = await waitForAutoLogo({ id: sub.id });
+
+    expect(resolved.logoDomain).toBe('kyivstar.ua');
   });
 });
 
@@ -432,61 +542,88 @@ describe('Subscription monogram', () => {
 });
 
 describe('Subscription logo icon and image slots', () => {
-  it('creates with logoIcon + logoColor', async () => {
-    const created = await helpers.createSubscription({
+  it('stores icon and image logos and deletes the image on replace, clear, reset and delete', async () => {
+    const gym = await helpers.createSubscription({
       ...buildBillPayload({ name: 'Gym' }),
       logoIcon: 'food-24-regular',
       logoColor: '#7355be',
       raw: true,
     });
+    expect(gym).toMatchObject({ logoIcon: 'food-24-regular', logoColor: '#7355be', logoSource: 'manual' });
 
-    expect(created).toMatchObject({ logoIcon: 'food-24-regular', logoColor: '#7355be', logoSource: 'manual' });
-  });
-
-  it('sets logoIcon on update and evicts the domain', async () => {
-    const created = await helpers.createSubscription({
+    const netflix = await helpers.createSubscription({
       ...buildBillPayload({ name: 'Netflix', logoDomain: 'netflix.com' }),
       raw: true,
     });
+    const withIcon = await helpers.updateSubscription({ id: netflix.id, logoIcon: 'food-24-regular', raw: true });
+    expect(withIcon).toMatchObject({ logoIcon: 'food-24-regular', logoDomain: null });
 
-    const updated = await helpers.updateSubscription({ id: created.id, logoIcon: 'food-24-regular', raw: true });
+    const threeNull = await helpers.updateSubscription({
+      id: netflix.id,
+      logoDomain: null,
+      logoInitials: null,
+      logoIcon: null,
+      raw: false,
+    });
+    expect(threeNull.statusCode).toBe(200);
+    expect(await helpers.getSubscriptionById({ id: netflix.id, raw: true })).toMatchObject({
+      logoDomain: null,
+      logoInitials: null,
+      logoIcon: null,
+    });
 
-    expect(updated).toMatchObject({ logoIcon: 'food-24-regular', logoDomain: null });
-  });
-
-  it('clears every slot with the three-null payload', async () => {
     const created = await helpers.createSubscription({
-      ...buildBillPayload({ name: 'Icon Bill' }),
-      logoIcon: 'food-24-regular',
+      ...buildBillPayload({ name: 'Uploaded' }),
+      logoImage: PNG_1X1_DATA_URL,
       raw: true,
     });
+    const stored = await helpers.getSubscriptionById({ id: created.id, raw: true });
+    expect(stored).toMatchObject({ logoDomain: null, logoInitials: null, logoIcon: null, logoSource: 'manual' });
+    expect(await helpers.isLogoImageStored({ id: stored.logoImageId! })).toBe(true);
 
-    const response = await helpers.updateSubscription({
+    const replacedId = await upload({ id: created.id });
+    expect(replacedId).not.toBe(stored.logoImageId);
+    expect(await helpers.isLogoImageStored({ id: stored.logoImageId! })).toBe(false);
+
+    // Shipped iOS builds remove a logo by nulling the three non-image slots.
+    await helpers.updateSubscription({
       id: created.id,
       logoDomain: null,
       logoInitials: null,
       logoIcon: null,
-      raw: false,
+      raw: true,
     });
-
-    expect(response.statusCode).toBe(200);
-    expect(await helpers.getSubscriptionById({ id: created.id, raw: true })).toMatchObject({
-      logoDomain: null,
-      logoInitials: null,
-      logoIcon: null,
-    });
-  });
-
-  it('ignores logoImage', async () => {
-    const created = await helpers.createSubscription({ ...buildBillPayload({ name: 'Plain Bill' }), raw: true });
-
-    const response = await helpers.updateSubscription({
-      id: created.id,
-      ...({ logoImage: PNG_1X1_DATA_URL } as object),
-      raw: false,
-    });
-
-    expect(response.statusCode).toBe(200);
     expect((await helpers.getSubscriptionById({ id: created.id, raw: true })).logoImageId).toBeNull();
-  });
+    expect(await helpers.isLogoImageStored({ id: replacedId })).toBe(false);
+
+    await helpers.updateSubscription({ id: created.id, logoInitials: 'UP', logoColor: '#7355be', raw: true });
+    const resetId = await upload({ id: created.id });
+    expect(await helpers.getSubscriptionById({ id: created.id, raw: true })).toMatchObject({
+      logoImageId: resetId,
+      logoInitials: null,
+      logoColor: null,
+      logoIcon: null,
+    });
+
+    const gymImageId = await upload({ id: gym.id });
+    expect(await helpers.getSubscriptionById({ id: gym.id, raw: true })).toMatchObject({
+      logoImageId: gymImageId,
+      logoIcon: null,
+      logoColor: null,
+    });
+
+    await helpers.resetSubscriptionLogo({ id: created.id, raw: true });
+    expect((await helpers.getSubscriptionById({ id: created.id, raw: true })).logoImageId).toBeNull();
+    expect(await helpers.isLogoImageStored({ id: resetId })).toBe(false);
+
+    // Reset enqueues a resolver pass that would write 'auto' over an upload it raced.
+    await waitForAutoLogo({ id: created.id });
+    const deletedId = await upload({ id: created.id });
+    const reuploaded = await helpers.getSubscriptionById({ id: created.id, raw: true });
+    expect(reuploaded.logoSource).toBe('manual');
+    expect(reuploaded.logoImageId).not.toBeNull();
+
+    await helpers.deleteSubscription({ id: created.id, raw: true });
+    expect(await helpers.isLogoImageStored({ id: deletedId })).toBe(false);
+  }, 30000);
 });

@@ -6,7 +6,9 @@ import { buttonVariants } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { calculatePercentageDifference } from '@/js/helpers/math/calculate-percentage-difference';
+import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleOffIcon, InfoIcon, TrendingUpIcon } from '@lucide/vue';
 import { format, isSameMonth } from 'date-fns';
@@ -15,9 +17,11 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import EstimatedPricesHint from '../components/estimated-prices-hint.vue';
+import NetWorthSkeleton from '../skeletons/net-worth-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
-import { type NetWorthComponentKey, excludedComponents } from './helpers';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
+import { type NetWorthComponentKey, computeGrowthPercent, excludedComponents } from './helpers';
 import NetWorthSettingsPopover from './net-worth-settings-popover.vue';
 import { useNetWorthConfig } from './use-net-worth-config';
 import { useNetWorthData } from './use-net-worth-data';
@@ -31,6 +35,7 @@ const props = defineProps<{
 const COMPONENT_LABEL_KEYS: Record<NetWorthComponentKey, string> = {
   ventures: 'dashboard.widgets.netWorth.components.ventures',
   vehicles: 'dashboard.widgets.netWorth.components.vehicles',
+  realAssets: 'dashboard.widgets.netWorth.components.realAssets',
   loans: 'dashboard.widgets.netWorth.components.loans',
 };
 
@@ -39,6 +44,7 @@ const NO_VALUE_LABEL = '—';
 
 const { t } = useI18n();
 const { formatBaseCurrency } = useFormatCurrency();
+const { isShort } = useDashboardWidgetSize();
 
 const { widgetConfigRef, settings, persistSettings, isUpdating } = useNetWorthConfig();
 
@@ -52,6 +58,7 @@ const {
   isFetching,
   isInitialLoading,
   isEmpty,
+  hasEstimatedPrices,
   isError,
   refetch,
 } = useNetWorthData({ selectedPeriod: () => props.selectedPeriod, settings });
@@ -81,13 +88,14 @@ const excludedNames = computed(() =>
 
 const formattedDelta = computed(() => {
   if (currentDelta.value === null) return NO_VALUE_LABEL;
-  return `${isPositiveDelta.value ? '+' : ''}${formatBaseCurrency(animatedDelta.value)}`;
+  return maskAmountText({ text: `${isPositiveDelta.value ? '+' : ''}${formatBaseCurrency(animatedDelta.value)}` });
 });
+
+const formatPercent = ({ percent }: { percent: number }) => `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
 
 const formattedGrowth = computed(() => {
   const percent = growthPercent.value;
-  if (percent === null) return NO_VALUE_LABEL;
-  return `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
+  return percent === null ? NO_VALUE_LABEL : formatPercent({ percent });
 });
 
 const trendBars = computed(() => {
@@ -103,8 +111,11 @@ const trendBars = computed(() => {
         heightPercent: MIN_TREND_BAR_HEIGHT_PERCENT,
         formattedDelta: '',
         formattedNetWorth: '',
+        formattedPercent: null,
       };
     }
+
+    const percent = computeGrowthPercent({ currentDelta: bar.delta, startNetWorth: bar.endNetWorth - bar.delta });
 
     return {
       label: bar.label,
@@ -112,8 +123,9 @@ const trendBars = computed(() => {
       hasData: true,
       isPositive: bar.delta >= 0,
       heightPercent: Math.max((Math.abs(bar.delta) / maxAbs) * 100, MIN_TREND_BAR_HEIGHT_PERCENT),
-      formattedDelta: `${bar.delta > 0 ? '+' : ''}${formatBaseCurrency(bar.delta)}`,
+      formattedDelta: maskAmountText({ text: `${bar.delta > 0 ? '+' : ''}${formatBaseCurrency(bar.delta)}` }),
       formattedNetWorth: formatBaseCurrency(bar.endNetWorth),
+      formattedPercent: percent === null ? null : formatPercent({ percent }),
     };
   });
 });
@@ -132,6 +144,8 @@ const trendBars = computed(() => {
         >
           <InfoIcon class="text-muted-foreground ml-1 size-4 cursor-help" />
         </ResponsiveTooltip>
+
+        <EstimatedPricesHint v-if="hasEstimatedPrices && !isError" />
 
         <ResponsiveTooltip
           v-if="excludedNames.length"
@@ -170,7 +184,7 @@ const trendBars = computed(() => {
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <NetWorthSkeleton />
     </template>
 
     <template v-else-if="isError">
@@ -185,7 +199,7 @@ const trendBars = computed(() => {
 
     <template v-else>
       <div class="flex h-full flex-col gap-3">
-        <div class="mb-4">
+        <div :class="cn(!isShort && 'mb-4')">
           <div class="flex items-start justify-between gap-2">
             <div>
               <p
@@ -223,7 +237,7 @@ const trendBars = computed(() => {
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div v-if="!isShort" class="grid grid-cols-3 gap-3">
           <div class="rounded-lg border p-3">
             <div class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wider uppercase">
               {{ $t('dashboard.widgets.netWorth.start') }}
@@ -261,25 +275,33 @@ const trendBars = computed(() => {
           </div>
         </div>
 
-        <div class="mt-auto flex flex-col gap-1.5">
+        <div :class="cn('mt-auto flex flex-col gap-1.5', isShort && 'min-h-0 flex-1')">
           <div class="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
             {{ $t('dashboard.widgets.netWorth.previousPeriodsTrend') }}
           </div>
-          <div class="flex h-25 items-end gap-2.5">
+          <div :class="cn('flex items-end gap-2.5', isShort ? 'min-h-0 flex-1' : 'h-30')">
             <ResponsiveTooltip v-for="(bar, index) in trendBars" :key="index" variant="chart" :delay-duration="100">
-              <div class="flex flex-1 flex-col items-center gap-1">
-                <div class="flex h-22 w-full max-w-10 items-end justify-center">
+              <div :class="cn('flex flex-1 flex-col items-center gap-1', isShort && 'h-full pt-4')">
+                <div :class="cn('flex w-full max-w-10 items-end justify-center', isShort ? 'min-h-0 flex-1' : 'h-22')">
                   <div
-                    class="min-h-1 w-full rounded-xs transition-all duration-500"
+                    class="relative min-h-1 w-full rounded-xs transition-all duration-500"
                     :class="{
                       'bg-muted': !bar.hasData,
                       'bg-app-income-color/90': bar.hasData && bar.isPositive,
                       'bg-app-expense-color/90': bar.hasData && !bar.isPositive,
                     }"
                     :style="{ height: `${bar.heightPercent}%` }"
-                  />
+                  >
+                    <span
+                      v-if="bar.formattedPercent"
+                      class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs leading-none font-semibold whitespace-nowrap tabular-nums"
+                      :class="bar.isPositive ? 'text-app-income-color' : 'text-app-expense-color'"
+                    >
+                      {{ bar.formattedPercent }}
+                    </span>
+                  </div>
                 </div>
-                <span class="text-muted-foreground text-[9px] leading-none">{{ bar.shortLabel }}</span>
+                <span class="text-muted-foreground text-xs leading-none">{{ bar.shortLabel }}</span>
               </div>
               <template #content>
                 <ChartTooltipHeader>{{ bar.label }}</ChartTooltipHeader>
@@ -292,6 +314,12 @@ const trendBars = computed(() => {
                   <ChartTooltipRow
                     :label="$t('dashboard.widgets.netWorth.trendTooltip.change')"
                     :value="bar.formattedDelta"
+                    :value-class="bar.isPositive ? 'text-app-income-color' : 'text-app-expense-color'"
+                  />
+                  <ChartTooltipRow
+                    v-if="bar.formattedPercent"
+                    :label="$t('dashboard.widgets.netWorth.growth')"
+                    :value="bar.formattedPercent"
                     :value-class="bar.isPositive ? 'text-app-income-color' : 'text-app-expense-color'"
                   />
                   <ChartTooltipRow

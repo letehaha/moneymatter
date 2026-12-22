@@ -3,6 +3,7 @@ import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import * as Transactions from '@models/transactions.model';
+import { SEAM_ACCOUNT_ATTRIBUTES, isUserRow } from '@services/accounts/seam';
 import { Op } from 'sequelize';
 
 import { withTransaction } from '../common/with-transaction';
@@ -25,12 +26,12 @@ interface BulkDeleteParams {
 /**
  * Deletes a set of transactions in a single DB transaction (all-or-nothing).
  *
- * Rows on a bank-linked account (account type !== system) are rejected up-front with a
+ * Bank rows on a bank-linked account (account type !== system) are rejected up-front with a
  * structured error listing the offending ids — the API must enforce this
  * regardless of what the client sends, since external transactions are owned
  * by the bank sync and deleting them would desync balances on the next sync.
- * A plan on a provider account is exempt: the bank has never reported it, so
- * deleting it takes nothing away from the sync.
+ * Planned and manual (`system`) rows are the user's and are exempt, except a balance adjustment
+ * dated from the seam on, which counts as the bank's.
  *
  * Each row goes through `deleteTransaction`, which handles per-row write
  * authorization, transfer-pair cleanup, refund unlinking, and portfolio
@@ -55,13 +56,26 @@ const bulkDeleteImpl = async ({
 
   const rows = (await Transactions.default.findAll({
     where: { id: { [Op.in]: uniqueIds }, userId },
-    attributes: ['id', 'accountId', 'transferId', 'isPlanned', 'paymentParentId', 'paymentLinkSnapshot'],
+    attributes: [
+      'id',
+      'accountId',
+      'accountType',
+      'transferId',
+      'isPlanned',
+      'time',
+      'externalData',
+      'paymentParentId',
+      'paymentLinkSnapshot',
+    ],
     raw: true,
   })) as unknown as Array<{
     id: string;
     accountId: string;
+    accountType: ACCOUNT_TYPES;
     transferId: string | null;
     isPlanned: boolean;
+    time: Date;
+    externalData: Transactions.default['externalData'];
     paymentParentId: string | null;
     paymentLinkSnapshot: Transactions.PaymentLinkSnapshot | null;
   }>;
@@ -70,19 +84,28 @@ const bulkDeleteImpl = async ({
     throw new NotFoundError({ message: 'No valid transactions found' });
   }
 
-  const bankLinkedAccounts = await Accounts.findAll({
-    where: { id: { [Op.in]: rows.map((row) => row.accountId) }, type: { [Op.ne]: ACCOUNT_TYPES.system } },
-    attributes: ['id'],
-  });
-  const bankLinkedAccountIds = new Set<string>(bankLinkedAccounts.map((account) => account.id));
+  const providerAccounts = new Map<string, Accounts>(
+    (
+      await Accounts.findAll({
+        where: { id: { [Op.in]: rows.map((row) => row.accountId) }, type: { [Op.ne]: ACCOUNT_TYPES.system } },
+        attributes: ['id', ...SEAM_ACCOUNT_ATTRIBUTES],
+      })
+    ).map((account) => [account.id, account]),
+  );
 
-  const disallowedIds = rows
-    .filter((row) => bankLinkedAccountIds.has(row.accountId) && !row.isPlanned)
-    .map((row) => row.id);
-  if (disallowedIds.length > 0) {
+  const disallowed = rows.filter((row) => {
+    const account = providerAccounts.get(row.accountId);
+    return !!account && !isUserRow({ account, transaction: row });
+  });
+  if (disallowed.length > 0) {
     throw new ValidationError({
-      message: t({ key: 'transactions.cannotDeleteExternal' }),
-      details: { disallowedIds },
+      message: t({
+        key:
+          disallowed.length === rows.length
+            ? 'transactions.cannotDeleteExternal'
+            : 'transactions.bulkDeleteBankRowsSelected',
+      }),
+      details: { disallowedIds: disallowed.map((row) => row.id) },
     });
   }
 

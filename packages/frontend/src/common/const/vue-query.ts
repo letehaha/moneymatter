@@ -24,13 +24,23 @@ export const VUE_QUERY_GLOBAL_PREFIXES = Object.freeze({
   // venture-aware queries) need to refresh.
   ventureChange: 'global-query-venture-change',
 
+  // Widgets that can count recurring payments (`includeRecurring`) refresh when a
+  // subscription changes. Never first in a key, so invalidate with a `queryKey.includes` predicate.
+  subscriptionChange: 'global-query-subscription-change',
+
   currencies: 'currencies',
 
   notifications: 'notifications',
 });
 
-const { transactionChange, securityPriceChange, bankConnectionChange, ventureChange, notifications } =
-  VUE_QUERY_GLOBAL_PREFIXES;
+const {
+  transactionChange,
+  securityPriceChange,
+  bankConnectionChange,
+  ventureChange,
+  subscriptionChange,
+  notifications,
+} = VUE_QUERY_GLOBAL_PREFIXES;
 
 const budgetPlans = [transactionChange, 'budget-plans'] as const;
 const goals = [transactionChange, 'goals'] as const;
@@ -49,11 +59,16 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   exchangeRatesForDate: [VUE_QUERY_GLOBAL_PREFIXES.currencies, 'rates-for-date'] as const,
   // append from, to, and the yyyy-MM-dd date when using
   exchangeRatePair: [VUE_QUERY_GLOBAL_PREFIXES.currencies, 'rate-pair'] as const,
+  // append the search term when using
+  coingeckoCoinSearch: [VUE_QUERY_GLOBAL_PREFIXES.currencies, 'coingecko-search'] as const,
+  // append the custom currency code when using
+  currencyRateHistory: [VUE_QUERY_GLOBAL_PREFIXES.currencies, 'rate-history'] as const,
 
   // widget balance trend
   widgetBalanceTrend: [transactionChange, securityPriceChange, ventureChange, 'widget-balance-trend'] as const,
   widgetBalanceTrendPrev: [transactionChange, securityPriceChange, ventureChange, 'widget-balance-trend-prev'] as const,
   widgetBalanceTrendPlanned: [transactionChange, 'widget-balance-trend-planned'] as const,
+  widgetBalanceTrendOccurrences: [transactionChange, subscriptionChange, 'widget-balance-trend-occurrences'] as const,
   widgetBalanceTotalBalance: [
     transactionChange,
     securityPriceChange,
@@ -68,8 +83,12 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   ] as const,
 
   // widget expenses structure
-  widgetExpensesStructureTotal: [transactionChange, 'widget-expenses-structure-total'] as const,
-  widgetExpensesStructurePrevTotal: [transactionChange, 'widget-expenses-structure-prev-total'] as const,
+  widgetExpensesStructureTotal: [transactionChange, subscriptionChange, 'widget-expenses-structure-total'] as const,
+  widgetExpensesStructurePrevTotal: [
+    transactionChange,
+    subscriptionChange,
+    'widget-expenses-structure-prev-total',
+  ] as const,
 
   // widget tag analysis
   widgetTagAnalysis: [transactionChange, 'widget-tag-analysis'] as const,
@@ -82,14 +101,22 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   plannedSummary: [transactionChange, 'planned-summary'] as const,
   pendingPlannedTransactions: [transactionChange, 'pending-planned-transactions'] as const,
 
+  // calendar
+  calendarTransactions: [transactionChange, 'calendar-transactions'] as const,
+  calendarOverduePlans: [transactionChange, 'calendar-overdue-plans'] as const,
+  calendarOccurrences: [transactionChange, subscriptionChange, 'calendar-occurrences'] as const,
+  calendarBalanceForecast: [transactionChange, subscriptionChange, 'calendar-balance-forecast'] as const,
+  lowBalanceForecast: [transactionChange, subscriptionChange, 'low-balance-forecast'] as const,
+  calendarEvents: [transactionChange, 'calendar-events'] as const,
+
   // widget category spending tracker
-  widgetCategorySpendingTracker: [transactionChange, 'widget-category-spending-tracker'] as const,
-  widgetCategorySpendingTrend: [transactionChange, 'widget-category-spending-trend'] as const,
+  widgetCategorySpendingTracker: [transactionChange, subscriptionChange, 'widget-category-spending-tracker'] as const,
+  widgetCategorySpendingTrend: [transactionChange, subscriptionChange, 'widget-category-spending-trend'] as const,
 
   // widget cash flow
-  widgetCashFlow: [transactionChange, 'widget-cash-flow'] as const,
-  widgetCashFlowPrev: [transactionChange, 'widget-cash-flow-prev'] as const,
-  widgetCashFlowTrend: [transactionChange, 'widget-cash-flow-trend'] as const,
+  widgetCashFlow: [transactionChange, subscriptionChange, 'widget-cash-flow'] as const,
+  widgetCashFlowPrev: [transactionChange, subscriptionChange, 'widget-cash-flow-prev'] as const,
+  widgetCashFlowTrend: [transactionChange, subscriptionChange, 'widget-cash-flow-trend'] as const,
   widgetTaxes: [transactionChange, 'widget-taxes'] as const,
 
   // widget net worth
@@ -132,6 +159,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // prices never enter this report, so it carries no price prefix.
   analyticsInvestmentContributions: [transactionChange, 'analytics-investment-contributions'] as const,
   analyticsVentureContributions: [transactionChange, 'analytics-venture-contributions'] as const,
+  analyticsLoanPrincipalOutOfSpending: [transactionChange, 'analytics-loan-principal-out-of-spending'] as const,
   analyticsPivotReport: [transactionChange, 'analytics-pivot-report'] as const,
   fireNetWorthHistory: [transactionChange, securityPriceChange, ventureChange, 'fire-net-worth-history'] as const,
   fireCashFlow: [transactionChange, 'fire-cash-flow'] as const,
@@ -157,6 +185,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   allAccounts: [transactionChange, securityPriceChange, 'all-accounts'] as const,
 
   accountGroupForAccount: ['account-group-for-account'] as const,
+  // append the account id and the dialog's open count when using
+  accountUnlinkPreview: ['account-unlink-preview'] as const,
 
   exchangeRates: ['exchange-rates'] as const,
   accountGroups: [transactionChange, 'account-groups'] as const,
@@ -172,6 +202,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   budgetPlanPeriodView: [...budgetPlans, 'period-view'] as const,
   budgetPlanTrends: [...budgetPlans, 'trends'] as const,
   budgetPlanScheduled: [...budgetPlans, 'scheduled'] as const,
+  budgetPlanLineTransactions: [...budgetPlans, 'line-transactions'] as const,
   budgetSuggestionContext: [...budgetPlans, 'suggestion-context'] as const,
 
   goals,
@@ -193,19 +224,22 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   portfoliosList: [securityPriceChange, 'portfolios'] as const,
   portfoliosTrashList: [securityPriceChange, 'portfolios-trash'] as const,
   portfolioDetails: [securityPriceChange, 'portfolio-details'] as const,
-  portfolioTransfers: [securityPriceChange, 'portfolio-transfers'] as const,
+  portfolioActivity: [securityPriceChange, 'portfolio-activity'] as const,
   portfolioSummary: [securityPriceChange, 'portfolio-summary'] as const,
   // Must stay nested under portfolioSummary: invalidating that prefix is what refetches the batch.
   portfolioSummaries: [securityPriceChange, 'portfolio-summary', 'all'] as const,
   portfolioAnnualizedReturns: [securityPriceChange, 'portfolio-annualized-returns'] as const,
+  portfolioValueHistory: [securityPriceChange, 'portfolio-value-history'] as const,
+  portfolioAnalytics: [securityPriceChange, 'portfolio-analytics'] as const,
+  portfolioWatchlist: [securityPriceChange, 'portfolio-watchlist'] as const,
   portfolioBalances: [securityPriceChange, 'portfolio-balances'] as const,
   transactionPortfolioLink: [transactionChange, 'transaction-portfolio-link'] as const,
-
-  portfolioInvestmentTransactions: [securityPriceChange, 'portfolio-investment-transactions'] as const,
 
   // holdings
   holdingsList: [securityPriceChange, 'holdings'] as const,
   holdingTransactions: [securityPriceChange, 'holding-transactions'] as const,
+  securityPrices: [securityPriceChange, 'security-prices'] as const,
+  securitySearch: ['security-search'] as const,
 
   // transactions import (AI-parsed)
   investmentImportSecuritySearch: ['investment-import', 'security-search'] as const,
@@ -222,6 +256,10 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // notifications
   notificationsList: [notifications, 'notifications-list'] as const,
   notificationsUnreadCount: [notifications, 'notifications-unread-count'] as const,
+
+  // web push
+  pushConfig: ['push-config'] as const,
+  pushDevices: ['push-devices'] as const,
 
   // subscriptions
   subscriptionsList: [transactionChange, 'subscriptions-list'] as const,
@@ -240,11 +278,17 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   // optimizations
   bulkTransferScan: [transactionChange, 'bulk-transfer-scan'] as const,
+  transferSuggestionDismissals: [transactionChange, 'transfer-suggestion-dismissals'] as const,
 
   // vehicles
   vehiclesList: [transactionChange, 'vehicles-list'] as const,
   vehicleDetail: [transactionChange, 'vehicle-detail'] as const,
   vehicleOverrideHistory: [transactionChange, 'vehicle-override-history'] as const,
+
+  // value-tracked accounts
+  accountValuations: [transactionChange, 'account-valuations'] as const,
+  assetLinkedTotals: [transactionChange, 'asset-linked-totals'] as const,
+  linkedAssetTransactions: [transactionChange, 'linked-asset-transactions'] as const,
 
   // transaction templates
   // No transactionChange prefix: creating or editing a transaction never changes a template.
@@ -253,12 +297,13 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // loans
   loansList: [transactionChange, 'loans-list'] as const,
   loanDetail: [transactionChange, 'loan-detail'] as const,
-  loanRecentPayments: [transactionChange, 'loan-recent-payments'] as const,
   loanAllPayments: [transactionChange, 'loan-all-payments'] as const,
   loanBalanceHistory: [transactionChange, 'loan-balance-history'] as const,
+  loanPaymentSplits: [transactionChange, 'loan-payment-splits'] as const,
 
   // user settings
   userSettings: ['user-settings'] as const,
+  onboardingSetupCatalog: ['onboarding-setup-catalog'] as const,
 
   // chat: append the threadId (and the `before` message id of an older page) when using
   chatThreads: ['chat', 'threads'] as const,
@@ -297,6 +342,11 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   shareMembers: ['share', 'members'] as const,
   sharedWithMe: ['share', 'shared-with-me'] as const,
 
+  // security settings; never add these to the persisted whitelist
+  authAccounts: ['auth', 'accounts'] as const,
+  authPasskeys: ['auth', 'passkeys'] as const,
+  authSessions: ['auth', 'sessions'] as const,
+
   // categories
   // Full accessible-categories list (own + every category on an account the caller can
   // read). Backs the categories Pinia store; kept separate from the per-account key.
@@ -317,6 +367,9 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   // append the restore jobId when using
   backupRestoreStatus: ['backup-restore-status'] as const,
+  storedBackups: ['stored-backups'] as const,
+  // append the stored backup id when using
+  storedBackupRestorePreview: ['stored-backup-restore-preview'] as const,
 
   // venture
   venturePlatformsList: [ventureChange, 'venture-platforms-list'] as const,

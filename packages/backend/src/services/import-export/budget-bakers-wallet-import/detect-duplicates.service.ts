@@ -4,8 +4,7 @@ import type {
   DuplicateMatch,
   ParsedTransactionRow,
 } from '@bt/shared/types';
-import { asCents, TRANSACTION_TYPES } from '@bt/shared/types';
-import { Money } from '@common/types/money';
+import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { findDuplicates } from '@services/import-export/core/duplicates/find-duplicates';
 
 import { parseBudgetBakersWalletCsv } from './parse-budget-bakers-wallet.service';
@@ -18,7 +17,7 @@ interface DetectBudgetBakersWalletDuplicatesParams {
 
 /**
  * Duplicate detection for a Wallet import, reusing the generic CSV importer's
- * `findDuplicates` (3-tier exact/fuzzy matching by account + day + amount).
+ * `findDuplicates` (account + day + amount; on a bank account the bank's rows within a week).
  *
  * Only `link-existing` accounts can have duplicates — a freshly created account
  * has no prior transactions to match against. Detection covers ordinary rows and
@@ -69,7 +68,7 @@ export async function detectBudgetBakersWalletDuplicates({
     validRows.push({
       rowIndex: tx.rowIndex,
       date: tx.date,
-      amount: asCents(Money.fromDecimal(Math.abs(tx.amount)).toCents()),
+      amount: Math.abs(tx.amount),
       description: tx.note,
       accountName: tx.accountName,
       currencyCode: account.currency,
@@ -79,6 +78,7 @@ export async function detectBudgetBakersWalletDuplicates({
     });
   }
 
-  const duplicates = await findDuplicates({ userId, validRows, accountNameToId });
+  // Wallet times are read as UTC wall clock, so rows are matched on UTC days.
+  const duplicates = await findDuplicates({ userId, validRows, accountNameToId, timezone: 'UTC' });
   return { duplicates };
 }

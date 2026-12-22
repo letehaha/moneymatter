@@ -1,7 +1,13 @@
 import {
+  SEMI_MONTHLY_MIN_GAP_DAYS,
+  anchorDayFitsDate,
+  validateSemiMonthlyDays,
+} from '@bt/shared/subscriptions/recurrence';
+import {
   ACCOUNT_TYPES,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_LIMITS,
+  SubscriptionMatchingRule,
   SubscriptionMatchingRules,
   type SubscriptionRecurrence,
 } from '@bt/shared/types';
@@ -14,6 +20,7 @@ import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import Subscriptions from '@models/subscriptions.model';
 import Tags from '@models/tags.model';
+import { assertNotValueTracked } from '@services/accounts/derived-balance-guard';
 
 /**
  * A monetary amount is meaningless without its currency, and the pay path treats
@@ -21,7 +28,7 @@ import Tags from '@models/tags.model';
  * So `expectedAmount` and `expectedCurrencyCode` must travel together: both set
  * or both null. Enforced in the service layer (the HTTP controllers check too,
  * but MCP callers reach the service directly). Pass the merged post-update
- * values; only their null-ness matters, so cents-vs-decimal is irrelevant here.
+ * values; only their null-ness matters.
  */
 export const assertAmountCurrencyConsistent = ({
   expectedAmount,
@@ -81,6 +88,72 @@ export const findRecurrenceProblem = ({
   return null;
 };
 
+/** The two payment days of a semi-monthly schedule. Every other frequency has at most `anchorDay`. */
+export interface SemiMonthlyDays {
+  anchorDay: number | null | undefined;
+  secondAnchorDay: number | null | undefined;
+}
+
+/**
+ * Which semi-monthly day rule a schedule breaks, as a backend i18n key plus the field at fault,
+ * or null when it holds: semi-monthly needs both days, far enough apart; other frequencies
+ * take no second day.
+ */
+export const findSemiMonthlyDaysProblem = ({
+  frequency,
+  anchorDay,
+  secondAnchorDay,
+}: SemiMonthlyDays & { frequency: Partial<SubscriptionRecurrence>['frequency'] }): {
+  key: string;
+  field: 'anchorDay' | 'secondAnchorDay';
+  variables?: Record<string, number>;
+} | null => {
+  if (frequency !== SUBSCRIPTION_FREQUENCIES.semiMonthly) {
+    if (frequency === undefined || secondAnchorDay == null) return null;
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysConflict',
+      field: 'secondAnchorDay',
+    };
+  }
+  if (anchorDay == null || secondAnchorDay == null) {
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysRequired',
+      field: anchorDay == null ? 'anchorDay' : 'secondAnchorDay',
+    };
+  }
+  if (!validateSemiMonthlyDays({ anchorDay, secondAnchorDay })) {
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysTooClose',
+      field: 'secondAnchorDay',
+      variables: { days: SEMI_MONTHLY_MIN_GAP_DAYS },
+    };
+  }
+  return null;
+};
+
+export const assertSemiMonthlyDaysConsistent = (params: Parameters<typeof findSemiMonthlyDaysProblem>[0]): void => {
+  const problem = findSemiMonthlyDaysProblem(params);
+  if (problem) throw new ValidationError({ message: t({ key: problem.key, variables: problem.variables }) });
+};
+
+/**
+ * The day of month a schedule other than semi-monthly returns to: the due date's own day, or a
+ * `requested` 31 when the due date ends its month (31 with Feb 28 pays on every last day).
+ */
+export const resolveAnchorDay = ({
+  dueDate,
+  requested,
+}: {
+  dueDate: string | null;
+  requested: number | null | undefined;
+}): number | null => {
+  if (requested == null) return dueDate ? Number(dueDate.slice(8, 10)) : null;
+  if (!dueDate || !anchorDayFitsDate({ anchorDay: requested, date: dueDate })) {
+    throw new ValidationError({ message: t({ key: 'subscriptions.validation.anchorDayMismatch' }) });
+  }
+  return requested;
+};
+
 /**
  * Refuses a schedule that breaks a recurrence rule. Enforced in the service layer because
  * an update's merged state is only known there.
@@ -116,6 +189,18 @@ export const validatePayeeOwnership = async ({ payeeId, userId }: { payeeId: str
     query: Payees.findOne({ where: { id: payeeId, userId } }),
     message: t({ key: 'subscriptions.payeeNotFoundOrNotBelongToUser' }),
   });
+};
+
+export const validateRulePayeesOwnership = async ({
+  rules,
+  userId,
+}: {
+  rules: SubscriptionMatchingRule[];
+  userId: number;
+}) => {
+  for (const rule of rules) {
+    if (rule.field === 'payeeId') await validatePayeeOwnership({ payeeId: rule.value as string, userId });
+  }
 };
 
 export const validateTagsOwnership = async ({ tagIds, userId }: { tagIds: string[]; userId: number }) => {
@@ -183,7 +268,10 @@ export const assertAutoRecordAccountIsManual = async ({
   if (!autoRecord || accountId == null) return;
 
   const account = await Accounts.getAccountById({ userId, id: accountId });
-  if (account && account.type !== ACCOUNT_TYPES.system) {
+  if (!account) return;
+
+  if (account.type !== ACCOUNT_TYPES.system) {
     throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
   }
+  assertNotValueTracked({ category: account.accountCategory, errorKey: 'transactions.assetAccountReadonly' });
 };

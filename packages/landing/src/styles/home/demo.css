@@ -188,12 +188,11 @@
   display: none;
 }
 .demo-grid {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 17px;
-  padding: 24px;
+  position: relative;
+  flex: none;
+}
+.demo-grid > div {
+  position: absolute;
 }
 /* Not display: none, or Lighthouse checks the loaded mobile image against the desktop width/height attributes. */
 #shot-crop:is(.live, .pending) .shot {

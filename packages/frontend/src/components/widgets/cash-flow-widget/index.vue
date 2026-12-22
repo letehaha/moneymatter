@@ -16,19 +16,21 @@ import {
   AVERAGE_LINE_SHADOW_COLOR,
   AVERAGE_LINE_SHADOW_WIDTH,
 } from '@/composable/charts/render-average-line';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
-import IncludePlannedMenuItem from '@/components/widgets/components/include-planned-menu-item.vue';
-import { useIncludePlannedConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
+import IncludeScheduledMenuItems from '@/components/widgets/components/include-scheduled-menu-items.vue';
+import { useScheduledConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
 import { format, isFuture, isSameMonth, parseISO } from 'date-fns';
 import { ArrowDownRightIcon, ArrowUpRightIcon, InfoIcon, WalletIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import CashFlowSkeleton from '../skeletons/cash-flow-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { buildSavingsRateLine, computeSavingsRate } from './helpers';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { useCashFlowData } from './use-cash-flow-data';
 
 defineOptions({ name: 'cash-flow-widget' });
@@ -40,9 +42,10 @@ const props = defineProps<{
 const { formatBaseCurrency } = useFormatCurrency();
 
 const { widgetConfigRef, excludedCategoryIds, persistExcludedCategories } = useCategoryExclusionsConfig();
-const { includePlanned } = useIncludePlannedConfig();
+const { includePlanned, includeRecurring } = useScheduledConfig();
 
 const { t } = useI18n();
+const { isShort } = useDashboardWidgetSize();
 const { isOn: showSavingsRateLine, setFlag: setShowSavingsRateLine } = useWidgetConfigFlag({
   key: 'showSavingsRateLine',
   saveErrorKey: 'errors.api.unexpectedError',
@@ -63,7 +66,12 @@ const {
   isInitialLoading,
   isCurrentEmpty,
   isEmpty,
-} = useCashFlowData({ selectedPeriod: () => props.selectedPeriod, excludedCategoryIds, includePlanned });
+} = useCashFlowData({
+  selectedPeriod: () => props.selectedPeriod,
+  excludedCategoryIds,
+  includePlanned,
+  includeRecurring,
+});
 
 const income = computed(() => currentTotals.value.income);
 const expenses = computed(() => currentTotals.value.expenses);
@@ -205,7 +213,7 @@ const savingsLineLabel = computed(() => {
         test-id-prefix="cf"
         @save="persistExcludedCategories"
       >
-        <IncludePlannedMenuItem test-id-prefix="cf" />
+        <IncludeScheduledMenuItems test-id-prefix="cf" />
         <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
           <span class="text-sm font-medium">{{ $t('dashboard.widgets.cashFlow.savingsRateLine') }}</span>
           <Switch
@@ -219,7 +227,7 @@ const savingsLineLabel = computed(() => {
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <CashFlowSkeleton />
     </template>
 
     <template v-else-if="isEmpty && !isFetching">
@@ -231,14 +239,14 @@ const savingsLineLabel = computed(() => {
     <template v-else>
       <div class="flex h-full flex-col gap-3">
         <!-- Header: net flow amount + period -->
-        <div class="mb-4">
+        <div :class="cn(!isShort && 'mb-4')">
           <div class="flex items-start justify-between gap-2">
             <div>
               <p
                 class="text-2xl font-bold tracking-tight"
                 :class="isPositiveFlow ? 'text-app-income-color' : 'text-app-expense-color'"
               >
-                {{ isPositiveFlow ? '+' : '' }}{{ formatBaseCurrency(animatedNetFlow) }}
+                {{ maskAmountText({ text: `${isPositiveFlow ? '+' : ''}${formatBaseCurrency(animatedNetFlow)}` }) }}
               </p>
               <p class="text-muted-foreground mt-0.5 text-xs font-medium tracking-tight uppercase">
                 {{ periodLabel }}
@@ -266,7 +274,7 @@ const savingsLineLabel = computed(() => {
                 <ArrowDownRightIcon v-else-if="netFlowDiff < 0" class="size-3" />
                 {{ netFlowDiff > 0 ? '+' : '' }}{{ netFlowDiff }}%
               </span>
-              <span class="text-muted-foreground text-[10px]">
+              <span v-if="!isShort" class="text-muted-foreground text-[10px]">
                 {{ $t('dashboard.widgets.cashFlow.vsPrevious') }}
               </span>
             </div>
@@ -291,7 +299,36 @@ const savingsLineLabel = computed(() => {
         </div>
 
         <!-- Stats grid -->
-        <div class="grid grid-cols-3 gap-3">
+        <div v-if="isShort" class="grid grid-cols-3 gap-3">
+          <div class="min-w-0">
+            <div class="text-muted-foreground truncate text-xs font-medium uppercase">
+              {{ $t('dashboard.widgets.cashFlow.income') }}
+            </div>
+            <FitAmount :value="animatedIncome" :target="income" class="text-app-income-color text-amount text-sm" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-muted-foreground truncate text-xs font-medium uppercase">
+              {{ $t('dashboard.widgets.cashFlow.expenses') }}
+            </div>
+            <FitAmount
+              :value="animatedExpenses"
+              :target="expenses"
+              class="text-app-expense-color text-amount text-sm"
+            />
+          </div>
+          <div class="min-w-0">
+            <div class="text-muted-foreground truncate text-xs font-medium uppercase">
+              {{ $t('dashboard.widgets.cashFlow.saved') }}
+            </div>
+            <div
+              class="text-amount text-sm"
+              :class="savingsRate >= 0 ? 'text-app-income-color' : 'text-app-expense-color'"
+            >
+              {{ savingsRate }}%
+            </div>
+          </div>
+        </div>
+        <div v-else class="grid grid-cols-3 gap-3">
           <!-- Income -->
           <div class="rounded-lg border p-3">
             <div class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wider uppercase">
@@ -327,7 +364,7 @@ const savingsLineLabel = computed(() => {
         </div>
 
         <!-- Trend mini bars -->
-        <div v-if="trendBars.length" class="mt-auto flex flex-col gap-1.5">
+        <div v-if="trendBars.length && !isShort" class="mt-auto flex flex-col gap-1.5">
           <div class="text-muted-foreground flex items-center justify-between gap-2 text-[11px] font-medium">
             <span class="truncate tracking-wider uppercase">
               {{ $t('dashboard.widgets.cashFlow.previousPeriodsTrend') }}

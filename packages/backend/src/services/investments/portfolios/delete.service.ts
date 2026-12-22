@@ -3,6 +3,7 @@ import InvestmentTransaction from '@models/investments/investment-transaction.mo
 import PortfolioBalances from '@models/investments/portfolio-balances.model';
 import Portfolios from '@models/investments/portfolios.model';
 import { withTransaction } from '@services/common/with-transaction';
+import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 
 interface DeletePortfolioParams {
   userId: number;
@@ -33,6 +34,7 @@ const deletePortfolioImpl = async ({ userId, portfolioId, force = false }: Delet
     await Holdings.destroy({ where: { portfolioId } });
     await InvestmentTransaction.destroy({ where: { portfolioId } });
     await PortfolioBalances.destroy({ where: { portfolioId } });
+    await deleteLogoImage({ id: portfolio.logoImageId });
     await portfolio.destroy({ force: true });
     return { success: true };
   }

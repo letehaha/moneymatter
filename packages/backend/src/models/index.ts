@@ -14,6 +14,7 @@ import BudgetAssignmentsModel from './budget-assignments.model';
 import BudgetLineCategoriesModel from './budget-line-categories.model';
 import BudgetLineGoalsModel from './budget-line-goals.model';
 import BudgetLineGroupsModel from './budget-line-groups.model';
+import BudgetLineNotesModel from './budget-line-notes.model';
 import BudgetLinesModel from './budget-lines.model';
 import BudgetPeriodsModel from './budget-periods.model';
 import BudgetPlanAccountsModel from './budget-plan-accounts.model';
@@ -26,8 +27,10 @@ import ChatProposalsModel from './chat-proposals.model';
 import ChatThreadsModel from './chat-threads.model';
 import { connection } from './connection';
 import CurrenciesModel from './currencies.model';
+import DeviceTokensModel from './device-tokens.model';
 import ExchangeRatesModel from './exchange-rates.model';
 import FeatureUsagesModel from './feature-usages.model';
+import GiftsModel from './gifts.model';
 import GoalAccountsModel from './goal-accounts.model';
 import GoalsModel from './goals.model';
 import ImportBatchAccountEffectsModel from './import-batch-account-effects.model';
@@ -40,12 +43,17 @@ import PortfoliosModel from './investments/portfolios.model';
 import SecuritiesModel from './investments/securities.model';
 import SecurityCurrencyCacheModel from './investments/security-currency-cache.model';
 import SecurityPricingModel from './investments/security-pricing.model';
+import WatchlistAlertsModel from './investments/watchlist-alerts.model';
+import WatchlistItemsModel from './investments/watchlist-items.model';
+import WatchlistSectionsModel from './investments/watchlist-sections.model';
 import LoanDetailsModel from './loan-details.model';
+import LoanPaymentTagsModel from './loan-payment-tags.model';
 import NotificationsModel from './notifications.model';
 import PayeeAliasesModel from './payee-aliases.model';
 import PayeeIgnoredNamesModel from './payee-ignored-names.model';
 import PayeeTagsModel from './payee-tags.model';
 import PayeesModel from './payees.model';
+import PushSubscriptionsModel from './push-subscriptions.model';
 import RefundTransactionsModel from './refund-transactions.model';
 import ResourceSharesModel from './resource-shares.model';
 import ShareInvitationsModel from './share-invitations.model';
@@ -69,13 +77,16 @@ import TransactionAttachmentsModel from './transaction-attachments.model';
 import TransactionAutomationsModel from './transaction-automations.model';
 import TransactionGroupItemsModel from './transaction-group-items.model';
 import TransactionGroupsModel from './transaction-groups.model';
+import TransactionSplitTagsModel from './transaction-split-tags.model';
 import TransactionSplitsModel from './transaction-splits.model';
 import TransactionTagsModel from './transaction-tags.model';
 import TransactionTemplateTagsModel from './transaction-template-tags.model';
 import TransactionTemplatesModel from './transaction-templates.model';
 import TransactionsModel from './transactions.model';
 import TransferSuggestionDismissalsModel from './transfer-suggestion-dismissals.model';
+import UserActiveDaysModel from './user-active-days.model';
 import UserExchangeRatesModel from './user-exchange-rates.model';
+import UserFeedbackEmailsModel from './user-feedback-emails.model';
 import UserSettingsModel from './user-settings.model';
 import UsersCurrenciesModel from './users-currencies.model';
 import UsersModel from './users.model';
@@ -85,11 +96,12 @@ import VentureEventLinksModel from './venture/venture-event-links.model';
 import VentureEventsModel from './venture/venture-events.model';
 import VenturePlatformsModel from './venture/venture-platforms.model';
 
-// node-postgres returns BIGINT as string to preserve precision. Our cents
-// columns are BIGINT, but cent values stay far below JS Number's safe 2^53
-// ceiling (~$90T). Parse to Number so model getters, hooks, raw queries, and
-// API serializers all see numbers uniformly. pg only invokes the parser for
-// non-null values, so we don't need a null branch.
+// node-postgres returns BIGINT as string to preserve precision. The BIGINT values
+// we read are counts (`COUNT(*)`), ids and sizes, which stay far below JS Number's
+// safe 2^53 ceiling. Parse to Number so model getters, hooks, raw queries, and
+// API serializers all see numbers uniformly. Money lives in DECIMAL columns, which
+// pg keeps as exact strings. pg only invokes the parser for non-null values, so we
+// don't need a null branch.
 pgTypes.setTypeParser(pgTypes.builtins.INT8, (val) => Number(val));
 
 const DBConfig: Record<string, unknown> = {
@@ -131,6 +143,7 @@ const models = [
   TagRemindersModel,
   TransactionTagsModel,
   TransactionSplitsModel,
+  TransactionSplitTagsModel,
   TransactionGroupsModel,
   TransactionGroupItemsModel,
   TransactionTemplatesModel,
@@ -144,6 +157,9 @@ const models = [
   SecurityCurrencyCacheModel,
   SecurityPricingModel,
   PortfoliosModel,
+  WatchlistSectionsModel,
+  WatchlistItemsModel,
+  WatchlistAlertsModel,
   PortfolioBalancesModel,
   PortfolioTransfersModel,
   SubscriptionsModel,
@@ -165,6 +181,7 @@ const models = [
   VentureEventLinksModel,
   VehiclesModel,
   LoanDetailsModel,
+  LoanPaymentTagsModel,
   TransactionAutomationsModel,
   TransactionAttachmentsModel,
   ImportBatchesModel,
@@ -176,9 +193,15 @@ const models = [
   BudgetLineGoalsModel,
   BudgetPeriodsModel,
   BudgetAssignmentsModel,
+  BudgetLineNotesModel,
   BudgetPlanAccountsModel,
   GoalsModel,
   GoalAccountsModel,
+  DeviceTokensModel,
+  GiftsModel,
+  UserActiveDaysModel,
+  UserFeedbackEmailsModel,
+  PushSubscriptionsModel,
   ChatThreadsModel,
   ChatMessagesModel,
   ChatProposalsModel,

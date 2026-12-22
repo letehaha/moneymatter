@@ -1,7 +1,8 @@
 import type { RecordId } from '@bt/shared/types';
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, MONOBANK_HISTORY_END_EMPTY_REQUESTS } from '@bt/shared/types';
 import { ExternalMonobankClientInfoResponse } from '@bt/shared/types/external-services';
+import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { BadRequestError, ForbiddenError, ValidationError } from '@js/errors';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
@@ -11,7 +12,7 @@ import cc from 'currency-codes';
 import { encryptCredentials } from '../utils/credential-encryption';
 import { resolveSyncStart } from '../utils/resolve-sync-start';
 import { MonobankApiClient } from './api-client';
-import { queueTransactionSync, syncPriorityForAccount } from './transaction-sync-queue';
+import { LOWEST_SYNC_PRIORITY, queueTransactionSync, syncPriorityForAccount } from './transaction-sync-queue';
 import { MonobankCredentials } from './types';
 
 /**
@@ -176,16 +177,27 @@ export class MonobankProvider extends BaseBankDataProvider {
     userId,
     from,
     to,
+    allHistory = false,
   }: {
     connectionId: string;
     systemAccountId: RecordId;
     userId: number;
     from: Date;
     to: Date;
+    allHistory?: boolean;
   }): Promise<{ jobGroupId: string; totalBatches: number; estimatedMinutes: number }> {
     // No `matchPlanned`: a charge from an arbitrary past window must not consume a plan
     // the user made for something else.
-    return this.enqueueTransactionSync({ connectionId, systemAccountId, userId, from, to });
+    // Lowest priority: a multi-year load must not hold up regular syncs on the token.
+    return this.enqueueTransactionSync({
+      connectionId,
+      systemAccountId,
+      userId,
+      from,
+      to,
+      priority: LOWEST_SYNC_PRIORITY,
+      stopAfterEmptyBatches: allHistory ? MONOBANK_HISTORY_END_EMPTY_REQUESTS : undefined,
+    });
   }
 
   private async enqueueTransactionSync({
@@ -196,6 +208,7 @@ export class MonobankProvider extends BaseBankDataProvider {
     to,
     matchPlanned = false,
     priority,
+    stopAfterEmptyBatches,
   }: {
     connectionId: string;
     systemAccountId: RecordId;
@@ -204,6 +217,7 @@ export class MonobankProvider extends BaseBankDataProvider {
     to: Date;
     matchPlanned?: boolean;
     priority?: number;
+    stopAfterEmptyBatches?: number;
   }): Promise<{ jobGroupId: string; totalBatches: number; estimatedMinutes: number }> {
     const account = await this.getSystemAccount(systemAccountId);
     const connection = await this.getConnection(connectionId);
@@ -226,6 +240,7 @@ export class MonobankProvider extends BaseBankDataProvider {
       to,
       matchPlanned,
       priority,
+      stopAfterEmptyBatches,
     });
 
     return result;
@@ -264,7 +279,8 @@ export class MonobankProvider extends BaseBankDataProvider {
       externalId: account.id,
       name: this.getAccountName(account),
       type: account.type,
-      balance: account.balance,
+      balance: Money.fromCents(account.balance),
+      creditLimit: Money.fromCents(account.creditLimit),
       currency: this.getCurrencyCodeFromMonobank(account.currencyCode),
       metadata: {
         creditLimit: account.creditLimit,

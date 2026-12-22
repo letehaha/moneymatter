@@ -5,6 +5,8 @@
 export const CHAT_EXCLUDED_TOOLS: Readonly<Record<string, string>> = {
   create_attachment_upload_url:
     'Returns an upload credential URL, and the chat cannot upload bytes; the credential would also sit in chat history and in the model context.',
+  test_currency_rate_source:
+    'A probe whose only effect is an outbound request to a URL the arguments name; the rate-source card shows the URL and host instead.',
 };
 
 /**
@@ -49,13 +51,13 @@ export const CHAT_ARGS_ONLY_TOOLS: readonly string[] = [
   'create_transaction_group',
   'add_transactions_to_group',
   'remove_transactions_from_group',
-  'create_subscription',
-  'detect_subscription_candidates',
-  'dismiss_subscription_candidate',
-  'accept_subscription_candidate',
-  'pay_subscription_period',
-  'skip_subscription_period',
-  'unlink_subscription_period_transaction',
+  'create_recurring_payment',
+  'detect_recurring_payment_candidates',
+  'dismiss_recurring_payment_candidate',
+  'accept_recurring_payment_candidate',
+  'pay_recurring_payment_period',
+  'skip_recurring_payment_period',
+  'unlink_recurring_payment_period_transaction',
   'create_transaction_automation',
   'reorder_transaction_automations',
   'create_transaction_template',
@@ -64,6 +66,7 @@ export const CHAT_ARGS_ONLY_TOOLS: readonly string[] = [
   'create_venture_event',
   'link_transactions_to_venture_event',
   'replace_venture_event_links',
+  'create_custom_currency',
   'set_exchange_rates',
   'add_user_currencies',
   'create_loan',

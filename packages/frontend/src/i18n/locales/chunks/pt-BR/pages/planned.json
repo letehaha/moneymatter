@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Semanal",
         "biweekly": "Quinzenal",
+        "semiMonthly": "Twice a month",
         "monthly": "Mensal",
         "quarterly": "Trimestral",
         "semiAnnual": "Semestral",
@@ -104,6 +105,28 @@
         "intervalUnitLabel": "Unit",
         "intervalUnitPlaceholder": "Select a unit",
         "validationIntervalCount": "Enter a whole number from 1 to {max}",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Data de início",
         "endDateLabel": "Data de término",
         "accountLabel": "Conta",
@@ -170,7 +193,8 @@
           "note": "Observação",
           "amount": "Valor",
           "transactionType": "Tipo de transação",
-          "account": "Conta"
+          "account": "Conta",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Receita",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "Nenhum período de pagamento ainda.",
         "dueOn": "Vence em {date}",
         "paidAt": "Pago em {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Ver transação",
         "paymentInTrash": "Payment in Trash",
         "actions": {
           "markPaid": "Marcar como pago",
-          "skip": "Pular"
+          "skip": "Pular",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Marcar como pago",
           "skip": "Pular",
           "unlinkTransaction": "Desvincular transação",
-          "revert": "Reverter"
+          "revert": "Reverter",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Reverter período",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "A transação vinculada será desvinculada, e este período vai voltar a ficar como não pago.",
           "revertDescriptionDeletesTransaction": "A transação gerada será excluída, e este período vai voltar a ficar como não pago."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Período pulado",
           "skipFailed": "Não foi possível pular o período",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Não foi possível desvincular a transação",
           "periodReverted": "Período revertido",
           "revertFailed": "Não foi possível reverter o período",
-          "transactionLoadFailed": "Não foi possível carregar a transação"
+          "transactionLoadFailed": "Não foi possível carregar a transação",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

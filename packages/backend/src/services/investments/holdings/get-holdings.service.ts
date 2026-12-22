@@ -10,12 +10,10 @@ const getHoldingsImpl = async ({
   userId,
   portfolioId,
   securityId,
-  date,
 }: {
   userId: number;
   portfolioId?: string;
   securityId?: string;
-  date?: Date;
 }) => {
   if (!portfolioId) {
     throw new NotFoundError({ message: t({ key: 'investments.portfolioIdRequired' }) });
@@ -27,7 +25,7 @@ const getHoldingsImpl = async ({
   });
 
   // Get holdings with calculated market values
-  const holdingValues = (await getHoldingValues({ portfolioId, date, userId })).map(
+  const holdingValues = (await getHoldingValues({ portfolioId, userId })).map(
     ({ baseRate: _baseRate, ...holding }) => holding,
   );
 

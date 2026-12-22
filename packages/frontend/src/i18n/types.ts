@@ -11,6 +11,7 @@ const I18N_CHUNKS = [
   'dialogs',
   'forms',
   'errors',
+  'feature-tour',
   // Auth pages
   'auth/sign-in',
   'auth/sign-up',
@@ -42,6 +43,7 @@ const I18N_CHUNKS = [
   'pages/investments-import',
   'pages/planned',
   'pages/goals',
+  'pages/calendar',
   'pages/optimizations',
   'pages/automations',
   'pages/shared-with-me',
@@ -60,6 +62,7 @@ const I18N_CHUNKS = [
   'settings/general',
   'settings/ai',
   'settings/security',
+  'settings/notifications',
   'settings/admin',
   'settings/ai-integrations',
   'settings/plan-billing',

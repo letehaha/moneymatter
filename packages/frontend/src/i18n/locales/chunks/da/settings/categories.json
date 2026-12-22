@@ -18,6 +18,13 @@
         "placeholder": "Select a parent category",
         "hiddenHint": "Categories that can't be used as the parent are hidden from the list."
       },
+      "defaultCategory": {
+        "label": "Default category",
+        "description": "Used when a transaction, such as a loan payment, is saved without a category.",
+        "placeholder": "Select a category",
+        "saveSuccess": "Default category updated",
+        "saveError": "Couldn't update the default category"
+      },
       "moveDialog": {
         "title": "Move “{name}”",
         "description": "Choose a new parent category.",

@@ -10,7 +10,7 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { AccountGroups } from '@/common/types/models';
 import { buildAccountGroupTree } from '@/common/utils/build-account-group-tree';
 import { listAccountGroupPaths } from '@/components/sidebar/accounts-view/helpers/list-account-group-paths';
-import { type EntityLogoPayload } from '@bt/shared/types';
+import { type EntityLogoWritePayload } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { MaybeRefOrGetter, Ref, computed, toValue } from 'vue';
 
@@ -98,7 +98,7 @@ const useAccountGroupMutation = <TVariables = void>({
 
 export const useCreateAccountGroup = ({ onSuccess }: { onSuccess?: () => void } = {}) =>
   useAccountGroupMutation({
-    mutationFn: (payload: { name: string; parentGroupId?: string | null } & EntityLogoPayload) =>
+    mutationFn: (payload: { name: string; parentGroupId?: string | null } & EntityLogoWritePayload) =>
       createAccountsGroup(payload),
     errorKey: 'accountGroups.create.error',
     onSuccess,
@@ -112,7 +112,7 @@ export const useUpdateAccountGroup = ({
   onSuccess?: () => void;
 }) =>
   useAccountGroupMutation({
-    mutationFn: (updates: { name?: string; parentGroupId?: string | null } & EntityLogoPayload) =>
+    mutationFn: (updates: { name?: string; parentGroupId?: string | null } & EntityLogoWritePayload) =>
       updateAccountGroup({ groupId: toValue(groupId), updates }),
     successKey: 'accountGroups.update.success',
     errorKey: 'accountGroups.update.error',

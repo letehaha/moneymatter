@@ -1,4 +1,4 @@
-import { loadUserData, startFeatureTrial as startFeatureTrialApi } from '@/api';
+import { loadUserData, startFeatureTrial as startFeatureTrialApi, updateUser } from '@/api';
 import { isBillingEnabled, liveSubscription } from '@/common/const/billing';
 import {
   FEATURES,
@@ -9,6 +9,7 @@ import {
   UserInfoResponse,
   isTerminalSubscription,
   type Feature,
+  type RecordId,
 } from '@bt/shared/types';
 import { differenceInCalendarDays, differenceInHours, isFuture } from 'date-fns';
 import { defineStore } from 'pinia';
@@ -86,6 +87,11 @@ export const useUserStore = defineStore('user', () => {
     user.value = await loadUserData();
   };
 
+  const setDefaultCategory = async ({ categoryId }: { categoryId: RecordId }) => {
+    await updateUser({ defaultCategoryId: categoryId });
+    if (user.value) user.value.defaultCategoryId = categoryId;
+  };
+
   return {
     user,
     isUserExists,
@@ -105,5 +111,6 @@ export const useUserStore = defineStore('user', () => {
     trialDaysLeft,
     budgetTrial,
     loadUser,
+    setDefaultCategory,
   };
 });

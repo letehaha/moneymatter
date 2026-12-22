@@ -18,6 +18,13 @@
         "placeholder": "Wähle eine Oberkategorie aus",
         "hiddenHint": "Kategorien, die nicht als Oberkategorie verwendet werden können, sind in der Liste ausgeblendet."
       },
+      "defaultCategory": {
+        "label": "Standardkategorie",
+        "description": "Wird verwendet, wenn eine Transaktion, wie z.B. eine Kreditrückzahlung, ohne Kategorie gespeichert wird.",
+        "placeholder": "Kategorie auswählen",
+        "saveSuccess": "Standardkategorie aktualisiert",
+        "saveError": "Standardkategorie konnte nicht aktualisiert werden"
+      },
       "moveDialog": {
         "title": "\"{name}\" verschieben",
         "description": "Wähle eine neue Oberkategorie.",

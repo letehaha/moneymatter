@@ -1,21 +1,22 @@
 import { DEFAULT_BANK_SYNC_HOURS_UTC, FEATURES } from '@bt/shared/types';
 import { logger } from '@js/utils';
 import { connection } from '@models/connection';
-import type Users from '@models/users.model';
 import { syncAllUserAccounts } from '@services/bank-data-providers/sync/sync-manager';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
-import { resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
+import {
+  ENTITLEMENT_USER_ATTRIBUTES,
+  type EntitlementUser,
+  resolveEntitlements,
+} from '@services/entitlements/resolve-entitlements.service';
 import { QueryTypes } from 'sequelize';
 
 import { createScheduledSync } from './lib/create-scheduled-sync';
 
 const ACTIVE_WITHIN_DAYS = 7;
 
-type DueUser = Pick<Users, 'id' | 'role' | 'plan' | 'trialEndsAt' | 'firstBudgetPlanAt'>;
-
-const loadDueUsers = async ({ now }: { now: Date }): Promise<DueUser[]> =>
+const loadDueUsers = async ({ now }: { now: Date }): Promise<EntitlementUser[]> =>
   (await connection.sequelize.query(
-    `SELECT DISTINCT u."id", u."role", u."plan", u."trialEndsAt", u."firstBudgetPlanAt"
+    `SELECT DISTINCT ${ENTITLEMENT_USER_ATTRIBUTES.map((a) => `u."${a}"`).join(', ')}
        FROM "Users" u
        JOIN "BankDataProviderConnections" c ON c."userId" = u."id" AND c."isActive" = true
        JOIN ba_session s ON s."userId" = u."authUserId" AND s."updatedAt" >= :activeSince
@@ -30,7 +31,7 @@ const loadDueUsers = async ({ now }: { now: Date }): Promise<DueUser[]> =>
         activeSince: new Date(now.getTime() - ACTIVE_WITHIN_DAYS * 24 * 60 * 60 * 1000),
       },
     },
-  )) as DueUser[];
+  )) as EntitlementUser[];
 
 /**
  * Queues a sync for every user whose schedule includes the current UTC hour.

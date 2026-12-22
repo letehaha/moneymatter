@@ -1,7 +1,8 @@
 import { Money } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
-import { getPostAnchorPaymentLegs } from '@services/loans/get-post-anchor-payment-legs';
+import { isOnOrAfterAnchorDay } from '@services/loans/anchor-day';
+import { getLoanPaymentLegs } from '@services/loans/get-loan-payment-legs';
 
 /**
  * SELECT ... FOR UPDATE on a loan's account row within the ambient CLS
@@ -36,8 +37,8 @@ export const sumPostAnchorPaymentLegs = async ({
   /** yyyy-MM-dd inclusive boundary. */
   anchorDate: string;
 }): Promise<Money> => {
-  const legs = await getPostAnchorPaymentLegs({ loanAccountId, userId, anchorDate });
-  return legs.reduce((sum, leg) => sum.add(leg.amount), Money.zero());
+  const legs = await getLoanPaymentLegs({ loanAccountId, userId });
+  return Money.sum(legs.filter((leg) => isOnOrAfterAnchorDay({ time: leg.time, anchorDate })).map((leg) => leg.amount));
 };
 
 /**
@@ -45,8 +46,6 @@ export const sumPostAnchorPaymentLegs = async ({
  * balances are negative (liability); income legs add toward zero, so a positive
  * projected balance means the payment overshoots the owed amount. The overpay
  * amount is that positive remainder (zero when the balance stays at/below zero).
- * The cents comparison matches the recompute's zero floor — a sub-cent residue
- * that rounds to zero is not an overpay.
  */
 export const projectLoanOverpay = ({
   projectedBalance,
@@ -54,5 +53,5 @@ export const projectLoanOverpay = ({
   projectedBalance: Money;
 }): { projectedBalance: Money; overpaysBy: Money } => ({
   projectedBalance,
-  overpaysBy: projectedBalance.toCents() > 0 ? projectedBalance : Money.zero(),
+  overpaysBy: projectedBalance.isPositive() ? projectedBalance : Money.zero(),
 });

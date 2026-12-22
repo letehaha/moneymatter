@@ -3,7 +3,7 @@ import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
-import { endOfDay, startOfDay, subDays, subMonths } from 'date-fns';
+import { addDays, addHours, addMonths, endOfDay, startOfDay, subDays, subMonths, subYears } from 'date-fns';
 
 // 50.00 sits inside its own ±5000-cent recommendation window, so every row is a candidate by amount.
 const createFiftyOf =
@@ -15,6 +15,9 @@ const createFiftyOf =
         raw: true,
       })
       .then(([tx]) => tx);
+
+const idsFor = async (params: Parameters<typeof helpers.getRefundRecommendations>[0]) =>
+  (await helpers.getRefundRecommendations({ ...params, raw: true })).map((tx) => tx.id);
 
 describe('getRefundRecommendations', () => {
   describe('success cases', () => {
@@ -124,40 +127,83 @@ describe('getRefundRecommendations', () => {
     });
 
     describe('date window', () => {
-      it('only recommends candidates from the last 6 months', async () => {
+      it('recommends the closest candidates within 6 months of the requested transaction, not of today', async () => {
         const account = await helpers.createAccount({ raw: true });
+        const income = createFiftyOf({ accountId: account.id, transactionType: TRANSACTION_TYPES.income });
+        const expense = createFiftyOf({ accountId: account.id, transactionType: TRANSACTION_TYPES.expense });
 
-        const [expenseTx] = await helpers.createTransaction({
-          payload: helpers.buildTransactionPayload({
-            accountId: account.id,
-            amount: 50,
-            transactionType: TRANSACTION_TYPES.expense,
-          }),
-          raw: true,
-        });
-        const [recentIncome] = await helpers.createTransaction({
-          payload: helpers.buildTransactionPayload({
-            accountId: account.id,
-            amount: 50,
-            transactionType: TRANSACTION_TYPES.income,
-            time: subMonths(new Date(), 3).toISOString(),
-          }),
-          raw: true,
-        });
-        const [staleIncome] = await helpers.createTransaction({
-          payload: helpers.buildTransactionPayload({
-            accountId: account.id,
-            amount: 50,
-            transactionType: TRANSACTION_TYPES.income,
-            time: subMonths(new Date(), 8).toISOString(),
-          }),
-          raw: true,
-        });
+        const oldDay = subYears(new Date(), 2);
+        const pivot = {
+          refundPivotFrom: startOfDay(oldDay).toISOString(),
+          refundPivotTo: endOfDay(oldDay).toISOString(),
+        };
 
-        const response = await helpers.getRefundRecommendations({ transactionId: expenseTx.id, raw: true });
+        const todayExpense = await expense();
+        const oldExpense = await expense({ time: oldDay.toISOString() });
 
-        expect(response.some((tx) => tx.id === recentIncome.id)).toBe(true);
-        expect(response.some((tx) => tx.id === staleIncome.id)).toBe(false);
+        const todayIncome = await income();
+        const recentIncome = await income({ time: subMonths(new Date(), 3).toISOString() });
+        const staleIncome = await income({ time: subMonths(new Date(), 8).toISOString() });
+
+        const sameDay = await income({ time: addHours(startOfDay(oldDay), 1).toISOString() });
+        const nearBefore = await income({ time: subDays(oldDay, 3).toISOString() });
+        const nearAfter = await income({ time: addDays(oldDay, 4).toISOString() });
+        const earlyFillerIds: RecordId[] = [];
+        for (let i = 0; i < 5; i++) {
+          earlyFillerIds.push((await income({ time: subDays(subMonths(oldDay, 2), i).toISOString() })).id);
+          await income({ time: addDays(addMonths(oldDay, 5), i).toISOString() });
+        }
+
+        const forToday = await idsFor({ transactionId: todayExpense.id });
+        expect(forToday).toEqual([todayIncome.id, recentIncome.id]);
+        expect(forToday).not.toContain(staleIncome.id);
+
+        const formData = { transactionType: TRANSACTION_TYPES.expense, originAmount: 50, accountId: account.id };
+        // Form data without a pivot has no saved date to anchor on, so the window is around today.
+        expect(await idsFor(formData)).toEqual([todayIncome.id, recentIncome.id]);
+
+        for (const params of [
+          { transactionId: oldExpense.id },
+          { transactionId: oldExpense.id, ...pivot },
+          { ...formData, ...pivot },
+        ]) {
+          expect(await idsFor(params)).toEqual([
+            sameDay.id,
+            nearBefore.id,
+            nearAfter.id,
+            earlyFillerIds[0],
+            earlyFillerIds[1],
+          ]);
+        }
+
+        // The live form date wins over the saved one.
+        expect(
+          await idsFor({
+            transactionId: oldExpense.id,
+            refundPivotFrom: startOfDay(new Date()).toISOString(),
+            refundPivotTo: endOfDay(new Date()).toISOString(),
+          }),
+        ).toEqual([todayIncome.id, recentIncome.id]);
+
+        expect(await idsFor({ transactionId: oldExpense.id, refundRole: 'refund' })).toEqual([
+          sameDay.id,
+          nearBefore.id,
+          ...earlyFillerIds.slice(0, 3),
+        ]);
+        const asOriginal = await idsFor({ transactionId: oldExpense.id, refundRole: 'original' });
+        expect(asOriginal.slice(0, 2)).toEqual([sameDay.id, nearAfter.id]);
+        expect(asOriginal).not.toContain(nearBefore.id);
+
+        // Nothing from more than 6 months after the day, even with free slots left.
+        const pastFillers = addDays(addMonths(oldDay, 5), 5);
+        expect(
+          await idsFor({
+            ...formData,
+            refundRole: 'original',
+            refundPivotFrom: startOfDay(pastFillers).toISOString(),
+            refundPivotTo: endOfDay(pastFillers).toISOString(),
+          }),
+        ).toEqual([]);
       });
     });
 

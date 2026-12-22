@@ -1,13 +1,16 @@
 import {
-  EntityLogoPayload,
+  EntityLogoWritePayload,
   RemindBeforePreset,
   SUBSCRIPTION_CANDIDATE_STATUS,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
+  SUBSCRIPTION_PERIOD_STATUSES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   SUBSCRIPTION_TYPES,
   TRANSACTION_TYPES,
   SubscriptionModel,
 } from '@bt/shared/types';
+import { expect } from '@jest/globals';
 import type { createSubscription as apiCreateSubscription } from '@services/subscriptions/create-subscription';
 import type { detectCandidates as apiDetectCandidates } from '@services/subscriptions/detect-candidates';
 import type { dismissCandidate as apiDismissCandidate } from '@services/subscriptions/dismiss-candidate';
@@ -21,6 +24,8 @@ import type {
 import type { getSubscriptionsSummary as apiGetSubscriptionsSummary } from '@services/subscriptions/get-subscriptions-summary';
 import type { linkTransactionsToSubscription as apiLinkTransactions } from '@services/subscriptions/link-transactions';
 import type { markPeriodPaid as apiMarkPeriodPaid } from '@services/subscriptions/mark-period-paid';
+import type { movePeriod as apiMovePeriod } from '@services/subscriptions/move-period';
+import type { getSubscriptionOccurrences as apiGetSubscriptionOccurrences } from '@services/subscriptions/recurring-occurrences';
 import type { resolveCandidate as apiResolveCandidate } from '@services/subscriptions/resolve-candidate';
 import type { revertPeriod as apiRevertPeriod } from '@services/subscriptions/revert-period';
 import type { skipPeriod as apiSkipPeriod } from '@services/subscriptions/skip-period';
@@ -30,7 +35,7 @@ import type { unlinkTransactionsFromSubscription as apiUnlinkTransactions } from
 
 import { makeRequest } from './common';
 
-interface CreateSubscriptionPayload extends EntityLogoPayload {
+interface CreateSubscriptionPayload extends EntityLogoWritePayload {
   name: string;
   type?: SUBSCRIPTION_TYPES;
   transactionType?: TRANSACTION_TYPES;
@@ -39,6 +44,9 @@ interface CreateSubscriptionPayload extends EntityLogoPayload {
   frequency: SUBSCRIPTION_FREQUENCIES;
   intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
   intervalCount?: number | null;
+  anchorDay?: number | null;
+  secondAnchorDay?: number | null;
+  weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   startDate: string;
   endDate?: string | null;
   accountId?: string | null;
@@ -54,7 +62,7 @@ interface CreateSubscriptionPayload extends EntityLogoPayload {
   autoRecord?: boolean;
 }
 
-interface UpdateSubscriptionPayload extends EntityLogoPayload {
+interface UpdateSubscriptionPayload extends EntityLogoWritePayload {
   name?: string;
   type?: SUBSCRIPTION_TYPES;
   transactionType?: TRANSACTION_TYPES;
@@ -63,6 +71,9 @@ interface UpdateSubscriptionPayload extends EntityLogoPayload {
   frequency?: SUBSCRIPTION_FREQUENCIES;
   intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
   intervalCount?: number | null;
+  anchorDay?: number | null;
+  secondAnchorDay?: number | null;
+  weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   startDate?: string;
   endDate?: string | null;
   accountId?: string | null;
@@ -280,6 +291,31 @@ export async function getUpcomingPayments<R extends boolean | undefined = undefi
   });
 }
 
+export async function getSubscriptionOccurrences<R extends boolean | undefined = undefined>({
+  from,
+  to,
+  excludePlanned,
+  ignoreExpiredPlans,
+  raw,
+}: {
+  from: string;
+  to: string;
+  excludePlanned?: boolean;
+  ignoreExpiredPlans?: boolean;
+  raw?: R;
+}) {
+  const query: Record<string, string> = { from, to };
+  if (excludePlanned !== undefined) query.excludePlanned = String(excludePlanned);
+  if (ignoreExpiredPlans !== undefined) query.ignoreExpiredPlans = String(ignoreExpiredPlans);
+
+  return makeRequest<Awaited<ReturnType<typeof apiGetSubscriptionOccurrences>>, R>({
+    method: 'get',
+    url: '/subscriptions/occurrences',
+    payload: query,
+    raw,
+  });
+}
+
 // Subscription candidate helpers
 
 export async function detectSubscriptionCandidates<R extends boolean | undefined = undefined>({
@@ -436,6 +472,25 @@ export async function skipSubscriptionPeriod<R extends boolean | undefined = und
   });
 }
 
+export async function moveSubscriptionPeriod<R extends boolean | undefined = undefined>({
+  id,
+  periodId,
+  dueDate,
+  raw,
+}: {
+  id: string;
+  periodId: string;
+  dueDate: string;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof apiMovePeriod>>, R>({
+    method: 'post',
+    url: `/subscriptions/${id}/periods/${periodId}/move`,
+    payload: { dueDate },
+    raw,
+  });
+}
+
 export async function unlinkSubscriptionPeriodTransaction<R extends boolean | undefined = undefined>({
   id,
   periodId,
@@ -466,4 +521,19 @@ export async function revertSubscriptionPeriod<R extends boolean | undefined = u
     url: `/subscriptions/${id}/periods/${periodId}/revert`,
     raw,
   });
+}
+
+const OPEN_PERIOD_STATUSES: string[] = [SUBSCRIPTION_PERIOD_STATUSES.upcoming, SUBSCRIPTION_PERIOD_STATUSES.overdue];
+
+/** The subscription's single open (upcoming or overdue) period; fails the test unless exactly one exists. */
+export async function getOpenSubscriptionPeriod({ id }: { id: string }) {
+  const detail = await getSubscriptionById({ id, raw: true });
+  const open = detail.periods.filter((period) => OPEN_PERIOD_STATUSES.includes(period.status));
+  expect(open).toHaveLength(1);
+  return open[0]!;
+}
+
+export async function payOpenSubscriptionPeriod({ id }: { id: string }) {
+  const period = await getOpenSubscriptionPeriod({ id });
+  await markSubscriptionPeriodPaid({ id, periodId: period.id, raw: true });
 }

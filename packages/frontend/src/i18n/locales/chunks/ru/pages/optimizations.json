@@ -18,7 +18,7 @@
       },
       "reconciliation": {
         "title": "Reconciliation",
-        "description": "Merge duplicate bank transactions, remove wrong ones, and resolve pending transactions the bank never booked."
+        "description": "Merge duplicate transactions on bank accounts, remove wrong ones, and resolve pending transactions the bank never booked."
       }
     },
     "aiCategorization": {
@@ -168,10 +168,40 @@
         },
         "nudge": "Cut false matches with AI review",
         "rescanHint": "Review with AI",
-        "rescanHintTooltip": "Many pairs scored below 70%. Scan again with AI review to hide the ones that aren't transfers. Uses your AI allowance.",
         "rescanBanner": {
           "title": "Many pairs scored below 70%",
           "body": "AI review can hide the ones that aren't transfers. Uses your AI allowance."
+        }
+      },
+      "scoreFilter": {
+        "all": "All",
+        "high": "75%+",
+        "exact": "100%"
+      },
+      "resizeList": "Resize list",
+      "bulkLink": {
+        "action": "Link all 100% matches ({count})",
+        "title": "Link {count} pair as a transfer? | Link {count} pairs as transfers?",
+        "description": "Each expense is linked to its only 100% match. Expenses with more than one 100% match stay in the list for you to pick.",
+        "confirm": "Link all",
+        "success": "Linked {count} transfer | Linked {count} transfers",
+        "error": "Couldn't link the transfers"
+      },
+      "rejected": {
+        "action": "Rejected",
+        "title": "Rejected suggestions",
+        "description": "Pairs you rejected, newest first. Restore one to see it in the next scan, or link it now.",
+        "score": "{score}% match",
+        "rejectedAt": "Rejected at {time}",
+        "restore": "Restore",
+        "loadError": "Couldn't load rejected suggestions",
+        "empty": {
+          "title": "No rejected suggestions",
+          "description": "Pairs you reject during a scan show up here."
+        },
+        "notifications": {
+          "restoreSuccess": "Suggestion restored",
+          "restoreError": "Couldn't restore the suggestion"
         }
       }
     },
@@ -180,54 +210,56 @@
       "tabs": {
         "transactions": "Transactions",
         "stuckPending": "Stuck pending",
-        "history": "History"
+        "history": "История"
       },
       "table": {
-        "hint": "Select bank transactions to merge duplicates or remove extras"
+        "hint": "Select transactions to merge duplicates or remove extras"
       },
       "actions": {
-        "merge": "Merge",
-        "remove": "Remove"
+        "merge": "Объединить",
+        "remove": "Удалить"
       },
       "blockReasons": {
         "header": {
           "merge": "Can't merge for {count} reasons:",
           "remove": "Can't remove for {count} reasons:"
         },
-        "notBankConnected": "Only bank-connected transactions can be reconciled.",
+        "notBankConnected": "Only transactions on bank-connected accounts can be reconciled.",
+        "balanceAdjustment": "Balance adjustments can't be reconciled.",
         "planned": "Planned transactions can't be reconciled.",
         "linkedTransfer": "Linked transfers can't be reconciled. Unlink the transfer first.",
         "refundLinked": "Refund-linked transactions can't be reconciled. Unlink the refund first.",
-        "tooFew": "Select at least 2 transactions to merge.",
-        "tooMany": "Too many transactions selected (merge: up to {mergeMax}, remove: up to {removeMax}).",
+        "tooFew": "Выберите не менее двух транзакций для слияния.",
+        "tooMany": "Выбрано слишком много транзакций (слияние: до {mergeMax}, удаление: до {removeMax}).",
         "differentAccounts": "All transactions must belong to the same account."
       },
       "merge": {
         "title": "Merge transactions",
         "description": "Pick the transaction to keep. The others are removed and can be restored from History.",
         "fields": {
-          "payee": "Payee",
-          "status": "Status",
+          "payee": "Получатель",
+          "status": "Статус",
           "time": "Time"
         },
         "status": {
-          "pending": "Pending",
+          "pending": "В обработке",
           "booked": "Booked"
         },
         "keep": "Keep",
-        "remove": "Remove",
+        "remove": "Удалить",
         "sameInAll": "Same in all:",
+        "keepBankRowHint": "Keep a transaction from your bank, so the next sync still finds it.",
         "confirm": "Merge and remove {count} | Merge and remove {count}"
       },
       "remove": {
         "title": "Remove {count} transaction? | Remove {count} transactions?",
         "description": "Removed transactions stop counting toward balances and stats. Tracker, group and subscription links are detached. You can restore them from History, but the links won't come back.",
-        "confirm": "Remove"
+        "confirm": "Удалить"
       },
       "restoreDialog": {
-        "title": "Restore {count} transaction? | Restore {count} transactions?",
+        "title": "Восстановить {count} транзакций? | Восстановить {count} транзакций?",
         "description": "Restored transactions count toward balances and stats again. If they were merged, the kept transaction stays, so you may see duplicates again. Tracker, group and subscription links detached on removal don't come back.",
-        "confirm": "Restore"
+        "confirm": "Восстановить"
       },
       "notifications": {
         "removed": "Removed {count} transaction | Removed {count} transactions",
@@ -261,19 +293,19 @@
         },
         "checkFirstHint": "Check with your bank first. Transactions it has booked since then disappear from this list.",
         "columns": {
-          "account": "Account",
-          "date": "Date",
-          "category": "Category",
+          "account": "Счёт",
+          "date": "Дата",
+          "category": "Категория",
           "pendingFor": "Pending for",
-          "amount": "Amount",
-          "status": "Status",
-          "actions": "Actions"
+          "amount": "Сумма",
+          "status": "Статус",
+          "actions": "Действия"
         },
         "pendingDaysShort": "{count}d",
         "status": {
           "tooOld": "Too old to check",
           "tooOldHint": "Your bank only shares about 90 days of history, so this transaction can't be checked. Keep it if the charge happened, remove it if it didn't.",
-          "duplicate": "Possible duplicate",
+          "duplicate": "Возможно дубликат",
           "duplicateHint": "A booked transaction from the same payee on {date} looks like the same payment. Merge them to keep one.",
           "notFound": "Not found at bank",
           "notFoundHint": "Your bank has no booked copy of this transaction, so it may be a released hold. Keep it if the charge happened, remove it if it didn't."
@@ -290,6 +322,23 @@
         "restore": "Restore",
         "kept": "Kept",
         "removedRows": "{count} removed transaction | {count} removed transactions"
+      }
+    },
+    "illustration": {
+      "before": "Before",
+      "after": "After",
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer",
+      "duplicate": "Duplicate",
+      "pending": "Pending",
+      "removed": "Removed",
+      "amountOver": "Over {amount}",
+      "categories": {
+        "groceries": "Groceries",
+        "fuel": "Fuel",
+        "taxi": "Taxi",
+        "salary": "Salary"
       }
     }
   }

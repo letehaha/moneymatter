@@ -1,8 +1,5 @@
 <template>
-  <div>
-    <h3 class="mb-2 text-lg font-medium">{{ $t('settings.admin.broadcast.title') }}</h3>
-    <p class="mb-4 text-sm leading-relaxed">{{ $t('settings.admin.broadcast.description') }}</p>
-
+  <div class="p-4">
     <div class="flex flex-col gap-4">
       <InputField
         v-model="form.title"
@@ -51,7 +48,7 @@
       />
 
       <div>
-        <Button :disabled="!canSubmit" @click="isConfirmOpen = true">
+        <Button size="sm" :disabled="!canSubmit" @click="isConfirmOpen = true">
           {{ $t('settings.admin.broadcast.button') }}
         </Button>
       </div>

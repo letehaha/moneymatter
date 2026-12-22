@@ -3,6 +3,7 @@
     <template v-if="isTransferTransaction && !isTransactionLinking">
       <form-row>
         <AccountSelectField
+          group-by-connection
           data-test="account-select-field"
           :label="$t('dialogs.manageTransaction.form.fromAccountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
@@ -12,6 +13,9 @@
           :model-value="account"
           @update:model-value="updateFormAccount"
         >
+          <template v-if="$slots['account-label-after']" #label-after>
+            <slot name="account-label-after" />
+          </template>
           <template v-if="account?.id === OUT_OF_WALLET_ACCOUNT_MOCK.id" #label-right>
             <DocsLink :path="OUT_OF_WALLET_DOCS_PATH" class="text-xs">
               {{ $t('dialogs.manageTransaction.form.outOfWalletDocsLink') }}
@@ -43,6 +47,7 @@
 
           <form-row v-if="destinationType === 'account'">
             <AccountSelectField
+              group-by-connection
               :label="$t('dialogs.manageTransaction.form.toAccountLabel')"
               :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
               :accounts="filteredAccounts"
@@ -51,6 +56,9 @@
               :model-value="toAccount"
               @update:model-value="updateToAccount"
             >
+              <template v-if="$slots['to-account-label-after']" #label-after>
+                <slot name="to-account-label-after" />
+              </template>
               <template v-if="toAccount?.id === OUT_OF_WALLET_ACCOUNT_MOCK.id" #label-right>
                 <DocsLink :path="OUT_OF_WALLET_DOCS_PATH" class="text-xs">
                   {{ $t('dialogs.manageTransaction.form.outOfWalletDocsLink') }}
@@ -67,7 +75,7 @@
             </AccountSelectField>
           </form-row>
 
-          <form-row v-else-if="destinationType === 'portfolio'">
+          <form-row v-else>
             <select-field
               :label="$t('dialogs.manageTransaction.form.toPortfolioLabel')"
               :placeholder="
@@ -85,28 +93,16 @@
             />
           </form-row>
 
-          <form-row v-else>
-            <AccountSelectField
-              :label="$t('dialogs.manageTransaction.form.toLoanLabel')"
-              :placeholder="
-                loanAccounts.length
-                  ? $t('dialogs.manageTransaction.form.selectLoanPlaceholder')
-                  : $t('dialogs.manageTransaction.form.noLoansExist')
-              "
-              :accounts="loanAccounts"
-              :disabled="disabled || toAccountDisabled || !loanAccounts.length"
-              :model-value="toAccount"
-              @update:model-value="updateToAccount"
-            />
-          </form-row>
-
           <slot name="destination-bottom" />
         </DestinationPanel>
       </form-row>
+
+      <slot name="account-hint" />
     </template>
     <template v-else>
       <form-row>
         <AccountSelectField
+          group-by-connection
           data-test="account-select-field"
           :label="$t('dialogs.manageTransaction.form.accountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
@@ -115,6 +111,9 @@
           :model-value="account"
           @update:model-value="updateFormAccount"
         >
+          <template v-if="$slots['account-label-after']" #label-after>
+            <slot name="account-label-after" />
+          </template>
           <template
             v-if="$slots['account-label-pill'] || ($slots['account-label-right'] && !$slots['account-field-right'])"
             #label-right
@@ -174,12 +173,11 @@ import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
-import { AccountModel, PortfolioModel, TRANSACTION_TYPES } from '@bt/shared/types';
-import { BriefcaseIcon, HandCoinsIcon, PlusIcon, WalletIcon } from '@lucide/vue';
+import { AccountModel, PortfolioModel } from '@bt/shared/types';
+import { BriefcaseIcon, PlusIcon, WalletIcon } from '@lucide/vue';
 import { type Component, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { getAvailableTransferDestinationTypes } from '../helpers';
 import type { TransferDestinationType } from '../composables/transfer-form';
 import DestinationPanel from './destination-panel.vue';
 import FormRow from './form-row.vue';
@@ -191,7 +189,6 @@ const OUT_OF_WALLET_DOCS_PATH = '/transfers-and-refunds/how-transfers-work/#out-
 const DESTINATION_TYPE_META: Record<TransferDestinationType, { labelKey: string; icon: Component }> = {
   account: { labelKey: 'dialogs.manageTransaction.form.destinationTypeAccount', icon: WalletIcon },
   portfolio: { labelKey: 'dialogs.manageTransaction.form.destinationTypePortfolio', icon: BriefcaseIcon },
-  loan: { labelKey: 'dialogs.manageTransaction.form.destinationTypeLoan', icon: HandCoinsIcon },
 };
 
 const props = withDefaults(
@@ -201,12 +198,10 @@ const props = withDefaults(
     toPortfolio?: PortfolioModel | null;
     destinationType?: TransferDestinationType;
     portfolios?: PortfolioModel[];
-    loanAccounts?: AccountModel[];
     isTransferTransaction: boolean;
     accounts: AccountModel[];
     filteredAccounts: AccountModel[];
     isTransactionLinking?: boolean;
-    transactionType: TRANSACTION_TYPES;
     fromAccountDisabled?: boolean;
     toAccountDisabled?: boolean;
     /** Locks the destination-type pills while keeping the pickers themselves usable. */
@@ -219,7 +214,6 @@ const props = withDefaults(
     toPortfolio: null,
     destinationType: 'account',
     portfolios: () => [],
-    loanAccounts: () => [],
     isTransactionLinking: false,
     fromAccountDisabled: false,
     toAccountDisabled: false,
@@ -228,7 +222,7 @@ const props = withDefaults(
 );
 
 const destinationTypeItems = computed(() =>
-  getAvailableTransferDestinationTypes(props.transactionType).map((value) => ({
+  (Object.keys(DESTINATION_TYPE_META) as TransferDestinationType[]).map((value) => ({
     value,
     label: t(DESTINATION_TYPE_META[value].labelKey),
     icon: DESTINATION_TYPE_META[value].icon,

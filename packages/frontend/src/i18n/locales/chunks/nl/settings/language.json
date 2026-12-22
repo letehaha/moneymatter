@@ -1,7 +1,7 @@
 {
   "settings": {
     "language": {
-      "title": "Language",
+      "title": "Language & region",
       "description": "Display language for the app interface.",
       "community": {
         "title": "Community translations",
@@ -13,6 +13,9 @@
         "requestNote": "Prefer not to use Crowdin? Request a language on our {boardLink}.",
         "requestNoteLink": "feature board",
         "action": "Contribute on Crowdin"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

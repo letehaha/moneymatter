@@ -18,7 +18,13 @@
         "add": "Adicionar",
         "loadingMore": "Carregando mais...",
         "unlinkError": "Não foi possível desvincular as transações",
-        "addError": "Não foi possível adicionar as transações"
+        "addError": "Não foi possível adicionar as transações",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {
@@ -42,14 +48,9 @@
       "transactionsLinked": "{count} transação vinculada a este acompanhamento | {count} transações vinculadas a este acompanhamento",
       "tabs": {
         "statistics": "Estatísticas",
-        "transactions": "Transações",
-        "sharing": "Compartilhamento"
+        "transactions": "Transações"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Categorias",
-          "timeline": "Linha do tempo"
-        },
         "errorTitle": "Não foi possível carregar as estatísticas",
         "errorDescription": "Algo deu errado ao carregar os dados. Tente de novo mais tarde.",
         "noDataTitle": "Nenhum dado de gastos",

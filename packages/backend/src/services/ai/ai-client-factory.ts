@@ -1,9 +1,9 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
-import { AINativeProvider, AI_FEATURE, AI_PROVIDER } from '@bt/shared/types';
+import { AINativeProvider, AIReasoningEffort, AI_FEATURE, AI_PROVIDER } from '@bt/shared/types';
 import { createGuardedFetch } from '@common/utils/url-guard';
-import type { LanguageModel } from 'ai';
+import { type LanguageModel, defaultSettingsMiddleware, wrapLanguageModel } from 'ai';
 import { Agent } from 'undici';
 
 import { CUSTOM_ENDPOINT_CALL_TIMEOUT_MS } from './ai-call-guards';
@@ -40,7 +40,13 @@ export interface AIClientResult {
 /** `baseUrl` is required on the custom arm so a custom connection can never dial a provider's public API. */
 export type ProviderModelSpec =
   | { provider: AINativeProvider; model: string; apiKey: string }
-  | { provider: AI_PROVIDER.custom; model: string; apiKey: string | null; baseUrl: string };
+  | {
+      provider: AI_PROVIDER.custom;
+      model: string;
+      apiKey: string | null;
+      baseUrl: string;
+      reasoningEffort?: AIReasoningEffort;
+    };
 
 export function createProviderModel(spec: ProviderModelSpec): LanguageModel {
   if (spec.provider === AI_PROVIDER.custom) {
@@ -54,7 +60,20 @@ export function createProviderModel(spec: ProviderModelSpec): LanguageModel {
     });
     // .chat() targets /chat/completions. The default responses-API path is not
     // served by Ollama, vLLM or most OpenAI-compatible proxies.
-    return custom.chat(spec.model);
+    const model = custom.chat(spec.model);
+    if (!spec.reasoningEffort) {
+      return model;
+    }
+    return wrapLanguageModel({
+      model,
+      middleware: defaultSettingsMiddleware({
+        settings: {
+          providerOptions: {
+            openai: { reasoningEffort: spec.reasoningEffort },
+          },
+        },
+      }),
+    });
   }
 
   const { provider, model, apiKey } = spec;

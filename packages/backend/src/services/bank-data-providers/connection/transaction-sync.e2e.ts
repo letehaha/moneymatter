@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE } from '@bt/shared/types';
+import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE, MONOBANK_HISTORY_START } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -539,7 +539,7 @@ describe.skip('Bank Data Provider Transaction Sync E2E', () => {
     });
 
     describe('Date range validation', () => {
-      it('should reject date range exceeding 1 year', async () => {
+      it('lets Monobank load more than 1 year, but not before Monobank existed', async () => {
         const { connectionId } = await helpers.bankDataProviders.connectProvider({
           providerType: BANK_PROVIDER_TYPE.MONOBANK,
           credentials: { apiToken: VALID_MONOBANK_TOKEN },
@@ -559,17 +559,31 @@ describe.skip('Bank Data Provider Transaction Sync E2E', () => {
 
         const accountId = syncedAccounts[0]!.id;
 
-        const from = subDays(new Date(), 400); // More than 1 year
-        const to = new Date();
-
-        const result = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        const beforeLaunch = await helpers.bankDataProviders.loadTransactionsForPeriod({
           connectionId,
           accountId,
-          from: from.toISOString(),
-          to: to.toISOString(),
+          from: subDays(new Date(MONOBANK_HISTORY_START), 1).toISOString(),
+          to: new Date().toISOString(),
         });
+        expect(beforeLaunch.status).toEqual(ERROR_CODES.ValidationError);
 
-        expect(result.status).toEqual(ERROR_CODES.ValidationError);
+        global.mswMockServer.use(getMonobankTransactionsMock({ response: [] }));
+
+        const loadResult = await helpers.bankDataProviders.loadTransactionsForPeriod({
+          connectionId,
+          accountId,
+          from: subDays(new Date(), 400).toISOString(),
+          to: new Date().toISOString(),
+          raw: true,
+        });
+        expect(loadResult.totalBatches).toBe(13);
+
+        const jobResult = await helpers.bankDataProviders.waitForSyncJobsToComplete({
+          connectionId,
+          jobGroupId: loadResult.jobGroupId,
+          timeoutMs: 20000,
+        });
+        expect(jobResult.status).toBe('completed');
       });
 
       it('should reject invalid date range (from > to)', async () => {
@@ -629,157 +643,6 @@ describe.skip('Bank Data Provider Transaction Sync E2E', () => {
         global.mswMockServer.use(getMonobankTransactionsMock({ response: mockedTransactions }));
 
         const from = subDays(new Date(), 60);
-        const to = new Date();
-
-        const result = await helpers.bankDataProviders.loadTransactionsForPeriod({
-          connectionId,
-          accountId,
-          from: from.toISOString(),
-          to: to.toISOString(),
-          raw: true,
-        });
-
-        expect(result).toHaveProperty('jobGroupId');
-        expect(result.jobGroupId).toBeDefined();
-      });
-    });
-
-    describe('Forward-only linking strategy', () => {
-      it('should block loading transactions before linkedAt date for forward-only accounts', async () => {
-        const { connectionId } = await helpers.bankDataProviders.connectProvider({
-          providerType: BANK_PROVIDER_TYPE.MONOBANK,
-          credentials: { apiToken: VALID_MONOBANK_TOKEN },
-          raw: true,
-        });
-
-        const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
-          connectionId,
-          raw: true,
-        });
-
-        const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
-          connectionId,
-          accountExternalIds: [externalAccounts[0]!.externalId],
-          raw: true,
-        });
-
-        const accountId = syncedAccounts[0]!.id;
-
-        // Get the account and check its linkedAt timestamp
-        const account = await Accounts.findByPk(accountId);
-        const linkedAtDate = new Date();
-
-        // Manually set forward-only strategy metadata (simulating the linking flow)
-        await account!.update({
-          externalData: {
-            ...account!.externalData,
-            bankConnection: {
-              linkedAt: linkedAtDate.toISOString(),
-              linkingStrategy: 'forward-only',
-            },
-          },
-        });
-
-        // Try to load transactions from before linkedAt
-        const from = subDays(linkedAtDate, 10);
-        const to = new Date();
-
-        const result = await helpers.bankDataProviders.loadTransactionsForPeriod({
-          connectionId,
-          accountId,
-          from: from.toISOString(),
-          to: to.toISOString(),
-        });
-
-        expect(result.status).toEqual(ERROR_CODES.ValidationError);
-      });
-
-      it('should allow loading transactions after linkedAt date for forward-only accounts', async () => {
-        const { connectionId } = await helpers.bankDataProviders.connectProvider({
-          providerType: BANK_PROVIDER_TYPE.MONOBANK,
-          credentials: { apiToken: VALID_MONOBANK_TOKEN },
-          raw: true,
-        });
-
-        const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
-          connectionId,
-          raw: true,
-        });
-
-        const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
-          connectionId,
-          accountExternalIds: [externalAccounts[0]!.externalId],
-          raw: true,
-        });
-
-        const accountId = syncedAccounts[0]!.id;
-
-        const linkedAtDate = subDays(new Date(), 20);
-
-        // Set forward-only strategy with past linkedAt date
-        const account = await Accounts.findByPk(accountId);
-        await account!.update({
-          externalData: {
-            ...account!.externalData,
-            bankConnection: {
-              linkedAt: linkedAtDate.toISOString(),
-              linkingStrategy: 'forward-only',
-            },
-          },
-        });
-
-        const mockedTransactions = helpers.monobank.mockedTransactionData(3);
-        global.mswMockServer.use(getMonobankTransactionsMock({ response: mockedTransactions }));
-
-        // Load transactions after linkedAt (valid)
-        const from = subDays(new Date(), 10);
-        const to = new Date();
-
-        const result = await helpers.bankDataProviders.loadTransactionsForPeriod({
-          connectionId,
-          accountId,
-          from: from.toISOString(),
-          to: to.toISOString(),
-          raw: true,
-        });
-
-        expect(result).toHaveProperty('jobGroupId');
-        expect(result.jobGroupId).toBeDefined();
-
-        await helpers.bankDataProviders.waitForSyncJobsToComplete({
-          connectionId,
-          jobGroupId: result.jobGroupId,
-        });
-
-        const transactions = await Transactions.findAll({ where: { accountId } });
-        expect(transactions.length).toBe(3);
-      });
-
-      it('should allow loading any period for non-forward-only accounts', async () => {
-        const { connectionId } = await helpers.bankDataProviders.connectProvider({
-          providerType: BANK_PROVIDER_TYPE.MONOBANK,
-          credentials: { apiToken: VALID_MONOBANK_TOKEN },
-          raw: true,
-        });
-
-        const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
-          connectionId,
-          raw: true,
-        });
-
-        const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
-          connectionId,
-          accountExternalIds: [externalAccounts[0]!.externalId],
-          raw: true,
-        });
-
-        const accountId = syncedAccounts[0]!.id;
-
-        // Account without forward-only strategy can load any period
-        const mockedTransactions = helpers.monobank.mockedTransactionData(4);
-        global.mswMockServer.use(getMonobankTransactionsMock({ response: mockedTransactions }));
-
-        const from = subDays(new Date(), 90);
         const to = new Date();
 
         const result = await helpers.bankDataProviders.loadTransactionsForPeriod({

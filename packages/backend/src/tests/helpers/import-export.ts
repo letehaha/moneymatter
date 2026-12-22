@@ -185,15 +185,18 @@ interface DetectDuplicatesParams {
 
 export function detectDuplicates<R extends boolean | undefined = false>({
   payload,
+  headers,
   raw,
 }: {
   payload: DetectDuplicatesParams;
+  headers?: object;
   raw?: R;
 }): UtilizeReturnType<() => DetectDuplicatesResponse, R> {
   return makeRequest<DetectDuplicatesResponse, R>({
     method: 'post',
     url: '/import/csv/detect-duplicates',
     payload,
+    headers,
     raw,
   });
 }
@@ -407,15 +410,18 @@ interface StatementDetectDuplicatesParams {
 
 export function statementDetectDuplicates<R extends boolean | undefined = false>({
   payload,
+  headers,
   raw,
 }: {
   payload: StatementDetectDuplicatesParams;
+  headers?: object;
   raw?: R;
 }): UtilizeReturnType<() => StatementDetectDuplicatesResponse, R> {
   return makeRequest<StatementDetectDuplicatesResponse, R>({
     method: 'post',
     url: '/import/text-source/detect-duplicates',
     payload,
+    headers,
     raw,
   });
 }
@@ -1107,6 +1113,8 @@ export function getBatchesHistory<R extends boolean | undefined = false>({
     raw,
   });
 }
+
+export const latestBatchId = async () => (await getBatchesHistory({ raw: true })).items[0]!.batchId;
 
 // ============================================
 // Delete Import Batch Endpoint

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AiUsageBar from '@/components/common/ai-usage/ai-usage-bar.vue';
 import { Button } from '@/components/lib/ui/button';
+import { Card } from '@/components/lib/ui/card';
 import { AI_ALLOWANCE_TEXT_CLASS, useAiAllowance } from '@/composable/use-ai-allowance';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
@@ -18,7 +19,7 @@ const NOTE_KEYS = {
 </script>
 
 <template>
-  <section v-if="allowance" class="grid gap-2.5 rounded-lg border p-4" :aria-label="$t('aiUsage.title')">
+  <Card v-if="allowance" class="grid gap-2.5 p-4" role="region" :aria-label="$t('aiUsage.title')">
     <div class="flex flex-wrap items-baseline justify-between gap-3">
       <h3 class="text-sm font-semibold">{{ $t('aiUsage.title') }}</h3>
       <span :class="cn('text-sm font-semibold tabular-nums', AI_ALLOWANCE_TEXT_CLASS[tone])">
@@ -42,5 +43,5 @@ const NOTE_KEYS = {
         </Button>
       </div>
     </div>
-  </section>
+  </Card>
 </template>

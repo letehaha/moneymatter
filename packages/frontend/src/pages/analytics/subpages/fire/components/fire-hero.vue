@@ -233,6 +233,7 @@ import {
   CircleCheckIcon,
   FlameIcon,
   HandshakeIcon,
+  HouseIcon,
   LandmarkIcon,
   WalletIcon,
 } from '@lucide/vue';
@@ -255,6 +256,7 @@ const ETA_NUMBER_CLASS = 'text-foreground text-4xl font-extrabold @lg/hero:text-
 const TOGGLE_SOURCES = [
   { key: 'includeVentures', icon: HandshakeIcon, labelKey: 'analytics.fire.assumptions.countsVentures' },
   { key: 'includeVehicles', icon: CarIcon, labelKey: 'analytics.fire.assumptions.countsVehicles' },
+  { key: 'includeRealAssets', icon: HouseIcon, labelKey: 'analytics.fire.assumptions.countsRealAssets' },
   { key: 'includeLoans', icon: LandmarkIcon, labelKey: 'analytics.fire.assumptions.countsLoans' },
 ] as const;
 

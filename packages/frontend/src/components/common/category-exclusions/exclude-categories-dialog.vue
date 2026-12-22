@@ -1,7 +1,7 @@
 <template>
   <ResponsiveDialog v-model:open="isOpen" no-internal-scroll dialog-content-class="sm:max-w-md">
     <template #title>{{ $t('dialogs.categoryExclusions.title') }}</template>
-    <template #description>{{ $t('dialogs.categoryExclusions.description') }}</template>
+    <template #description>{{ description ?? $t('dialogs.categoryExclusions.description') }}</template>
 
     <div class="flex flex-col gap-3">
       <!-- Current exclusions, each removable in one click -->
@@ -38,7 +38,9 @@
         {{ $t('dialogs.categoryExclusions.nothingExcluded') }}
       </p>
 
-      <div class="border-input flex items-center gap-2 rounded-md border px-3 py-2">
+      <div
+        class="border-input bg-input-background flex h-9 items-center gap-2 rounded-md border px-3 py-2 dark:bg-transparent"
+      >
         <SearchIcon class="text-muted-foreground size-4 shrink-0" />
         <input
           ref="inputRef"
@@ -102,6 +104,7 @@ import { buildDescendantMap, filterCategoryTree, toggleExclusion } from './helpe
 const props = defineProps<{
   open?: boolean;
   excludedCategoryIds: string[];
+  description?: string;
 }>();
 
 const emit = defineEmits<{

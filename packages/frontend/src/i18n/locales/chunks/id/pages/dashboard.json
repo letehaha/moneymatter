@@ -1,17 +1,41 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Sesuaikan",
       "addWidgets": "Tambah widget",
       "emptyState": "Klik Sesuaikan untuk menambah widget",
-      "removeWidget": "Remove widget"
+      "removeWidget": "Remove widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
         "includePlanned": "Sertakan transaksi terencana",
         "includePlannedTooltip": "Hitung transaksi terencana yang tertunda dalam angka widget ini.",
-        "includePlannedSaveError": "Tidak dapat menyimpan pengaturan transaksi terencana. Silakan coba lagi."
+        "includePlannedSaveError": "Tidak dapat menyimpan pengaturan transaksi terencana. Silakan coba lagi.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
+      "estimatedPrices": "Some holdings have no market price for some of these days, so those days count them at what you paid.",
       "balanceTrend": {
         "title": "Tren saldo",
         "balanceTypes": {
@@ -20,7 +44,8 @@
           "portfolios": "Portofolio",
           "ventures": "Ventura",
           "vehicles": "Kendaraan",
-          "loans": "Pinjaman"
+          "loans": "Pinjaman",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Akun:",
@@ -28,15 +53,18 @@
           "total": "Total:",
           "ventures": "Ventura:",
           "vehicles": "Kendaraan:",
-          "loans": "Pinjaman:"
+          "loans": "Pinjaman:",
+          "realAssets": "Real assets:"
         },
         "today": "Hari ini",
         "vsPreviousPeriod": "vs periode sebelumnya",
         "spikePanel": {
           "accounts": "Akun",
           "portfolios": "Portofolio",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Perubahan didorong harga — detail transaksi segera hadir",
           "noSignificantTransactions": "Tidak ada transaksi signifikan untuk tanggal ini.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "Lihat semua transaksi"
         },
         "spikeSettings": {
@@ -70,13 +98,17 @@
           "description": "Pilih komponen mana yang dihitung dalam garis Total saldo.",
           "vehicles": "Kendaraan",
           "ventures": "Ventura",
+          "realAssets": "Real assets",
           "loans": "Pinjaman",
           "loansTooltip": "Saat aktif, saldo pinjaman Anda dikurangkan dari total (kekayaan bersih sebenarnya). Saat nonaktif, pinjaman diabaikan sehingga total hanya menunjukkan aset.",
           "allIncluded": "Semua komponen",
           "excluding": "Tidak termasuk {items}"
         },
         "projection": {
-          "summary": "Proyeksi {amount} · {count} entri terencana hingga {date} | Proyeksi {amount} · {count} entri terencana hingga {date}"
+          "summary": "Proyeksi {amount} · {count} entri terencana hingga {date} | Proyeksi {amount} · {count} entri terencana hingga {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -98,7 +130,6 @@
         "showAll": "Lihat semua"
       },
       "subscriptions": {
-        "title": "Langganan & Tagihan",
         "titleSubscriptions": "Langganan",
         "titleBills": "Tagihan",
         "titleAll": "Biaya Berulang",
@@ -165,6 +196,7 @@
         "loadFailed": "Tidak dapat memuat data kekayaan bersih.",
         "components": {
           "ventures": "Ventura",
+          "realAssets": "Real assets",
           "vehicles": "Kendaraan",
           "loans": "Pinjaman"
         },
@@ -172,7 +204,8 @@
           "title": "Sertakan dalam kekayaan bersih",
           "loans": "Pinjaman",
           "vehicles": "Kendaraan",
-          "ventures": "Ventura"
+          "ventures": "Ventura",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Perubahan",
@@ -196,6 +229,10 @@
           "critical": "Under 1 month: very little buffer",
           "low": "1–3 months: below recommended",
           "good": "3+ months: recommended range"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {
@@ -211,6 +248,7 @@
           "ventures": "Ventures",
           "vehicles": "Vehicles",
           "loans": "Loans",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
       },
@@ -256,6 +294,9 @@
             "summary": "Days with ≥{percent}% of the month's spending",
             "inputLabel": "Mark a day when it reaches",
             "hint": "Share of last month's total spending, 1–100%. Marks show in “vs last month” mode."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Setting updated"
         }
@@ -331,6 +372,7 @@
         "remaining": "Unallocated",
         "targetTooltip": "Target: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Select tags",
           "targetsLabel": "Targets, %",
@@ -452,6 +494,8 @@
       "payAction": "Tandai dibayar",
       "listTitle": "Upcoming",
       "dueCount": "{count} due",
+      "daysLate": "{count}d late",
+      "overdueCount": "{count} overdue",
       "nothingDue": "Nothing due in 3 days",
       "overdueHint": "Overdue since {date}",
       "dueSoonHint": "Due in the next 3 days",
@@ -465,15 +509,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Kecualikan transaksi",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Sembunyikan transfer antar akun Anda sendiri",
         "excludeOutOfWalletDescription": "Sembunyikan penyesuaian saldo dan transfer di luar dompet lainnya",
         "balanceAdjustmentsTitle": "Penyesuaian saldo",
         "excludeBalanceAdjustmentsDescription": "Sembunyikan transaksi penyesuaian saldo",
-        "plannedTitle": "Transaksi terencana",
-        "excludePlannedDescription": "Sembunyikan transaksi terencana yang tertunda dari daftar",
-        "scheduledTitle": "Scheduled payments",
-        "excludeScheduledDescription": "Hide upcoming and overdue subscription payments from the list",
-        "scheduledSaveError": "Failed to update scheduled payments setting",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Tidak ada yang dikecualikan",
         "tagsStyleTitle": "Tags",
         "tagsStyleNames": "Names",

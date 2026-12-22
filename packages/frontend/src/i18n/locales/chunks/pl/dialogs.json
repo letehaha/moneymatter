@@ -11,14 +11,14 @@
     },
     "reassignCategory": {
       "title": "Reassign transactions",
-      "description": "This category has {count} transaction(s). Select a new category for \"{categoryName}\" transactions before deleting.",
+      "description": "This category has {count} transaction. Select a new category for \"{categoryName}\" transactions before deleting. | This category has {count} transactions. Select a new category for \"{categoryName}\" transactions before deleting.",
       "newCategoryLabel": "New category",
       "newCategoryPlaceholder": "Select a category",
       "cancelButton": "Cancel",
       "reassignButton": "Reassign & delete",
       "reassignButtonLoading": "Reassigning...",
       "notifications": {
-        "success": "{count} transaction(s) reassigned to {newCategoryName}",
+        "success": "{count} transaction reassigned to {newCategoryName} | {count} transactions reassigned to {newCategoryName}",
         "error": "Failed to reassign transactions"
       }
     },
@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Description (optional)",
         "descriptionPlaceholder": "A brief description of this portfolio...",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Create portfolio",
         "submitButtonLoading": "Creating..."
       },
@@ -112,6 +114,8 @@
         "externalUrlPlaceholder": "Link to the order, booking or receipt page",
         "externalReferenceLabel": "External reference",
         "externalReferencePlaceholder": "Order number, invoice number, booking reference",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Location",
           "useCurrent": "Use my location",
@@ -154,11 +158,14 @@
         "targetAmountLabel": "Target amount",
         "targetAmountPlaceholder": "Target amount",
         "plannedLabel": "Planned",
+        "excludeFromStatsChipLabel": "Exclude from stats",
+        "excludeFromStatsLabel": "Exclude from stats",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Planned transactions aren't available here, so the option was turned off.",
         "plannedTooltip": "Record an upcoming transaction. Your balance stays unchanged until it goes through.",
-        "plannedConnectedAccountTooltip": "Only planned transactions can sit on a bank-connected account. Switching this off clears the account and the date.",
         "plannedConfirmTooltip": "Turn off once the money has moved — saving records it in your balance.",
-        "plannedAccountsUnlockedHint": "Bank-connected accounts are now selectable",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "Future dates unlocked",
         "datetimeLabel": "Datetime",
         "splitInfo": "Split into {count} categories",
@@ -195,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Records the transfer for contribution history without adding cash to the portfolio. Use this for old transactions when the portfolio was set up with its current balance.",
         "selectPortfolioPlaceholder": "Select portfolio",
         "noPortfoliosExist": "No portfolios exist",
-        "destinationTypeLoan": "Loan",
-        "toLoanLabel": "To loan",
-        "selectLoanPlaceholder": "Select loan",
-        "noLoansExist": "No loans exist",
         "validation": {
           "required": "This field is required",
           "minValue": "Amount must be 0 or greater",
@@ -287,6 +290,14 @@
           }
         }
       },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
+      },
       "refundRecordsList": {
         "filtersDialogTitle": "Select filters",
         "fromDateLabel": "From date",
@@ -298,9 +309,9 @@
         "resetButton": "Reset",
         "applyButton": "Apply",
         "noMoreTransactions": "No more transactions to load",
-        "noIncomeTransactions": "There's no income transactions in the system that are not already marked as refunds. Create some to proceed",
-        "noExpenseTransactions": "There's no expense transactions in the system that are not already marked as refunds. Create some to proceed",
-        "noTransactions": "There's no transactions to select. Create some to proceed",
+        "noIncomeTransactions": "There are no income transactions in the system that are not already marked as refunds. Create some to proceed",
+        "noExpenseTransactions": "There are no expense transactions in the system that are not already marked as refunds. Create some to proceed",
+        "noTransactions": "There are no transactions to select. Create some to proceed",
         "resetFiltersButton": "Reset filters",
         "recommendedLabel": "Recommended",
         "allTransactionsLabel": "All transactions",
@@ -315,6 +326,7 @@
         "mainCategoryLabel": "Main category",
         "selectCategoryPlaceholder": "Select category",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "Add category",
         "removeRowLabel": "Remove category",
         "totalAmountLabel": "Total amount",
@@ -326,8 +338,7 @@
         "saveSplitsButton": "Save splits",
         "errors": {
           "amountMustBePositive": "Amount must be positive",
-          "duplicateCategory": "Duplicate category",
-          "cannotUseMainCategory": "Cannot use main category in splits"
+          "duplicateCategory": "Duplicate category"
         }
       },
       "markAsRefund": {
@@ -379,8 +390,8 @@
         "description": "This action links the current transaction [expense/income] as a refund to one or more existing transactions. When it covers several, assign each a share of the refund amount.",
         "howItWorks": {
           "title": "How it works:",
-          "expenseRefund": "For an expense refund: Select the original income transaction(s).",
-          "incomeRefund": "For an income refund: Select the original expense transaction(s).",
+          "expenseRefund": "For an expense refund: Select the original income transactions.",
+          "incomeRefund": "For an income refund: Select the original expense transactions.",
           "noOriginal": "You can mark any transaction as a refund even if there's no \"original\" transaction in the system. Useful in case you don't have account with the original transaction in the system."
         },
         "benefits": {
@@ -435,8 +446,14 @@
       "ventureLinked": {
         "title": "Venture-linked transaction",
         "description": "This transaction is linked to a venture event.",
-        "editHint": "Edit or unlink it from the related venture deal's events timeline.",
+        "editHint": "To unlink it, delete its event from the venture deal's events timeline. The transaction goes back to an ordinary expense or income.",
         "openVenture": "Open venture"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "Vehicle adjustment",
@@ -497,6 +514,24 @@
           "update": "Couldn't update the template. Please try again.",
           "delete": "Couldn't delete the template. Please try again."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -570,6 +605,7 @@
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Settings",
       "saveButton": "Save",
       "createButton": "Create",
@@ -577,6 +613,7 @@
         "updated": "Category updated",
         "created": "Category created",
         "saveFailed": "Failed to save category",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Unexpected error"
       }
     },
@@ -703,9 +740,9 @@
       "emailPlaceholder": "name{'@'}example.com",
       "permissionLabel": "Permission",
       "permissions": {
-        "read": "Read-only",
-        "write": "Read & add transactions",
-        "manage": "Full access"
+        "read": "View only",
+        "write": "Can edit",
+        "manage": "Can manage"
       },
       "writeScopeLabel": "Transaction edit scope",
       "writeScope": {
@@ -716,13 +753,13 @@
       "householdLookupFailed": "Couldn't check household membership – proceeding without the override hint.",
       "cancel": "Cancel",
       "send": "Send invitation",
-      "success": "Invitation request submitted. If a user with that address is registered, they'll receive an invitation.",
+      "success": "Invitation sent. They'll get an email with a link to accept. If they don't have an account yet, they can sign up with that address.",
       "error": "Could not send invitation. Please try again.",
       "emailSendFailedWarning": "Invitation saved, but the email could not be sent. The recipient may not have received a notification – try again later."
     },
     "shareBudgetDialog": {
       "title": "Share tracker",
-      "description": "Invite someone to view this tracker and contribute their own transactions to it. {name}.",
+      "description": "Invite someone to the \"{name}\" tracker. With View only they can see it; with Attach own transactions they can also add their own transactions to it.",
       "emailLabel": "Email",
       "emailPlaceholder": "Recipient email",
       "permissionLabel": "Permission",
@@ -760,9 +797,9 @@
       "permissionLabel": "Access level",
       "expiresLabel": "Expires",
       "permissions": {
-        "read": "Read-only",
-        "write": "Read + write",
-        "manage": "Manage"
+        "read": "View only",
+        "write": "Can edit",
+        "manage": "Can manage"
       },
       "unknownOwner": "A MoneyMatter user",
       "unknownResource": "a shared resource",
@@ -781,8 +818,8 @@
         "permissionLabel": "Their permission",
         "writeScopeLabel": "Write scope",
         "permissions": {
-          "read": "Read only",
-          "write": "Write"
+          "read": "View only",
+          "write": "Can edit"
         },
         "writeScope": {
           "all": "Any account",
@@ -809,7 +846,8 @@
       "badgeTooltip": "1 category excluded from this widget | {count} categories excluded from this widget",
       "andMore": "and {count} more",
       "clearAll": "Clear all",
-      "countExcluded": "1 category excluded | {count} categories excluded"
+      "countExcluded": "1 category excluded | {count} categories excluded",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "Mark payment",
@@ -852,6 +890,22 @@
       "targetAmountLabel": "Amount applied to loan",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Source account is in {source}, loan is in {loan}. We pre-fill the converted amount using the current exchange rate – adjust if your bank applied a different rate.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Save",
       "recordButton": "Record",
       "overdrawWarning": "This is more than {account}'s balance and will overdraw the account.",
@@ -865,13 +919,13 @@
       "unlinkConfirmDescription": "The transaction will be kept as a regular expense but removed from this loan. The loan balance will be recalculated.",
       "unlinkSuccess": "Payment unlinked",
       "unlinkError": "Couldn't unlink the payment. Please try again.",
-      "syncedAccountHint": "Paying from a synced account? Use Link payments to attach the imported expense instead.",
+      "syncedAccountHint": "Paying from a synced account? Once the bank transaction is imported, open this loan, choose More → Link previous payments and select it instead.",
       "sourceInfo": {
         "trigger": "More details",
         "title": "Why only these accounts?",
         "manualOnly": "This picker lists only your manually-managed accounts.",
         "whySynced": "Transactions on bank-synced accounts are imported directly from your bank. Recording a loan payment from one here would create a duplicate of the transaction your bank will send.",
-        "howToLink": "Instead, once the bank transaction appears, open it and choose Link payments to attach it to this loan. That keeps a single source of truth and updates the loan balance correctly."
+        "howToLink": "Instead, once the bank transaction appears, open this loan, choose More → Link previous payments and select it. That keeps a single source of truth and updates the loan balance correctly."
       }
     }
   }

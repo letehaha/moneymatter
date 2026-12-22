@@ -172,13 +172,14 @@ describe('aggregatePlannedSummary', () => {
 });
 
 describe('selectProjectedTotalAccounts', () => {
-  it('keeps active money accounts and drops archived, vehicle and loan ones', () => {
+  it('keeps active cash accounts and drops archived and non-cash ones', () => {
     const kept = buildAccount({ id: id('kept') });
     const accounts = [
       kept,
       buildAccount({ id: id('archived'), status: ACCOUNT_STATUSES.archived }),
       buildAccount({ id: id('vehicle'), accountCategory: ACCOUNT_CATEGORIES.vehicle }),
       buildAccount({ id: id('loan'), accountCategory: ACCOUNT_CATEGORIES.loan }),
+      buildAccount({ id: id('house'), accountCategory: ACCOUNT_CATEGORIES.asset }),
     ];
 
     expect(selectProjectedTotalAccounts({ accounts }).map((account) => account.id)).toEqual([id('kept')]);

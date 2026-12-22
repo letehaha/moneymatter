@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Impossible de copier dans le presse-papiers",
       "settingsSaveFailed": "Impossible d'enregistrer vos paramètres. Veuillez réessayer."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Le récapitulatif des abonnements ne peut pas convertir {currencies} dans votre devise principale. Associez cette devise dans Paramètres → Devises.",
       "backgroundJobFailed": "Une tâche en arrière-plan a échoué pendant votre absence : {error}",
@@ -96,7 +100,27 @@
       "mortgage": "Crédit immobilier",
       "overdraft": "Découvert",
       "crypto": "Crypto",
-      "vehicle": "Véhicule"
+      "vehicle": "Véhicule",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Carte de crédit",
@@ -164,6 +188,7 @@
         "error": "Impossible de dissocier les opérations !"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "Cette opération a été associée au suivi par {handle}",
         "addedByRule": "Ajoutée par les règles de suivi",
         "matchedByAi": "Associé par l'IA",
@@ -261,18 +286,18 @@
       "updatedToast": "Logo updated",
       "resetToast": "Logo removed",
       "updateError": "Couldn't update the logo. Try again.",
-      "lettersLabel": "Lettres (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Couleur",
       "colorSwatchAriaLabel": "Utiliser la couleur {color}",
       "customColorAriaLabel": "Choisir une couleur personnalisée",
       "lettersSelectedLabel": "Lettres « {letters} »",
       "lettersHint": "1 à 2 lettres ou un émoji",
-      "chooseImage": "Choisir une image",
-      "replaceImage": "Remplacer l'image",
       "imageHint": "Recadrée au format carré et redimensionnée en 200×200 sur votre appareil.",
       "imageTooLarge": "L'image dépasse toujours 50 Ko après redimensionnement. Essayez une image plus simple.",
-      "imageUnreadable": "Ce fichier n'a pas pu être lu comme une image."
+      "imageUnreadable": "Ce fichier n'a pas pu être lu comme une image.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Rechercher des icônes...",
@@ -350,8 +375,10 @@
     "title": "Notifications",
     "markAllAsRead": "Tout marquer comme lu",
     "empty": "Aucune notification pour le moment",
+    "notFound": "This notification is no longer available",
     "containerAriaLabel": "Notifications",
     "closeToast": "Fermer la notification",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Voir sur GitHub",
     "newVersion": "Nouvelle version {version}",
     "newRelease": "Nouvelle version",
@@ -372,6 +399,9 @@
     "goalReached": {
       "title": "Objectif atteint : {name}",
       "message": "Vous avez épargné {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"
@@ -475,6 +505,12 @@
       "essential": "Inclus dans le forfait Essential",
       "plus": "Inclus dans le forfait Plus",
       "hint": "Votre forfait actuel n'inclut pas cette fonctionnalité. Passez à la formule supérieure pour la débloquer."
+    },
+    "featureTrialGate": {
+      "title": "Try it free for {days} days",
+      "startTrial": "Start {days}-day free trial",
+      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
+      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
     },
     "banner": {
       "trial": "Plus que {count} jour d'essai · {link} | Plus que {count} jours d'essai · {link}",

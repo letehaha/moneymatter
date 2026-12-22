@@ -62,6 +62,7 @@ const createForm = (overrides: Partial<UI_FORM_STRUCT> = {}): UI_FORM_STRUCT => 
   refundsTx: [{ transaction: { id: 'r2' } as TransactionModel }],
   tagIds: ['t1', 't2'],
   payeeId: 'p1',
+  linkedAssetId: 'flat' as RecordId,
   categoryUserTouched: false,
   isPlanned: true,
   originalAmount: 40,
@@ -80,6 +81,7 @@ describe('formToDuplicatePrefill', () => {
       time: NOW,
       category: form.category,
       payeeId: 'p1',
+      linkedAssetId: 'flat',
       tagIds: ['t1', 't2'],
       paymentType: form.paymentType,
       note: 'Weekly shop',
@@ -147,16 +149,16 @@ describe('formToDuplicatePrefill', () => {
     const prefill = formToDuplicatePrefill({
       form: createForm({
         splits: [
-          { id: 's1', category: food, amount: 10, note: 'first' },
-          { id: 's2', category: home, amount: 5, note: null },
+          { id: 's1', category: food, amount: 10, note: 'first', tagIds: ['t1'] },
+          { id: 's2', category: home, amount: 5, note: null, tagIds: [] },
         ],
       }),
       now: NOW,
     });
 
     expect(prefill.splits).toEqual([
-      { category: food, amount: 10, note: 'first' },
-      { category: home, amount: 5, note: null },
+      { category: food, amount: 10, note: 'first', tagIds: ['t1'] },
+      { category: home, amount: 5, note: null, tagIds: [] },
     ]);
   });
 

@@ -8,16 +8,17 @@ sidebar:
 import { Aside, Badge, Steps } from '@astrojs/starlight/components';
 import Screenshot from '~/components/screenshot.astro';
 
-Transactions from a [bank connection](/import/bank-connections/) belong to your bank, so you can't delete them from **Edit Transaction**. Most of the time that's what you want. But now and then a bank sends something wrong: the same payment twice, a card hold that was never charged, or a pending payment that sits there for weeks. **Reconciliation** is where you clean those up, without losing the ability to undo it.
+Transactions from a [bank connection](/import/bank-connections/) belong to your bank, so you can't delete them from **Edit transaction**. Most of the time that's what you want. But now and then a bank sends something wrong: the same payment twice, a card hold that was never charged, or a pending payment that sits there for weeks. **Reconciliation** is where you clean those up, without losing the ability to undo it.
 
 ## When to use it
 
 - **The same payment shows up twice.** For example, a card payment arrived once while it was pending and again when the bank booked it under a different ID. [Merge](#merge-duplicates) the two into one.
-- **A transaction shouldn't be there at all.** A hold that the bank released, a test charge, or a row from a file you imported into a connected account by mistake. [Remove](#remove-transactions) it.
+- **A transaction shouldn't be there at all.** A hold that the bank released, or a test charge. [Remove](#remove-transactions) it.
 - **A pending payment never cleared.** If you import pending payments from Enable Banking, some can stay pending long after the bank has booked or dropped them. The [Stuck pending](#resolve-stuck-pending-transactions) tab helps you sort them out.
+- **A payment you added yourself shows up again from your bank.** MoneyMatter usually [merges the two on its own](/transactions/add-and-edit/#when-your-bank-reports-it), but not around the day you connected the account. [Merge](#merge-duplicates) them and keep the bank's.
 - **You removed or merged the wrong thing.** [Restore](#restore-from-history) it from **History**.
 
-Reconciliation only works on bank-connected transactions. Transactions in accounts you track by hand can be edited and deleted as usual.
+Reconciliation works on transactions in bank-connected accounts: the ones from your bank and the ones you added yourself. It doesn't take transactions in accounts you track by hand, or balance adjustments. Edit and delete those as usual.
 
 ## Open Reconciliation
 
@@ -56,13 +57,15 @@ When you merge:
 
 <Aside type="note" title="Keep the booked one">
 If you merge a pending transaction with a booked one, pick the booked one to keep. MoneyMatter refuses to keep the pending copy, because it would stay pending forever.
+
+The same goes for a transaction you added yourself: when you merge it with one from your bank, keep the bank's. Otherwise you'll see "Keep the transaction from your bank: merging it into one you added by hand would hide it from the bank sync."
 </Aside>
 
 ### What you can merge
 
 You can merge 2 to 4 transactions at a time. They must all be:
 
-- **bank-connected**;
+- **on a bank-connected account**, and not a balance adjustment;
 - **on the same account**;
 - **not planned**;
 - **not part of a linked transfer**. [Unlink the transfer](/transfers-and-refunds/how-transfers-work/#unlink-a-transfer) first;
@@ -131,7 +134,7 @@ When every stuck transaction is older than 90 days, there's nothing to check, so
 
 ### The daily reminder
 
-Once a day, MoneyMatter checks for transactions that have been pending for more than a week. If it finds some, you get a notification: **Some card payments haven't cleared**. Click it to open the **Stuck pending** tab.
+Once a day, MoneyMatter checks for transactions that have been pending for more than a week. If it finds some, you get a [notification](/settings/notifications/): **Some card payments haven't cleared**. Click it to open the **Stuck pending** tab.
 
 You won't get another reminder while the last one is unread, or until a new transaction gets stuck. The reminder doesn't sync with your bank. Use **Check with bank** for that.
 
@@ -165,3 +168,4 @@ Restoring brings back every transaction removed in that entry. They count in you
 - [Import pending bank transactions](/settings/general-settings/#import-pending-bank-transactions)
 - [Link existing transactions](/transfers-and-refunds/link-existing-transactions/)
 - [Transaction groups](/transactions/groups/)
+- [Automations](/transactions/automations/)

@@ -102,9 +102,9 @@
       <CardFooter class="text-center text-sm">
         {{ $t('auth.signup.alreadyHaveAccount') }}
 
-        <router-link :to="{ name: ROUTES_NAMES.signIn }">
-          <Button as="span" variant="link"> {{ $t('auth.signup.signInLink') }} </Button>
-        </router-link>
+        <Button as-child variant="link">
+          <router-link :to="{ name: ROUTES_NAMES.signIn }"> {{ $t('auth.signup.signInLink') }} </router-link>
+        </Button>
       </CardFooter>
     </Card>
   </div>

@@ -1,4 +1,5 @@
-import { Money, centsToApiDecimalOrNull } from '@common/types/money';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
+import { Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import { logger } from '@js/utils';
 import Categories from '@models/categories.model';
 import TrackerCategories from '@models/tracker-categories.model';
@@ -8,6 +9,7 @@ import { findTransactions } from '@models/transactions-query';
 import { liveTransactionExistsSql } from '@models/transactions-query/deletion-where';
 import Transactions from '@models/transactions.model';
 import { getBaseCurrency } from '@models/users-currencies.model';
+import { getLoanPaymentNonPrincipalParts } from '@services/loans/principal-spending';
 import { excludeFromStatsSql } from '@services/stats/stats-transactions';
 import { Op, literal } from 'sequelize';
 
@@ -62,6 +64,12 @@ export async function transformTrackers({ userId }: { userId: number }): Promise
       : Promise.resolve([] as Transactions[]),
   ]);
 
+  const nonPrincipalParts = await getLoanPaymentNonPrincipalParts({
+    ids: transactions.map((tx) => tx.id),
+    decimals: await getReportBaseCurrencyDecimals({ userId }),
+    scope: 'principal-excluded',
+  });
+
   const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
   const txByTrackerId = new Map<string, Transactions[]>();
   const txById = new Map(transactions.map((t) => [t.id, t]));
@@ -96,13 +104,13 @@ export async function transformTrackers({ userId }: { userId: number }): Promise
 
   return trackers.map((tracker): TrackerRow => {
     const linked = txByTrackerId.get(tracker.id) ?? [];
-    const spentAmount = Money.sum(linked.map((t) => t.refAmount.abs()));
+    const spentAmount = Money.sum(linked.map((t) => (nonPrincipalParts.get(t.id)?.refAmount ?? t.refAmount).abs()));
     return {
       name: tracker.name,
       status: tracker.status,
       periodStart: tracker.startDate ? toDateOnly({ value: tracker.startDate }) : '',
       periodEnd: tracker.endDate ? toDateOnly({ value: tracker.endDate }) : '',
-      limitAmount: centsToApiDecimalOrNull(tracker.limitAmount),
+      limitAmount: moneyToApiDecimalOrNull(tracker.limitAmount),
       limitKind: tracker.limitKind,
       currency: baseCurrencyCode,
       categories: (categoriesByTrackerId.get(tracker.id) ?? []).toSorted(),

@@ -85,7 +85,6 @@ const shots = await Promise.all(
   import { loadWidgets, mountWidgets, type Widgets } from '@/lib/mount-widgets';
 
   const DEMO_PAD = 24;
-  const DEMO_GAP = 17;
   const DEMO_RAIL = 64;
   const DEMO_BAR = 41;
   const ZOOM_MS = 600;
@@ -102,18 +101,23 @@ const shots = await Promise.all(
 
   const buildDemo = ({ data }: { data: Widgets }) => {
     if (!crop || !app || !grid || !product || !data.cards.length) throw new Error('No demo widgets');
-    const [{ w, h }] = data.cards;
+    const cards = data.cards.map((card) => ({ ...card, x: card.x ?? 0, y: card.y ?? 0 }));
+    const right = Math.max(...cards.map(({ x, w }) => x + w));
+    // A phone shows only the left half of the grid; the capture keeps every widget inside one half.
+    const half = right / 2;
 
-    mountWidgets({
-      data,
-      hosts: data.cards.map((card) => {
-        const host = document.createElement('div');
-        host.style.width = `${card.w}px`;
-        host.style.height = `${card.h}px`;
-        grid.appendChild(host);
-        return { card, host };
-      }),
+    const hosts = cards.map((card) => {
+      const host = document.createElement('div');
+      Object.assign(host.style, {
+        left: `${DEMO_PAD + card.x}px`,
+        top: `${DEMO_PAD + card.y}px`,
+        width: `${card.w}px`,
+        height: `${card.h}px`,
+      });
+      grid.appendChild(host);
+      return host;
     });
+    mountWidgets({ data, hosts: cards.map((card, i) => ({ card, host: hosts[i] })) });
     crop.classList.replace('pending', 'live');
 
     let fitted = 0;
@@ -122,14 +126,19 @@ const shots = await Promise.all(
       if (width === fitted) return;
       fitted = width;
       const narrow = width < 700;
-      const columns = narrow ? 2 : 3;
-      const gridWidth = columns * w + (columns - 1) * DEMO_GAP + DEMO_PAD * 2;
+      const shown = cards.filter(({ x }) => !narrow || x < half);
+      hosts.forEach((host, i) => (host.hidden = narrow && cards[i].x >= half));
+      const gridWidth = Math.max(...shown.map(({ x, w }) => x + w)) + DEMO_PAD * 2;
+      const gridHeight = Math.max(...shown.map(({ y, h }) => y + h)) + DEMO_PAD * 2;
       const natural = gridWidth + (narrow ? 0 : DEMO_RAIL);
       const scale = width / natural;
-      // Browser bar, the first row, and a third of the second.
-      product.style.setProperty('--visible', `${DEMO_BAR + (DEMO_PAD + h + DEMO_GAP + h / 3) * scale}px`);
+      // Browser bar, the first band of widgets, and a third of the second.
+      const second = Math.min(...shown.filter(({ y }) => y > 0).map(({ y }) => y));
+      const secondHeight = Math.max(...shown.filter(({ y }) => y === second).map(({ h }) => h));
+      product.style.setProperty('--visible', `${DEMO_BAR + (DEMO_PAD + second + secondHeight / 3) * scale}px`);
       app.classList.toggle('narrow', narrow);
       grid.style.width = `${gridWidth}px`;
+      grid.style.height = `${gridHeight}px`;
       app.style.width = `${natural}px`;
       app.style.transform = `scale(${scale})`;
       app.style.marginBottom = `${app.offsetHeight * (scale - 1)}px`;

@@ -11,7 +11,10 @@
           "thisMonth": "Этот месяц",
           "last3Months": "Последние 3 месяца",
           "last6Months": "Последние 6 месяцев",
-          "last12Months": "Последние 12 месяцев"
+          "last12Months": "Последние 12 месяцев",
+          "lastMonth": "Последний месяц",
+          "thisYear": "Этот год",
+          "lastYear": "Прошлый год"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Все типы"
       },
       "amountRange": {
-        "from": "Сумма от (≥)",
-        "to": "До (≤)",
-        "placeholderFrom": "≥",
-        "placeholderTo": "≤",
+        "label": "Amount",
         "compactFrom": "Мин. сумма",
-        "compactTo": "Макс. сумма"
+        "compactTo": "Макс. сумма",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Возвраты"
@@ -38,23 +40,22 @@
         "label": "Запланированные"
       },
       "attachments": {
-        "label": "Attachments"
+        "label": "Вложения"
       },
       "filterOperation": {
         "all": "Все",
         "exclude": "Исключить",
         "only": "Только"
       },
-      "noteIncludes": {
-        "label": "Примечание содержит (через запятую):",
-        "placeholder": "Amazon,nike",
-        "compactPlaceholder": "Поиск в примечаниях"
+      "search": {
+        "placeholder": "Поиск по заметкам, получателям и тегам"
       },
       "tags": {
         "allTags": "Все теги",
         "tagSingular": "тег",
         "tagPlural": "теги",
         "selected": "выбрано",
+        "excluded": "excluded",
         "searchPlaceholder": "Поиск тегов...",
         "blankOption": "Без тегов"
       },
@@ -67,9 +68,8 @@
       "menu": {
         "type": "Тип",
         "tags": "Теги",
-        "budgets": "Бюджеты",
-        "amount": "Диапазон суммы",
-        "note": "Примечания"
+        "budgets": "Трекеры",
+        "amount": "Диапазон суммы"
       },
       "transferNature": {
         "label": "Виды переводов",
@@ -115,6 +115,7 @@
       "cancelButton": "Отмена",
       "confirmApplyButton": "Применить",
       "successMessage": "Успешно обновлено транзакций: {count}",
+      "transferredMessage": "– {count} marked as a transfer | – {count} marked as transfers",
       "unexpectedError": "Произошла непредвиденная ошибка",
       "tagModeLabel": "Действие с тегами",
       "tagModeAdd": "Добавить к существующим тегам",
@@ -126,6 +127,18 @@
       "tagModeAddHint": "Keeps current tags and adds these.",
       "tagModeReplaceHint": "Removes all current tags, then adds these.",
       "tagModeRemoveHint": "Removes only these tags. Other tags stay.",
+      "excludeFromStatsHint": "On keeps the selected transactions out of reports, dashboard widgets, budgets and trackers. Off brings them back. Balances aren't affected.",
+      "excludeFromStatsDontChange": "Don't change stats",
+      "confirmExcludeFromStats": "Exclude from stats",
+      "confirmIncludeInStats": "Include in stats",
+      "transferLabel": "Transfer",
+      "transferHint": "Expenses move money to the place you pick, incomes come from it. The other side of each transfer is created for you. If it's already recorded on the other account, use Transfer matching instead, so it isn't added twice.",
+      "transferAccountLabel": "Other account",
+      "transferPortfolioLabel": "Portfolio",
+      "transferRemove": "Don't mark as transfer",
+      "confirmTransferLabel": "Mark as transfer",
+      "transferSkipped": "{count} transaction won't be marked as a transfer | {count} transactions won't be marked as transfers",
+      "transferSkippedHint": "Some transactions can't become transfers: ones that are already transfers, planned, split, linked as a refund, paid from several accounts, with a zero amount, or added by someone you share the account with. Transactions on the picked account or in another currency are skipped too, and so are custom-currency ones when you pick a portfolio.",
       "totals": {
         "income": "Income",
         "expense": "Expense",
@@ -168,7 +181,7 @@
         "transactionCountLabel": "транзакций",
         "deleteError": "Не удалось удалить группу. Попробуйте снова.",
         "loadError": "Couldn't load transaction groups",
-        "description": "Bundle related transactions, like a trip or a transfer chain, and see them together.",
+        "description": "Список связанных транзакций, таких как путешествия и другие виды.",
         "noMatchTitle": "No groups match your search",
         "moreActions": "More actions for {name}",
         "columns": {
@@ -181,8 +194,8 @@
           "label": "Sort groups",
           "dateDesc": "Newest first",
           "dateAsc": "Oldest first",
-          "nameAsc": "Name A–Z",
-          "nameDesc": "Name Z–A",
+          "nameAsc": "Название · А–Я",
+          "nameDesc": "Название Я–А",
           "amountDesc": "Net: high to low",
           "amountAsc": "Net: low to high"
         }
@@ -191,9 +204,15 @@
         "nameRequired": "Требуется название группы",
         "minTransactions": "Выберите не менее {min} транзакций",
         "alreadyInGroup": "Некоторые выбранные транзакции уже принадлежат группе",
+        "tooManyTransactions": "A group can hold up to {max} transactions, this would make {count}. Transfers count both sides. Deselect some or split them into several groups.",
+        "alreadyInNamedGroup": "Some selected transactions are already in: {name}. A transaction can only be in one group – remove it from there first.",
         "createFailed": "Не удалось создать группу",
         "addFailed": "Не удалось добавить транзакции в группу"
       }
+    },
+    "excludeFromStats": {
+      "label": "Excluded from statistics",
+      "tooltip": "Kept out of the reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list."
     },
     "planned": {
       "label": "Запланировано",
@@ -205,6 +224,9 @@
     "pending": {
       "label": "Pending",
       "tooltip": "The bank hasn't booked this transaction yet. It doesn't affect the account balance."
+    },
+    "manualMatch": {
+      "tooltip": "Merged with a bank transaction"
     },
     "table": {
       "columns": {
@@ -222,9 +244,13 @@
         "refund": "Возврат",
         "split": "Разбиение"
       },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
+      },
       "outOfWallet": "Вне кошелька",
       "hint": "Нажмите строку для просмотра. Выберите строки для массового редактирования.",
-      "plannedRows": "{count} planned transactions",
+      "plannedRows": "{count} planned transaction | {count} planned transactions",
       "emptyTitle": "Нет транзакций, соответствующих фильтрам",
       "emptyDescription": "Измените или сбросьте фильтры.",
       "columnConfig": {
@@ -268,6 +294,7 @@
       "saveFailed": "Couldn't save {field}. Try again.",
       "bankTitle": "Set by your bank",
       "bankDescription": "Date, account and amount sync from your bank connection. Everything else on this transaction is yours to change.",
+      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
       "managedTitle": "Managed elsewhere",
       "managedDescription": "This transaction belongs to a portfolio, investment, vehicle or loan. Change it from its own page so balances stay correct.",
       "gotIt": "Got it",
@@ -276,12 +303,12 @@
     },
     "savedViews": {
       "trigger": "Views",
-      "empty": "No saved views yet. Set up filters, then save them as a view.",
+      "empty": "Пока нет сохраненных представлений. Настройте фильтры, затем сохраните их в виде представления.",
       "modified": "Filters changed",
       "update": "Update “{name}” with current filters",
       "updateShort": "Update view",
       "revert": "Revert",
-      "saveNew": "Save as new view",
+      "saveNew": "Сохранить как новое представление",
       "actions": "View actions",
       "rename": "Rename",
       "moveUp": "Move up",
@@ -308,7 +335,7 @@
       "loadError": "Couldn't load the Trash",
       "emptyTitle": "Trash is empty",
       "emptyDescription": "Deleted transactions stay here for {days} days before they're removed for good.",
-      "daysLeft": "1 day left | {count} days left",
+      "daysLeft": "остался 1 день | осталось {count} дней",
       "deletedOn": "deleted {date}",
       "transferTitle": "Transfer from {from} to {to}",
       "unknownAccount": "Unknown account",
@@ -335,7 +362,7 @@
         "counterpartInTrash": "Comes back when the linked transaction is restored too.",
         "links": {
           "refund": "Refund link with \"{name}\"",
-          "tracker": "Tracker \"{name}\"",
+          "tracker": "Трекер \"{name}\"",
           "group": "Group \"{name}\"",
           "subscription": "Subscription \"{name}\"",
           "subscriptionPeriod": "Subscription payment due {name}",

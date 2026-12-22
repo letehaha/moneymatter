@@ -120,6 +120,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.defaultEntryFeePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.platforms.form.entryFeeLabel')"
         :disabled="isPending"
@@ -128,6 +129,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.defaultMgmtFeePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.platforms.form.mgmtFeeLabel')"
         :disabled="isPending"
@@ -136,6 +138,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.defaultCarryPctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.platforms.form.carryLabel')"
         :disabled="isPending"
@@ -144,6 +147,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.defaultHurdlePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.platforms.form.hurdleLabel')"
         :disabled="isPending"

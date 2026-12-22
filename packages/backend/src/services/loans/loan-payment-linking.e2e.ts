@@ -1,4 +1,5 @@
 import { API_ERROR_CODES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, type RecordId } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
 import { subYears } from 'date-fns';
@@ -62,7 +63,17 @@ const createLoan = ({
   });
 
 /** Creates a plain (not-yet-linked) expense on `accountId`. */
-const createExpense = async ({ accountId, amount, time }: { accountId: RecordId; amount: number; time?: string }) => {
+const createExpense = async ({
+  accountId,
+  amount,
+  time,
+  categoryId,
+}: {
+  accountId: RecordId;
+  amount: number;
+  time?: string;
+  categoryId?: RecordId;
+}) => {
   const [tx] = await helpers.createTransaction({
     payload: helpers.buildTransactionPayload({
       accountId,
@@ -70,6 +81,7 @@ const createExpense = async ({ accountId, amount, time }: { accountId: RecordId;
       transactionType: TRANSACTION_TYPES.expense,
       transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
       ...(time ? { time } : {}),
+      ...(categoryId ? { categoryId } : {}),
     }),
     raw: true,
   });
@@ -93,11 +105,15 @@ const linkOnePayment = async ({
   return { loan, source, expense, loanLegId: loanLeg.id };
 };
 
+const findLegs = async ({ loanId }: { loanId: string }) =>
+  (await helpers.getTransactions({ raw: true })).filter((tx) => tx.accountId === loanId);
+
 describe('POST /loans/:id/link-payments', () => {
   it('links existing same-currency expenses as payments and reduces the loan balance', async () => {
     const loan = await createLoan({ initialBalance: 1_000 });
     const source = await helpers.createAccount({ raw: true });
-    const first = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+    const groceries = await helpers.addCustomCategory({ name: 'Groceries', color: '#00aa00', raw: true });
+    const first = await createExpense({ accountId: source.id as RecordId, amount: 300, categoryId: groceries.id });
     const second = await createExpense({ accountId: source.id as RecordId, amount: 200 });
 
     const result = await helpers.linkLoanPayments({
@@ -120,6 +136,8 @@ describe('POST /loans/:id/link-payments', () => {
       expect(leg.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
       expect(leg.transactionType).toBe(TRANSACTION_TYPES.income);
     });
+    // Each loan leg takes its expense's category.
+    expect(loanLegs.map((leg) => leg.categoryId).toSorted()).toEqual([groceries.id, second.categoryId].toSorted());
   });
 
   it('auto-converts a foreign-currency expense to the loan currency when linking', async () => {
@@ -180,6 +198,125 @@ describe('POST /loans/:id/link-payments', () => {
     expect(loanLegs.length).toBe(2);
     loanLegs.forEach((leg) => {
       expect(leg.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
+    });
+  });
+
+  describe('per-transaction principals', () => {
+    it('lowers the balance by each principal, linking rows with, without and with a zero one in one batch', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const withPrincipal = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+      const withoutPrincipal = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+      const interestOnly = await createExpense({ accountId: source.id as RecordId, amount: 50 });
+
+      const result = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [withPrincipal.id, withoutPrincipal.id, interestOnly.id],
+        principals: { [withPrincipal.id]: 200, [interestOnly.id]: 0 },
+        raw: true,
+      });
+
+      expect(result.linkedCount).toBe(3);
+      expect(result.loan.currentBalance).toBe(-700);
+
+      const txs = await helpers.getTransactions({ raw: true });
+      expect(txs.find((tx) => tx.id === withPrincipal.id)!.amount).toBe(300);
+      const loanLegs = txs.filter((tx) => tx.accountId === loan.id);
+      const principalLeg = loanLegs.find(
+        (leg) => leg.transferId === txs.find((tx) => tx.id === withPrincipal.id)!.transferId,
+      )!;
+      expect(principalLeg.amount).toBe(200);
+      expect(principalLeg.refAmount).toBe(200);
+      expect(loanLegs.map((leg) => Number(leg.amount)).toSorted((a, b) => a - b)).toEqual([0, 100, 200]);
+    });
+
+    it('rejects a principal on a cross-currency row, linking nothing', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const { account: usdAccount } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
+      const sameCurrency = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+      const crossCurrency = await createExpense({ accountId: usdAccount.id as RecordId, amount: 100 });
+
+      const response = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [sameCurrency.id, crossCurrency.id],
+        principals: { [crossCurrency.id]: 50 },
+      });
+
+      expect(response.statusCode).toBe(422);
+      expect(extractError(response).code).toBe(API_ERROR_CODES.validationError);
+      expect(await findLegs({ loanId: loan.id })).toHaveLength(0);
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+    });
+
+    it('rejects a principal above the row amount, and one for an id outside the selection, linking nothing', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const first = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+      const second = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+      const transactionIds = [first.id, second.id];
+
+      const tooBig = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds,
+        principals: { [first.id]: 300.01 },
+      });
+      expect(tooBig.statusCode).toBe(422);
+      expect(extractError(tooBig).code).toBe(API_ERROR_CODES.validationError);
+      expect(extractError(tooBig).message).toBe(t({ key: 'transactions.loanPrincipalExceedsPayment', locale: 'en' }));
+
+      const outsider = await createExpense({ accountId: source.id as RecordId, amount: 50 });
+      const unknown = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds,
+        principals: { [outsider.id]: 10 },
+      });
+      expect(unknown.statusCode).toBe(422);
+      expect(extractError(unknown).code).toBe(API_ERROR_CODES.validationError);
+
+      expect(await findLegs({ loanId: loan.id })).toHaveLength(0);
+      const txs = await helpers.getTransactions({ raw: true });
+      txs.forEach((tx) => expect(tx.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer));
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+    });
+
+    it('projects overpay from the principals, not the full amounts', async () => {
+      const loan = await createLoan({ initialBalance: 500 });
+      const source = await helpers.createAccount({ raw: true });
+      const first = await createExpense({ accountId: source.id as RecordId, amount: 400 });
+      const second = await createExpense({ accountId: source.id as RecordId, amount: 400 });
+
+      const result = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [first.id, second.id],
+        principals: { [first.id]: 200, [second.id]: 250 },
+        raw: true,
+      });
+
+      expect(result.linkedCount).toBe(2);
+      expect(result.loan.currentBalance).toBe(-50);
+    });
+
+    it('unlinking a principal-only payment restores the expense at its full amount', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const expense = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+      await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [expense.id],
+        principals: { [expense.id]: 200 },
+        raw: true,
+      });
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
+
+      const result = await helpers.unlinkLoanPayment({ id: loan.id, transactionId: expense.id, raw: true });
+
+      expect(result.loan.currentBalance).toBe(-1_000);
+      const restored = (await helpers.getTransactions({ raw: true })).find((tx) => tx.id === expense.id)!;
+      expect(restored.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+      expect(restored.amount).toBe(300);
+      expect(restored.refAmount).toBe(300);
+      expect(await findLegs({ loanId: loan.id })).toHaveLength(0);
     });
   });
 
@@ -343,6 +480,39 @@ describe('POST /loans/:id/link-payments', () => {
       const txBReloaded = allTxs.find((tx) => tx.id === txB.id);
       expect(txBReloaded?.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
       expect(txBReloaded?.accountId).toBe(source.id);
+    });
+
+    it('rejects a batch that contains a transaction with splits, keeping its splits and leaving the batch unlinked', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const categories = await helpers.getCategoriesList();
+      const [splitTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: source.id,
+          categoryId: categories[0]!.id,
+          amount: 100,
+          transactionType: TRANSACTION_TYPES.expense,
+          splits: [{ categoryId: categories[1]!.id, amount: 30 }],
+        }),
+        raw: true,
+      });
+      const plainTx = await createExpense({ accountId: source.id as RecordId, amount: 200 });
+      const balanceBefore = (await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance;
+
+      const response = await helpers.linkLoanPayments({ id: loan.id, transactionIds: [splitTx.id, plainTx.id] });
+
+      expect(response.statusCode).toBe(422);
+      expect(extractError(response).code).toBe(API_ERROR_CODES.validationError);
+      expect(extractError(response).message).toMatch(/split/i);
+
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(balanceBefore);
+
+      const splitReloaded = await helpers.getTransactionById({ id: splitTx.id, raw: true });
+      expect(splitReloaded?.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+      expect(splitReloaded?.splits).toHaveLength(1);
+
+      const plainReloaded = await helpers.getTransactionById({ id: plainTx.id, raw: true });
+      expect(plainReloaded?.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
     });
 
     it('rejects transaction IDs belonging to another user (security boundary)', async () => {
@@ -527,6 +697,35 @@ describe('POST /loans/:id/unlink-payment', () => {
     // Exactly two loan-side income legs remain (for the first and third payments).
     const loanLegs = txs.filter((tx) => tx.accountId === loan.id);
     expect(loanLegs.length).toBe(2);
+
+    // A payment saved without a category is restored under the default category; a set one stays.
+    const [groceries, userDefaultCategoryId] = await Promise.all([
+      helpers.addCustomCategory({ name: 'Groceries', color: '#00aa00', raw: true }),
+      helpers.getUserDefaultCategoryId(),
+    ]);
+    const uncategorized = await helpers.payLoan({
+      accountId: source.id,
+      loanId: loan.id,
+      amount: 100,
+      omitCategory: true,
+    });
+    const categorized = await helpers.payLoan({
+      accountId: source.id,
+      loanId: loan.id,
+      amount: 100,
+      categoryId: groceries.id,
+    });
+
+    for (const { cashLeg } of [uncategorized, categorized]) {
+      await helpers.unlinkLoanPayment({ id: loan.id, transactionId: cashLeg.id, raw: true });
+    }
+
+    const afterUnlink = await helpers.getTransactions({ raw: true });
+    const categoryOf = (id: string) => afterUnlink.find((tx) => tx.id === id)?.categoryId;
+    expect({
+      uncategorized: categoryOf(uncategorized.cashLeg.id),
+      categorized: categoryOf(categorized.cashLeg.id),
+    }).toEqual({ uncategorized: userDefaultCategoryId, categorized: groceries.id });
   });
 
   describe('invalid requests', () => {

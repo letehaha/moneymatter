@@ -2,21 +2,17 @@
 import { config } from '@/common/config';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
-import { useGoals } from '@/composable/data-queries/goals';
 import type { GoalModel } from '@bt/shared/types';
 import { BookOpenIcon, PlusIcon } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 import GoalFormDialog from './components/goal-form-dialog.vue';
 import GoalList from './components/goal-list.vue';
 import GoalsAccessCallout from './components/goals-access-callout.vue';
-import GoalsFeasibilityBanner from './components/goals-feasibility-banner.vue';
+import GoalsTrialChip from './components/goals-trial-chip.vue';
 import { useGoalsAccess } from './composables/use-goals-access';
 
-const { data, isError } = useGoals();
 const { canWrite } = useGoalsAccess();
-
-const goals = computed(() => data.value ?? []);
 
 const isFormOpen = ref(false);
 const editingGoal = ref<GoalModel | undefined>();
@@ -28,10 +24,10 @@ const openForm = ({ goal }: { goal?: GoalModel } = {}) => {
 </script>
 
 <template>
-  <PageWrapper class="grid max-w-5xl gap-4">
+  <PageWrapper class="grid gap-4">
     <div class="@container/goals-header flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-2xl font-bold tracking-tight">{{ $t('goals.title') }}</h1>
           <Button as-child variant="ghost" size="sm" class="text-muted-foreground">
             <a
@@ -44,6 +40,7 @@ const openForm = ({ goal }: { goal?: GoalModel } = {}) => {
               <span class="hidden @xl/goals-header:inline">{{ $t('goals.docs.howItWorks') }}</span>
             </a>
           </Button>
+          <GoalsTrialChip />
         </div>
         <p class="text-muted-foreground mt-1 text-sm">{{ $t('goals.description') }}</p>
       </div>
@@ -54,8 +51,6 @@ const openForm = ({ goal }: { goal?: GoalModel } = {}) => {
     </div>
 
     <GoalsAccessCallout />
-
-    <GoalsFeasibilityBanner v-if="!isError && goals.length" :goals="goals" />
 
     <GoalList :can-write="canWrite" @create="openForm()" @edit="(goal) => openForm({ goal })" />
 

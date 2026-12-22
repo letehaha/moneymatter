@@ -16,7 +16,12 @@ import { type InlineCellMode, getInlineCellMode } from './inline-cell-mode';
 const manual = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
 const bank = { type: ACCOUNT_TYPES.monobank, accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
 const vehicle = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.vehicle } as AccountModel;
+const asset = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.asset } as AccountModel;
 const sharedWithMe = { ...manual, share: { isOwner: false } } as AccountModel;
+const SEAM = '2026-11-01T00:00:00.000Z';
+const seamBank = { ...bank, bankSeamAt: SEAM } as AccountModel;
+const preSeam = { accountType: ACCOUNT_TYPES.system, time: new Date(new Date(SEAM).getTime() - 1) };
+const atSeam = { accountType: ACCOUNT_TYPES.system, time: new Date(SEAM) };
 
 const buildTx = (overrides: Partial<TransactionModel> = {}) =>
   ({
@@ -40,15 +45,17 @@ const ROW_COLUMNS = [
 const modesFor = ({
   tx,
   account,
+  oppositeTx,
   oppositeAccount,
   canEdit = true,
 }: {
   tx: TransactionModel;
   account: AccountModel | undefined;
+  oppositeTx?: TransactionModel | undefined;
   oppositeAccount?: AccountModel;
   canEdit?: boolean;
 }) =>
-  ROW_COLUMNS.map((column) => getInlineCellMode({ tx, column, account, oppositeAccount, canEdit }))
+  ROW_COLUMNS.map((column) => getInlineCellMode({ tx, column, account, oppositeTx, oppositeAccount, canEdit }))
     .map((mode) => mode[0])
     .join(' ');
 
@@ -58,6 +65,83 @@ describe('getInlineCellMode', () => {
     ['manual row', { tx: buildTx(), account: manual }, 'e e e e e e e'],
     ['bank-connected row', { tx: buildTx(), account: bank }, 'b b e e b e e'],
     ['planned row on a bank account', { tx: buildTx({ isPlanned: true }), account: bank }, 'e e e e e e e'],
+    ['manual row before the bank seam', { tx: buildTx(preSeam), account: seamBank }, 'e e e e e e e'],
+    ['manual row at the bank seam', { tx: buildTx(atSeam), account: seamBank }, 'e e e e e e e'],
+    [
+      'locked balance adjustment',
+      { tx: buildTx({ ...atSeam, isLockedBalanceAdjustment: true }), account: seamBank },
+      'b b e e b e e',
+    ],
+    ['manual row on a bank account without a seam', { tx: buildTx(atSeam), account: bank }, 'e e e e e e e'],
+    [
+      'bank row before the bank seam',
+      { tx: buildTx({ ...preSeam, accountType: ACCOUNT_TYPES.monobank }), account: seamBank },
+      'b b e e b e e',
+    ],
+    [
+      'transfer leg to a pre-seam manual row',
+      {
+        tx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: manual,
+        oppositeTx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        oppositeAccount: seamBank,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'transfer leg to a manual row at the seam',
+      {
+        tx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: manual,
+        oppositeTx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        oppositeAccount: seamBank,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'pre-seam manual leg on the linked account, other leg on a manual account',
+      {
+        tx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: seamBank,
+        oppositeTx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        oppositeAccount: manual,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'manual leg at the seam on the linked account, other leg on a manual account',
+      {
+        tx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: seamBank,
+        oppositeTx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        oppositeAccount: manual,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'transfer leg whose other leg on a linked account is not loaded',
+      {
+        tx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: manual,
+        oppositeTx: undefined,
+        oppositeAccount: seamBank,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'transfer leg whose other leg is a bank row on an account that is not loaded',
+      {
+        tx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: manual,
+        oppositeTx: buildTx({
+          ...preSeam,
+          accountType: ACCOUNT_TYPES.monobank,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        }),
+        oppositeAccount: undefined,
+      },
+      'b b n n b e e',
+    ],
     [
       'transfer between manual accounts',
       {
@@ -68,10 +152,24 @@ describe('getInlineCellMode', () => {
       'd d n n d e e',
     ],
     [
-      'manual leg of a transfer to a bank account',
+      'manual leg of a transfer to a bank account whose other leg is not loaded',
       {
         tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
         account: manual,
+        oppositeAccount: bank,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'manual leg of a transfer whose other leg is a bank row',
+      {
+        tx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: manual,
+        oppositeTx: buildTx({
+          ...atSeam,
+          accountType: ACCOUNT_TYPES.monobank,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        }),
         oppositeAccount: bank,
       },
       'b b n n b e e',
@@ -134,6 +232,22 @@ describe('getInlineCellMode', () => {
       { tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet }), account: vehicle },
       'm m m m m m m',
     ],
+    [
+      'valuation on a value-tracked account',
+      {
+        tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet, valueSetTo: 1200 }),
+        account: asset,
+      },
+      'm m m m m m m',
+    ],
+    [
+      'valuation that sets a zero value',
+      {
+        tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet, valueSetTo: 0 }),
+        account: asset,
+      },
+      'm m m m m m m',
+    ],
     ['row on an account shared with the caller', { tx: buildTx(), account: sharedWithMe }, 'e n e e e e e'],
     ['row the caller cannot edit', { tx: buildTx(), account: manual, canEdit: false }, 'n n n n n n n'],
     ['row whose account is not loaded', { tx: buildTx(), account: undefined }, 'n n n n n n n'],
@@ -143,7 +257,14 @@ describe('getInlineCellMode', () => {
 
   it('keeps non-editable columns on the row click', () => {
     const modes = [TABLE_COLUMN.refAmount, TABLE_COLUMN.group, TABLE_COLUMN.splitIndicator].map((column) =>
-      getInlineCellMode({ tx: buildTx(), column, account: manual, oppositeAccount: undefined, canEdit: true }),
+      getInlineCellMode({
+        tx: buildTx(),
+        column,
+        account: manual,
+        oppositeTx: undefined,
+        oppositeAccount: undefined,
+        canEdit: true,
+      }),
     );
 
     expect(modes).toEqual<InlineCellMode[]>(['na', 'na', 'na']);

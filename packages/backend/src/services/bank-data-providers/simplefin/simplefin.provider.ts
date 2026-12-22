@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BANK_PROVIDER_TYPE, NO_CURRENCY_CODE, type RecordId } from '@bt/shared/types';
+import { isCurrencyCodeFormat } from '@common/lib/currency-code-format';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import {
@@ -13,7 +14,11 @@ import {
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
+import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
+import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
+import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { BaseBankDataProvider, ProviderAccount, ProviderMetadata } from '@services/bank-data-providers';
+import { withTransaction } from '@services/common/with-transaction';
 
 import { SyncStatus, setAccountSyncStatus, setAccountsSyncStatus } from '../sync/sync-status-tracker';
 import { PROVIDER_TO_ACCOUNT_TYPE } from '../types';
@@ -226,9 +231,10 @@ export class SimplefinProvider extends BaseBankDataProvider {
       const currency = account.currency?.toUpperCase() || NO_CURRENCY_CODE;
 
       // SimpleFIN currency may also be a URL (crypto / non-standard). The rest
-      // of the app keys accounts on ISO 4217 codes, so skip anything that isn't
-      // a recognizable 3-letter code rather than fail the whole connection.
-      if (!this.isIsoCurrency(currency)) {
+      // of the app keys accounts on currency codes, so skip anything that isn't
+      // shaped like one rather than fail the whole connection. Whether the code
+      // exists and is visible to the user is checked when the account is connected.
+      if (!isCurrencyCodeFormat(currency)) {
         logger.info(
           `[SimpleFIN] Skipping account ${account.id} (${account.name}): unsupported currency "${account.currency}"`,
         );
@@ -241,7 +247,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
         externalId: account.id,
         name: account.name,
         type: 'bank' as const,
-        balance: Money.fromDecimal(account.balance).toCents(),
+        balance: Money.fromDecimal(account.balance),
         currency,
         metadata: {
           institutionName: org.name,
@@ -358,21 +364,44 @@ export class SimplefinProvider extends BaseBankDataProvider {
           });
         }
 
-        const createdIds = await this.persistAccountTransactions({
-          connection,
-          account,
-          transactions: bucket.transactions,
-          matchPlanned,
-          // The fetched window is the widest any account needs, so each account
-          // gates row creation on its own start.
-          createFromDate,
-        });
-
-        if (bucket.balance != null) {
-          await writeBankBalanceWithHistory({
-            account,
-            balance: Money.fromDecimal(bucket.balance),
+        // Written under the account row lock, which unlink also takes, so rows land only
+        // while the account is still linked to this connection.
+        const createdIds = await withTransaction(async () => {
+          const linked = await lockLinkedBankAccount({
+            accountId: account.id,
+            connectionId,
+            externalId: account.externalId,
           });
+          if (!linked) return null;
+
+          const ids = await this.persistAccountTransactions({
+            connection,
+            account: linked,
+            transactions: bucket.transactions,
+            matchPlanned,
+            // The fetched window is the widest any account needs, so each account
+            // gates row creation on its own start.
+            createFromDate,
+          });
+
+          if (bucket.balance != null) {
+            await writeBankBalanceWithHistory({
+              account: linked,
+              balance: Money.fromDecimal(bucket.balance),
+            });
+          }
+
+          await runPendingLinkAbsorb({ accountId: account.id, userId });
+          await stampBankHistorySeam({ accountId: account.id });
+          return ids;
+        })();
+
+        if (!createdIds) {
+          logger.info(
+            `[SimpleFIN] Sync skipped for account ${account.id}: no longer linked to connection ${connectionId}`,
+          );
+          await setAccountSyncStatus({ accountId: account.id, status: SyncStatus.COMPLETED, userId });
+          continue;
         }
 
         await linkAndEmitSyncedTransactions({
@@ -805,10 +834,6 @@ export class SimplefinProvider extends BaseBankDataProvider {
     } catch {
       return undefined;
     }
-  }
-
-  private isIsoCurrency(code: string): boolean {
-    return /^[A-Z]{3}$/.test(code);
   }
 
   private isValidConnectInput(credentials: unknown): credentials is SimplefinConnectInput {

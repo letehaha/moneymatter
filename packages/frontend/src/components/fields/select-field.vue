@@ -1,6 +1,7 @@
 <script lang="ts" setup generic="T extends Record<string, any>">
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
+import { type ControlSize } from '@/components/lib/ui/control-size';
 import * as Select from '@/components/lib/ui/select';
 import { cn } from '@/lib/utils';
 import { debounce } from 'lodash-es';
@@ -40,6 +41,9 @@ const props = withDefaults(
     /** Lists the matching options first under their own label; a search shows one flat list. */
     pinnedGroup?: SelectPinnedGroup<T>;
     triggerClass?: string;
+    triggerAriaLabel?: string;
+    contentClass?: string;
+    size?: ControlSize;
   }>(),
   {
     placeholder: undefined,
@@ -55,6 +59,9 @@ const props = withDefaults(
     required: false,
     pinnedGroup: undefined,
     triggerClass: undefined,
+    triggerAriaLabel: undefined,
+    contentClass: undefined,
+    size: 'default',
   },
 );
 
@@ -63,6 +70,8 @@ const emit = defineEmits<{
 }>();
 
 const searchQuery = ref('');
+/** The query the visible options were filtered by; it trails `searchQuery` by the debounce. */
+const appliedQuery = ref('');
 const selectedValue = computed(() => props.modelValue);
 const debouncedFilteredValues = ref<T[]>(props.values);
 
@@ -138,6 +147,7 @@ watch(
   debounce((query: string) => {
     const lowerCaseQuery = query.toLowerCase();
     isFiltered.value = Boolean(query);
+    appliedQuery.value = query;
     // Matches the visible label plus any extra searchKeys fields, so labels with
     // computed parts (translations, suffixes) stay searchable alongside raw fields.
     debouncedFilteredValues.value = props.values.filter((item) => {
@@ -165,8 +175,9 @@ watch(
       <!-- A `label` would forward clicks anywhere on it to the first button slotted
            into label-right; the select itself sits outside FieldLabel either way. -->
       <FieldLabel :label="label" :only-template="Boolean($slots['label-right'])">
-        <template v-if="required" #label-after>
-          <span class="text-destructive-text" aria-hidden="true">*</span>
+        <template v-if="required || $slots['label-after']" #label-after>
+          <span v-if="required" class="text-destructive-text" aria-hidden="true">*</span>
+          <slot name="label-after" />
         </template>
         <template v-if="$slots['label-right']" #label-right>
           <slot name="label-right" />
@@ -178,16 +189,12 @@ watch(
          and the addon become direct flex children and share one joined outline. -->
     <div :class="cn($slots['field-right'] && 'flex items-stretch')">
       <Select.Select v-model="selectedKey" :open="isOpen" :disabled="disabled" @update:open="onOpenChange">
-        <div ref="triggerWrapperRef" :class="cn('group relative', $slots['field-right'] && 'min-w-0 flex-1')">
+        <div ref="triggerWrapperRef" :class="cn('relative', $slots['field-right'] && 'min-w-0 flex-1')">
           <Select.SelectTrigger
-            :class="
-              cn(
-                'not-dark:group-hover:bg-accent w-full',
-                $slots['field-right'] && 'rounded-r-none border-r-0',
-                triggerClass,
-              )
-            "
+            :class="cn('w-full', $slots['field-right'] && 'rounded-r-none border-r-0', triggerClass)"
+            :size="size"
             :aria-required="required || undefined"
+            :aria-label="triggerAriaLabel"
           >
             <Select.SelectValue
               :class="cn('min-w-0 flex-1', showClear && 'pe-5.5')"
@@ -207,14 +214,14 @@ watch(
             type="button"
             :disabled="disabled"
             :aria-label="t('common.components.selectField.clearSelection')"
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute end-8 top-1/2 -translate-y-1/2 rounded focus:outline-none focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50"
+            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/25 absolute end-8 top-1/2 -translate-y-1/2 rounded focus:outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50"
             @click="clearSelection"
           >
             <XIcon class="size-3.5" />
           </button>
         </div>
 
-        <Select.SelectContent>
+        <Select.SelectContent :native-scroll="withSearch || !!searchKeys" :class="contentClass">
           <template v-if="hasOpened && (withSearch || !!searchKeys)" #header>
             <div class="border-border border-b p-2">
               <input-field
@@ -235,7 +242,7 @@ watch(
             </div>
           </template>
 
-          <template v-for="(section, index) in sections" :key="section.label ?? ''">
+          <template v-for="(section, index) in sections" :key="index">
             <Select.SelectSeparator v-if="index > 0" />
             <component :is="section.label ? Select.SelectGroup : 'div'" :class="section.label ? 'p-0' : 'contents'">
               <Select.SelectLabel v-if="section.label" class="text-muted-foreground text-xs">
@@ -247,7 +254,7 @@ watch(
                 :value="getKeyFromItem(item)"
                 :disabled="optionDisabled ? optionDisabled(item) : undefined"
               >
-                <slot name="item" :item="item" :label="getLabelFromValue(item)">
+                <slot name="item" :item="item" :label="getLabelFromValue(item)" :query="appliedQuery">
                   {{ getLabelFromValue(item) }}
                 </slot>
               </Select.SelectItem>

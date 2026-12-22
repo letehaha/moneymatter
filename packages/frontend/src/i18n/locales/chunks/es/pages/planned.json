@@ -59,22 +59,23 @@
       "frequency": {
         "weekly": "Semanal",
         "biweekly": "Quincenal",
+        "semiMonthly": "Twice a month",
         "monthly": "Mensual",
         "quarterly": "Trimestral",
         "semiAnnual": "Semestral",
         "annual": "Anual",
-        "custom": "Custom",
+        "custom": "Personalizado",
         "every": {
-          "day": "Every day | Every {count} days",
-          "week": "Every week | Every {count} weeks",
-          "month": "Every month | Every {count} months",
-          "year": "Every year | Every {count} years"
+          "day": "Todos los días | Cada {count} días",
+          "week": "Todas las semanas | Cada {count} semanas",
+          "month": "Cada mes | Cada {count} meses",
+          "year": "Cada año | Cada {count} años"
         },
         "units": {
-          "day": "day | days",
-          "week": "week | weeks",
-          "month": "month | months",
-          "year": "year | years"
+          "day": "día | días",
+          "week": "semana | semanas",
+          "month": "mes | meses",
+          "year": "año | años"
         }
       },
       "matchSource": {
@@ -99,11 +100,33 @@
         "amountPlaceholder": "0.00",
         "currencyLabel": "Moneda",
         "frequencyLabel": "Frecuencia",
-        "intervalCountLabel": "Repeat every",
-        "intervalCountPlaceholder": "e.g. 30",
-        "intervalUnitLabel": "Unit",
-        "intervalUnitPlaceholder": "Select a unit",
-        "validationIntervalCount": "Enter a whole number from 1 to {max}",
+        "intervalCountLabel": "Repetir cada",
+        "intervalCountPlaceholder": "ej. 30",
+        "intervalUnitLabel": "Unidad",
+        "intervalUnitPlaceholder": "Seleccionar una unidad",
+        "validationIntervalCount": "Introduce un número entero del 1 al {max}",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Fecha de inicio",
         "endDateLabel": "Fecha de fin",
         "accountLabel": "Cuenta",
@@ -170,7 +193,8 @@
           "note": "Nota",
           "amount": "Importe",
           "transactionType": "Tipo de transacción",
-          "account": "Cuenta"
+          "account": "Cuenta",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Ingreso",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "Aún no hay períodos de pago.",
         "dueOn": "Vence {date}",
         "paidAt": "Pagado {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Ver transacción",
-        "paymentInTrash": "Payment in Trash",
+        "paymentInTrash": "Pago en Papelera",
         "actions": {
           "markPaid": "Marcar como pagado",
-          "skip": "Omitir"
+          "skip": "Omitir",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Marcar como pagado",
           "skip": "Omitir",
           "unlinkTransaction": "Desvincular transacción",
-          "revert": "Revertir"
+          "revert": "Revertir",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Revertir período",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "La transacción vinculada será desconectada y este período será marcado como no pagado.",
           "revertDescriptionDeletesTransaction": "La transacción generada será eliminada y este período será marcado como no pagado."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Período omitido",
           "skipFailed": "Error al omitir el período",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Error al desvincular la transacción",
           "periodReverted": "Período revertido",
           "revertFailed": "Error al revertir el período",
-          "transactionLoadFailed": "Error al cargar la transacción"
+          "transactionLoadFailed": "Error al cargar la transacción",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

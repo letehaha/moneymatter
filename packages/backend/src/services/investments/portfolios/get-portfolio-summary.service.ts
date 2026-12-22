@@ -6,6 +6,7 @@ import PortfolioBalances from '@models/investments/portfolio-balances.model';
 import Portfolios from '@models/investments/portfolios.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRefAmountFromParams } from '@services/calculate-ref-amount.service';
+import { INVESTMENT_CONVERSION_DECIMALS } from '@services/calculate-ref-amount.utils';
 import { withTransaction } from '@services/common/with-transaction';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
 import { getHoldingValues } from '@services/investments/holdings/get-holding-values.service';
@@ -14,7 +15,6 @@ import * as userExchangeRateService from '@services/user-exchange-rate';
 interface GetPortfolioSummaryParams {
   userId: number;
   portfolioId: string;
-  date?: Date;
 }
 
 interface PortfolioSummaryResult {
@@ -82,7 +82,6 @@ const resolveDisplayCurrency = async ({
 const getPortfolioSummaryImpl = async ({
   userId,
   portfolioId,
-  date,
 }: GetPortfolioSummaryParams): Promise<PortfolioSummaryResult> => {
   // Verify portfolio exists and belongs to user
   const portfolio = await findOrThrowNotFound({
@@ -103,10 +102,12 @@ const getPortfolioSummaryImpl = async ({
 
   const baseCurrencyCode = userCurrency.currency.code;
 
-  const conversionDate = date || new Date();
+  const conversionDate = new Date();
   const display = await resolveDisplayCurrency({ userId, portfolio, baseCurrencyCode, date: conversionDate });
   const toDisplay = (amount: Money): string =>
-    calculateRefAmountFromParams({ amount, rate: display.rate }).toNumber().toFixed(2);
+    calculateRefAmountFromParams({ amount, rate: display.rate, ...INVESTMENT_CONVERSION_DECIMALS })
+      .toNumber()
+      .toFixed(2);
 
   // Fetch portfolio cash balances across all currencies
   const balances = await PortfolioBalances.findAll({
@@ -122,7 +123,7 @@ const getPortfolioSummaryImpl = async ({
   }
 
   // Get all holdings with their gain/loss calculations
-  const holdings = await getHoldingValues({ portfolioId, date, userId });
+  const holdings = await getHoldingValues({ portfolioId, userId });
 
   if (holdings.length === 0) {
     // Return zero values for holdings but include cash
@@ -166,7 +167,7 @@ const getPortfolioSummaryImpl = async ({
       }));
       baseRates.set(currencyCode, rate);
     }
-    return calculateRefAmountFromParams({ amount, rate });
+    return calculateRefAmountFromParams({ amount, rate, ...INVESTMENT_CONVERSION_DECIMALS });
   };
 
   for (const holding of holdings) {

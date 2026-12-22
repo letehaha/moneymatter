@@ -6,6 +6,7 @@ import {
   getAvailableAccounts,
   listConnections,
 } from '@/api/bank-data-providers';
+import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import BankConnectionLogo from '@/components/common/bank-connection-logo.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
@@ -15,28 +16,37 @@ import { Label } from '@/components/lib/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/lib/ui/radio-group';
 import * as Select from '@/components/lib/ui/select';
 import { useNotificationCenter } from '@/components/notification-center';
+import { ApiErrorResponseError } from '@/js/errors';
+import { captureException } from '@/lib/sentry';
+import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { useFormatCurrency } from '@/composable/formatters';
+import { getCurrencyDecimals, trimAmountNoise } from '@/js/helpers/currency-decimals';
 import { cn } from '@/lib/utils';
 import { useAccountsStore } from '@/stores';
-import { AccountModel, type LinkResidualTarget } from '@bt/shared/types';
+import { AccountModel, type LinkResidualTarget, PROVIDER_TO_ACCOUNT_TYPE, isDebtStyleAccount } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { CheckIcon, Link2Icon } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   account: AccountModel;
 }>();
 
+const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();
-const { formatAmountByCurrencyCode } = useFormatCurrency();
+const { formatAmountByCurrencyCode, formatAccountAmount } = useFormatCurrency();
 const accountsStore = useAccountsStore();
+const { data: userSettings } = useUserSettings();
 const queryClient = useQueryClient();
 
 const isAccountLinkedToBank = computed(() => !!props.account.bankDataProviderConnectionId);
 const isSystemAccount = computed(() => props.account.type === 'system');
 
 // Only show for system accounts that are not yet linked
-const showLinkOption = computed(() => isSystemAccount.value && !isAccountLinkedToBank.value);
+const showLinkOption = computed(
+  () => isSystemAccount.value && !isAccountLinkedToBank.value && !config.isBankLinkingDisabled,
+);
 
 // Dialog state
 const isDialogOpen = ref(false);
@@ -89,30 +99,36 @@ const linkAccount = async () => {
   if (!canConfirmLink.value) return;
 
   isLinking.value = true;
+  let result: Awaited<ReturnType<typeof linkAccountToBankConnection>>;
   try {
-    const result = await linkAccountToBankConnection({
+    result = await linkAccountToBankConnection({
       accountId: props.account.id,
       connectionId: selectedConnectionId.value!,
       externalAccountId: selectedExternalAccountId.value!,
       residualTarget: balanceDifference.value !== 0 ? residualTarget.value : undefined,
     });
-
-    // Refresh accounts store
-    await accountsStore.loadAccounts();
-    queryClient.invalidateQueries({
-      predicate: (query) => {
-        const queryKey = query.queryKey as string[];
-        return queryKey.includes(VUE_QUERY_GLOBAL_PREFIXES.transactionChange);
-      },
-    });
-
-    addSuccessNotification(result.message);
-    resetForm();
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An error occurred while trying to link account';
-    addErrorNotification(errorMessage);
+    if (!(error instanceof ApiErrorResponseError)) {
+      captureException({ error, context: { source: 'linkAccount', accountId: props.account.id } });
+    }
+    addErrorNotification(error instanceof Error ? error.message : t('pages.account.link.linkFailed'));
+    return;
   } finally {
     isLinking.value = false;
+  }
+
+  addSuccessNotification(result.message);
+  resetForm();
+  queryClient.invalidateQueries({
+    predicate: (query) => {
+      const queryKey = query.queryKey as string[];
+      return queryKey.includes(VUE_QUERY_GLOBAL_PREFIXES.transactionChange);
+    },
+  });
+  const refresh = await accountsStore.loadAccounts();
+  if (refresh.isError) {
+    addErrorNotification(t('pages.account.link.refreshFailed'));
+    captureException({ error: refresh.error, context: { source: 'linkAccountRefresh', accountId: props.account.id } });
   }
 };
 
@@ -128,13 +144,32 @@ const selectedExternalAccount = computed(() => {
   return externalAccounts.value.find((a) => a.externalId === selectedExternalAccountId.value);
 });
 
-const systemOwnFunds = computed(() => props.account.currentBalance - props.account.creditLimit);
+// Limit-inclusive providers compare own funds (balance minus limit), debt-style ones raw balances.
+const isDebtStyleProvider = computed(
+  () =>
+    !!selectedConnection.value &&
+    isDebtStyleAccount({ accountType: PROVIDER_TO_ACCOUNT_TYPE[selectedConnection.value.providerType] }),
+);
+const comparableBalance = ({ balance, creditLimit }: { balance: number; creditLimit: number }) =>
+  isDebtStyleProvider.value ? balance : balance - creditLimit;
+
+// A manual balance embeds the limit only when the user counts it in stats.
+const systemOwnFunds = computed(() =>
+  !isDebtStyleProvider.value || userSettings.value?.includeCreditLimitInStats
+    ? props.account.currentBalance - props.account.creditLimit
+    : props.account.currentBalance,
+);
 const externalOwnFunds = computed(() =>
-  selectedExternalAccount.value ? selectedExternalAccount.value.balance - selectedExternalAccount.value.creditLimit : 0,
+  selectedExternalAccount.value ? comparableBalance(selectedExternalAccount.value) : 0,
 );
 
 const balanceDifference = computed(() =>
-  selectedExternalAccount.value ? Number((externalOwnFunds.value - systemOwnFunds.value).toFixed(2)) : 0,
+  selectedExternalAccount.value
+    ? trimAmountNoise({
+        value: externalOwnFunds.value - systemOwnFunds.value,
+        decimals: getCurrencyDecimals({ code: props.account.currencyCode, meta: props.account.currencyMeta }),
+      })
+    : 0,
 );
 
 const currencyMismatch = computed(() => {
@@ -251,7 +286,9 @@ const linkingError = computed(() => {
               </template>
               <template v-else-if="hasExternalAccounts">
                 <Select.SelectItem v-for="acc in externalAccounts" :key="acc.externalId" :value="acc.externalId">
-                  {{ acc.name }} ({{ formatAmountByCurrencyCode(acc.balance - acc.creditLimit, acc.currency) }})
+                  {{ acc.name }} ({{
+                    formatAmountByCurrencyCode({ amount: comparableBalance(acc), currencyCode: acc.currency })
+                  }})
                 </Select.SelectItem>
               </template>
               <template v-else>
@@ -275,13 +312,19 @@ const linkingError = computed(() => {
             <div>
               <p class="text-muted-foreground">{{ $t('pages.account.link.systemAccount') }}</p>
               <p class="font-mono">
-                {{ formatAmountByCurrencyCode(systemOwnFunds, account.currencyCode) }}
+                {{ formatAccountAmount({ amount: systemOwnFunds, account, fullPrecision: true }) }}
               </p>
             </div>
             <div>
               <p class="text-muted-foreground">{{ $t('pages.account.link.externalAccount') }}</p>
               <p class="font-mono">
-                {{ formatAmountByCurrencyCode(externalOwnFunds, selectedExternalAccount.currency) }}
+                {{
+                  formatAmountByCurrencyCode({
+                    amount: externalOwnFunds,
+                    currencyCode: selectedExternalAccount.currency,
+                    fullPrecision: true,
+                  })
+                }}
               </p>
             </div>
           </div>
@@ -296,7 +339,7 @@ const linkingError = computed(() => {
                 )
               "
             >
-              {{ formatAmountByCurrencyCode(balanceDifference, account.currencyCode) }}
+              {{ formatAccountAmount({ amount: balanceDifference, account, fullPrecision: true }) }}
             </p>
           </div>
 

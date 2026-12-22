@@ -189,6 +189,69 @@ describe('GET /stats/cash-flow', () => {
     expect(categoryEntry!.name).not.toBe('Unknown');
     expect(categoryEntry!.color).toBe('#AABBCC');
   });
+
+  describe('stored timezone day boundaries', () => {
+    const TWO_MONTHS = { from: '2025-01-01', to: '2025-02-28', granularity: 'monthly' as const };
+
+    const addExpense = async ({ time }: { time: string }) => {
+      const account = await helpers.createAccount({ raw: true });
+      await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({
+            accountId: account.id,
+            amount: 10,
+            transactionType: TRANSACTION_TYPES.expense,
+          }),
+          time: new Date(time).toISOString(),
+        },
+        raw: true,
+      });
+    };
+
+    const expensesPerPeriod = async ({ range, timezone }: { range: typeof RANGE; timezone?: string }) => {
+      await helpers.patchUserSettings({ patch: { timezone: timezone ?? 'UTC' } });
+      const result = await helpers.getCashFlow({ ...range, raw: true });
+      return result.periods.map((period) => period.expenses);
+    };
+
+    it('counts an expense on the local 1st in the month starting that day', async () => {
+      await addExpense({ time: '2025-02-01T02:22:00+03:00' });
+
+      expect(await expensesPerPeriod({ range: TWO_MONTHS, timezone: 'Europe/Istanbul' })).toEqual([0, 10]);
+      expect(
+        await expensesPerPeriod({
+          range: { from: '2025-02-01', to: '2025-02-28', granularity: 'monthly' },
+          timezone: 'Europe/Istanbul',
+        }),
+      ).toEqual([10]);
+    });
+
+    it('counts an evening expense on the local last day for a negative offset', async () => {
+      await addExpense({ time: '2025-01-31T21:00:00-06:00' });
+
+      expect(await expensesPerPeriod({ range: RANGE, timezone: 'America/Chicago' })).toEqual([10]);
+      expect(await expensesPerPeriod({ range: TWO_MONTHS, timezone: 'America/Chicago' })).toEqual([10, 0]);
+    });
+
+    it('falls back to UTC days without a stored timezone', async () => {
+      await addExpense({ time: '2025-02-01T02:22:00+03:00' });
+
+      expect(await expensesPerPeriod({ range: TWO_MONTHS })).toEqual([10, 0]);
+    });
+
+    it('uses and stores the X-Timezone header without a stored timezone, and the stored one over it', async () => {
+      await addExpense({ time: '2025-02-01T02:22:00+03:00' });
+      const headers = { 'X-Timezone': 'Europe/Istanbul' };
+
+      const fromHeader = await helpers.getCashFlow({ ...TWO_MONTHS, headers, raw: true });
+      expect(fromHeader.periods.map((period) => period.expenses)).toEqual([0, 10]);
+      expect((await helpers.getUserSettings({ raw: true })).timezone).toBe('Europe/Istanbul');
+
+      await helpers.patchUserSettings({ patch: { timezone: 'UTC' } });
+      const fromStored = await helpers.getCashFlow({ ...TWO_MONTHS, headers, raw: true });
+      expect(fromStored.periods.map((period) => period.expenses)).toEqual([10, 0]);
+    });
+  });
 });
 
 describe('GET /stats/cash-flow — refunds and splits', () => {

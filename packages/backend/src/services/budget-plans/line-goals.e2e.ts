@@ -260,7 +260,7 @@ describe('Budget line goals: CRUD', () => {
       { frequency: 'every_period', behavior: 'refill_up_to', amount: 10, fundingCap: -1 },
       { frequency: 'every_period', behavior: 'budget_another', amount: 0 },
       { frequency: 'every_period', behavior: 'budget_another', amount: -5 },
-      { frequency: 'every_period', behavior: 'budget_another', amount: 10.005 },
+      { frequency: 'every_period', behavior: 'budget_another', amount: 0.004 },
       { frequency: 'monthly', behavior: 'budget_another', amount: 10 },
       { behavior: 'budget_another', amount: 10 },
     ];
@@ -580,7 +580,7 @@ describe('Budget line goals: ask and status in the period view', () => {
     expect(goalOf({ result, lineId: capped.id })).toMatchObject({ ask: 120, target: 500, fundingCap: 120 });
   });
 
-  it('adds an overspend to the Budget amount of an every-period goal', async () => {
+  it('adds an overspend to the Budget amount of an every-period goal, and counts an auto-cover amount as assigned', async () => {
     const { planId, accountId, periods, addLine } = await setup();
     const line = await addLine({ name: 'Food' });
     const period = periods[CURRENT]!;
@@ -607,6 +607,18 @@ describe('Budget line goals: ask and status in the period view', () => {
 
     expect(result.lines[0]!.available).toBe(-50);
     expect(result.lines[0]!.goal).toMatchObject({ ask: 70, budgetAmount: 120, status: 'underfunded' });
+
+    await helpers.setBudgetAssignment({
+      planId,
+      periodId: period.id,
+      lineId: line.id,
+      payload: { scope: 'from_here', autoCover: true },
+      raw: true,
+    });
+    const covered = await view({ planId, period });
+
+    expect(covered.lines[0]).toMatchObject({ assigned: 30, autoAssigned: 50, available: 0 });
+    expect(covered.lines[0]!.goal).toMatchObject({ ask: 20, budgetAmount: 20, status: 'underfunded' });
   });
 });
 
@@ -810,6 +822,101 @@ describe('Budget plan next-period coverage', () => {
     expect((await view({ planId, period: periods[CURRENT]! })).coverage).toMatchObject({
       linedUp: 500,
       state: 'over_committed',
+    });
+  });
+});
+
+describe('Budget line goals: plan currency decimals', () => {
+  const goalFlow = async ({
+    currencyCode,
+    goalAmount,
+    assigned,
+  }: {
+    currencyCode: string;
+    goalAmount: number;
+    assigned: number;
+  }) => {
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ currencyCode }),
+      raw: true,
+    });
+    const category = await helpers.addCustomCategory({ name: 'Food', color: '#111111', raw: true });
+    const { plan } = await helpers.createBudgetPlan({
+      payload: { accountIds: [account.id], epochDate: helpers.budgetPeriodStart({ monthsAgo: CURRENT }) },
+      raw: true,
+    });
+    const periods = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
+    const line = await helpers.createBudgetPlanLine({
+      planId: plan.id,
+      payload: { name: 'Food', categoryIds: [category.id], activeFrom: periods[0]!.startDate },
+      raw: true,
+    });
+
+    const saved = await setGoal({
+      planId: plan.id,
+      lineId: line.id,
+      payload: {
+        frequency: 'every_period',
+        behavior: 'budget_another',
+        amount: goalAmount,
+        stopAtBalance: goalAmount * 2,
+      },
+    });
+    const current = periods[CURRENT]!;
+    const before = goalOf({ result: await view({ planId: plan.id, period: current }), lineId: line.id })!;
+    await assign({ planId: plan.id, period: current, lineId: line.id, amount: assigned });
+    const after = goalOf({ result: await view({ planId: plan.id, period: current }), lineId: line.id })!;
+
+    return { saved, before, after };
+  };
+
+  it('keeps a KWD goal, its target and its ask at 3 decimals', async () => {
+    const { saved, before, after } = await helpers.asNewUserWithBaseCurrency({
+      currencyCode: 'KWD',
+      fn: () => goalFlow({ currencyCode: 'KWD', goalAmount: 10.125, assigned: 1.234 }),
+    });
+
+    expect(saved).toMatchObject({ amount: 10.125, stopAtBalance: 20.25 });
+    expect(before).toMatchObject({ amount: 10.125, target: 10.125, periodTarget: 10.125, ask: 10.125, progress: 0 });
+    expect(after).toMatchObject({ amount: 10.125, target: 10.125, periodTarget: 10.125, ask: 8.891, progress: 1.234 });
+  });
+
+  it('rounds goal amounts half-up to the plan currency and refuses one that rounds to nothing', async () => {
+    await helpers.asNewUserWithBaseCurrency({
+      currencyCode: 'KWD',
+      fn: async () => {
+        const { plan } = await helpers.createBudgetPlan({ raw: true });
+        const category = await helpers.addCustomCategory({ name: 'Food', color: '#111111', raw: true });
+        const line = await helpers.createBudgetPlanLine({
+          planId: plan.id,
+          payload: { name: 'Food', categoryIds: [category.id] },
+          raw: true,
+        });
+        const target = { planId: plan.id, lineId: line.id };
+
+        expect(
+          await setGoal({
+            ...target,
+            payload: { frequency: 'every_period', behavior: 'budget_another', amount: 10.1245, stopAtBalance: 20.2505 },
+          }),
+        ).toMatchObject({ amount: 10.125, stopAtBalance: 20.251 });
+        expect(
+          await setGoal({
+            ...target,
+            payload: { frequency: 'every_period', behavior: 'refill_up_to', amount: 10, fundingCap: 5.0005 },
+          }),
+        ).toMatchObject({ amount: 10, fundingCap: 5.001 });
+
+        const vanishing: SetBudgetLineGoalPayload[] = [
+          { frequency: 'every_period', behavior: 'budget_another', amount: 0.0004 },
+          { frequency: 'every_period', behavior: 'budget_another', amount: 10, stopAtBalance: 0.0004 },
+          { frequency: 'every_period', behavior: 'refill_up_to', amount: 10, fundingCap: 0.0004 },
+        ];
+        for (const payload of vanishing) {
+          const res = await helpers.setBudgetLineGoal({ ...target, payload });
+          expect({ payload, statusCode: res.statusCode }).toEqual({ payload, statusCode: ERROR_CODES.ValidationError });
+        }
+      },
     });
   });
 });

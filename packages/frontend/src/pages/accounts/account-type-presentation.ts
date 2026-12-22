@@ -6,6 +6,7 @@ import {
   CreditCardIcon,
   GiftIcon,
   HandCoinsIcon,
+  HouseIcon,
   LandmarkIcon,
   PiggyBankIcon,
   ShieldIcon,
@@ -33,6 +34,7 @@ const ACCOUNT_CATEGORY_ICONS: Record<ACCOUNT_CATEGORIES, Component> = {
   [ACCOUNT_CATEGORIES.crypto]: BitcoinIcon,
   [ACCOUNT_CATEGORIES.vehicle]: CarIcon,
   [ACCOUNT_CATEGORIES.loan]: HandCoinsIcon,
+  [ACCOUNT_CATEGORIES.asset]: HouseIcon,
 };
 
 type AccountColor = 'checking' | 'saving' | 'credit' | 'cash' | 'investment' | 'crypto' | 'vehicle';
@@ -50,6 +52,7 @@ const ACCOUNT_CATEGORY_COLORS: Record<ACCOUNT_CATEGORIES, AccountColor> = {
   [ACCOUNT_CATEGORIES.crypto]: 'crypto',
   [ACCOUNT_CATEGORIES.vehicle]: 'vehicle',
   [ACCOUNT_CATEGORIES.loan]: 'checking',
+  [ACCOUNT_CATEGORIES.asset]: 'vehicle',
 };
 
 /**

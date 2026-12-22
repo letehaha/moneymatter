@@ -30,6 +30,7 @@ export const ENTITY_LOADER_KINDS: readonly ChatEntityKind[] = [
   'transactionGroup',
   'transactionAutomation',
   'transactionTemplate',
+  'customCurrency',
   'userCurrency',
   'venturePlatform',
   'ventureDeal',
@@ -144,22 +145,23 @@ export const EXPLICIT_POLICIES: Readonly<Record<string, ExplicitPolicy>> = {
   add_transactions_to_group: { kind: 'link', entity: 'transactionGroup', entityFields: TRANSACTION_GROUP },
   remove_transactions_from_group: { entity: 'transactionGroup', entityFields: TRANSACTION_GROUP },
 
-  // Subscriptions
-  update_subscription: { targetFields: ['id'] },
-  delete_subscription: { targetFields: ['id'] },
-  toggle_subscription_active: { kind: 'update', entity: 'subscription', targetFields: ['id'] },
-  detect_subscription_candidates: { entity: 'subscription' },
-  dismiss_subscription_candidate: { entity: 'subscription' },
-  link_transactions_to_subscription: { entity: 'subscription', previewResolver: 'linkTransactionsToSubscription' },
-  unlink_transactions_from_subscription: {
+  // Recurring payments
+  create_recurring_payment: { entity: 'subscription' },
+  update_recurring_payment: { entity: 'subscription', targetFields: ['id'] },
+  delete_recurring_payment: { entity: 'subscription', targetFields: ['id'] },
+  toggle_recurring_payment_active: { kind: 'update', entity: 'subscription', targetFields: ['id'] },
+  detect_recurring_payment_candidates: { entity: 'subscription' },
+  dismiss_recurring_payment_candidate: { entity: 'subscription' },
+  link_transactions_to_recurring_payment: { entity: 'subscription', previewResolver: 'linkTransactionsToSubscription' },
+  unlink_transactions_from_recurring_payment: {
     entity: 'subscription',
     previewResolver: 'unlinkTransactionsFromSubscription',
   },
-  accept_subscription_candidate: { entity: 'subscription' },
-  pay_subscription_period: { entity: 'subscription' },
-  skip_subscription_period: { entity: 'subscription' },
-  unlink_subscription_period_transaction: { entity: 'subscription' },
-  revert_subscription_period: {
+  accept_recurring_payment_candidate: { entity: 'subscription' },
+  pay_recurring_payment_period: { entity: 'subscription' },
+  skip_recurring_payment_period: { entity: 'subscription' },
+  unlink_recurring_payment_period_transaction: { entity: 'subscription' },
+  revert_recurring_payment_period: {
     entity: 'subscription',
     danger: 'destructive',
     previewResolver: 'revertSubscriptionPeriod',
@@ -185,6 +187,14 @@ export const EXPLICIT_POLICIES: Readonly<Record<string, ExplicitPolicy>> = {
   delete_venture_event_link: { targetFields: ['eventId', 'linkId'] },
 
   // Currencies
+  create_custom_currency: { resultIdPath: 'code' },
+  update_custom_currency: { targetFields: ['code'], entityFields: { code: 'customCurrency' } },
+  delete_custom_currency: { targetFields: ['code'], entityFields: { code: 'customCurrency' } },
+  set_currency_rate_source: {
+    entity: 'customCurrency',
+    targetFields: ['code'],
+    entityFields: { code: 'customCurrency' },
+  },
   delete_exchange_rates: { previewResolver: 'deleteExchangeRates' },
   add_user_currencies: { kind: 'create', entity: 'userCurrency' },
   update_user_currency: { targetFields: ['currencyCode'] },
@@ -233,15 +243,33 @@ export const CONDITIONAL_DANGER: Readonly<Record<string, (params: { args: unknow
   ignore_payee_name: ({ args }) => ((args as { force?: unknown } | null)?.force === true ? 'destructive' : 'none'),
 };
 
+const URL_TEMPLATE_VARIABLES = /\{(?:date|code|quote)\}/g;
+
+const hostOf = ({ urlTemplate }: { urlTemplate: string }): string => {
+  try {
+    return new URL(urlTemplate.replace(URL_TEMPLATE_VARIABLES, 'x')).hostname;
+  } catch {
+    return '';
+  }
+};
+
 /**
  * Write tools that make the server send a request to a host their arguments name, now or on a
- * later sync. A function of the arguments, so a tool whose argument picks a user-supplied URL is
- * egress only on that branch. No write tool does today: every outbound call in the services behind
- * them (`createGuardedFetch` and `fetch(`) goes to a fixed host, and an argument only picks what is
- * looked up there. A tool that sends the server to a host the user names is listed here, and its
- * card then shows the URL and host.
+ * later sync. A function of the arguments, so a CoinGecko or peg source is not egress while an HTTP
+ * one is: the server fetches the user's own `urlTemplate` on every sync. Every other outbound call
+ * in the services behind the write tools (`createGuardedFetch` and `fetch(`) goes to a fixed host,
+ * and an argument only picks what is looked up there. `test_currency_rate_source` fetches once and
+ * saves nothing; it is excluded from the chat.
  */
-export const EGRESS_TOOLS: Readonly<Record<string, (params: { args: unknown }) => ChatEgress | null>> = {};
+export const EGRESS_TOOLS: Readonly<Record<string, (params: { args: unknown }) => ChatEgress | null>> = {
+  set_currency_rate_source: ({ args }) => {
+    const { rateSource, config } = (args ?? {}) as { rateSource?: unknown; config?: { urlTemplate?: unknown } };
+    if (rateSource !== 'http') return null;
+
+    const urlTemplate = typeof config?.urlTemplate === 'string' ? config.urlTemplate : '';
+    return { url: urlTemplate, host: hostOf({ urlTemplate }) };
+  },
+};
 
 interface ReadToolPagination {
   limitArg: string;
@@ -261,8 +289,9 @@ export const READ_TOOL_PAGINATION: Readonly<Record<string, ReadToolPagination>> 
   search_transactions: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 500 },
   get_investment_transactions: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 100 },
   list_portfolio_transfers: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 100 },
-  get_subscription_periods: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 50 },
+  get_recurring_payment_periods: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 50 },
   list_budget_plan_periods: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 200 },
+  get_currency_rate_history: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 100 },
   list_import_batches: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 100 },
   list_transfer_suggestions: { limitArg: 'limit', offsetArg: 'offset', maxLimit: 50 },
   get_refunds: { limitArg: 'limit', pageArg: 'page', maxLimit: 100 },
@@ -272,4 +301,4 @@ export const READ_TOOL_PAGINATION: Readonly<Record<string, ReadToolPagination>> 
 };
 
 /** Read tools that call a third party; a message may make 10 such calls. */
-export const THIRD_PARTY_READ_TOOLS: readonly string[] = ['search_securities'];
+export const THIRD_PARTY_READ_TOOLS: readonly string[] = ['search_coingecko_coins', 'search_securities'];

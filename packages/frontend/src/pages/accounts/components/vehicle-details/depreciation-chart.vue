@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <div ref="containerRef" class="relative h-72 w-full @md/chart-card:h-80">
+    <div ref="containerRef" :class="cn('relative h-72 w-full @md/chart-card:h-80', chartClass)">
       <svg ref="svgRef" class="h-full w-full"></svg>
 
       <div
@@ -13,7 +13,9 @@
           <ChartTooltipHeader>{{ tooltip.dateLabel }}</ChartTooltipHeader>
           <div class="flex items-center gap-2">
             <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: 'var(--primary)' }" />
-            <span class="font-medium tabular-nums">{{ formatAmountByCurrencyCode(tooltip.value, currencyCode) }}</span>
+            <span class="font-medium tabular-nums">{{
+              formatAmountByCurrencyCode({ amount: tooltip.value, currencyCode })
+            }}</span>
           </div>
           <div class="text-card-tooltip-muted mt-0.5 text-xs">
             {{ tooltip.relativeLabel }}
@@ -48,12 +50,14 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader } from '@/components/common/charts/chart-tooltip';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
 import { formatAxisCurrency } from '@/composable/charts/format-axis-currency';
 import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-position';
+import { areAmountsHidden } from '@/js/helpers/formatters';
+import { cn } from '@/lib/utils';
 import { useResizeObserver } from '@vueuse/core';
 import { differenceInCalendarDays, format } from 'date-fns';
 import * as d3 from 'd3';
@@ -70,6 +74,7 @@ const props = defineProps<{
   todayDate: Date;
   salvageFloor: number;
   currencyCode: string;
+  chartClass?: string;
 }>();
 
 const { t } = useI18n();
@@ -384,7 +389,8 @@ watch(
     () => props.todayDate,
     () => props.salvageFloor,
     () => props.currencyCode,
-    currentTheme,
+    themeSignature,
+    areAmountsHidden,
   ],
   render,
   { deep: true },

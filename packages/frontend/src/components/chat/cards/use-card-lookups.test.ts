@@ -10,7 +10,7 @@ vi.mock('@/composable/data-queries/payees', () => ({ usePayeesByIds: vi.fn() }))
 // The stores are not under test: each hands back the refs the lookups read.
 vi.mock('pinia', () => ({ storeToRefs: (store: unknown) => store }));
 vi.mock('@/stores/accounts', () => ({
-  useAccountsStore: () => ({ accountsRecord: ref({}), systemAccounts: ref([]) }),
+  useAccountsStore: () => ({ accountsRecord: ref({}), txTargetableAccountsActiveFirst: ref([]) }),
 }));
 vi.mock('@/stores/categories/categories', () => ({
   useCategoriesStore: () => ({ categoriesMap: ref({}), formattedCategories: ref([]) }),

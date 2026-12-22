@@ -29,6 +29,7 @@ const buildEntitlements = (features: Feature[]): Entitlements => ({
   readOnly: false,
   seats: 1,
   plan: null,
+  lifetimePlan: null,
   trialEndsAt: null,
   budgetPlanTrialEndsAt: null,
   subscriptions: [],

@@ -37,6 +37,7 @@ import {
   classifyTransactionTypeValues,
   matchColumns,
 } from '@/pages/import-export/utils/auto-match';
+import { getCsvBankTargets } from '@/pages/import-export/utils/bank-targets';
 import { type ColumnMapping, buildInitialColumnMapping } from '@/pages/import-export/utils/build-initial-mapping';
 import { toColumnMappingConfig } from '@/pages/import-export/utils/column-mapping-config';
 import {
@@ -87,6 +88,7 @@ const emptyColumnMapping = (): ColumnMapping => ({
 
 export const useImportExportStore = defineStore('importExport', () => {
   const queryClient = useQueryClient();
+  const accountsStore = useAccountsStore();
 
   // Step 1: File upload. Several CSVs are merged into one logical file before
   // parsing, so the rest of the pipeline still works on a single `fileContent`.
@@ -378,6 +380,13 @@ export const useImportExportStore = defineStore('importExport', () => {
     mapping?.action === 'skip' ||
     (mapping?.action === 'link-existing' && !!mapping.tagId);
 
+  const bankTargets = computed(() =>
+    getCsvBankTargets({
+      account: columnMapping.value.account,
+      accountMapping: accountMapping.value,
+      accountsRecord: accountsStore.accountsRecord,
+    }),
+  );
   const skippedAccountNames = computed<string[]>(() =>
     Object.entries(accountMapping.value)
       .filter(([, value]) => value.action === 'skip')
@@ -472,7 +481,7 @@ export const useImportExportStore = defineStore('importExport', () => {
           currencyCode: account.currency || undefined,
         })),
       getTargets: () =>
-        useAccountsStore().importLinkableAccounts.map((account) => ({
+        accountsStore.importLinkableAccounts.map((account) => ({
           id: String(account.id),
           name: account.name,
           currencyCode: account.currencyCode,
@@ -748,7 +757,8 @@ export const useImportExportStore = defineStore('importExport', () => {
         tagMapping: tagMappingPayload,
         skipDuplicateIndices,
         skipUnpriceableIndices,
-        recalculateBalance: recalculateBalance.value,
+        // A bank account's balance belongs to its bank, so the toggle can't apply when every target is one.
+        recalculateBalance: recalculateBalance.value && !bankTargets.value.isEveryTargetBank,
         // Must match the timezone the detect-duplicates step sent — the worker
         // re-parses server-side and the user's skip indices are only valid if the
         // parse anchors dates to the same instants.
@@ -972,6 +982,7 @@ export const useImportExportStore = defineStore('importExport', () => {
     isResolveAccountsStepValid,
     isResolveCategoriesStepValid,
     skippedAccountNames,
+    bankTargets,
     visibleCategoriesToResolve,
     visibleTagsToResolve,
     matchingCategoryPreset,

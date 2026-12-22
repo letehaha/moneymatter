@@ -105,7 +105,7 @@ test.describe('Manage-transaction dialog: account-to-portfolio transfer', () => 
     await pickDialogSelect({ page, nth: 0, optionName: testAccount.name });
     await pickDialogSelect({ page, nth: 1, optionName: portfolio.name });
 
-    await dialog.locator('input[type="number"]').first().fill('250');
+    await dialog.locator('input[data-type="number"]').first().fill('250');
     await dialog.getByRole('button', { name: /create transaction/i }).click();
 
     // Dialog closes only when the mutation's onSuccess fires — proves creation succeeded

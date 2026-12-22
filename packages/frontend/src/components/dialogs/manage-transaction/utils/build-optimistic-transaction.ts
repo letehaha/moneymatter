@@ -4,6 +4,8 @@ import type { InfiniteData, QueryClient } from '@tanstack/vue-query';
 import { toRaw } from 'vue';
 
 import {
+  getFormLoanPayment,
+  getTransferLoanPayment,
   getTxTypeFromFormType,
   isTxEditableAsManual,
   resolveFormIsPlanned,
@@ -15,7 +17,7 @@ import { resolveFormLocation } from './resolve-form-location';
 interface BuildOptimisticTransactionParams {
   form: UI_FORM_STRUCT;
   transaction: TransactionModel;
-  isRecordExternal: boolean;
+  isRecordBankLocked: boolean;
 }
 
 /**
@@ -29,11 +31,13 @@ interface BuildOptimisticTransactionParams {
 export const buildOptimisticTransaction = ({
   form,
   transaction,
-  isRecordExternal,
+  isRecordBankLocked,
 }: BuildOptimisticTransactionParams): TransactionModel => {
   // Unwrap reactive proxy from transaction to get plain nested objects
   const rawTransaction = toRaw(transaction);
   const location = resolveFormLocation(form);
+  const linkedAssetId = form.type === FORM_TYPES.transfer ? null : (form.linkedAssetId ?? null);
+  const loan = getFormLoanPayment({ form }) ?? getTransferLoanPayment({ form });
 
   const updatedTransaction: TransactionModel = {
     ...rawTransaction,
@@ -45,10 +49,17 @@ export const buildOptimisticTransaction = ({
     paymentType: form.paymentType!.value,
     isPlanned: resolveFormIsPlanned({ form }),
     excludeFromStats: Boolean(form.excludeFromStats),
+    linkedAssetId,
+    // The server counts a changed link in the new asset's totals.
+    excludeFromAssetTotals:
+      linkedAssetId === rawTransaction.linkedAssetId ? rawTransaction.excludeFromAssetTotals : false,
+    countPrincipalAsSpending:
+      (loan?.kind === 'same-currency' ? loan.countPrincipalAsSpending : undefined) ??
+      rawTransaction.countPrincipalAsSpending,
     updatedAt: new Date(),
   };
 
-  if (isTxEditableAsManual({ transaction: rawTransaction, isRecordExternal })) {
+  if (isTxEditableAsManual({ transaction: rawTransaction, isRecordBankLocked })) {
     updatedTransaction.amount = Number(form.amount);
     updatedTransaction.time = new Date(form.time);
     updatedTransaction.transactionType = getTxTypeFromFormType(form.type);

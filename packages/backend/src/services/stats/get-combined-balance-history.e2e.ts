@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   ASSET_CLASS,
   EXCHANGE_RATE_PROVIDER_TYPE,
   INVESTMENT_TRANSACTION_CATEGORY,
@@ -8,7 +9,7 @@ import {
   TRANSACTION_TYPES,
   VEHICLE_CLASS,
 } from '@bt/shared/types';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import Balances from '@models/balances.model';
 import ExchangeRates from '@models/exchange-rates.model';
 import Securities from '@models/investments/securities.model';
@@ -20,6 +21,15 @@ import { format, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { CombinedBalanceHistoryItem } from './get-combined-balance-history';
+
+const setClock = ({ iso }: { iso: string }) =>
+  jest.useFakeTimers({
+    now: new Date(iso),
+    doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick', 'performance'],
+  });
+
+/** `offset` days ago as yyyy-MM-dd. */
+const day = (offset: number) => format(subDays(new Date(), offset), 'yyyy-MM-dd');
 
 describe('[Stats] Combined balance history', () => {
   // `ExchangeRates` / `UserExchangeRates` survive test truncation (they are seed
@@ -40,7 +50,10 @@ describe('[Stats] Combined balance history', () => {
     rate: number;
     source: EXCHANGE_RATE_PROVIDER_TYPE;
   }[] = [];
-  let userFxSnapshot: { userId: number; baseCode: string; quoteCode: string; date: Date; rate: number }[] = [];
+  let userFxSnapshot: Pick<
+    UserExchangeRates,
+    'userId' | 'baseCode' | 'quoteCode' | 'date' | 'rate' | 'effectiveDate' | 'source'
+  >[] = [];
 
   beforeAll(async () => {
     fxSnapshot = (
@@ -50,7 +63,15 @@ describe('[Stats] Combined balance history', () => {
       })
     ).map(({ baseCode, quoteCode, date, rate, source }) => ({ baseCode, quoteCode, date, rate, source }));
     userFxSnapshot = (await UserExchangeRates.findAll({ where: { userId: 1 }, raw: true })).map(
-      ({ userId, baseCode, quoteCode, date, rate }) => ({ userId, baseCode, quoteCode, date, rate }),
+      ({ userId, baseCode, quoteCode, date, rate, effectiveDate, source }) => ({
+        userId,
+        baseCode,
+        quoteCode,
+        date,
+        rate,
+        effectiveDate,
+        source,
+      }),
     );
   });
 
@@ -118,13 +139,15 @@ describe('[Stats] Combined balance history', () => {
 
     const record = data[0]!;
     expect(record).toHaveProperty('accountsBalance');
+    expect(record).toHaveProperty('realAssetsBalance', 0);
     expect(record).toHaveProperty('portfoliosBalance', 0);
     expect(record).toHaveProperty('venturesBalance', 0);
     expect(record).toHaveProperty('vehiclesBalance', 0);
     expect(record).toHaveProperty('loansBalance', 0);
     expect(record).toHaveProperty('totalBalance');
     expect(record.totalBalance).toBe(
-      record.accountsBalance +
+      record.cashBalance +
+        record.realAssetsBalance +
         record.portfoliosBalance +
         record.venturesBalance +
         record.vehiclesBalance +
@@ -153,6 +176,29 @@ describe('[Stats] Combined balance history', () => {
   it('Returns empty array when no data exists', async () => {
     const data = await helpers.getCombinedBalanceHistory({ raw: true });
     expect(data).toEqual([]);
+  });
+
+  // Shipped iOS builds add accountsBalance to the other parts, so it must keep holding asset accounts.
+  it('keeps asset accounts in accountsBalance and leaves them out of cashBalance', async () => {
+    await helpers.createAccount({ payload: helpers.buildAccountPayload({ initialBalance: 1000 }), raw: true });
+    await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+      raw: true,
+    });
+
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const data = await helpers.getCombinedBalanceHistory({ from: today, to: today, raw: true });
+    const entry = data.find((item) => item.date === today)!;
+
+    expect(entry).toMatchObject({ accountsBalance: 1500, cashBalance: 1000, realAssetsBalance: 500 });
+    expect(entry.totalBalance).toBe(
+      entry.cashBalance +
+        entry.realAssetsBalance +
+        entry.portfoliosBalance +
+        entry.venturesBalance +
+        entry.vehiclesBalance +
+        entry.loansBalance,
+    );
   });
 
   it('Validates date parameters', async () => {
@@ -210,6 +256,76 @@ describe('[Stats] Combined balance history', () => {
     // This is the bug: it returns 0 instead of 1000
     expect(todayEntry.accountsBalance).toBe(1000);
     expect(todayEntry.totalBalance).toBe(1000);
+  });
+
+  it("counts an evening transaction in today's balance for a user behind UTC", async () => {
+    try {
+      await helpers.patchUserSettings({ raw: true, patch: { timezone: 'America/New_York' } });
+
+      setClock({ iso: '2026-12-10T15:00:00Z' });
+      const olderAccount = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ initialBalance: 500 }),
+        raw: true,
+      });
+      setClock({ iso: '2026-12-17T15:00:00Z' });
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ initialBalance: 1000 }),
+        raw: true,
+      });
+
+      // 21:00 in New York on Dec 17 is already Dec 18 in UTC.
+      setClock({ iso: '2026-12-18T02:00:00Z' });
+      for (const [accountId, amount] of [
+        [account.id, 14.82],
+        [olderAccount.id, 100],
+      ] as const) {
+        await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({
+            accountId,
+            amount,
+            transactionType: TRANSACTION_TYPES.expense,
+            time: new Date().toISOString(),
+          }),
+        });
+      }
+
+      const live = await helpers.getCombinedBalanceHistory({ from: '2026-12-15', to: '2026-12-17', raw: true });
+      expect(live.at(-1)).toMatchObject({ date: '2026-12-17', accountsBalance: 1385.18 });
+
+      const today = await helpers.getCombinedBalanceHistory({ from: '2026-12-17', to: '2026-12-17', raw: true });
+      expect(today).toMatchObject([{ date: '2026-12-17', accountsBalance: 1385.18 }]);
+
+      const serverDay = await helpers.getCombinedBalanceHistory({ from: '2026-12-17', to: '2026-12-18', raw: true });
+      expect(serverDay).toMatchObject([
+        { date: '2026-12-17', accountsBalance: 1500 },
+        { date: '2026-12-18', accountsBalance: 1385.18 },
+      ]);
+
+      const past = await helpers.getCombinedBalanceHistory({ from: '2026-12-15', to: '2026-12-16', raw: true });
+      expect(past.at(-1)).toMatchObject({ date: '2026-12-16', accountsBalance: 1500 });
+
+      const range = { from: '2026-12-15', to: '2026-12-17' };
+      const balanceRows = await helpers.getBalanceHistory({ ...range, raw: true });
+      const onToday = balanceRows.filter((row) => helpers.dateKey({ date: row.date }) === '2026-12-17');
+      expect(onToday).toHaveLength(2);
+      expect(Object.fromEntries(onToday.map((row) => [row.accountId, row.amount]))).toEqual({
+        [account.id]: 985.18,
+        [olderAccount.id]: 400,
+      });
+
+      expect(await helpers.getTotalBalance({ date: '2026-12-17', raw: true })).toBe(1385.18);
+
+      const netWorth = await helpers.getNetWorthHistory({ ...range, granularity: 'weekly', raw: true });
+      expect(netWorth.points.at(-1)).toMatchObject({ assets: { cash: 1385.18 }, netWorth: 1385.18 });
+
+      const drivers = await helpers.getNetWorthDrivers({ ...range, granularity: 'monthly', raw: true });
+      expect(drivers.buckets.at(-1)).toMatchObject({
+        composition: { cashValue: 1385.18 },
+        savings: { income: 0, expenses: 114.82, net: -114.82 },
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('Carries the pre-range balance up to the first in-range record instead of back-filling that record', async () => {
@@ -304,6 +420,61 @@ describe('[Stats] Combined balance history', () => {
     for (const entry of data) {
       expect(entry.accountsBalance).toBe(5000);
     }
+
+    // Account B's only Balances row is today's, after `to`: it back-fills the range with that amount.
+    await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ initialBalance: 300 }),
+      raw: true,
+    });
+
+    const beforeToday = await helpers.getCombinedBalanceHistory({
+      from: fromDate,
+      to: format(subDays(new Date(), 1), 'yyyy-MM-dd'),
+      raw: true,
+    });
+
+    expect(beforeToday.length).toBeGreaterThan(0);
+    for (const entry of beforeToday) {
+      expect(entry.accountsBalance).toBe(5300);
+    }
+  });
+
+  it('keeps past totals unchanged after a same-day transfer into an account created today', async () => {
+    const source = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ initialBalance: 10_000 }),
+      raw: true,
+    });
+    const preRangeDate = subDays(new Date(), 20);
+    preRangeDate.setHours(0, 0, 0, 0);
+    await Balances.update({ date: preRangeDate }, { where: { accountId: source.id } });
+
+    const target = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ initialBalance: 2_000 }),
+      raw: true,
+    });
+
+    await helpers.createTransaction({
+      payload: {
+        ...helpers.buildTransactionPayload({ accountId: source.id, amount: 5_000 }),
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        destinationAmount: 5_000,
+        destinationAccountId: target.id as RecordId,
+      },
+      raw: true,
+    });
+
+    for (const to of [new Date(), subDays(new Date(), 1)]) {
+      const data = (await helpers.getCombinedBalanceHistory({
+        from: format(subDays(new Date(), 7), 'yyyy-MM-dd'),
+        to: format(to, 'yyyy-MM-dd'),
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+
+      expect(data.length).toBeGreaterThan(0);
+      for (const entry of data) {
+        expect(entry.accountsBalance).toBe(12_000);
+      }
+    }
   });
 
   describe('Portfolio crypto intraday bucketing', () => {
@@ -370,9 +541,14 @@ describe('[Stats] Combined balance history', () => {
 
       // No price row yet: the holding is valued at cost basis.
       const costBasisData = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
-      const costBasisPortfolio = (costBasisData as CombinedBalanceHistoryItem[]).find(
-        (e) => e.date === dayKey,
-      )!.portfoliosBalance;
+      const costBasisEntry = (costBasisData as CombinedBalanceHistoryItem[]).find((e) => e.date === dayKey)!;
+      const costBasisPortfolio = costBasisEntry.portfoliosBalance;
+      expect(costBasisEntry.hasEstimatedPrices).toBe(true);
+      // Nothing was held the day before the buy, so there is nothing to estimate.
+      const beforeBuyKey = format(new Date(pickedDayUtcMidnight - 24 * 60 * 60 * 1000), 'yyyy-MM-dd');
+      expect((costBasisData as CombinedBalanceHistoryItem[]).find((e) => e.date === beforeBuyKey)).not.toHaveProperty(
+        'hasEstimatedPrices',
+      );
 
       // Phase 1: only the 22:00 row exists — baseline expected value.
       await SecurityPricing.create({
@@ -391,13 +567,10 @@ describe('[Stats] Combined balance history', () => {
       expect(baselineEntry).toBeDefined();
       const baselinePortfolio = baselineEntry!.portfoliosBalance;
       expect(baselinePortfolio).not.toBe(costBasisPortfolio);
+      expect(baselineEntry).not.toHaveProperty('hasEstimatedPrices');
 
-      // Phase 2: add an EARLIER intraday row on the same UTC day. With correct
-      // bucketing (the new `formatDate(price.date)` key + last-write-wins on
-      // `pricesBySecurityAndDate.set`), the late row still wins → same value.
-      // With the OLD `String(price.date)` key, both rows would create distinct
-      // keys none of which match the daily `targetDate`, so the value would
-      // fall back to costBasis and diverge from baseline.
+      // Phase 2: an EARLIER intraday row on the same UTC day must not replace
+      // the day's latest close.
       await SecurityPricing.create({
         securityId: cryptoSecurity.id,
         date: new Date(pickedDayUtcMidnight + 6 * 60 * 60 * 1000),
@@ -418,6 +591,91 @@ describe('[Stats] Combined balance history', () => {
       const nextDayKey = format(new Date(pickedDayUtcMidnight + 24 * 60 * 60 * 1000), 'yyyy-MM-dd');
       const nextDayEntry = (bothData as CombinedBalanceHistoryItem[]).find((e) => e.date === nextDayKey);
       expect(nextDayEntry?.portfoliosBalance).toBe(baselinePortfolio);
+
+      const portfolioOn = async ({ dateKey }: { dateKey: string }) => {
+        const data = (await helpers.getCombinedBalanceHistory({
+          from: fromDate,
+          to: toDate,
+          raw: true,
+        })) as CombinedBalanceHistoryItem[];
+        return data.find((e) => e.date === dateKey)!.portfoliosBalance;
+      };
+
+      // Phase 3: a LATER intraday row inserted afterwards takes over the day.
+      const lateRowDate = new Date(pickedDayUtcMidnight + 23 * 60 * 60 * 1000);
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: lateRowDate,
+        priceClose: '80000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      const lateRowPortfolio = await portfolioOn({ dateKey: dayKey });
+      expect(lateRowPortfolio).toBeGreaterThan(baselinePortfolio);
+
+      // The holding is 1 unit next to a fixed cash balance, so the balance moves linearly with
+      // the close: the 67000 and 80000 readings give the base-currency value of one price unit.
+      // Both readings are rounded to cents, so the extrapolated values carry a few cents of error.
+      const perPriceUnit = (lateRowPortfolio - baselinePortfolio) / (80000 - 67000);
+      const valueAt = ({ price }: { price: number }) => baselinePortfolio + (price - 67000) * perPriceUnit;
+
+      // Phase 4: updating the latest row's price changes the day's close.
+      await SecurityPricing.update(
+        { priceClose: '90000' },
+        { where: { securityId: cryptoSecurity.id, date: lateRowDate } },
+      );
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 90000 }), -1);
+      expect(await portfolioOn({ dateKey: nextDayKey })).toBeCloseTo(valueAt({ price: 90000 }), -1);
+
+      // Phase 5: deleting the latest row falls back to the day's remaining latest row.
+      await SecurityPricing.destroy({ where: { securityId: cryptoSecurity.id, date: lateRowDate } });
+      expect(await portfolioOn({ dateKey: dayKey })).toBe(baselinePortfolio);
+
+      // Phase 6: deleting the whole day falls back to the prior day's close.
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: new Date(pickedDayUtcMidnight - 12 * 60 * 60 * 1000),
+        priceClose: '55000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      await SecurityPricing.destroy({
+        where: {
+          securityId: cryptoSecurity.id,
+          date: { [Op.gte]: new Date(pickedDayUtcMidnight) },
+        },
+      });
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 55000 }), -1);
+      expect(await portfolioOn({ dateKey: nextDayKey })).toBeCloseTo(valueAt({ price: 55000 }), -1);
+
+      // Phase 7: moving the day's latest row earlier within the day hands the close to the new latest row.
+      const morningRowDate = new Date(pickedDayUtcMidnight + 6 * 60 * 60 * 1000);
+      const eveningRowDate = new Date(pickedDayUtcMidnight + 22 * 60 * 60 * 1000);
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: morningRowDate,
+        priceClose: '60000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: eveningRowDate,
+        priceClose: '70000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 70000 }), -1);
+
+      await SecurityPricing.update(
+        { date: new Date(pickedDayUtcMidnight + 3 * 60 * 60 * 1000) },
+        { where: { securityId: cryptoSecurity.id, date: eveningRowDate } },
+      );
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 60000 }), -1);
+
+      // Phase 8: moving a row to another UTC day re-picks the old day's close and sets the new day's.
+      await SecurityPricing.update(
+        { date: new Date(pickedDayUtcMidnight + 30 * 60 * 60 * 1000) },
+        { where: { securityId: cryptoSecurity.id, date: morningRowDate } },
+      );
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 70000 }), -1);
+      expect(await portfolioOn({ dateKey: nextDayKey })).toBeCloseTo(valueAt({ price: 60000 }), -1);
     });
   });
 
@@ -618,6 +876,42 @@ describe('[Stats] Combined balance history', () => {
       expect(entry).toBeDefined();
       // Pre-window anchor applied: 1 share * $100 * 4 AED/USD = 400 AED (not the 1:1 100).
       expect(entry!.portfoliosBalance).toBe(400);
+
+      // EUR whose only rate is dated after the window converts at that rate, not 1:1.
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      await ExchangeRates.bulkCreate(
+        [
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 1, date: pickedDay },
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 1, date: pickedDay },
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 1, date: today },
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 1, date: today },
+        ],
+        { ignoreDuplicates: true },
+      );
+      await helpers.addUserCurrencies({ currencyCodes: ['EUR'] });
+      await helpers.directCashTransaction({
+        portfolioId: portfolio.id,
+        payload: { type: 'deposit', amount: '100', currencyCode: 'EUR', date: dayKey },
+        raw: true,
+      });
+
+      await wipeFxState();
+      await ExchangeRates.bulkCreate([
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 4, date: preWindowDay },
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 2, date: subDays(today, 1) },
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 5, date: today },
+      ]);
+
+      // The window ends on `dayKey`, so both EUR rates are after it; the earliest one applies.
+      const withEur = (await helpers.getCombinedBalanceHistory({
+        from: format(subDays(pickedDay, 1), 'yyyy-MM-dd'),
+        to: dayKey,
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+
+      // $100 * 4 + €100 * (USD→AED 4 / USD→EUR 2) = 400 + 200 AED.
+      expect(withEur.find((e) => e.date === dayKey)!.portfoliosBalance).toBe(600);
     });
 
     it('prefers a UserExchangeRates override over the canonical USD-pivot rate', async () => {
@@ -665,6 +959,7 @@ describe('[Stats] Combined balance history', () => {
         quoteCode: 'AED',
         rate: 10,
         date: pickedDay,
+        effectiveDate: dayKey,
       });
 
       const data = (await helpers.getCombinedBalanceHistory({
@@ -893,7 +1188,8 @@ describe('[Stats] Combined balance history', () => {
 
       // totalBalance sums all buckets algebraically: 1000 + (-50_000) = -49_000.
       expect(today.totalBalance).toBe(
-        today.accountsBalance +
+        today.cashBalance +
+          today.realAssetsBalance +
           today.portfoliosBalance +
           today.venturesBalance +
           today.vehiclesBalance +
@@ -1054,6 +1350,70 @@ describe('[Stats] Combined balance history', () => {
       // payoff folds to 0, so yesterday retroactively reads 0.
       expect(loanOwedYesterdayBefore).toBe(-7_200);
       expect(loanOwedYesterdayAfter).toBe(loanOwedYesterdayBefore);
+    });
+
+    it.each([
+      { label: 'range ending on the balance anchor day', toOffset: 0 },
+      { label: 'range ending before the balance anchor day', toOffset: 1 },
+    ])('owes nothing before the loan start date: $label', async ({ toOffset }) => {
+      await helpers.createAccount({ payload: helpers.buildAccountPayload({ initialBalance: 1000 }), raw: true });
+      await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY_CODE,
+          initialBalance: 7_200,
+          originalPrincipal: 7_200,
+          startDate: day(10),
+        }),
+        raw: true,
+      });
+
+      const data = (await helpers.getCombinedBalanceHistory({
+        from: day(20),
+        to: day(toOffset),
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+      const loanOwed = (offset: number) => data.find((e) => e.date === day(offset))!.loansBalance;
+
+      expect(loanOwed(20)).toBe(0);
+      expect(loanOwed(11)).toBe(0);
+      expect(loanOwed(10)).toBe(-7_200);
+      expect(loanOwed(toOffset)).toBe(-7_200);
+
+      expect(data.find((e) => e.date === day(11))!.totalBalance).toBe(1000);
+
+      expect(await helpers.getTotalBalance({ date: day(11), raw: true })).toBe(1000);
+      expect(await helpers.getTotalBalance({ date: day(10), raw: true })).toBe(1000 - 7_200);
+    });
+
+    it('keeps stored balances when the start date is edited past the balance anchor', async () => {
+      const loan = await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY_CODE,
+          initialBalance: 7_200,
+          originalPrincipal: 7_200,
+          startDate: day(10),
+        }),
+        raw: true,
+      });
+      await helpers.updateLoan({
+        id: loan.id,
+        payload: { currentBalance: 7_200, currentBalanceAsOf: day(6) },
+        raw: true,
+      });
+      await helpers.updateLoan({ id: loan.id, payload: { startDate: day(2) }, raw: true });
+
+      const data = (await helpers.getCombinedBalanceHistory({
+        from: day(10),
+        to: day(0),
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+      const loanOwed = (offset: number) => data.find((e) => e.date === day(offset))!.loansBalance;
+
+      expect(loanOwed(7)).toBe(0);
+      expect(loanOwed(6)).toBe(-7_200);
+      expect(loanOwed(3)).toBe(-7_200);
+
+      expect(await helpers.getTotalBalance({ date: day(3), raw: true })).toBe(-7_200);
     });
   });
 

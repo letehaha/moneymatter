@@ -227,6 +227,14 @@
           "modelPlaceholder": "Zadajte alebo vyberte model",
           "modelListEmpty": "Nie je z čoho vyberať. Zadajte názov modelu, ktorý váš server používa.",
           "modelListNoMatch": "Žiadny uvedený model nezodpovedá. Zadaný názov môžete napriek tomu použiť.",
+          "reasoningEffortLabel": "Uvažovanie",
+          "reasoningOptions": {
+            "default": "Predvolené modelom",
+            "none": "Vyp.",
+            "low": "Nízke",
+            "medium": "Stredné",
+            "high": "Vysoké"
+          },
           "testButton": "Otestovať pripojenie",
           "saveButton": "Uložiť zmeny",
           "localNetworkOnly": "MoneyMatter sa nedostane k serveru na vašom vlastnom počítači, ako je {hostname} alebo {ip}. Sprístupnite ho cez tunel, napríklad ngrok alebo Cloudflare Tunnel a sem vložte URL adresu tunela.",

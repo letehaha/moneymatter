@@ -1,8 +1,8 @@
 {
   "settings": {
     "dataManagement": {
-      "title": "Import údajov",
-      "description": "Importujte svoje finančné údaje z rôznych zdrojov",
+      "title": "Import a export",
+      "description": "Importujte svoje finančné údaje z rôznych zdrojov alebo ich exportujte",
       "tabs": {
         "import": "Import",
         "export": "Export"
@@ -75,9 +75,9 @@
           "selectAll": "Vybrať všetko",
           "deselectAll": "Zrušiť výber",
           "transactions": "Transakcie a účty",
-          "transactionsDescription": "Transakcie, účty, história zostatkov, kategórie, značky, vozidlá",
+          "transactionsDescription": "Transakcie, účty, história zostatkov, kategórie, značky, príjemcovia, vozidlá a šablóny transakcií",
           "budgets": "Rozpočty",
-          "budgetsDescription": "Vlastné sledovače s priradenými kategóriami a súčtami výdavkov",
+          "budgetsDescription": "Sledovače, riadky a obdobia rozpočtu, ako aj ciele",
           "subscriptions": "Predplatné a pripomienky",
           "subscriptionsDescription": "Opakované predplatné a pripomienky platieb",
           "investments": "Investície",

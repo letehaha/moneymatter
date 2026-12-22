@@ -1,7 +1,13 @@
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
-import { PAYMENT_TYPES, type TransactionModel } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  PAYMENT_TYPES,
+  type AccountModel,
+  type RecordId,
+  type TransactionModel,
+} from '@bt/shared/types';
 import { QueryClient } from '@tanstack/vue-query';
-import { SYSTEM_CURRENCIES } from '@tests/mocks';
+import { SYSTEM_CURRENCIES, getUah2Account } from '@tests/mocks';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { FORM_TYPES, type UI_FORM_STRUCT } from '../types';
@@ -32,7 +38,7 @@ describe('buildOptimisticTransaction', () => {
   it('leaves amount and time untouched for a synced transaction', () => {
     const transaction = buildTransaction({ time: new Date('2024-01-01T00:00:00.000Z') });
 
-    const result = buildOptimisticTransaction({ form: buildForm(), transaction, isRecordExternal: true });
+    const result = buildOptimisticTransaction({ form: buildForm(), transaction, isRecordBankLocked: true });
 
     expect(result.amount).toBe(100);
     expect(result.time).toEqual(new Date('2024-01-01T00:00:00.000Z'));
@@ -44,7 +50,7 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ isPlanned: true }),
       transaction,
-      isRecordExternal: true,
+      isRecordBankLocked: true,
     });
 
     expect(result.amount).toBe(250);
@@ -58,7 +64,7 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ isPlanned: false }),
       transaction,
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
 
     expect(result.isPlanned).toBe(false);
@@ -68,7 +74,7 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ excludeFromStats: true }),
       transaction: buildTransaction({ excludeFromStats: false }),
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
 
     expect(result.excludeFromStats).toBe(true);
@@ -78,10 +84,67 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ excludeFromStats: false }),
       transaction: buildTransaction({ excludeFromStats: true }),
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
 
     expect(result.excludeFromStats).toBe(false);
+  });
+
+  it('applies the linked asset from the form', () => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ linkedAssetId: 'flat' as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: null }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.linkedAssetId).toBe('flat');
+  });
+
+  it('drops the linked asset when the row becomes a transfer', () => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ type: FORM_TYPES.transfer, linkedAssetId: 'flat' as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: 'flat' }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.linkedAssetId).toBeNull();
+  });
+
+  it.each([
+    { picked: 'house', excluded: false },
+    { picked: 'flat', excluded: true },
+  ])('counts the row in the asset totals again only when the link changes to $picked', ({ picked, excluded }) => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ linkedAssetId: picked as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: 'flat', excludeFromAssetTotals: true }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.excludeFromAssetTotals).toBe(excluded);
+  });
+
+  it.each([
+    { formValue: false, expected: false },
+    { formValue: undefined, expected: true },
+  ])('takes countPrincipalAsSpending from the form, else keeps the stored value', ({ formValue, expected }) => {
+    const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const result = buildOptimisticTransaction({
+      form: buildForm({
+        type: FORM_TYPES.transfer,
+        toAccount: loanAccount,
+        loan: {
+          kind: 'same-currency',
+          account: loanAccount,
+          principal: 80,
+          interest: null,
+          countPrincipalAsSpending: formValue,
+        },
+      }),
+      transaction: buildTransaction({ countPrincipalAsSpending: true }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.countPrincipalAsSpending).toBe(expected);
   });
 
   it('carries a complete original-currency pair onto the row', () => {
@@ -90,7 +153,7 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ originalAmount: 1500, originalCurrency: JPY }),
       transaction,
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
 
     expect(result.originalAmount).toBe(1500);
@@ -103,7 +166,7 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ originalAmount: null, originalCurrency: null }),
       transaction,
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
 
     expect(result.originalAmount).toBeNull();
@@ -116,7 +179,7 @@ describe('buildOptimisticTransaction', () => {
     const result = buildOptimisticTransaction({
       form: buildForm({ type: FORM_TYPES.transfer, originalAmount: 9999, originalCurrency: JPY }),
       transaction,
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
 
     expect(result.originalAmount).toBe(1500);
@@ -130,7 +193,7 @@ describe('buildOptimisticTransaction', () => {
       location: { latitude: 1, longitude: 2 },
     });
 
-    const untouched = buildOptimisticTransaction({ form: buildForm(), transaction, isRecordExternal: false });
+    const untouched = buildOptimisticTransaction({ form: buildForm(), transaction, isRecordBankLocked: false });
     expect(untouched.externalUrl).toBe('https://a.example/1');
     expect(untouched.externalReference).toBe('A-1');
     expect(untouched.location).toEqual({ latitude: 1, longitude: 2 });
@@ -138,7 +201,7 @@ describe('buildOptimisticTransaction', () => {
     const edited = buildOptimisticTransaction({
       form: buildForm({ externalUrl: '  ', externalReference: ' B-2 ', latitude: null, longitude: null }),
       transaction,
-      isRecordExternal: false,
+      isRecordBankLocked: false,
     });
     expect(edited.externalUrl).toBeNull();
     expect(edited.externalReference).toBe('B-2');

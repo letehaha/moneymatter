@@ -37,12 +37,12 @@ describe('MCP transaction tools amount validation', () => {
   it('create_transaction accepts an unsigned amount', () => {
     expect(create.safeParse(createInput).success).toBe(true);
     expect(create.safeParse({ ...createInput, amount: 0 }).success).toBe(true);
+    expect(create.safeParse({ ...createInput, destinationAmount: 0 }).success).toBe(true);
   });
 
   it.each([
     { label: 'negative amount', input: { amount: -104243 } },
     { label: 'negative destinationAmount', input: { destinationAmount: -5 } },
-    { label: 'zero destinationAmount', input: { destinationAmount: 0 } },
     { label: 'negative split amount', input: { splits: [{ categoryId: ID, amount: -5 }] } },
     { label: 'zero split amount', input: { splits: [{ categoryId: ID, amount: 0 }] } },
   ])('create_transaction rejects a $label', ({ input }) => {
@@ -52,12 +52,12 @@ describe('MCP transaction tools amount validation', () => {
   it('update_transaction accepts an unsigned amount', () => {
     expect(update.safeParse({ id: ID, amount: 10 }).success).toBe(true);
     expect(update.safeParse({ id: ID, amount: 0 }).success).toBe(true);
+    expect(update.safeParse({ id: ID, destinationAmount: 0 }).success).toBe(true);
   });
 
   it.each([
     { label: 'negative amount', input: { amount: -10 } },
     { label: 'negative destinationAmount', input: { destinationAmount: -5 } },
-    { label: 'zero destinationAmount', input: { destinationAmount: 0 } },
     { label: 'negative split amount', input: { splits: [{ categoryId: ID, amount: -5 }] } },
     { label: 'zero split amount', input: { splits: [{ categoryId: ID, amount: 0 }] } },
   ])('update_transaction rejects a $label', ({ input }) => {

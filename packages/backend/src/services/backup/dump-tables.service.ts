@@ -1,14 +1,16 @@
 import type { RecordId } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { logger } from '@js/utils/logger';
+import { connection as database } from '@models/connection';
 import Holdings from '@models/investments/holdings.model';
 import InvestmentTransaction from '@models/investments/investment-transaction.model';
 import Securities from '@models/investments/securities.model';
+import WatchlistItems from '@models/investments/watchlist-items.model';
 import isPlainObject from 'lodash/isPlainObject';
 import omit from 'lodash/omit';
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 
-import { BACKUP_TABLES, type BackupDumpScope, type BackupTableDef } from './registry';
+import { BACKUP_TABLES, type BackupDumpScope, type BackupFileName, type BackupTableDef } from './registry';
 import { createScopeResolver, type ScopeResolver } from './scope-resolver';
 
 type Row = Record<string, unknown>;
@@ -113,8 +115,8 @@ async function dumpTable({
   }
 
   // raw:true is the sanctioned exception to the "no raw on Money" rule: a
-  // backup must carry exact DB storage values (cents integers, decimal
-  // strings, JSONB, arrays) and bypassing the @MoneyField getters is the point.
+  // backup must carry exact DB storage values (decimal strings for money,
+  // JSONB, arrays) and bypassing the @MoneyField getters is the point.
   const rows = (await def.model.findAll({ where, raw: true, paranoid: false })) as unknown as Row[];
 
   if (def.stripSecret === 'aiKeys') stripAiKeys({ rows });
@@ -126,8 +128,8 @@ async function dumpTable({
 }
 
 /**
- * Securities referenced by the user's holdings and investment transactions (the
- * only two owner-scoped tables carrying a `securityId`). Identity only — restore
+ * Securities referenced by the user's holdings, investment transactions and
+ * watchlist items (the owner-scoped tables carrying a `securityId`). Identity only — restore
  * resolves-or-creates by natural key. Prices are not dumped: derived market data
  * the instance refetches, never trusted from an uploaded backup.
  */
@@ -136,7 +138,7 @@ async function dumpReferenceFiles({ resolver }: { resolver: ScopeResolver }): Pr
 
   let securityIds: RecordId[] = [];
   if (portfolioIds.length > 0) {
-    const [holdings, invTx] = await Promise.all([
+    const [holdings, invTx, watchlistItems] = await Promise.all([
       Holdings.findAll({
         where: { portfolioId: { [Op.in]: portfolioIds } },
         attributes: ['securityId'],
@@ -149,8 +151,13 @@ async function dumpReferenceFiles({ resolver }: { resolver: ScopeResolver }): Pr
         raw: true,
         paranoid: false,
       }),
+      WatchlistItems.findAll({
+        where: { portfolioId: { [Op.in]: portfolioIds } },
+        attributes: ['securityId'],
+        raw: true,
+      }),
     ]);
-    const ids = [...holdings, ...invTx]
+    const ids = [...holdings, ...invTx, ...watchlistItems]
       .map((r) => (r as unknown as { securityId: RecordId | null }).securityId)
       .filter((id): id is RecordId => id != null);
     securityIds = [...new Set(ids)];
@@ -163,16 +170,33 @@ async function dumpReferenceFiles({ resolver }: { resolver: ScopeResolver }): Pr
   return [{ path: 'reference/securities.json', rows: securities.length, buffer: toBuffer({ value: securities }) }];
 }
 
-/** Dump every backup file (data + reference) for one user. */
-export async function dumpBackupFiles({ userId }: { userId: number }): Promise<BackupFile[]> {
+/**
+ * Dump every backup file (data + reference) for one user, or only the named data tables.
+ * One repeatable-read transaction spans the dump, so a write landing between two tables
+ * cannot leave a child row in the archive without its parent.
+ */
+export const dumpBackupFiles = (params: { userId: number; fileNames?: readonly BackupFileName[] }) =>
+  database.sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ }, () =>
+    dumpBackupFilesInSnapshot(params),
+  );
+
+async function dumpBackupFilesInSnapshot({
+  userId,
+  fileNames,
+}: {
+  userId: number;
+  fileNames?: readonly BackupFileName[];
+}): Promise<BackupFile[]> {
   const resolver = createScopeResolver({ userId });
 
   // Sequential dumps keep peak memory bounded (one materialized table at a
   // time) and let the scope resolver's cache warm before dependents run.
   const dataFiles: BackupFile[] = [];
   for (const def of BACKUP_TABLES) {
+    if (fileNames && !fileNames.includes(def.fileName)) continue;
     dataFiles.push(await dumpTable({ def, userId, resolver }));
   }
+  if (fileNames) return dataFiles;
 
   const referenceFiles = await dumpReferenceFiles({ resolver });
   return [...dataFiles, ...referenceFiles];

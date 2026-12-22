@@ -4,16 +4,22 @@ import { accountSyncWorker } from '@services/bank-data-providers/sync/account-sy
 
 import { aiUsageMonthEndCron } from './crons/ai-usage-month-end';
 import { attachmentsOrphanSweepCron } from './crons/attachments-orphan-sweep';
+import { automaticBackupsCron } from './crons/automatic-backups';
 import { balanceRevalueSweepCron } from './crons/balance-revalue-sweep';
 import { bankAccountsSyncCron } from './crons/bank-accounts-sync';
 import { budgetPlansPurgeCron } from './crons/budget-plans-purge';
 import { chatRetentionCron } from './crons/chat-retention';
 import { chatRunSweepCron } from './crons/chat-run-sweep';
+import { churnFeedbackEmailsCron } from './crons/churn-feedback-emails';
+import { coingeckoRatesSyncCron } from './crons/coingecko-rates-sync';
 import { cryptoPricesSyncCron } from './crons/crypto-prices-sync';
 import { demoCleanupCron } from './crons/demo-cleanup';
 import { demoTemplateRefreshCron } from './crons/demo-template-refresh';
 import { loadCurrencyRatesJob } from './crons/exchange-rates';
+import { giftDeliveryCron } from './crons/gift-delivery';
 import { goalsReachedCheckCron } from './crons/goals-reached-check';
+import { httpRatesSyncCron } from './crons/http-rates-sync';
+import { priceHistoryBackfillCron } from './crons/price-history-backfill';
 import { purgeDeletedPortfoliosCron } from './crons/purge-deleted-portfolios';
 import { securitiesDailySyncCron } from './crons/securities-daily-sync';
 import { shareInvitationsExpireCron } from './crons/share-invitations-expire';
@@ -26,6 +32,7 @@ import { tagRemindersCron } from './crons/tag-reminders-check';
 import { trackerRulesSyncCron } from './crons/tracker-rules-sync';
 import { trackerSmartScanCron } from './crons/tracker-smart-scan';
 import { transactionsTrashPurgeCron } from './crons/transactions-trash-purge';
+import { watchlistAlertEmailsCron } from './crons/watchlist-alert-emails';
 import { shutdownChatRuns } from './services/chat/runs/run-manager';
 import { chatTailHub } from './services/chat/runs/tail-hub';
 import { initializeHistoricalRates } from './services/exchange-rates/initialize-historical-rates.service';
@@ -34,7 +41,10 @@ const allEnvCrons = [demoCleanupCron, demoTemplateRefreshCron];
 
 const prodOnlyCrons = [
   securitiesDailySyncCron,
+  priceHistoryBackfillCron,
   cryptoPricesSyncCron,
+  coingeckoRatesSyncCron,
+  httpRatesSyncCron,
   tagRemindersCron,
   stuckPendingCheckCron,
   goalsReachedCheckCron,
@@ -48,10 +58,14 @@ const prodOnlyCrons = [
   transactionsTrashPurgeCron,
   balanceRevalueSweepCron,
   attachmentsOrphanSweepCron,
+  automaticBackupsCron,
   bankAccountsSyncCron,
   trackerSmartScanCron,
   trackerRulesSyncCron,
   aiUsageMonthEndCron,
+  watchlistAlertEmailsCron,
+  giftDeliveryCron,
+  churnFeedbackEmailsCron,
 ];
 
 export function initializeBackgroundJobs() {
@@ -81,6 +95,8 @@ export function initializeBackgroundJobs() {
 
   if (process.env.NODE_ENV === 'production') {
     for (const cron of prodOnlyCrons) cron.startCron();
+    // Startup run so a deploy shows the dry-run list (or sends) without waiting for 09:00 UTC.
+    churnFeedbackEmailsCron.triggerManualSync().catch(() => undefined);
   }
 }
 

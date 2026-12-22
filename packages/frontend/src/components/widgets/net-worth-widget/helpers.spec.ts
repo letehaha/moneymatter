@@ -17,11 +17,26 @@ import {
 
 const ymd = (date: Date) => format(date, 'yyyy-MM-dd');
 
-const ALL_INCLUDED: NetWorthIncludeSettings = { includeVentures: true, includeVehicles: true, includeLoans: true };
+const ALL_INCLUDED: NetWorthIncludeSettings = {
+  includeVentures: true,
+  includeVehicles: true,
+  includeRealAssets: true,
+  includeLoans: true,
+};
 
-const ALL_EXCLUDED: NetWorthIncludeSettings = { includeVentures: false, includeVehicles: false, includeLoans: false };
+const ALL_EXCLUDED: NetWorthIncludeSettings = {
+  includeVentures: false,
+  includeVehicles: false,
+  includeRealAssets: false,
+  includeLoans: false,
+};
 
-const widgetConfig = (config?: Record<string, unknown>) => ({ widgetId: 'net-worth', colSpan: 1, config });
+const widgetConfig = (config?: Record<string, unknown>) => ({
+  widgetId: 'net-worth',
+  id: 'net-worth',
+  colSpan: 1,
+  config,
+});
 
 const point = ({
   date,
@@ -29,6 +44,7 @@ const point = ({
   portfolios = 0,
   ventures = 0,
   vehicles = 0,
+  realAssets = 0,
   loans = 0,
 }: {
   date: string;
@@ -36,15 +52,17 @@ const point = ({
   portfolios?: number;
   ventures?: number;
   vehicles?: number;
+  realAssets?: number;
   loans?: number;
 }): CombinedBalanceHistoryEntity => ({
   date,
-  accountsBalance: accounts,
+  cashBalance: accounts,
   portfoliosBalance: portfolios,
   venturesBalance: ventures,
   vehiclesBalance: vehicles,
+  realAssetsBalance: realAssets,
   loansBalance: loans,
-  totalBalance: accounts + portfolios + ventures + vehicles + loans,
+  totalBalance: accounts + portfolios + ventures + vehicles + realAssets + loans,
 });
 
 const POINT = point({ date: '2026-07-15', accounts: 1000, portfolios: 500, ventures: 200, vehicles: 300, loans: -400 });
@@ -88,6 +106,16 @@ describe('effectiveNetWorth', () => {
   it('drops only vehicles when vehicles are excluded', () => {
     expect(effectiveNetWorth({ point: POINT, settings: { ...ALL_INCLUDED, includeVehicles: false } })).toBe(1300);
   });
+
+  it('counts real assets when included and excludes them when disabled', () => {
+    const withAsset = point({ date: '2026-07-15', accounts: 5_000, realAssets: 100_000 });
+
+    expect(effectiveNetWorth({ point: withAsset, settings: ALL_INCLUDED })).toBe(105_000);
+    expect(effectiveNetWorth({ point: withAsset, settings: { ...ALL_INCLUDED, includeRealAssets: false } })).toBe(
+      5_000,
+    );
+    expect(effectiveNetWorth({ point: withAsset, settings: ALL_EXCLUDED })).toBe(5_000);
+  });
 });
 
 describe('readNetWorthSettings', () => {
@@ -105,6 +133,7 @@ describe('readNetWorthSettings', () => {
     expect(readNetWorthSettings({ widgetConfig: widgetConfig({ includeLoans: false }) })).toEqual({
       includeVentures: true,
       includeVehicles: true,
+      includeRealAssets: true,
       includeLoans: false,
     });
   });
@@ -112,7 +141,12 @@ describe('readNetWorthSettings', () => {
   it('reads every stored toggle', () => {
     expect(
       readNetWorthSettings({
-        widgetConfig: widgetConfig({ includeVentures: false, includeVehicles: false, includeLoans: false }),
+        widgetConfig: widgetConfig({
+          includeVentures: false,
+          includeVehicles: false,
+          includeRealAssets: false,
+          includeLoans: false,
+        }),
       }),
     ).toEqual(ALL_EXCLUDED);
   });
@@ -120,7 +154,12 @@ describe('readNetWorthSettings', () => {
   it('falls back to the default for non-boolean stored values', () => {
     expect(
       readNetWorthSettings({
-        widgetConfig: widgetConfig({ includeVentures: 'false', includeVehicles: 0, includeLoans: {} }),
+        widgetConfig: widgetConfig({
+          includeVentures: 'false',
+          includeVehicles: 0,
+          includeRealAssets: 'false',
+          includeLoans: {},
+        }),
       }),
     ).toEqual(ALL_INCLUDED);
   });
@@ -381,7 +420,7 @@ describe('computeTrendBars', () => {
 
 describe('excludedComponents', () => {
   it('lists every excluded component in bar order', () => {
-    expect(excludedComponents({ settings: ALL_EXCLUDED })).toEqual(['ventures', 'vehicles', 'loans']);
+    expect(excludedComponents({ settings: ALL_EXCLUDED })).toEqual(['ventures', 'vehicles', 'realAssets', 'loans']);
   });
 
   it('lists only the excluded ones', () => {

@@ -1,23 +1,14 @@
 import { VENTURE_EVENT_TYPE } from '@bt/shared/types/venture';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils';
-import ExchangeRates from '@models/exchange-rates.model';
-import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import VentureDeals from '@models/venture/venture-deals.model';
 import VentureEvents from '@models/venture/venture-events.model';
-import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
-import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
-import {
-  createFindLatestUsdRate,
-  createGetExchangeRate,
-} from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
+import { loadHistoricalFxLookup } from '@services/stats/load-historical-fx-lookup';
 import { costBasisDelta } from '@services/venture/metrics/compute-cost-basis';
 import Big from 'big.js';
-import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { Op } from 'sequelize';
-
-const formatDate = (date: Date | string): string => format(date, 'yyyy-MM-dd');
 
 const NAV_BEARING_TYPES: readonly VENTURE_EVENT_TYPE[] = [
   VENTURE_EVENT_TYPE.nav_update,
@@ -35,6 +26,44 @@ interface DealCompute {
   baseCost: Big;
   events: VentureEvents[];
 }
+
+/**
+ * A deal's value per day, replaying its events once across ascending `dateStr` calls.
+ * Calls must not go back in time: an earlier date than the last one returns a later state.
+ */
+export const createDealValueCursor = ({
+  deal,
+}: {
+  deal: {
+    investmentDate: string;
+    baseCost: Big;
+    events: readonly Pick<VentureEvents, 'eventDate' | 'type' | 'grossAmount' | 'lpNetAmount' | 'navAfter'>[];
+  };
+}): (({ dateStr }: { dateStr: string }) => Big) => {
+  let nextEventIndex = 0;
+  let basis = new Big(deal.baseCost);
+  let cumDist = new Big(0);
+  let latestNav: Big | null = null;
+
+  return ({ dateStr }) => {
+    if (deal.investmentDate > dateStr) return new Big(0);
+
+    while (nextEventIndex < deal.events.length && deal.events[nextEventIndex]!.eventDate <= dateStr) {
+      const ev = deal.events[nextEventIndex]!;
+      nextEventIndex += 1;
+
+      basis = basis.plus(costBasisDelta({ event: ev }));
+      if (DISTRIBUTION_TYPES.includes(ev.type) && ev.lpNetAmount) {
+        cumDist = cumDist.plus(ev.lpNetAmount.toDecimalString(10));
+      }
+      if (NAV_BEARING_TYPES.includes(ev.type) && ev.navAfter !== null) {
+        latestNav = new Big(ev.navAfter.toDecimalString(10));
+      }
+    }
+
+    return latestNav ?? basis.minus(cumDist);
+  };
+};
 
 /**
  * Day-by-day LP-side value of all venture deals for a user, converted to base.
@@ -56,12 +85,15 @@ export const calculateVentureBalanceHistory = async ({
   maxDate,
   uniqueDates,
   userBaseCurrencyPromise,
+  decimals,
 }: {
   userId: number;
   minDate: string;
   maxDate: string;
   uniqueDates: string[];
   userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
+  /** Decimals of the base currency: the minor-unit scale the per-day totals are rounded to. */
+  decimals: number;
 }): Promise<Map<string, number> | null> => {
   const [userBaseCurrency, deals] = await Promise.all([
     userBaseCurrencyPromise,
@@ -100,98 +132,33 @@ export const calculateVentureBalanceHistory = async ({
     events: eventsByDeal.get(d.id) ?? [],
   }));
 
-  const dealCurrencyCodes = [...new Set(deals.map((d) => d.currencyCode))];
-
-  // Same +7-day backfill as portfolio history — gives findLatestUsdRate a
-  // prior trading day to fall back on for weekends/holidays at minDate.
+  // Reach back a week so a first day on a weekend or holiday finds the prior trading day's rate.
   const dataFetchMinDate = format(subDays(parseISO(minDate), 7), 'yyyy-MM-dd');
 
-  const usdRateQuoteCodes = [...new Set([userBaseCurrency.currencyCode, ...dealCurrencyCodes])].filter(
-    (code) => code !== API_LAYER_BASE_CURRENCY_CODE,
-  );
-
-  type ExchangeRateRow = Pick<UserExchangeRates, 'baseCode' | 'quoteCode' | 'date' | 'rate'>;
-
-  const [userCustomExchangeRates, systemExchangeRates] = await Promise.all([
-    UserExchangeRates.findAll({
-      where: {
-        userId,
-        baseCode: { [Op.in]: dealCurrencyCodes },
-        quoteCode: userBaseCurrency.currencyCode,
-        date: { [Op.between]: [dataFetchMinDate, maxDate] },
-      },
-      attributes: ['baseCode', 'quoteCode', 'date', 'rate'],
-      raw: true,
-    }) as Promise<ExchangeRateRow[]>,
-    ExchangeRates.findAll({
-      where: {
-        baseCode: API_LAYER_BASE_CURRENCY_CODE,
-        quoteCode: { [Op.in]: usdRateQuoteCodes },
-        date: {
-          [Op.between]: [startOfDay(parseISO(dataFetchMinDate)), endOfDay(parseISO(maxDate))],
-        },
-      },
-      order: [
-        ['quoteCode', 'ASC'],
-        ['date', 'ASC'],
-      ],
-      raw: true,
-    }),
-  ]);
-
-  const userRatesMap = new Map<string, number>();
-  for (const r of userCustomExchangeRates) {
-    userRatesMap.set(`${r.baseCode}_${formatDate(r.date)}`, r.rate);
-  }
-
-  const { usdRatesMap, usdRateDatesByQuote } = await buildUsdRateLookup({
-    systemRates: systemExchangeRates,
-    quoteCodes: usdRateQuoteCodes,
-    windowStart: dataFetchMinDate,
-  });
-
   const missingRateCurrencies = new Set<string>();
-  const getExchangeRate = createGetExchangeRate({
-    userBaseCurrencyCode: userBaseCurrency.currencyCode,
-    userRatesMap,
-    findLatestUsdRate: createFindLatestUsdRate({ usdRatesMap, usdRateDatesByQuote }),
+  const getExchangeRate = await loadHistoricalFxLookup({
+    userId,
+    baseCurrencyCode: userBaseCurrency.currencyCode,
+    currencyCodes: deals.map((d) => d.currencyCode),
+    fromDate: dataFetchMinDate,
+    toDate: maxDate,
     onMissingRate: ({ currencyCode, approximated }) => {
       if (!approximated) missingRateCurrencies.add(currencyCode);
     },
   });
 
-  const dealValueAt = (deal: DealCompute, dateStr: string): Big => {
-    if (deal.investmentDate > dateStr) return new Big(0);
-
-    let basis = new Big(deal.baseCost);
-    let cumDist = new Big(0);
-    let latestNav: Big | null = null;
-
-    for (const ev of deal.events) {
-      if (ev.eventDate > dateStr) break;
-
-      basis = basis.plus(costBasisDelta({ event: ev }));
-      if (DISTRIBUTION_TYPES.includes(ev.type) && ev.lpNetAmount) {
-        cumDist = cumDist.plus(ev.lpNetAmount.toDecimalString(10));
-      }
-      if (NAV_BEARING_TYPES.includes(ev.type) && ev.navAfter !== null) {
-        latestNav = new Big(ev.navAfter.toDecimalString(10));
-      }
-    }
-
-    return latestNav ?? basis.minus(cumDist);
-  };
+  const dealValueCursors = dealComputes.map((deal) => ({ deal, valueAt: createDealValueCursor({ deal }) }));
 
   const ventureValuesByDate = new Map<string, number>();
   for (const dateStr of uniqueDates) {
     let totalInBase = new Big(0);
-    for (const deal of dealComputes) {
-      const valueInDealCurrency = dealValueAt(deal, dateStr);
+    for (const { deal, valueAt } of dealValueCursors) {
+      const valueInDealCurrency = valueAt({ dateStr });
       if (valueInDealCurrency.eq(0)) continue;
       const rate = getExchangeRate(deal.currencyCode, dateStr);
       totalInBase = totalInBase.plus(valueInDealCurrency.times(rate));
     }
-    ventureValuesByDate.set(dateStr, Money.fromDecimal(Number(totalInBase.toFixed(10))).toCents());
+    ventureValuesByDate.set(dateStr, Money.fromDecimal(totalInBase.toFixed(10)).toMinorUnits({ decimals }));
   }
 
   if (missingRateCurrencies.size > 0) {

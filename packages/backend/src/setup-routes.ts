@@ -2,6 +2,7 @@ import { resolveLocale } from '@bt/shared/i18n/locales';
 import { requestContext } from '@common/request-context';
 import { logger } from '@js/utils/logger';
 import { Sentry } from '@js/utils/sentry';
+import { clientVersionGate } from '@middlewares/client-version-gate';
 import { toNodeHandler } from 'better-auth/node';
 import { Express, Request, Response } from 'express';
 import http from 'node:http';
@@ -18,6 +19,7 @@ import betterAuthExtensionsRoutes from './routes/better-auth-extensions.route';
 import billingRoutes from './routes/billing.route';
 import brandLogosRoutes from './routes/brand-logos.route';
 import budgetPlansRoutes from './routes/budget-plans.route';
+import calendarRoutes from './routes/calendar.route';
 import categoriesRoutes from './routes/categories.route';
 import chatRoutes from './routes/chat.route';
 import clientLogsRoutes from './routes/client-logs.route';
@@ -58,12 +60,16 @@ import transactionsRoutes from './routes/transactions.route';
 import userRoutes from './routes/user.route';
 import vehiclesRoutes from './routes/vehicles.route';
 import ventureRoutes from './routes/venture.route';
+import webPushRoutes from './routes/web-push.route';
 import webhooksRoutes from './routes/webhooks.route';
 
 export function setupRoutes(app: Express) {
   app.get('/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok' });
   });
+
+  // Ahead of every `/auth` handler, so an outdated build gets 426 at sign-in too.
+  app.use(clientVersionGate);
 
   // Better-auth extensions (wraps server-side only APIs like setPassword)
   // Must be mounted BEFORE better-auth handler to take precedence
@@ -190,12 +196,14 @@ export function setupRoutes(app: Express) {
   app.use(`${API_PREFIX}/budget-plans`, budgetPlansRoutes);
   app.use(`${API_PREFIX}/goals`, goalsRoutes);
   app.use(`${API_PREFIX}/subscriptions`, subscriptionsRoutes);
+  app.use(`${API_PREFIX}/calendar`, calendarRoutes);
   app.use(`${API_PREFIX}/tags`, tagsRoutes);
   app.use(`${API_PREFIX}/tag-reminders`, tagRemindersRoutes);
   app.use(`${API_PREFIX}/transaction-groups`, transactionGroupsRoutes);
   app.use(`${API_PREFIX}/automations`, transactionAutomationsRoutes);
   app.use(`${API_PREFIX}/transaction-templates`, transactionTemplatesRoutes);
   app.use(`${API_PREFIX}/notifications`, notificationsRoutes);
+  app.use(`${API_PREFIX}/push`, webPushRoutes);
   app.use(`${API_PREFIX}/chat`, chatRoutes);
   app.use(`${API_PREFIX}/payees`, payeesRoutes);
   app.use(`${API_PREFIX}/brand-logos`, brandLogosRoutes);

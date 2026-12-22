@@ -14,8 +14,10 @@
     <AmountRangeFilter
       :amount-gte="filters.amountGte"
       :amount-lte="filters.amountLte"
+      :amount-currency="filters.amountCurrency"
       @update:amount-gte="$emit('update:filters', { ...filters, amountGte: $event })"
       @update:amount-lte="$emit('update:filters', { ...filters, amountLte: $event })"
+      @update:amount-currency="$emit('update:filters', { ...filters, amountCurrency: $event })"
     />
 
     <ExclusionsFilter
@@ -62,8 +64,12 @@
 
     <TagFilter
       allow-blank
+      allow-exclude
       :tag-ids="filters.tagIds"
-      @update:tag-ids="$emit('update:filters', { ...filters, tagIds: $event })"
+      :excluded-tag-ids="filters.excludedTagIds"
+      @update:selection="
+        $emit('update:filters', { ...filters, tagIds: $event.tagIds, excludedTagIds: $event.excludedTagIds })
+      "
     />
 
     <PayeeMultiSelectField

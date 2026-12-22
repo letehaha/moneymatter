@@ -14,6 +14,7 @@ import type {
   InvestmentContributionsGranularity,
   GetInvestmentContributionsResponse,
   GetVentureContributionsResponse,
+  GetLoanPrincipalOutOfSpendingResponse,
   PivotGranularity,
   PivotRowDimension,
   PivotMeasure,
@@ -78,6 +79,7 @@ export const getSpendingsByCategories = async ({
   tagIds,
   excludedTagIds,
   excludePlanned,
+  includeRecurring,
   ...rest
 }: Params & {
   type?: TRANSACTION_TYPES;
@@ -89,6 +91,7 @@ export const getSpendingsByCategories = async ({
   tagIds?: string[];
   excludedTagIds?: string[];
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
 } = {}): Promise<GetSpendingsByCategoriesReturnType> => {
   const params: GetBalanceHistoryPayload & {
     type?: string;
@@ -100,6 +103,7 @@ export const getSpendingsByCategories = async ({
     tagIds?: string;
     excludedTagIds?: string;
     excludePlanned?: string;
+    includeRecurring?: string;
   } = {
     ...rest,
   };
@@ -108,6 +112,7 @@ export const getSpendingsByCategories = async ({
   if (to) params.to = formatDate(to);
   if (type) params.type = type;
   if (excludePlanned) params.excludePlanned = 'true';
+  if (includeRecurring) params.includeRecurring = 'true';
 
   Object.assign(
     params,
@@ -131,11 +136,13 @@ export const getSpendingsByCategoriesByType = async ({
   categoryIds,
   excludedCategoryIds,
   excludePlanned,
+  includeRecurring,
   ...rest
 }: Params & {
   categoryIds?: string[];
   excludedCategoryIds?: string[];
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
 } = {}): Promise<GetSpendingsByCategoriesByTypeReturnType> => {
   const params: Record<string, string | boolean> = { groupByType: true };
 
@@ -145,6 +152,7 @@ export const getSpendingsByCategoriesByType = async ({
   if (categoryIds && categoryIds.length > 0) params.categoryIds = categoryIds.join(',');
   if (excludedCategoryIds && excludedCategoryIds.length > 0) params.excludedCategoryIds = excludedCategoryIds.join(',');
   if (excludePlanned) params.excludePlanned = true;
+  if (includeRecurring) params.includeRecurring = true;
 
   return api.get('/stats/spendings-by-categories', params);
 };
@@ -154,11 +162,13 @@ export const getMonthlySpendingsByCategoriesByType = async ({
   to,
   categoryIds,
   excludePlanned,
+  includeRecurring,
 }: {
   from: Date;
   to: Date;
   categoryIds: string[];
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
 }): Promise<MonthlySpendingsByCategoriesByType> => {
   const params: Record<string, string | boolean> = {
     from: formatDate(from),
@@ -166,18 +176,22 @@ export const getMonthlySpendingsByCategoriesByType = async ({
     categoryIds: categoryIds.join(','),
   };
   if (excludePlanned) params.excludePlanned = true;
+  if (includeRecurring) params.includeRecurring = true;
 
   return api.get('/stats/spendings-by-categories/monthly', params);
 };
 
 export interface CombinedBalanceHistoryEntity {
   date: string;
-  accountsBalance: number;
+  cashBalance: number;
   portfoliosBalance: number;
   venturesBalance: number;
   vehiclesBalance: number;
+  realAssetsBalance: number;
   loansBalance: number;
   totalBalance: number;
+  /** Set when a holding had no price that day, so `portfoliosBalance` counts it at cost. */
+  hasEstimatedPrices?: true;
 }
 
 export const getCombinedBalanceHistory = async ({ from, to }: { from?: Date; to?: Date } = {}): Promise<
@@ -212,6 +226,7 @@ interface GetCashFlowParams {
   tagIds?: string[];
   excludedTagIds?: string[];
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
   /** Starts `monthly` buckets on the user's payday instead of the 1st. */
   alignToPayday?: boolean;
 }
@@ -229,6 +244,7 @@ export const getCashFlow = async ({
   tagIds,
   excludedTagIds,
   excludePlanned,
+  includeRecurring,
   alignToPayday,
 }: GetCashFlowParams): Promise<GetCashFlowResponse> => {
   const params: Record<string, string | number | boolean> = {
@@ -239,6 +255,7 @@ export const getCashFlow = async ({
 
   if (accountId !== undefined) params.accountId = accountId;
   if (excludePlanned) params.excludePlanned = true;
+  if (includeRecurring) params.includeRecurring = true;
   if (alignToPayday) params.alignToPayday = true;
 
   Object.assign(
@@ -298,6 +315,7 @@ export const getNetWorthHistory = async ({
     from: formatDate(from),
     to: formatDate(to),
     granularity,
+    splitRealAssets: 'true',
   };
 
   return api.get('/stats/net-worth-history', params);
@@ -336,6 +354,15 @@ export const getVentureContributions = async ({
   to: Date;
 }): Promise<GetVentureContributionsResponse> =>
   api.get('/stats/venture-contributions', { from: formatDate(from), to: formatDate(to) });
+
+export const getLoanPrincipalOutOfSpending = async ({
+  from,
+  to,
+}: {
+  from: Date;
+  to: Date;
+}): Promise<GetLoanPrincipalOutOfSpendingResponse> =>
+  api.get('/stats/loan-principal-out-of-spending', { from: formatDate(from), to: formatDate(to) });
 
 interface GetPivotReportParams {
   from: Date;

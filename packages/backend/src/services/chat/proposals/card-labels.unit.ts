@@ -58,7 +58,7 @@ describe('resolveCardLabels', () => {
 
     const labels = await resolveCardLabels({
       userId: USER,
-      policy: policy({ name: 'link_transactions_to_subscription' }),
+      policy: policy({ name: 'link_transactions_to_recurring_payment' }),
       args: { subscriptionId: SUBSCRIPTION, transactionIds: [TX], matchSource: 'manual' },
     });
 
@@ -81,7 +81,7 @@ describe('resolveCardLabels', () => {
 
     const foreign = await resolveCardLabels({
       userId: USER,
-      policy: policy({ name: 'link_transactions_to_subscription' }),
+      policy: policy({ name: 'link_transactions_to_recurring_payment' }),
       args: {
         subscriptionId: '$proposal:3f1b9c2e-8d4a-4b6e-9c1d-2a7e5f0b8c12',
         transactionIds: ['$proposal:5d2e8f40-7a13-4c9b-b0e5-6f4a2c1d8e37', 'Netflix'],
@@ -102,7 +102,7 @@ describe('resolveCardLabels', () => {
 
     await resolveCardLabels({
       userId: USER,
-      policy: policy({ name: 'link_transactions_to_subscription' }),
+      policy: policy({ name: 'link_transactions_to_recurring_payment' }),
       args: { subscriptionId: SUBSCRIPTION, transactionIds: ids },
     });
 
@@ -120,7 +120,7 @@ describe('resolveCardLabels', () => {
 
     const labels = await resolveCardLabels({
       userId: USER,
-      policy: { name: 'unlink_transactions_from_subscription', entityFields: {} },
+      policy: { name: 'unlink_transactions_from_recurring_payment', entityFields: {} },
       args: {},
       affected: {
         count: 2,

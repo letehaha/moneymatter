@@ -46,8 +46,11 @@
     },
     "list": {
       "loadError": "Não foi possível carregar os acompanhamentos.",
-      "tabCategory": "Acompanhamentos por categoria",
-      "tabManual": "Acompanhamentos manuais",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Editar",
       "delete": "Excluir",
       "deleteSuccess": "Acompanhamento excluído",

@@ -1,20 +1,196 @@
 {
   "auth": {
     "welcome": {
-      "title": "Basiswährung auswählen",
-      "description": "Deine Basiswährung sollte idealerweise die Währung sein, die du am häufigsten verwendest. Alle Transaktionen in anderen Währungen werden auf Basis dieser Währung berechnet.",
-      "submitButton": "Währung bestätigen",
-      "trialStarted": "Dein kostenloser Testzeitraum hat begonnen, alles ist für {count} Tag freigeschaltet. {link} | Dein kostenloser Testzeitraum hat begonnen, alles ist für {count} Tage freigeschaltet. {link}",
+      "progressLabel": "Einrichtungsfortschritt",
+      "goToStep": "Zu Schritt {current}: {name} gehen",
+      "progress": "{current} von {total} · {name}",
+      "steps": {
+        "currency": "Währung",
+        "timezone": "Zeitzone",
+        "theme": "Theme",
+        "goals": "Ziele",
+        "holdings": "Was du besitzt",
+        "tagSets": "Labels",
+        "summary": "Deine Einrichtung"
+      },
       "logout": "Abmelden",
-      "labels": {
-        "baseCurrency": "Basiswährung"
+      "skipSetup": "Einrichtung überspringen",
+      "back": "Zurück",
+      "continue": "Weiter",
+      "skip": "Überspringen",
+      "currency": {
+        "kicker": "Willkommen bei MoneyMatter",
+        "title": "Welche Währung nutzt du am häufigsten?",
+        "subtitle": "Summen, Diagramme und Budgets werden darin angezeigt. Konten können weiterhin in jeder beliebigen Währung geführt werden.",
+        "suggested": "Vorgeschlagen",
+        "reasons": {
+          "timeZoneAndLanguage": "{code} wird für deine Zeitzone ({zone}) und Browsersprache vorgeschlagen.",
+          "timeZone": "{code} wird für deine Zeitzone ({zone}) vorgeschlagen.",
+          "language": "{code} wird für deine Browsersprache vorgeschlagen."
+        },
+        "otherLabel": "Andere Währung",
+        "otherPlaceholder": "Alle Währungen durchsuchen",
+        "loading": "Währungen werden geladen...",
+        "tip": "Nicht sicher? Wähle die Währung, in der du bezahlt wirst. Du kannst sie später in den Einstellungen ändern.",
+        "errors": {
+          "load": "Die Währungsliste konnte nicht geladen werden. Versuche es später erneut."
+        }
       },
-      "placeholders": {
-        "loading": "Laden..."
+      "timezone": {
+        "kicker": "Deine Zeitzone",
+        "title": "Wo befindest du dich?",
+        "subtitle": "Wir verwenden deine Zeitzone, um synchronisierte Bankbuchungen und manuelle Buchungen dem richtigen Tag zuzuordnen und deine Auswertungen korrekt anzuzeigen.",
+        "fieldLabel": "Zeitzone",
+        "placeholder": "Zeitzonen suchen",
+        "localTime": "Dort ist es jetzt {time}.",
+        "tip": "Du kannst sie später unter Einstellungen → Allgemein ändern."
       },
-      "errors": {
-        "unableToLoadCurrencies": "Währungsliste konnte nicht geladen werden. Versuche es später erneut.",
-        "unableToSetCurrency": "Unerwarteter Fehler. Basiswährung konnte nicht festgelegt werden. Bitte versuche es später erneut oder kontaktiere den Support."
+      "theme": {
+        "kicker": "Mach es zu deinem",
+        "title": "Wähle ein Design",
+        "subtitle": "Wähle ein Farbschema. Du kannst es jederzeit in den Einstellungen ändern.",
+        "modeLabel": "Farbmodus",
+        "tip": "Dein Theme folgt deinem Konto auf jedes Gerät. Hell- oder Dunkelmodus bleibt pro Gerät gespeichert."
+      },
+      "questions": {
+        "goals": {
+          "kicker": "Deine Ziele",
+          "title": "Wobei soll MoneyMatter dir helfen?",
+          "subtitle": "Wähle alles aus, was zutrifft. Jede Auswahl ergänzt dein Dashboard.",
+          "options": {
+            "track": {
+              "label": "Sehen, wohin das Geld fließt",
+              "hint": "Cashflow Monat für Monat"
+            },
+            "budget": {
+              "label": "Ein Budget einhalten",
+              "hint": "Monatliche Limits und Tempo"
+            },
+            "save": {
+              "label": "Für etwas sparen",
+              "hint": "Ziele und Fortschritt"
+            },
+            "debt": {
+              "label": "Schulden abbauen",
+              "hint": "Kredite und Tilgung"
+            },
+            "invest": {
+              "label": "Mein Nettovermögen steigern",
+              "hint": "Investment und Vermögenswerte"
+            }
+          }
+        },
+        "holdings": {
+          "kicker": "Dein Geld",
+          "title": "Was davon besitzt du?",
+          "subtitle": "Jede Auswahl fügt deiner Seitenleiste einen Bereich hinzu.",
+          "options": {
+            "bank": {
+              "label": "Bankkonten und Bargeld",
+              "hint": "Girokonto, Tagesgeld, Bargeld"
+            },
+            "credit": {
+              "label": "Kreditkarten",
+              "hint": "Limits und Auslastung"
+            },
+            "loans": {
+              "label": "Kredite oder Immobilienfinanzierung",
+              "hint": "Was noch offen ist"
+            },
+            "invest": {
+              "label": "Investment oder Krypto",
+              "hint": "Portfolios und Positionen"
+            },
+            "property": {
+              "label": "Immobilien",
+              "hint": "Eigenheim, Grundstücke, Wertsachen"
+            },
+            "vehicle": {
+              "label": "Ein Auto",
+              "hint": "Wert, Kraftstoff, Service"
+            },
+            "venture": {
+              "label": "Startup-Beteiligungen",
+              "hint": "Beteiligungs-Investments"
+            },
+            "business": {
+              "label": "Selbstständigkeit oder eigenes Unternehmen",
+              "hint": "Fügt eine Kategorie \"Business\" hinzu"
+            }
+          }
+        },
+        "tagSets": {
+          "kicker": "Deine Labels",
+          "title": "Wie möchtest du Ausgaben mit Labels versehen?",
+          "subtitle": "Jedes Set fügt seine Tags sowie ein Diagramm hinzu, das deine Ausgaben danach aufteilt.",
+          "options": {
+            "priority": {
+              "label": "Bedarf, Wunsch, Muss",
+              "hint": "Jeden Kauf einordnen"
+            },
+            "travel": {
+              "label": "Reisen und Projekte",
+              "hint": "Trips, Renovierungen, Events"
+            },
+            "business": {
+              "label": "Business und Steuern",
+              "hint": "Beruflich, steuerlich absetzbar, erstattungsfähig"
+            }
+          }
+        }
+      },
+      "reasons": {
+        "bank": "Für dich ausgewählt: Die meisten starten hier",
+        "debt": "Ausgewählt, weil du Schulden abbauen möchtest",
+        "invest": "Ausgewählt, weil du dein Nettovermögen steigern möchtest",
+        "priority": "Für dich ausgewählt: unser Standard-Set",
+        "business": "Vorgeschlagen, weil du selbstständig tätig bist"
+      },
+      "summary": {
+        "kicker": "Alles erledigt",
+        "title": "Das haben wir für dich eingerichtet",
+        "subtitle": "Eingerichtet in {currency}.",
+        "dashboard": "Dashboard",
+        "sidebar": "Seitenleiste",
+        "categories": "Kategorien",
+        "tags": "Tags",
+        "widgetsStandard": "{count} Widgets, das Standardlayout",
+        "widgetsForGoals": "{count} Widgets, für: {goals}",
+        "allSections": "Jeder Bereich",
+        "categoriesCount": "{count} Kategorien",
+        "withBusiness": "Einschließlich Business für deine selbstständige Arbeit",
+        "edit": "Bearbeiten",
+        "editLabel": "{section} bearbeiten",
+        "configurable": "Alles bleibt anpassbar: Du kannst Währung, Kategorien, Tags, Widgets und die Seitenleiste jederzeit in den Einstellungen ändern.",
+        "trial": "Dein kostenloser Testzeitraum läuft: noch {count} Tag übrig, alles freigeschaltet. | Dein kostenloser Testzeitraum läuft: noch {count} Tage übrig, alles freigeschaltet.",
+        "finish": "Mein Dashboard öffnen",
+        "errors": {
+          "apply": "Deine Einrichtung konnte nicht gespeichert werden. Versuche es erneut."
+        }
+      },
+      "preview": {
+        "label": "Vorschau deiner App, erstellt aus deinen Antworten",
+        "titles": {
+          "currency": "Vorschau: deine App",
+          "timezone": "Vorschau: deine Transaktionen",
+          "theme": "Vorschau: deine Farben",
+          "goals": "Vorschau: dein Dashboard",
+          "holdings": "Vorschau: deine Seitenleiste",
+          "tagSets": "Vorschau: Transaktionen und Tags",
+          "summary": "Dein MoneyMatter"
+        },
+        "records": {
+          "groceries": "Lebensmittel",
+          "cinema": "Kino",
+          "rent": "Miete",
+          "flight": "Flug nach Lissabon",
+          "tiles": "Badezimmerfliesen",
+          "laptopStand": "Laptopständer"
+        },
+        "accounts": {
+          "main": "Hauptkonto",
+          "creditCard": "Kreditkarte"
+        }
       }
     },
     "oauthCallback": {

@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "描述（可选）",
         "descriptionPlaceholder": "此组合的简要描述……",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "创建投资组合",
         "submitButtonLoading": "创建中……"
       },
@@ -112,6 +114,8 @@
         "externalUrlPlaceholder": "Link to the order, booking or receipt page",
         "externalReferenceLabel": "External reference",
         "externalReferencePlaceholder": "Order number, invoice number, booking reference",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Location",
           "useCurrent": "Use my location",
@@ -154,11 +158,14 @@
         "targetAmountLabel": "目标金额",
         "targetAmountPlaceholder": "目标金额",
         "plannedLabel": "已规划",
+        "excludeFromStatsChipLabel": "Exclude from stats",
+        "excludeFromStatsLabel": "Exclude from stats",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "此处没有已规划交易，因此选项不可选。",
         "plannedTooltip": "记录即将到来的交易。您的余额在交易完成前将保持不变。",
-        "plannedConnectedAccountTooltip": "已连接银行的账户里只能有已规划交易。关闭此功能将会清除账户和日期。",
         "plannedConfirmTooltip": "转账完成后请关闭此功能——保存将会把交易记录添加到您的余额中。",
-        "plannedAccountsUnlockedHint": "您可选择已连接银行的账户",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "可选择未来的日期",
         "datetimeLabel": "日期时间",
         "splitInfo": "拆分成 {count} 个分类",
@@ -195,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "记录这笔转账以用于保留缴款历史，但不向投资组合增加现金。如果投资组合创建时已设定正确的当前余额，请使用此选项记录之前的交易。",
         "selectPortfolioPlaceholder": "选择投资组合",
         "noPortfoliosExist": "无投资组合",
-        "destinationTypeLoan": "贷款",
-        "toLoanLabel": "转到贷款",
-        "selectLoanPlaceholder": "选择贷款",
-        "noLoansExist": "无贷款",
         "validation": {
           "required": "此字段为必填",
           "minValue": "金额必须大于或等于 0",
@@ -287,6 +290,14 @@
           }
         }
       },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
+      },
       "refundRecordsList": {
         "filtersDialogTitle": "搜索条件",
         "fromDateLabel": "起始日期",
@@ -315,6 +326,7 @@
         "mainCategoryLabel": "主分类",
         "selectCategoryPlaceholder": "选择分类",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "添加分类",
         "removeRowLabel": "移除类别",
         "totalAmountLabel": "总金额",
@@ -326,8 +338,7 @@
         "saveSplitsButton": "保存拆分",
         "errors": {
           "amountMustBePositive": "金额必须是正数",
-          "duplicateCategory": "复制分类",
-          "cannotUseMainCategory": "不可在拆分内使用主分类"
+          "duplicateCategory": "复制分类"
         }
       },
       "markAsRefund": {
@@ -438,6 +449,12 @@
         "editHint": "在相关的风险投资时间线中编辑交易或取消链接交易。",
         "openVenture": "打开风险投资"
       },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
+      },
       "vehicleLinked": {
         "title": "车辆支出调整",
         "description": "此交易记录是对 {name} 手动修改数值的审计跟踪记录。",
@@ -497,6 +514,24 @@
           "update": "无法更新模板。请重试。",
           "delete": "无法删除模板。请重试。"
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -570,6 +605,7 @@
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "设置",
       "saveButton": "保存",
       "createButton": "创建",
@@ -577,6 +613,7 @@
         "updated": "分类已更新",
         "created": "分类已创建",
         "saveFailed": "无法保存分类",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "未知错误"
       }
     },
@@ -760,7 +797,7 @@
       "permissionLabel": "权限范围",
       "expiresLabel": "有效期",
       "permissions": {
-        "read": "Read-only",
+        "read": "View only",
         "write": "读取 + 写入",
         "manage": "管理"
       },
@@ -809,7 +846,8 @@
       "badgeTooltip": "此组件已排除 1 项分类 | 此组件已排除 {count} 项分类",
       "andMore": "以及其他 {count} 项",
       "clearAll": "全部清除",
-      "countExcluded": "此已排除 1 项分类 | 已排除 {count} 项分类"
+      "countExcluded": "此已排除 1 项分类 | 已排除 {count} 项分类",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "标记付款",
@@ -852,6 +890,22 @@
       "targetAmountLabel": "适用于贷款的金额",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "原始账户货币为 {source}，贷款货币为 {loan}。我们会根据当前汇率预先填入金额——如果您的银行采用了不同的汇率，请进行调整。",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "保存",
       "recordButton": "记录",
       "overdrawWarning": "金额已超过 {account} 的余额，将导致账户透支。",

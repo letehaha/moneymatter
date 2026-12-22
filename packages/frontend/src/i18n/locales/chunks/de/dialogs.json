@@ -7,18 +7,18 @@
       "noGroupDescription": "Dieses Konto keiner Gruppe zuordnen",
       "current": "Aktuell",
       "syncHint": "Gruppen organisieren nur deine Konten — das Verschieben eines Kontos hat keinen Einfluss auf die Bank-Synchronisierung.",
-      "accountsCount": "{count} account | {count} accounts"
+      "accountsCount": "{count} Konto | {count} Konten"
     },
     "reassignCategory": {
       "title": "Transaktionen neu zuweisen",
-      "description": "Diese Kategorie enthält {count} Transaktion(en). Wähle vor dem Löschen eine neue Kategorie für Transaktionen von \"{categoryName}\".",
+      "description": "Diese Kategorie enthält {count} Transaktion. Wähle vor dem Löschen eine neue Kategorie für die Transaktionen von \"{categoryName}\". | Diese Kategorie enthält {count} Transaktionen. Wähle vor dem Löschen eine neue Kategorie für die Transaktionen von \"{categoryName}\".",
       "newCategoryLabel": "Neue Kategorie",
       "newCategoryPlaceholder": "Kategorie auswählen",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "reassignButton": "Neu zuweisen & löschen",
       "reassignButtonLoading": "Wird neu zugewiesen...",
       "notifications": {
-        "success": "{count} Transaktion(en) {newCategoryName} zugewiesen",
+        "success": "{count} Transaktion {newCategoryName} neu zugeordnet | {count} Transaktionen {newCategoryName} neu zugeordnet",
         "error": "Transaktionen konnten nicht neu zugewiesen werden"
       }
     },
@@ -26,7 +26,7 @@
       "title": "Synchronisierung vor Kurzem abgeschlossen",
       "description": "Du hast deine Konten vor {time} synchronisiert. Möchtest du wirklich erneut synchronisieren?",
       "syncAnyway": "Trotzdem synchronisieren",
-      "cancel": "Cancel",
+      "cancel": "Abbrechen",
       "timeUnits": {
         "someTime": "einiger Zeit",
         "hours": "{count} Stunde | {count} Stunden",
@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Beschreibung (optional)",
         "descriptionPlaceholder": "Eine kurze Beschreibung dieses Portfolios...",
+        "externalUrlLabel": "Externe URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Portfolio erstellen",
         "submitButtonLoading": "Wird erstellt..."
       },
@@ -67,7 +69,7 @@
     "deletePortfolio": {
       "title": "Portfolio löschen",
       "description": "Dieses Portfolio wird in den Papierkorb verschoben und kann innerhalb von 30 Tagen wiederhergestellt werden. Danach wird es zusammen mit allen Beständen und Transaktionen dauerhaft gelöscht.",
-      "cancelButton": "Cancel",
+      "cancelButton": "Abbrechen",
       "deleteButton": "In den Papierkorb",
       "deleteButtonLoading": "Wird verschoben...",
       "notifications": {
@@ -85,11 +87,11 @@
         "linkButton": "Gegenbuchung verknüpfen",
         "title": "Finde die Gegenbuchung dieser Umbuchung",
         "description": "Wähle die passende Transaktion vom anderen Konto. Die zwei Einträge werden zu einer Umbuchung zusammengefügt — nichts wird gelöscht.",
-        "orDivider": "or",
+        "orDivider": "oder",
         "linkHint": "Bereits auf einem anderen Konto erfasst? Verknüpfe die beiden Einträge stattdessen.",
         "unlinkButton": "Transaktionen trennen",
         "cancelLinkingAriaLabel": "Verknüpfen abbrechen",
-        "linkedTransactionLabel": "Linked transaction"
+        "linkedTransactionLabel": "Verknüpfte Transaktion"
       },
       "typeSelector": {
         "expense": "Ausgabe",
@@ -107,11 +109,13 @@
         "paymentTypeLabel": "Zahlungsart",
         "noteLabel": "Notiz",
         "notePlaceholder": "Notiz",
-        "addFieldsLabel": "Add",
+        "addFieldsLabel": "Hinzufügen",
         "externalUrlLabel": "Externe URL",
         "externalUrlPlaceholder": "Link zur Bestellung, Buchung oder Belegseite",
         "externalReferenceLabel": "Externe Referenz",
         "externalReferencePlaceholder": "Bestellnummer, Rechnungsnummer, Buchungsreferenz",
+        "linkedAssetLabel": "Vermögenswert oder Fahrzeug",
+        "linkedAssetPlaceholder": "Wähle aus, worum es bei dieser Transaktion geht",
         "location": {
           "label": "Standort",
           "useCurrent": "Meinen Standort verwenden",
@@ -150,15 +154,18 @@
         "amountLabel": "Betrag",
         "amountPlaceholder": "Betrag",
         "categoryLabel": "Kategorie",
-        "selectCategoryPlaceholder": "Select a category",
+        "selectCategoryPlaceholder": "Kategorie auswählen",
         "targetAmountLabel": "Zielbetrag",
         "targetAmountPlaceholder": "Zielbetrag",
-        "plannedLabel": "Planned",
+        "plannedLabel": "Geplant",
+        "excludeFromStatsChipLabel": "Aus Statistiken ausschließen",
+        "excludeFromStatsLabel": "Aus Statistiken ausschließen",
+        "excludeFromStatsTooltip": "Hält diese Transaktion aus den Analyseberichten, Dashboard-Widgets, Budgetplänen und Trackern heraus. Sie zählt weiterhin zu deinem Kontostand und bleibt in der Transaktionsliste.",
         "plannedUnavailableNotification": "Geplante Transaktionen sind hier nicht verfügbar, daher wurde die Option deaktiviert.",
         "plannedTooltip": "Erfasse eine anstehende Transaktion. Dein Kontostand bleibt unverändert, bis sie ausgeführt wird.",
-        "plannedConnectedAccountTooltip": "Nur geplante Transaktionen können sich auf einem mit der Bank verbundenen Konto befinden. Das Deaktivieren löscht das Konto und das Datum.",
         "plannedConfirmTooltip": "Deaktiviere dies, sobald das Geld geflossen ist — beim Speichern wird es deinem Kontostand gutgeschrieben.",
-        "plannedAccountsUnlockedHint": "Mit der Bank verbundene Konten sind jetzt auswählbar",
+        "bankOwnsBalanceHint": "Deine Bank legt den Kontostand dieses Kontos fest, daher ändert diese Transaktion ihn nicht. Meldet deine Bank sie später, werden beide zusammengeführt.",
+        "bankOwnsBalanceNoMergeHint": "Deine Bank legt den Kontostand dieses Kontos fest, daher ändert diese Transaktion ihn nicht.",
         "plannedDatesUnlockedHint": "Zukünftige Datumsangaben freigeschaltet",
         "datetimeLabel": "Datum & Uhrzeit",
         "splitInfo": "Aufgeteilt auf {count} Kategorien",
@@ -166,17 +173,17 @@
         "splitPillLabel": "Aufteilung",
         "moreOptionsButton": "Weitere Optionen",
         "closeButton": "Schließen",
-        "deleteButton": "Delete",
+        "deleteButton": "Löschen",
         "deleteAriaLabel": "Transaktion löschen",
-        "deleteConfirmTitle": "Diese Transaktion löschen?",
-        "deleteConfirmDescription": "Dies kann nicht rückgängig gemacht werden. Alle damit verknüpften Aufteilungen und Rückerstattungslinks werden ebenfalls entfernt.",
-        "deleteBlockedByPayment": "Remove it from the payment first to delete it",
+        "deleteConfirmTitle": "In den Papierkorb verschieben?",
+        "deleteConfirmDescription": "Sie bleibt 30 Tage lang im Papierkorb und kann bis dahin wiederhergestellt werden.",
+        "deleteBlockedByPayment": "Entferne es zuerst von der Zahlung, um es zu löschen",
         "createAriaLabel": "Transaktion erstellen",
         "editAriaLabel": "Transaktion bearbeiten",
-        "loadingButton": "Loading...",
+        "loadingButton": "Laden...",
         "createButton": "Erstellen",
         "editButton": "Bearbeiten",
-        "duplicateButton": "Duplicate",
+        "duplicateButton": "Duplikat",
         "createMore": {
           "label": "Weitere erstellen",
           "createdToast": "Transaktion erstellt"
@@ -195,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Erfasst die Umbuchung für die Einzahlungshistorie, ohne dem Portfolio Bargeld hinzuzufügen. Verwende dies für ältere Transaktionen, wenn das Portfolio bereits mit seinem aktuellen Kontostand eingerichtet wurde.",
         "selectPortfolioPlaceholder": "Portfolio auswählen",
         "noPortfoliosExist": "Keine Portfolios vorhanden",
-        "destinationTypeLoan": "Kredit",
-        "toLoanLabel": "An Kredit",
-        "selectLoanPlaceholder": "Kredit auswählen",
-        "noLoansExist": "Keine Kredite vorhanden",
         "validation": {
           "required": "Dieses Feld ist erforderlich",
           "minValue": "Der Betrag muss 0 oder größer sein",
@@ -260,7 +263,7 @@
           "linkedChangesTakes": "Übernimmt die Kategorie, den Zahlungsempfänger, die Notiz und die Tags dieser Transaktion.",
           "linkedChangesKeeps": "Konto, Betrag und Datum bleiben unverändert.",
           "linkedChangesUnlink": "Das Aufheben der Verknüpfung stellt die ursprünglichen Details wieder her.",
-          "unlink": "Unlink",
+          "unlink": "Verknüpfung aufheben",
           "convertedAmountLabel": "Betrag in {currency}",
           "rateInfo": "Details zum Wechselkurs",
           "rateFromAmounts": "Kurs aus deinen Beträgen",
@@ -269,7 +272,7 @@
           "convertedHint": "Mit dem Marktkurs vorausgefüllt. Ändere den {currency}-Betrag so, dass er dem entspricht, was du tatsächlich gezahlt hast.",
           "noMarketRate": "Kein Marktkurs für {currency} – gib den Betrag manuell ein.",
           "linkPicker": {
-            "title": "Link existing transactions",
+            "title": "Bestehende Transaktionen verknüpfen",
             "windowHint": "Innerhalb von {days} Tagen ab dem {date}",
             "loadError": "Transaktionen konnten nicht geladen werden",
             "emptyTitle": "Keine Transaktionen zum Verknüpfen",
@@ -287,6 +290,14 @@
           }
         }
       },
+      "manualMatch": {
+        "description": "Deine Bank hat diese Transaktion gemeldet, daher wurde sie mit der von dir hinzugefügten zusammengeführt.",
+        "unmatch": "Verknüpfung lösen",
+        "confirmTitle": "Verknüpfung dieser Transaktion lösen?",
+        "confirmDescription": "Du erhältst deine Transaktion wie eingegeben zurück, und die der Bank erscheint separat. Diese beiden werden nicht erneut zusammengeführt.",
+        "success": "Die beiden Transaktionen sind wieder getrennt.",
+        "error": "Die Verknüpfung dieser Transaktion konnte nicht gelöst werden. Versuche es erneut."
+      },
       "refundRecordsList": {
         "filtersDialogTitle": "Filter auswählen",
         "fromDateLabel": "Startdatum",
@@ -298,9 +309,9 @@
         "resetButton": "Zurücksetzen",
         "applyButton": "Anwenden",
         "noMoreTransactions": "Keine weiteren Transaktionen zum Laden",
-        "noIncomeTransactions": "Es gibt keine Einnahme-Transaktionen im System, die nicht bereits als Rückerstattung markiert sind. Erstelle welche, um fortzufahren",
-        "noExpenseTransactions": "Es gibt keine Ausgabe-Transaktionen im System, die nicht bereits als Rückerstattung markiert sind. Erstelle welche, um fortzufahren",
-        "noTransactions": "Es gibt keine Transaktionen zur Auswahl. Erstelle welche, um fortzufahren",
+        "noIncomeTransactions": "Es gibt keine Einnahmetransaktionen im System, die nicht bereits als Rückerstattungen markiert sind. Erstelle welche, um fortzufahren",
+        "noExpenseTransactions": "Es gibt keine Ausgabentransaktionen im System, die nicht bereits als Rückerstattungen markiert sind. Erstelle welche, um fortzufahren",
+        "noTransactions": "Es gibt keine Transaktionen zum Auswählen. Erstelle welche, um fortzufahren",
         "resetFiltersButton": "Filter zurücksetzen",
         "recommendedLabel": "Empfohlen",
         "allTransactionsLabel": "Alle Transaktionen",
@@ -315,25 +326,25 @@
         "mainCategoryLabel": "Hauptkategorie",
         "selectCategoryPlaceholder": "Kategorie auswählen",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Notiz (optional)",
         "addCategoryButton": "Kategorie hinzufügen",
         "removeRowLabel": "Kategorie löschen",
         "totalAmountLabel": "Gesamtbetrag",
         "splitTotalLabel": "Aufgeteilter Betrag",
         "mainCategoryKeepsLabel": "Hauptkategorie behält",
         "exceedsTransactionTotal": "Aufgeteilte Beträge übersteigen den Gesamtbetrag der Transaktion",
-        "cancelButton": "Cancel",
+        "cancelButton": "Abbrechen",
         "removeSplitsButton": "Aufteilungen entfernen",
         "saveSplitsButton": "Aufteilungen speichern",
         "errors": {
           "amountMustBePositive": "Betrag muss positiv sein",
-          "duplicateCategory": "Doppelte Kategorie",
-          "cannotUseMainCategory": "Hauptkategorie kann nicht in Aufteilungen verwendet werden"
+          "duplicateCategory": "Doppelte Kategorie"
         }
       },
       "markAsRefund": {
         "linkRefund": "Rückerstattung verknüpfen",
         "refundedByCreationHint": "Speichere diesen Datensatz zuerst, um Rückerstattungen zu verknüpfen, die danach datiert sind",
-        "saveButton": "Save",
+        "saveButton": "Speichern",
         "confirmButton": "Bestätigen",
         "linkedRefunds": "Verknüpfte Rückerstattungen",
         "unlinkRefund": "Rückerstattung entfernen",
@@ -343,7 +354,7 @@
         "mainCategoryLabel": "(Hauptkategorie)",
         "linkRemovedOnTypeChange": "Rückerstattungsverknüpfung entfernt, da sich der Transaktionstyp geändert hat.",
         "summaryEmpty": "Noch nichts ausgewählt",
-        "sharePlaceholder": "Amount",
+        "sharePlaceholder": "Betrag",
         "shareInputLabel": "Rückerstattungsanteil für {name}",
         "shareErrorNonPositive": "Gib einen Betrag größer als Null ein",
         "shareErrorExceedsPurchase": "Mehr als von diesem Kauf übrig ist ({amount})",
@@ -379,8 +390,8 @@
         "description": "Diese Aktion verknüpft die aktuelle Transaktion [Ausgabe/Einnahme] als Rückerstattung mit einer oder mehreren bestehenden Transaktionen. Wenn sie mehrere abdeckt, weise jeder einen Anteil des Rückerstattungsbetrags zu.",
         "howItWorks": {
           "title": "Wie es funktioniert:",
-          "expenseRefund": "Für eine Ausgabenrückerstattung: Wähle die ursprüngliche(n) Einnahmentransaktion(en) aus.",
-          "incomeRefund": "Für eine Einnahmenrückerstattung: Wähle die ursprüngliche(n) Ausgabentransaktion(en) aus.",
+          "expenseRefund": "Für eine Ausgabenrückerstattung: Wähle die ursprünglichen Einnahmetransaktionen aus.",
+          "incomeRefund": "Für eine Einnahmenrückerstattung: Wähle die ursprünglichen Ausgabentransaktionen aus.",
           "noOriginal": "Du kannst jede Transaktion als Rückerstattung markieren, selbst wenn keine \"ursprüngliche\" Transaktion im System vorhanden ist. Nützlich, falls du kein Konto mit der ursprünglichen Transaktion im System hast."
         },
         "benefits": {
@@ -410,14 +421,14 @@
         "amountToLabel": "Betrag bis",
         "amountToPlaceholder": "Max",
         "resetButton": "Zurücksetzen",
-        "applyButton": "Apply",
-        "recommendedLabel": "Recommended",
-        "allTransactionsLabel": "All transactions",
+        "applyButton": "Anwenden",
+        "recommendedLabel": "Empfohlen",
+        "allTransactionsLabel": "Alle Transaktionen",
         "noMoreTransactions": "Keine weiteren Transaktionen",
         "noIncomeTransactions": "Keine Einnahme-Transaktionen gefunden. Versuche, die Filter anzupassen.",
         "noExpenseTransactions": "Keine Ausgabe-Transaktionen gefunden. Versuche, die Filter anzupassen.",
         "noTransactions": "Keine Transaktionen gefunden. Versuche, die Filter anzupassen.",
-        "resetFiltersButton": "Reset filters"
+        "resetFiltersButton": "Filter zurücksetzen"
       },
       "portfolioLinked": {
         "title": "Portfolio-verknüpfte Transaktion",
@@ -427,16 +438,22 @@
         "unlinkButton": "Vom Portfolio trennen",
         "unlinkWarning": "Das Trennen verringert den Barbestand des Portfolios {portfolio}.",
         "unlinkWarningNoCash": "Diese Umbuchung hat den Barbestand von {portfolio} nie verändert, daher bleibt der Saldo beim Trennen unverändert.",
-        "noCashBadge": "No cash impact",
+        "noCashBadge": "Cash-neutral",
         "unlinkDescription": "Ursprüngliche Transaktionsdetails werden wiederhergestellt.",
-        "cancelButton": "Cancel",
+        "cancelButton": "Abbrechen",
         "confirmUnlink": "Trennen bestätigen"
       },
       "ventureLinked": {
         "title": "Mit Beteiligung verknüpfte Transaktion",
         "description": "Diese Transaktion ist mit einem Ereignis einer Beteiligung verknüpft.",
-        "editHint": "Bearbeite oder trenne sie in der Ereignis-Timeline der zugehörigen Beteiligung.",
+        "editHint": "Um die Verknüpfung zu lösen, lösche das zugehörige Ereignis aus der Ereignis-Timeline des Venture-Deals. Die Transaktion wird wieder zu einer normalen Ausgabe oder Einnahme.",
         "openVenture": "Beteiligung öffnen"
+      },
+      "valuationLinked": {
+        "title": "Bewertung",
+        "description": "Diese Zeile legt den Wert von {name} fest. Der Betrag ist die Veränderung zum vorherigen Wert und wird automatisch berechnet.",
+        "editHint": "Ändere oder lösche sie auf der Kontoseite.",
+        "openAccount": "{name} öffnen"
       },
       "vehicleLinked": {
         "title": "Fahrzeugwertanpassung",
@@ -455,7 +472,7 @@
         "saveAsNew": "Als neu speichern",
         "newTemplate": "Neue Vorlage",
         "use": "Vorlage verwenden",
-        "edit": "Edit",
+        "edit": "Bearbeiten",
         "tapHint": "Tippe auf eine Vorlage, um das Formular auszufüllen",
         "toggleDetails": "Details anzeigen",
         "noAmount": "Kein Betrag gespeichert",
@@ -497,6 +514,24 @@
           "update": "Vorlage konnte nicht aktualisiert werden. Bitte versuche es erneut.",
           "delete": "Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
         }
+      },
+      "loanPayment": {
+        "pill": "Kreditrückzahlung",
+        "dialogTitle": "Kreditrückzahlung",
+        "loanLabel": "Kredit",
+        "fromThisExpense": "Aus dieser Ausgabe",
+        "amountAppliedToLoan": "Auf Kredit angerechneter Betrag",
+        "apply": "Übernehmen",
+        "cardLabel": "Kreditrückzahlung",
+        "removeLabel": "Kreditrückzahlung entfernen",
+        "removedText": "Entfernt. Beim Speichern wird daraus wieder eine normale Ausgabe.",
+        "undo": "Rückgängig",
+        "loadLegError": "Diese Kreditrückzahlung konnte nicht geöffnet werden. Versuche es erneut.",
+        "loanUnavailable": "Der Kredit zu dieser Zahlung steht dir nicht zur Verfügung und kann hier nicht bearbeitet werden.",
+        "unlinkedEditFailed": "Die Kreditverknüpfung wurde entfernt, aber deine übrigen Änderungen wurden nicht gespeichert.",
+        "loanPlaceholder": "Kredit auswählen",
+        "amountAppliedPlaceholder": "Betrag in der Währung des Kredits",
+        "amountRequired": "Gib zuerst den Ausgabenbetrag im Formular ein und kehre dann zurück, um die Zahlung aufzuteilen."
       }
     },
     "portfolioTransfer": {
@@ -541,8 +576,8 @@
     "deleteInvestmentTransaction": {
       "title": "Transaktion löschen",
       "description": "Möchtest du diese Transaktion wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
-      "cancelButton": "Cancel",
-      "deleteButton": "Delete",
+      "cancelButton": "Abbrechen",
+      "deleteButton": "Löschen",
       "deleteButtonLoading": "Wird gelöscht...",
       "notifications": {
         "success": "Transaktion erfolgreich gelöscht.",
@@ -552,7 +587,7 @@
     "categoryForm": {
       "title": {
         "edit": "Kategorie bearbeiten",
-        "add": "Add category"
+        "add": "Kategorie hinzufügen"
       },
       "description": {
         "addSubcategory": "Unterkategorie zu {parentName} hinzufügen",
@@ -565,18 +600,20 @@
       "inheritParentColor": "Wie übergeordnet",
       "iconLabel": "Symbol",
       "iconPlaceholder": "Symbol auswählen",
-      "defaultTagsLabel": "Default tags",
-      "defaultTagsPlaceholder": "Select tags",
+      "defaultTagsLabel": "Standard-Tags",
+      "defaultTagsPlaceholder": "Tags auswählen",
       "defaultTagsHint": "Wird einer Transaktion hinzugefügt, wenn du diese Kategorie auswählst.",
       "applyTagsOnAiLabel": "Auch anwenden, wenn KI eine Transaktion kategorisiert",
       "applyTagsOnAiHint": "Tags bleiben auf der Transaktion erhalten, wenn du die Kategorie später änderst.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Einstellungen",
-      "saveButton": "Save",
+      "saveButton": "Speichern",
       "createButton": "Erstellen",
       "notifications": {
         "updated": "Kategorie aktualisiert",
         "created": "Kategorie erstellt",
         "saveFailed": "Kategorie konnte nicht gespeichert werden",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Unerwarteter Fehler"
       }
     },
@@ -610,7 +647,7 @@
       "title": "Transaktion auswählen"
     },
     "attachInvoice": {
-      "title": "Attach invoice",
+      "title": "Rechnung anhängen",
       "description": "Lade eine Rechnung oder einen Beleg hoch. Wir lesen Gesamtbetrag, Datum und Händler aus und finden die zugehörige Transaktion.",
       "resultsTitle": "Transaktion auswählen",
       "resultsDescription": "Keine Transaktion passt zu dieser Rechnung. | {count} Transaktion könnte zu dieser Rechnung gehören. | {count} Transaktionen könnten zu dieser Rechnung gehören.",
@@ -631,7 +668,7 @@
       },
       "fixDetails": "Angaben korrigieren",
       "form": {
-        "vendor": "Merchant",
+        "vendor": "Händler",
         "vendorPlaceholder": "Händlernamen eingeben",
         "customer": "Kunde",
         "customerPlaceholder": "An wen die Rechnung adressiert ist",
@@ -670,7 +707,7 @@
         "description": "Wir haben in allen Konten nach etwa {total} im Zeitraum von 14 Tagen vor bis 30 Tage nach dem Rechnungsdatum gesucht. Die Zahlung ist möglicherweise noch nicht importiert oder die Rechnung wurde falsch ausgelesen."
       },
       "searchManually": "Manuell suchen",
-      "createTransaction": "Create transaction",
+      "createTransaction": "Transaktion erstellen",
       "link": "Rechnung verknüpfen",
       "linked": "Rechnung mit der Transaktion verknüpft",
       "created": "Transaktion erstellt und Rechnung angehängt",
@@ -703,9 +740,9 @@
       "emailPlaceholder": "name{'@'}example.com",
       "permissionLabel": "Berechtigung",
       "permissions": {
-        "read": "Nur lesen",
-        "write": "Lesen & Transaktionen hinzufügen",
-        "manage": "Vollzugriff"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "writeScopeLabel": "Bearbeitungsumfang für Transaktionen",
       "writeScope": {
@@ -714,24 +751,24 @@
       },
       "householdOverrideHint": "{invitee} ist bereits in deinem Haushalt mit der Berechtigung {permission}. Diese Freigabe überschreibt die Haushaltsberechtigung für dieses spezifische Konto.",
       "householdLookupFailed": "Haushaltsmitgliedschaft konnte nicht geprüft werden – Fortfahren ohne den Hinweis.",
-      "cancel": "Cancel",
+      "cancel": "Abbrechen",
       "send": "Einladung senden",
-      "success": "Einladungsanfrage übermittelt. Falls ein Nutzer mit dieser Adresse registriert ist, erhält er eine Einladung.",
+      "success": "Einladung gesendet. Die Person erhält eine E-Mail mit einem Link zum Annehmen. Falls noch kein Konto vorhanden ist, kann sie sich mit dieser Adresse registrieren.",
       "error": "Einladung konnte nicht gesendet werden. Bitte versuche es erneut.",
       "emailSendFailedWarning": "Einladung gespeichert, aber die E-Mail konnte nicht gesendet werden. Der Empfänger hat möglicherweise keine Benachrichtigung erhalten — versuche es später erneut."
     },
     "shareBudgetDialog": {
       "title": "Tracker teilen",
-      "description": "Lade jemanden ein, diesen Tracker einzusehen und eigene Transaktionen dazu beizutragen. {name}.",
+      "description": "Lade jemanden zum Tracker \"{name}\" ein. Mit \"Nur ansehen\" kann die Person ihn einsehen; mit \"Eigene Transaktionen anhängen\" kann sie zusätzlich eigene Transaktionen hinzufügen.",
       "emailLabel": "E-Mail",
-      "emailPlaceholder": "Recipient email",
-      "permissionLabel": "Permission",
+      "emailPlaceholder": "Empfänger E-Mail",
+      "permissionLabel": "Berechtigung",
       "permissions": {
         "read": "Nur anzeigen",
         "write": "Eigene Transaktionen zuweisen",
-        "manage": "Manage"
+        "manage": "Verwalten"
       },
-      "cancel": "Cancel",
+      "cancel": "Abbrechen",
       "send": "Einladung senden",
       "success": "Einladung gesendet.",
       "error": "Einladung konnte nicht gesendet werden.",
@@ -760,9 +797,9 @@
       "permissionLabel": "Berechtigungsstufe",
       "expiresLabel": "Läuft ab am",
       "permissions": {
-        "read": "Read-only",
-        "write": "Lesen + Schreiben",
-        "manage": "Manage"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "unknownOwner": "Ein MoneyMatter-Nutzer",
       "unknownResource": "eine geteilte Ressource",
@@ -781,8 +818,8 @@
         "permissionLabel": "Deren Berechtigung",
         "writeScopeLabel": "Bearbeitungsumfang",
         "permissions": {
-          "read": "Nur lesen",
-          "write": "Write"
+          "read": "Nur anzeigen",
+          "write": "Kann bearbeiten"
         },
         "writeScope": {
           "all": "Jedes Konto",
@@ -809,7 +846,8 @@
       "badgeTooltip": "1 Kategorie von diesem Widget ausgeschlossen | {count} Kategorien von diesem Widget ausgeschlossen",
       "andMore": "und {count} weitere",
       "clearAll": "Alle entfernen",
-      "countExcluded": "1 Kategorie ausgeschlossen | {count} Kategorien ausgeschlossen"
+      "countExcluded": "1 Kategorie ausgeschlossen | {count} Kategorien ausgeschlossen",
+      "saveError": "Ausgeschlossene Kategorien konnten nicht gespeichert werden"
     },
     "subscriptionMarkPaid": {
       "title": "Zahlung erfassen",
@@ -821,7 +859,7 @@
       "dateLabel": "Zahlungsdatum",
       "accountLabel": "Konto",
       "accountPlaceholder": "Konto auswählen",
-      "confirm": "Confirm",
+      "confirm": "Bestätigen",
       "confirmMarkOnly": "Als bezahlt markieren",
       "recordModeMarkTitle": "Nur als bezahlt markieren",
       "recordModeMarkDescription": "Aktualisiert nur den Zeitplan – es wird keine Transaktion erstellt.",
@@ -846,32 +884,48 @@
       "editTitle": "Kreditrückzahlung bearbeiten",
       "payingTo": "Zahlung an",
       "fromAccountLabel": "Von Konto",
-      "fromAccountPlaceholder": "Select account",
+      "fromAccountPlaceholder": "Konto auswählen",
       "amountLabel": "Betrag",
       "amountPlaceholder": "0.00",
       "targetAmountLabel": "Auf Kredit angerechneter Betrag",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Quellkonto ist in {source}, Kredit ist in {loan}. Wir rechnen den Betrag mit dem aktuellen Wechselkurs um – passe ihn an, falls deine Bank einen anderen Kurs angewendet hat.",
-      "saveButton": "Save",
+      "principalPlaceholder": "Gib den Teil ein, der den Kredit reduziert",
+      "principalHint": "Der Teil dieser Zahlung, der den Kreditsaldo reduziert. Der Rest zählt als Zinsen und sonstige Gebühren.",
+      "principalAboveAmountError": "Tilgung darf nicht höher als der Betrag sein",
+      "interestAboveRemainderError": "Tilgung und Zinsen dürfen zusammen nicht höher als der Betrag sein.",
+      "countPrincipalAsSpendingLabel": "Tilgung als Ausgabe zählen",
+      "countPrincipalAsSpendingHint": "Wenn deaktiviert, zählt nur der Teil über der Tilgung (Zinsen und sonstige Gebühren) als Ausgabe.",
+      "breakdown": {
+        "title": "Wohin diese Zahlung geflossen ist",
+        "principal": "Tilgung",
+        "interest": "Zinsen",
+        "other": "Sonstiges",
+        "otherHint": "Treuhandkonto, Versicherung, Gebühren",
+        "estimate": "Schätzung",
+        "interestPlaceholder": "Zinsanteil der Zahlung",
+        "crossCurrency": "Der gesamte Betrag von {amount} reduziert den Kredit. Eine Zahlung in einer anderen Währung lässt sich nicht in Tilgung, Zinsen und Gebühren aufteilen; zahle von einem {currency}-Konto, um sie aufzuteilen."
+      },
+      "saveButton": "Speichern",
       "recordButton": "Erfassen",
       "overdrawWarning": "Das ist mehr als der Kontostand von {account} und wird das Konto überziehen.",
       "preAnchorWarning": "Diese Zahlung liegt vor dem Stichtag des Kreditsaldos ({date}), wird daher als Historie gespeichert und verringert nicht den offenen Saldo.",
       "overpayError": "Zahlung übersteigt den verbleibenden Kreditsaldo ({max}).",
       "deleteConfirmTitle": "Diese Zahlung löschen?",
-      "deleteConfirmDescription": "Beide Seiten der Umbuchung werden entfernt und der Kreditsaldo wird wiederhergestellt. Dies kann nicht rückgängig gemacht werden.",
+      "deleteConfirmDescription": "Beide Seiten der Umbuchung werden in den Papierkorb verschoben und der Kreditsaldo wird wiederhergestellt. Sie bleiben dort 30 Tage lang und können bis dahin wiederhergestellt werden.",
       "preAnchorHint": "Dieses Datum liegt vor dem Stichtag des Kreditsaldos, daher ändert diese Zahlung nicht den offenen Saldo — sie ist bereits im Anfangssaldo enthalten.",
       "unlinkButton": "Trennen",
       "unlinkConfirmTitle": "Diese Zahlung trennen?",
       "unlinkConfirmDescription": "Die Transaktion bleibt als reguläre Ausgabe erhalten, wird aber von diesem Kredit entfernt. Der Kreditsaldo wird neu berechnet.",
       "unlinkSuccess": "Zahlung getrennt",
       "unlinkError": "Zahlung konnte nicht getrennt werden. Bitte versuche es erneut.",
-      "syncedAccountHint": "Zahlung von einem synchronisierten Konto? Verwende \"Zahlungen verknüpfen\", um stattdessen die importierte Ausgabe anzuhängen.",
+      "syncedAccountHint": "Zahlst du über ein synchronisiertes Konto? Sobald die Banktransaktion importiert wurde, öffne diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie stattdessen aus.",
       "sourceInfo": {
         "trigger": "Weitere Details",
         "title": "Warum nur diese Konten?",
         "manualOnly": "Diese Auswahl zeigt nur deine manuell verwalteten Konten.",
         "whySynced": "Transaktionen von synchronisierten Konten werden direkt von deiner Bank importiert. Das Erfassen einer Kreditrückzahlung an dieser Stelle würde ein Duplikat der von deiner Bank gesendeten Transaktion erzeugen.",
-        "howToLink": "Öffne stattdessen die Banktransaktion, sobald sie erscheint, und wähle \"Zahlungen verknüpfen\", um sie diesem Kredit zuzuweisen. Das bewahrt eine eindeutige Datenbasis und aktualisiert den Kreditsaldo korrekt."
+        "howToLink": "Sobald die Banktransaktion erscheint, öffne stattdessen diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie aus. So bleibt alles an einer Stelle konsistent und der Kreditsaldo wird korrekt aktualisiert."
       }
     }
   }

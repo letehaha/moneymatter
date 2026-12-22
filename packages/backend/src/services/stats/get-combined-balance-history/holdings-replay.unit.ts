@@ -81,7 +81,31 @@ describe('computeHoldingsValueByDate', () => {
     expect(result.get('2024-05-11')).toBe(0);
   });
 
-  it('values a long position at market price * quantity * rate (floored)', () => {
+  it('keeps the decimals of each holding when summing holdings', () => {
+    const securityIds = ['sec-1', 'sec-2', 'sec-3'];
+    const result = computeHoldingsValueByDate({
+      uniqueDates: ['2024-05-10'],
+      portfolioIds: ['p1'],
+      transactionsByPortfolio: groupByPortfolio(
+        securityIds.map((securityId) =>
+          tx({
+            category: INVESTMENT_TRANSACTION_CATEGORY.buy,
+            date: '2024-05-09',
+            quantity: 1,
+            refAmount: 10,
+            securityId,
+          }),
+        ),
+      ),
+      securitiesById: securityMap(...securityIds.map((id) => stockSecurity(id))),
+      findPriceForDate: () => 10.9,
+      getExchangeRate: noopRate,
+    });
+
+    expect(result.get('2024-05-10')).toBeCloseTo(32.7, 6);
+  });
+
+  it('values a long position at market price * quantity * rate', () => {
     // 10 shares bought on day -1 at refAmount 1000; price 110 on day 0; rate 1.
     // Market value = 10 * 110 * 1 = 1100.
     const transactions = [
@@ -214,7 +238,7 @@ describe('computeHoldingsValueByDate', () => {
     // book just makes quantity negative without changing costBasis).
     // Then buy 8 with refAmount 400. New qty = -5 + 8 = 3 (long).
     // longProportion = 3/8 = 0.375. costBasis = 400 * 0.375 = 150.
-    // Day 11 price 100 → market value = 3 * 100 = 300, floored to 300.
+    // Day 11 price 100 → market value = 3 * 100 = 300.
     const transactions = [
       tx({ category: INVESTMENT_TRANSACTION_CATEGORY.sell, date: '2024-05-09', quantity: 5, refAmount: 0 }),
       tx({ category: INVESTMENT_TRANSACTION_CATEGORY.buy, date: '2024-05-10', quantity: 8, refAmount: 400 }),

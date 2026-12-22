@@ -15,7 +15,7 @@ export const useAdjustAccountBalance = () => {
       id: string;
       targetBalance: number;
       note?: string;
-      time?: Date;
+      time?: Date | string;
     }) => apiBalanceAdjustment({ id, targetBalance, note, time }),
     onSuccess: () => {
       queryClient.invalidateQueries({

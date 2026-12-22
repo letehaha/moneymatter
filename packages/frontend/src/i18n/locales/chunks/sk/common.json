@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Kopírovanie do schránky zlyhalo",
       "settingsSaveFailed": "Vaše nastavenia sa nepodarilo uložiť. Skúste to znova, prosím."
     },
+    "timezoneAutoSet": {
+      "title": "Časové pásmo nastavené na {timezone}",
+      "description": "Prevzali sme ho z tohto zariadenia. Analytika, synchronizácia s bankou a nové transakcie podľa neho určujú správny deň. Zmeniť ho môžete v Nastavenia → Všeobecné."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Súhrn predplatných nedokáže prepočítať {currencies} na vašu základnú menu. Pripojte menu v Nastavenia → Meny.",
       "backgroundJobFailed": "Počas vašej neprítomnosti zlyhala úloha na pozadí: {error}",
@@ -96,7 +100,27 @@
       "mortgage": "Hypotéka",
       "overdraft": "Kontokorent",
       "crypto": "Kryptomeny",
-      "vehicle": "Vozidlo"
+      "vehicle": "Vozidlo",
+      "asset": "Majetok"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Bežné peniaze",
+        "description": "Všetky fungujú rovnako. Vyberte názov, ktorý sedí."
+      },
+      "credit": {
+        "title": "Úver",
+        "description": "Dlžná suma sa v čistom majetku započíta ako dlh."
+      },
+      "other": {
+        "title": "Ďalšie prostriedky",
+        "description": "Ako bežné peniaze, no nemôžu byť súčasťou rozpočtu."
+      },
+      "owned": {
+        "title": "Veci, ktoré vlastníte",
+        "description": "Tento funguje inak. Jeho hodnotu nastavujete k dátumu. Neprijíma príjmy, výdavky ani prevody a v čistom majetku sa zobrazuje ako Hmotný majetok.",
+        "descriptionWithVehicle": "Tieto fungujú inak. Neprijímajú príjmy, výdavky ani prevody a ich hodnota sa časom mení: hodnotu majetku nastavujete k dátumu a vozidlo stráca hodnotu samo."
+      }
     },
     "paymentTypes": {
       "creditCard": "Kreditná karta",
@@ -164,6 +188,7 @@
         "error": "Transakcie sa nepodarilo odpojiť!"
       },
       "record": {
+        "valueSetTo": "Hodnota nastavená na {value}",
         "addedByTooltip": "Túto transakciu priradil k sledovaču používateľ {handle}",
         "addedByRule": "Pridané pravidlami sledovača",
         "matchedByAi": "Priradené pomocou AI",
@@ -261,18 +286,18 @@
       "updatedToast": "Logo aktualizované",
       "resetToast": "Logo odstránené",
       "updateError": "Logo sa nepodarilo aktualizovať. Skúste to znova.",
-      "lettersLabel": "Písmená (1-2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Farba",
       "colorSwatchAriaLabel": "Použiť farbu {color}",
       "customColorAriaLabel": "Vybrať vlastnú farbu",
       "lettersSelectedLabel": "Písmená “{letters}”",
       "lettersHint": "1 – 2 písmená alebo emoji",
-      "chooseImage": "Vyberte obrázok",
-      "replaceImage": "Nahradiť obrázok",
       "imageHint": "Na vašom zariadení sa oreže na štvorec a zmení veľkosť na 200×200.",
       "imageTooLarge": "Obrázok má po zmenšení stále viac než 50 KB. Skúste jednoduchší obrázok.",
-      "imageUnreadable": "Tento súbor sa nepodarilo prečítať ako obrázok."
+      "imageUnreadable": "Tento súbor sa nepodarilo prečítať ako obrázok.",
+      "applyLogo": "Použiť logo",
+      "previewEmpty": "Nič nie je vybrané",
+      "useEmojiAriaLabel": "Použiť {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Hľadať ikony...",
@@ -350,8 +375,10 @@
     "title": "Upozornenia",
     "markAllAsRead": "Označiť všetky ako prečítané",
     "empty": "Zatiaľ žiadne upozornenia",
+    "notFound": "Toto oznámenie už nie je k dispozícii",
     "containerAriaLabel": "Upozornenia",
     "closeToast": "Zavrieť upozornenie",
+    "dismiss": "Zavrieť oznámenie",
     "viewOnGitHub": "Zobraziť na GitHub",
     "newVersion": "Nová verzia {version}",
     "newRelease": "Nová verzia",
@@ -372,6 +399,9 @@
     "goalReached": {
       "title": "Cieľ dosiahnutý: {name}",
       "message": "Usporili ste {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} plánovaný záznam potvrdený | {count} plánované záznamy potvrdené | {count} plánovaných záznamov potvrdených"
     },
     "unrealizedLossAlert": {
       "title": "{{count}} pozícia prekročila vaše upozornenie na stratu | {{count}} pozície prekročili vaše upozornenie na stratu | {{count}} pozícií prekročilo vaše upozornenie na stratu"
@@ -475,6 +505,12 @@
       "essential": "Súčasť plánu Essential",
       "plus": "Súčasť plánu Plus",
       "hint": "Váš súčasný plán túto funkciu neobsahuje. Ak ju chcete odomknúť, prejdite na vyšší plán."
+    },
+    "featureTrialGate": {
+      "title": "Vyskúšajte zadarmo na {days} dní",
+      "startTrial": "Spustiť {days}-dňovú bezplatnú skúšobnú verziu",
+      "trialEnded": "Vaša bezplatná skúšobná verzia skončila. Ak ju chcete používať ďalej, prejdite na Plus.",
+      "daysLeft": "Vaša bezplatná skúšobná verzia skončí o {n} deň | Vaša bezplatná skúšobná verzia skončí o {n} dni | Vaša bezplatná skúšobná verzia skončí o {n} dní"
     },
     "banner": {
       "trial": "V skúšobnej verzii zostáva {count} deň · {link} | V skúšobnej verzii zostávajú {count} dni · {link} | V skúšobnej verzii zostáva {count} dní · {link}",

@@ -24,6 +24,10 @@
           "name": "SimpleFIN",
           "description": "Synchronisiere Transaktionen von US- und kanadischen Banken über die SimpleFIN-Bridge"
         },
+        "synci": {
+          "name": "Synci",
+          "description": "Buchungen von Banken aus der EU und Großbritannien über Synci synchronisieren"
+        },
         "walutomat": {
           "name": "Walutomat",
           "description": "Polnische Währungsumtausch-Plattform mit 23 Währungen"
@@ -31,6 +35,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Synchronisiere Transaktionen von neuseeländischen Banken kostenlos über eine persönliche Akahu-App"
+        },
+        "plaid": {
+          "name": "Kleid",
+          "description": "Verbinde unterstützte Banken über Plaid Link"
         }
       },
       "monobank": {
@@ -51,8 +59,8 @@
         "loadingAccounts": "Konten werden geladen...",
         "selectAccountsHint": "Wähle die Konten aus, die du mit MoneyMatter synchronisieren möchtest",
         "syncingButton": "Synchronisieren...",
-        "syncButton": "{count} Konto/Konten synchronisieren",
-        "syncSuccess": "{count} Konto/Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
+        "syncButton": "{count} Konto synchronisieren | {count} Konten synchronisieren",
+        "syncSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "errors": {
           "connectFailed": "Verbindung zum Anbieter fehlgeschlagen",
           "syncFailed": "Synchronisierung der Konten fehlgeschlagen"
@@ -81,22 +89,22 @@
           "authDescription": "Klicke auf die Schaltfläche unten, um den Zugriff auf dein Konto bei {bank} zu autorisieren.",
           "authWarning": "Du wirst zur Website von {bank} weitergeleitet, um dich anzumelden und die Verbindung zu genehmigen.",
           "authorizeButton": "Bei {bank} autorisieren",
-          "loadingAccounts": "Loading accounts...",
-          "selectAccountsHint": "Select the accounts you want to sync with MoneyMatter"
+          "loadingAccounts": "Konten werden geladen...",
+          "selectAccountsHint": "Wähle die Konten aus, die du mit MoneyMatter synchronisieren möchtest"
         },
         "buttons": {
-          "back": "Back",
-          "loading": "Loading...",
+          "back": "Zurück",
+          "loading": "Laden...",
           "next": "Weiter",
-          "syncing": "Syncing...",
+          "syncing": "Synchronisieren...",
           "sync": "{count} Konto synchronisieren | {count} Konten synchronisieren"
         },
         "errors": {
           "loadCountriesFailed": "Länder konnten nicht geladen werden. Bitte überprüfe deine Zugangsdaten.",
           "loadAccountsFailed": "Konten konnten nicht geladen werden",
-          "syncFailed": "Failed to sync accounts"
+          "syncFailed": "Synchronisierung der Konten fehlgeschlagen"
         },
-        "syncSuccess": "Connected {count} account(s). Transactions are syncing in the background."
+        "syncSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert."
       },
       "instructionsDialog": {
         "title": "So erhältst du Enable Banking-Zugangsdaten",
@@ -180,7 +188,7 @@
         "errors": {
           "noAuthUrl": "Keine Autorisierungs-URL vom Server erhalten",
           "failedToLoadBanks": "Banken konnten nicht geladen werden",
-          "failedToConnectProvider": "Failed to connect provider"
+          "failedToConnectProvider": "Verbindung mit Anbieter fehlgeschlagen"
         },
         "help": {
           "trigger": "Woher bekomme ich die Enable Banking-Zugangsdaten?"
@@ -196,14 +204,14 @@
           "step2": "Gehe zu Settings → API Destinations.",
           "step3": "Kopiere den API-Schlüssel und fügen ihn in das Feld ein."
         },
-        "backButton": "Back",
-        "connectingButton": "Connecting...",
-        "connectButton": "Connect",
-        "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "{count} Konto/Konten gefunden. Alle Konten werden importiert.",
+        "backButton": "Zurück",
+        "connectingButton": "Verbinden...",
+        "connectButton": "Verbinden",
+        "loadingAccounts": "Konten werden geladen...",
+        "accountsPreviewHint": "{count} Konto gefunden. Es wird importiert. | {count} Konten gefunden. Alle Konten werden importiert.",
         "importingButton": "Importieren...",
-        "importButton": "{count} Konto/Konten importieren",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "{count} Konto importieren | {count} Konten importieren",
+        "importSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "skipButton": "Überspringen",
         "skipTooltip": "Überspringe den Import, um später nur bestimmte Konten zu verbinden oder bestehende Konten über deren Einstellungen neu zu verknüpfen.",
         "errors": {
@@ -241,9 +249,9 @@
           "unsupported": "Depots und Altersvorsorgekonten (Aktien, ETFs, Krypto, 401k, IRA) werden nicht unterstützt. SimpleFIN selbst unterstützt sie ebenfalls nicht wirklich – es gibt nicht an, welches Konto ein Depot ist, und Bestände werden in einem inoffiziellen Format geliefert, das sich jederzeit ändern kann.",
           "tryAnyway": "Du kannst trotzdem versuchen, sie zu verbinden – sie werden als normale Konten mit dem von SimpleFIN gelieferten Kontostand und den Cash-Transaktionen importiert, aber deine Positionen werden nicht angezeigt. Keine Garantie, dass es korrekt funktioniert."
         },
-        "connectButton": "Connect",
+        "connectButton": "Verbinden",
         "connectingButton": "Verbinden…",
-        "backButton": "Back",
+        "backButton": "Zurück",
         "loadingAccounts": "Konten werden geladen…",
         "backfillNote": "Wir laden jetzt die Transaktionen der letzten 6 Monate. Du kannst einen älteren Verlauf jederzeit über die Datumsauswahl auf der Kontoseite laden.",
         "importButton": "Konten auswählen | 1 Konto importieren | {count} Konten importieren",
@@ -253,32 +261,49 @@
           "importFailed": "Import der Konten fehlgeschlagen. Bitte versuche es erneut."
         }
       },
+      "synci": {
+        "apiKeyLabel": "API-Token",
+        "apiKeyPlaceholder": "Füge deinen Synci-API-Token ein",
+        "help": {
+          "trigger": "Wo finde ich meinen API-Token?",
+          "title": "So erhältst du einen Synci-API-Token",
+          "step1": "Erstelle unter {link} ein Synci-Konto und verbinde dort deine Banken.",
+          "step2": "Öffne Entwickler → API-Tokens.",
+          "step3": "Erstelle einen Token und kopiere ihn. Er wird nur einmal angezeigt und ist 1 Jahr gültig.",
+          "step4": "Füge den Token hier ein."
+        },
+        "errors": {
+          "connectFailed": "Verbindung zu Synci fehlgeschlagen"
+        },
+        "renewConsentButton": "In Synci erneuern",
+        "consentExpired": "Die Zustimmung einer Bank ist abgelaufen. Erneuere sie in Synci, um die Synchronisierung fortzusetzen."
+      },
       "walutomat": {
         "help": {
           "trigger": "Wie richte ich den Walutomat API-Zugriff ein?"
         },
-        "apiKeyLabel": "API key",
+        "apiKeyLabel": "API-Schlüssel",
         "apiKeyPlaceholder": "Gib deinen Walutomat API-Schlüssel ein",
         "apiKeyHint": "In deinem Walutomat-Dashboard unter Settings → API zu finden",
         "privateKeyLabel": "Privater Schlüssel (PEM)",
         "privateKeyPlaceholder": "-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----",
         "privateKeyHint": "Füge den Inhalt deiner private.key Datei ein (RSA 4096-bit PEM Format)",
-        "backButton": "Back",
-        "connectButton": "Connect",
-        "connectingButton": "Connecting...",
+        "backButton": "Zurück",
+        "connectButton": "Verbinden",
+        "connectingButton": "Verbinden...",
         "loadingWallets": "Währungskonten werden geladen...",
         "selectWalletsHint": "Wähle aus, welche Währungskonten synchronisiert werden sollen ({count} verfügbar)",
-        "selectAll": "Select all",
-        "importButton": "{count} Währungskonto/Währungskonten importieren",
-        "importingButton": "Importing...",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "selectAll": "Alle auswählen",
+        "importButton": "{count} Wallet importieren | {count} Wallets importieren",
+        "importingButton": "Importiere...",
+        "importSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "errors": {
           "connectFailed": "Verbindung zu Walutomat fehlgeschlagen. Überprüfe deine Zugangsdaten.",
           "importFailed": "Import der Währungskonten fehlgeschlagen."
         },
         "instructions": {
           "title": "Anleitung zur Walutomat API-Einrichtung",
-          "overviewTitle": "Overview",
+          "overviewTitle": "Übersicht",
           "overviewText": "Um Walutomat zu verbinden, benötigst du einen API-Schlüssel und einen privaten RSA-Schlüssel. Der API-Schlüssel authentifiziert dein Konto, während der private Schlüssel jede Anfrage zur Sicherheit signiert.",
           "step1Title": "RSA-Schlüsselpaar erzeugen",
           "step1Intro": "Öffne ein Terminal und führe diese Befehle aus:",
@@ -292,9 +317,9 @@
           "step3Intro": "Du benötigst zwei Dinge:",
           "step3ApiKeyDesc": "{apiKey} — Kopieren ihn von der Walutomat API-Einstellungsseite",
           "step3PrivateKeyDesc": "{privateKey} — Öffne {filename} mit einem Texteditor und kopiere den gesamten Inhalt (einschließlich der Zeilen BEGIN/END)",
-          "securityNoteTitle": "Security note",
+          "securityNoteTitle": "Sicherheitshinweis",
           "securityNoteText": "Dein privater Schlüssel wird vor der Speicherung verschlüsselt und nur zum Signieren von API-Anfragen verwendet. Er wird niemals offengelegt oder an jemanden anderen als Walutomat übermittelt.",
-          "closeButton": "Got it"
+          "closeButton": "Verstanden"
         }
       },
       "akahu": {
@@ -311,28 +336,36 @@
           "step2": "Erstelle eine persönliche App (oder öffne eine bestehende) – verbinde zuerst deine Bankkonten in Akahu.",
           "step3": "Kopiere das Benutzer-Zugriffstoken und das App-ID-Token und füge beide in die Felder oben ein."
         },
-        "backButton": "Back",
-        "connectingButton": "Connecting...",
-        "connectButton": "Connect",
-        "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
-        "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
-        "skipButton": "Skip",
-        "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
+        "backButton": "Zurück",
+        "connectingButton": "Verbinden...",
+        "connectButton": "Verbinden",
+        "loadingAccounts": "Konten werden geladen...",
+        "accountsPreviewHint": "{count} Konto gefunden. Es wird importiert. | {count} Konten gefunden. Alle Konten werden importiert.",
+        "importingButton": "Importiere...",
+        "importButton": "{count} Konto importieren | {count} Konten importieren",
+        "importSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
+        "skipButton": "Überspringen",
+        "skipTooltip": "Import überspringen, um nur bestimmte Konten später zu verbinden oder bestehende Konten in deren Einstellungen neu zu verknüpfen.",
         "errors": {
           "connectFailed": "Verbindung zu Akahu fehlgeschlagen",
-          "importFailed": "Failed to import accounts"
+          "importFailed": "Import der Konten fehlgeschlagen"
         }
+      },
+      "plaid": {
+        "connectDescription": "Melde dich über Plaid bei deiner Bank an. Wähle anschließend aus, welche Konten MoneyMatter synchronisieren soll.",
+        "continueButton": "Mit Plaid fortfahren",
+        "flowFailed": "Die Plaid-Verbindung konnte nicht abgeschlossen werden. Versuche es erneut.",
+        "restoredDescription": "Diese Verbindung erfordert erneut eine Plaid-Autorisierung. Trenne sie, ohne deine lokalen Konten zu löschen, und erstelle dann eine neue Plaid-Verbindung, ohne doppelte Konten zu importieren. Verknüpfe in den Einstellungen für die Datenverbindung jedes bestehenden Kontos das entsprechende neue Bankkonto. Wenn du ein neues Plaid-Item am selben Tag wie bereits importierte Transaktionen neu verknüpfst, vergibt Plaid möglicherweise neue Transaktions-IDs. Prüfe Buchungen vom selben Tag auf Duplikate.",
+        "resuming": "Plaid Link wird fortgesetzt",
+        "resumeUnavailable": "In diesem Tab gibt es keine Plaid-Sitzung, die fortgesetzt werden kann. Kehre zu Konten zurück und starte erneut."
       },
       "notifications": {
         "disconnectSuccess": "Integration erfolgreich getrennt",
         "disconnectFailed": "Trennen der Integration fehlgeschlagen",
         "connectAccountsSuccess": "Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "connectAccountsFailed": "Verbinden der Konten fehlgeschlagen",
-        "updateNameSuccess": "Verbindungsname erfolgreich aktualisiert",
-        "updateNameFailed": "Aktualisierung des Verbindungsnamens fehlgeschlagen",
+        "updateNameSuccess": "Verbindung erfolgreich aktualisiert",
+        "updateNameFailed": "Verbindung konnte nicht aktualisiert werden",
         "connectionEstablished": "Bankverbindung erfolgreich!"
       },
       "details": {
@@ -372,9 +405,10 @@
           "syncFailed": "Synchronisierung konnte nicht gestartet werden"
         },
         "actions": {
-          "renameButton": "Verbindung umbenennen",
+          "openExternalUrl": "Externen Link öffnen",
+          "renameButton": "Verbindung bearbeiten",
           "disconnectButton": "Integration trennen",
-          "manage": "Manage"
+          "manage": "Verwalten"
         },
         "fetchAccountsDialog": {
           "title": "Verbleibende Konten verbinden",
@@ -397,11 +431,10 @@
         },
         "summary": {
           "totalBalance": "Gesamtsaldo",
-          "accounts": "Accounts",
+          "accounts": "Konten",
           "accountsCount": "keine Konten | {count} Konto | {count} Konten",
           "lastSync": "Letzte Synchronisierung",
           "consent": "Zustimmung",
-          "every": "Alle {hours} Std.",
           "autoSyncOff": "Aus",
           "connectedOf": "{connected} von {total}",
           "connectedSub": "verbunden",
@@ -420,7 +453,7 @@
       },
       "dialogs": {
         "disconnect": {
-          "title": "Disconnect integration",
+          "title": "Integration trennen",
           "description": "Bist du sicher, dass du diese Integration trennen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
           "removeAccounts": "Zugehörige Konten ebenfalls entfernen",
           "removeAccountsHint": "Dadurch werden alle mit dieser Integration verknüpften Konten dauerhaft gelöscht",
@@ -428,11 +461,13 @@
           "disconnect": "Trennen"
         },
         "editName": {
-          "title": "Verbindungsname bearbeiten",
-          "description": "Gib deiner Verbindung einen benutzerdefinierten Namen, um sie leicht zu identifizieren.",
+          "title": "Verbindung bearbeiten",
+          "description": "Aktualisiere den Anzeigenamen oder den Portal-Link des Instituts für diese Verbindung.",
           "label": "Verbindungsname",
+          "externalUrlLabel": "Externe URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Speichern...",
-          "save": "Save"
+          "save": "Speichern"
         },
         "reconnect": {
           "title": "Integration neu verbinden",
@@ -448,7 +483,7 @@
       },
       "updateCredentials": {
         "title": "Zugangsdaten aktualisieren",
-        "apiKeyLabel": "API key",
+        "apiKeyLabel": "API-Schlüssel",
         "apiKeyPlaceholder": "Gib deinen API-Schlüssel ein",
         "updatingButton": "Aktualisieren...",
         "updateButton": "Aktualisieren",
@@ -457,10 +492,11 @@
       },
       "labels": {
         "free": "Kostenlos",
-        "paid": "Kostenpflichtig",
         "easySetup": "Einfache Einrichtung",
         "mediumSetup": "Mittelschwere Einrichtung",
-        "veryDifficultSetup": "Sehr schwere Einrichtung"
+        "veryDifficultSetup": "Sehr schwere Einrichtung",
+        "priceFrom": "ab {price}/Monat",
+        "priceCheckedAt": "geprüft am {date}"
       },
       "regions": {
         "ukraine": "Ukraine",
@@ -482,12 +518,14 @@
         "enableBanking": "Da eine reibungslose Integration mehrere Tausend Euro pro Monat kostet, ist eine Verbindung nur möglich, indem du ein eigenes Enable Banking-Entwicklerkonto erstellst, eine \"Test\"-Anwendung mit echtem Zugriff auf deine Konten einrichtest, Zertifikate/Schlüssel speicherst und hier hochlädst. Moderate technische Kenntnisse erforderlich",
         "lunchflow": "Verbinde einfach deine Banken bei LunchFlow, erstelle dann deinen LunchFlow API-Schlüssel und füge ihn hier ein",
         "simplefin": "SimpleFIN Bridge ist ein kostenpflichtiger Dienst. Erstelle ein Brückenkonto, verknüpfe deine Bank und füge ein Setup-Token ein — keine Entwicklereinrichtung erforderlich.",
+        "synci": "Erstelle in Synci ein persönliches Zugriffstoken und füge es hier ein.",
         "walutomat": "Erfordert die Generierung eines RSA-Schlüsselpaars und das Hochladen des öffentlichen Schlüssels im Walutomat-Dashboard",
-        "akahu": "Kostenlos für deine eigenen Konten: Erstelle eine persönliche Akahu-App auf my.akahu.nz, verbinde dort deine neuseeländischen Banken und füge dann die beiden Token ein"
+        "akahu": "Kostenlos für deine eigenen Konten: Erstelle eine persönliche Akahu-App auf my.akahu.nz, verbinde dort deine neuseeländischen Banken und füge dann die beiden Token ein",
+        "plaid": "Kein API-Schlüssel oder Setup-Token erforderlich."
       }
     },
     "connectionName": {
-      "placeholder": "e.g., Personal Account"
+      "placeholder": "z.B. Privatkonto"
     },
     "bankCallback": {
       "processing": {
@@ -496,7 +534,7 @@
       },
       "error": {
         "title": "Autorisierung fehlgeschlagen",
-        "backToIntegrations": "Back to integrations"
+        "backToIntegrations": "Zurück zu den Integrationen"
       },
       "success": {
         "title": "Verbindung erfolgreich!",

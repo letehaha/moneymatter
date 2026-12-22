@@ -330,7 +330,7 @@ describe('Chat cards state the currency of an amount their arguments leave witho
     const { periods } = await helpers.getSubscriptionPeriods({ id: subscription.id, raw: true });
 
     const card = await proposedCard({
-      toolName: 'pay_subscription_period',
+      toolName: 'pay_recurring_payment_period',
       args: { subscriptionId: subscription.id, periodId: periods[0]!.id, createTransaction: true, amount: 12 },
     });
 
@@ -726,7 +726,7 @@ describe('An expected amount of a subscription on its card', () => {
     const subscription = await provisionSubscription({ expected: false });
 
     const { cards, script } = await proposeTool({
-      toolName: 'update_subscription',
+      toolName: 'update_recurring_payment',
       args: { id: subscription.id, expectedAmount: 12, ...(withAccount ? { accountId: account.id } : {}) },
     });
 
@@ -738,7 +738,7 @@ describe('An expected amount of a subscription on its card', () => {
     const subscription = await provisionSubscription({ expected: false });
 
     const card = await proposedCard({
-      toolName: 'update_subscription',
+      toolName: 'update_recurring_payment',
       args: { id: subscription.id, expectedAmount: 12, expectedCurrencyCode: global.BASE_CURRENCY.code },
     });
 
@@ -755,7 +755,7 @@ describe('An expected amount of a subscription on its card', () => {
     const subscription = await provisionSubscription({ expected: true });
 
     const card = await proposedCard({
-      toolName: 'update_subscription',
+      toolName: 'update_recurring_payment',
       args: { id: subscription.id, expectedAmount: 12 },
     });
 

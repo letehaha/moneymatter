@@ -1,5 +1,6 @@
 import type { RecordId } from '@bt/shared/types';
 import RefundTransactions from '@models/refund-transactions.model';
+import TransactionSplitTags from '@models/transaction-split-tags.model';
 import TransactionSplits from '@models/transaction-splits.model';
 
 // Keyed by category alone: callers verify the category is theirs, and on a shared account
@@ -25,6 +26,13 @@ export const repointSplits = async ({ from, to }: { from: RecordId; to: RecordId
       note: keeper.note ?? split.note,
     });
     await RefundTransactions.update({ splitId: keeper.id }, { where: { splitId: split.id } });
+    const tagLinks = await TransactionSplitTags.findAll({ where: { splitId: split.id } });
+    if (tagLinks.length) {
+      await TransactionSplitTags.bulkCreate(
+        tagLinks.map((link) => ({ splitId: keeper.id, tagId: link.tagId })),
+        { ignoreDuplicates: true },
+      );
+    }
     await split.destroy();
   }
 

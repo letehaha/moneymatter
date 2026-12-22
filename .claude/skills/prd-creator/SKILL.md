@@ -1,12 +1,12 @@
 ---
 name: prd-creator
-description: Smart PRD generator. Generates comprehensive technical PRDs optimized for task breakdown. Use when user requests "PRD", "product requirements", "regenerate existing PRD", or mentions task-driven development.
+description: Smart PRD generator. Generates short technical PRDs optimized for task breakdown, expanded on request. Use when user requests "PRD", "product requirements", "regenerate existing PRD", or mentions task-driven development.
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
 ---
 
 # PRD Generator
 
-Primarily generates comprehensive, engineer-focused product requirements documents optimized for current project's codebase.
+Generates short, engineer-focused product requirements documents for this project's codebase.
 
 ## When to Use This Skill
 
@@ -25,7 +25,7 @@ Do NOT activate for:
 
 ## Core Principles
 
-**Quality Over Speed**: Planning is 95% of the work. Take time to create comprehensive PRDs that enable successful implementation.
+**Clarify First**: Resolve open questions before writing, so the PRD can stay short and still be implementable.
 
 **Engineer-Focused**: Primary audience is engineering teams.
 

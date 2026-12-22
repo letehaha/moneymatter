@@ -4,8 +4,65 @@
       "title": "Erscheinungsbild",
       "description": "Passe das Aussehen der App an und wähle, welche Abschnitte in der Seitenleiste angezeigt werden.",
       "theme": {
-        "title": "Design",
-        "description": "Wähle, wie die App aussieht. System passt sich deinen Geräteeinstellungen an."
+        "title": "Farbmodus",
+        "description": "Hell, dunkel oder geräteabhängig. Gilt nur für dieses Gerät."
+      },
+      "colorTheme": {
+        "title": "Farbschema",
+        "lightTitle": "Theme für Hellmodus",
+        "description": "Färbt die gesamte App neu ein. Wähle eine Vorlage oder erstelle dein eigenes Schema. Wird über dein Konto auf alle Geräte übernommen.",
+        "separateDark": "Separates Theme für Dunkelmodus",
+        "separateDarkDescription": "Verwende unterschiedliche Themes für Hell- und Dunkelmodus.",
+        "darkTitle": "Theme für Dunkelmodus",
+        "darkDescription": "Wird verwendet, wenn der Farbmodus Dunkel ist oder auf einem dunklen Gerät auf System steht.",
+        "yourTheme": "Dein Theme",
+        "featured": "Empfohlen",
+        "createCustom": "Eigenes erstellen",
+        "editCustom": "Dein Theme bearbeiten",
+        "names": {
+          "violet": "Violett",
+          "midnight": "Mitternacht",
+          "iris": "Iris",
+          "ink": "Tinte",
+          "slate": "Schiefer",
+          "teal": "Petrol",
+          "sunset": "Sonnenuntergang",
+          "ruby": "Rubin",
+          "amber": "Bernstein",
+          "custom": "Benutzerdefiniert"
+        },
+        "dialog": {
+          "title": "Dein Theme erstellen",
+          "description": "Wähle einen Akzent und einen Hintergrund. Der Dunkelmodus erhält automatisch eine passende Variante.",
+          "accent": "Akzent",
+          "background": "Hintergrund",
+          "backgrounds": {
+            "plain": "Schlicht",
+            "warm": "Warm",
+            "cool": "Kühl",
+            "accent": "Akzent"
+          },
+          "strength": "Stärke",
+          "strengths": {
+            "subtle": "Dezent",
+            "medium": "Mittel",
+            "strong": "Kräftig"
+          },
+          "separateDarkAccent": "Separater Akzent für Dunkelmodus",
+          "separateDarkAccentHint": "Wenn deaktiviert, verwendet der Dunkelmodus eine hellere Abstufung deines Akzents.",
+          "darkAccent": "Akzent für Dunkelmodus",
+          "pickAnyColor": "Beliebige Farbe wählen",
+          "save": "Theme speichern"
+        },
+        "preview": {
+          "title": "Kontostandsverlauf",
+          "description": "Wie sich dein Kontostand in diesem Monat verändert hat.",
+          "link": "Details anzeigen",
+          "primaryButton": "Transaktion hinzufügen",
+          "secondaryButton": "Exportieren",
+          "switchLabel": "Investments einbeziehen",
+          "checkboxLabel": "Ausgeblendete anzeigen"
+        }
       },
       "sidebar": {
         "title": "Abschnitte der Seitenleiste",
@@ -25,6 +82,11 @@
         "title": "Währungssymbole",
         "description": "Wie Beträge ihre Währung anzeigen. Kurze Symbole sehen wie Rp, ₴ oder zł anstelle von IDR, UAH oder PLN aus, aber Währungen, die sich ein Symbol teilen (USD, CAD, AUD, SGD), werden alle zu $.",
         "narrowSymbol": "Kurze Währungssymbole verwenden"
+      },
+      "transactions": {
+        "title": "Transaktionen",
+        "description": "Zeigt in Transaktionszeilen das Logo des Zahlungsempfängers anstelle des Kategoriesymbols an, sofern vorhanden.",
+        "payeeLogos": "Logos von Zahlungsempfängern"
       }
     }
   }

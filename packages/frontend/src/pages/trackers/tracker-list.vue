@@ -13,7 +13,7 @@ import { computed, ref } from 'vue';
 
 import ArchivePromptDialog from './components/archive-prompt-dialog.vue';
 import TrackerRow from './components/tracker-row.vue';
-import { TRACKER_ROW_GRID } from './components/tracker-row-grid';
+import { TRACKER_LIST_GRID, TRACKER_ROW_GRID } from './components/tracker-row-grid';
 import { TRACKER_GROUP_ORDER, type TrackerGroup, getTrackerGroup, parseTrackerDate } from './tracker-time-status';
 
 const VISIBLE_ENDED_ROWS = 3;
@@ -118,8 +118,8 @@ const chipClass = ({ active }: { active: boolean }) =>
 
 <template>
   <Card class="@container/trackers overflow-hidden rounded-xl">
-    <div class="divide-border divide-y">
-      <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 @2xl/trackers:px-4">
+    <div :class="cn(TRACKER_LIST_GRID, 'divide-border divide-y')">
+      <div class="col-span-full flex flex-wrap items-center gap-2 px-3 py-2.5 @2xl/trackers:px-4">
         <div class="min-w-40 flex-1">
           <InputField
             v-model="search"
@@ -175,26 +175,33 @@ const chipClass = ({ active }: { active: boolean }) =>
 
       <template v-if="isPending">
         <template v-for="(rowCount, groupIndex) in SKELETON_GROUPS" :key="groupIndex">
-          <div class="bg-muted/40 px-4 py-2.5">
+          <div class="bg-muted/40 col-span-full px-4 py-2.5">
             <div class="bg-muted h-3 w-20 animate-pulse rounded" />
           </div>
           <div v-for="row in rowCount" :key="row" :class="cn(TRACKER_ROW_GRID, 'animate-pulse')" aria-hidden="true">
-            <div class="bg-muted size-8 rounded-lg" />
+            <div class="bg-muted size-8 justify-self-end rounded-lg" />
             <div class="grid gap-1.5">
               <div class="bg-muted h-4 w-2/5 rounded" />
               <div class="bg-muted h-3 w-1/4 rounded" />
             </div>
             <div class="bg-muted hidden h-1.5 rounded-full @2xl/trackers:block" />
+            <div class="bg-muted ml-auto hidden h-4 w-14 rounded @6xl/trackers:block" />
+            <div class="bg-muted ml-auto hidden h-4 w-14 rounded @6xl/trackers:block" />
             <div class="bg-muted hidden h-4.5 w-16 rounded-full @2xl/trackers:block" />
             <div class="bg-muted ml-auto h-4 w-14 rounded" />
-            <div class="bg-muted mx-auto size-4 rounded" />
+            <div class="bg-muted ml-1.5 size-4 justify-self-start rounded" />
           </div>
         </template>
       </template>
 
-      <ErrorState v-else-if="isError" :message="$t('budgets.list.loadError')" @retry="refetch()" />
+      <ErrorState
+        v-else-if="isError"
+        class="col-span-full"
+        :message="$t('budgets.list.loadError')"
+        @retry="refetch()"
+      />
 
-      <div v-else-if="!trackers.length" class="grid justify-items-center gap-1.5 px-4 py-7 text-center">
+      <div v-else-if="!trackers.length" class="col-span-full grid justify-items-center gap-1.5 px-4 py-7 text-center">
         <div class="bg-muted text-muted-foreground mb-1 grid size-11 place-items-center rounded-full">
           <TargetIcon class="size-5" />
         </div>
@@ -208,7 +215,7 @@ const chipClass = ({ active }: { active: boolean }) =>
         </Button>
       </div>
 
-      <div v-else-if="!hasVisibleRows" class="grid justify-items-center gap-1.5 px-4 py-7 text-center">
+      <div v-else-if="!hasVisibleRows" class="col-span-full grid justify-items-center gap-1.5 px-4 py-7 text-center">
         <div class="bg-muted text-muted-foreground mb-1 grid size-11 place-items-center rounded-full">
           <SearchIcon class="size-5" />
         </div>
@@ -234,13 +241,23 @@ const chipClass = ({ active }: { active: boolean }) =>
       </div>
 
       <template v-else>
+        <div
+          class="bg-table-header text-muted-foreground col-span-full hidden grid-cols-subgrid py-2 text-xs font-medium @6xl/trackers:grid"
+        >
+          <span class="col-start-2">{{ $t('budgets.list.columns.tracker') }}</span>
+          <span>{{ $t('budgets.list.columns.progress') }}</span>
+          <span class="text-right">{{ $t('budgets.details.strip.limit') }}</span>
+          <span class="text-right">{{ $t('budgets.details.strip.left') }}</span>
+          <span class="pl-4">{{ $t('budgets.list.columns.status') }}</span>
+          <span class="text-right">{{ $t('budgets.list.net') }}</span>
+        </div>
         <template v-for="group in groups" :key="group.key">
           <Button
             v-if="group.key === 'archived'"
             variant="ghost"
             :class="
               cn(
-                'bg-muted/40 text-muted-foreground hover:bg-muted/60 h-auto w-full justify-start gap-2 rounded-none px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase',
+                'bg-muted/40 text-muted-foreground hover:bg-muted/60 col-span-full h-auto w-full justify-start gap-2 rounded-none px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase',
                 !showArchived && 'opacity-60',
               )
             "
@@ -255,7 +272,7 @@ const chipClass = ({ active }: { active: boolean }) =>
           </Button>
           <div
             v-else
-            class="bg-muted/40 text-muted-foreground flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase"
+            class="bg-muted/40 text-muted-foreground col-span-full flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase"
           >
             {{ $t(GROUP_LABEL_KEYS[group.key]) }}
             <span class="font-medium tracking-normal normal-case">· {{ group.items.length }}</span>
@@ -271,7 +288,7 @@ const chipClass = ({ active }: { active: boolean }) =>
             @suggest-archive="openArchivePrompt({ tracker })"
           />
 
-          <div v-if="group.hiddenCount > 0" class="flex justify-center px-4 py-1.5">
+          <div v-if="group.hiddenCount > 0" class="col-span-full flex justify-center px-4 py-1.5">
             <Button variant="ghost" size="sm" class="text-muted-foreground" @click="showAllEnded = true">
               {{ $t('budgets.list.showMoreEnded', { count: group.hiddenCount }) }}
             </Button>

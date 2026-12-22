@@ -74,7 +74,7 @@ const isExitPage = useIsAiUsageExitPage();
 const { isReached } = useAiAllowance();
 const isReceiptParsingPaused = computed(() => isReached({ feature: AI_FEATURE.receiptParsing }));
 const userStore = useUserStore();
-const { txTargetableSourceAccountsActiveFirst } = storeToRefs(useAccountsStore());
+const { manualSourceAccountsActiveFirst } = storeToRefs(useAccountsStore());
 const { systemCurrencies } = storeToRefs(useCurrenciesStore());
 const { resolveDefaultAccount } = useAccountDropdownPrefs();
 const { convert } = useExchangeRates();
@@ -328,7 +328,7 @@ const reviewTransaction = async ({ transaction }: { transaction: TransactionMode
 
 const startCreate = () => {
   if (!result.value) return;
-  const accounts = txTargetableSourceAccountsActiveFirst.value;
+  const accounts = manualSourceAccountsActiveFirst.value;
   createPrefill.value = buildInvoiceTransactionPrefill({
     invoice: result.value.invoice,
     accounts,
@@ -510,10 +510,10 @@ const closeTransactionModal = () => {
               tabindex="0"
               :class="
                 cn(
-                  'focus-visible:ring-ring ring-offset-background grid gap-2 rounded-lg border p-2 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                  'focus-visible:ring-ring/25 grid gap-2 rounded-lg border p-2 transition-colors focus-visible:ring-[3px] focus-visible:outline-hidden',
                   candidate.transaction.id === selectedId
                     ? 'border-primary bg-primary/10'
-                    : 'hover:bg-muted/50 cursor-pointer',
+                    : 'hover:bg-hover cursor-pointer',
                   linkMutation.isPending.value && 'pointer-events-none opacity-60',
                 )
               "

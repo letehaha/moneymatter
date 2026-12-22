@@ -14,6 +14,8 @@ export const i18nextReady = i18next.use(Backend).init({
   fallbackLng: DEFAULT_LOCALE,
   supportedLngs: SUPPORTED_LOCALES,
   preload: SUPPORTED_LOCALES, // Preload all languages at startup
+  // Synchronous load: queue workers start at import and can build emails before an async init finishes.
+  initAsync: false,
 
   // Backend configuration - single file per language
   backend: {

@@ -1,56 +1,32 @@
 <script setup lang="ts">
 import { LogoImageTooLargeError, LogoImageUnreadableError, cropLogoImage } from '@/common/utils/crop-logo-image';
-import { getLogoImageUrl } from '@/common/utils/logo-url';
-import BrandLogo from '@/components/common/brand-logo.vue';
-import { type LogoSelection, toLogoDisplayProps } from '@/components/common/logo-selection';
-import { Button } from '@/components/lib/ui/button';
+import { FileDropzone } from '@/components/common/dropzone';
 import { captureException } from '@/lib/sentry';
-import { ImageUpIcon } from '@lucide/vue';
-import { computed, ref, useId } from 'vue';
+import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
-const props = defineProps<{
-  selection: LogoSelection | null;
-  name: string;
-}>();
+const ACCEPTED_IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif';
 
-const emit = defineEmits<{
-  (e: 'select', value: LogoSelection): void;
-}>();
+const dataUrl = defineModel<string | null>('dataUrl', { required: true });
 
-const storedImage = props.selection?.kind === 'image' ? props.selection : null;
-const initialDataUrl = props.selection?.kind === 'image-upload' ? props.selection.dataUrl : null;
+const { t } = useI18n({ useScope: 'global' });
 
-const fileInput = ref<HTMLInputElement | null>(null);
-const dataUrl = ref<string | null>(initialDataUrl);
-const errorKey = ref<'common.logo.imageTooLarge' | 'common.logo.imageUnreadable' | null>(null);
+const errorMessage = ref<string | null>(null);
 const isProcessing = ref(false);
-const errorId = useId();
 
-const preview = computed(() =>
-  toLogoDisplayProps({ selection: dataUrl.value ? { kind: 'image-upload', dataUrl: dataUrl.value } : storedImage }),
-);
-const fullSizeSrc = computed(
-  () => dataUrl.value ?? (storedImage ? getLogoImageUrl({ id: storedImage.imageId }) : null),
-);
-const hasImage = computed(() => Boolean(fullSizeSrc.value));
-const canApply = computed(() => Boolean(dataUrl.value) && dataUrl.value !== initialDataUrl);
-
-async function handleFileChange(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
+async function handleFile(file: File | null) {
   if (!file) return;
 
   isProcessing.value = true;
-  errorKey.value = null;
+  errorMessage.value = null;
   try {
     dataUrl.value = await cropLogoImage({ file });
   } catch (error) {
     dataUrl.value = null;
     if (error instanceof LogoImageTooLargeError) {
-      errorKey.value = 'common.logo.imageTooLarge';
+      errorMessage.value = t('common.logo.imageTooLarge');
     } else {
-      errorKey.value = 'common.logo.imageUnreadable';
+      errorMessage.value = t('common.logo.imageUnreadable');
       if (!(error instanceof LogoImageUnreadableError)) {
         captureException({ error, context: { flow: 'logo-image-crop' } });
       }
@@ -59,50 +35,24 @@ async function handleFileChange(event: Event) {
     isProcessing.value = false;
   }
 }
-
-function apply() {
-  if (dataUrl.value) emit('select', { kind: 'image-upload', dataUrl: dataUrl.value });
-}
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 p-3">
-    <div class="flex items-center gap-3">
-      <BrandLogo v-bind="preview" :name="name" class="size-12 text-lg" />
-      <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-        <input
-          ref="fileInput"
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          class="hidden"
-          data-test="logo-image-input"
-          @change="handleFileChange"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          :disabled="isProcessing"
-          :aria-describedby="errorKey ? errorId : undefined"
-          data-test="logo-image-choose"
-          @click="fileInput?.click()"
-        >
-          <ImageUpIcon class="size-4" />
-          {{ hasImage ? $t('common.logo.replaceImage') : $t('common.logo.chooseImage') }}
-        </Button>
-      </div>
-    </div>
+  <div class="flex flex-col gap-3">
+    <FileDropzone
+      :model-value="null"
+      :accept="ACCEPTED_IMAGE_TYPES"
+      :disabled="isProcessing"
+      height="h-56"
+      @update:model-value="handleFile"
+      @error="errorMessage = $event"
+    >
+      <template #hint>{{ $t('common.logo.imageHint') }}</template>
+      <template #selected />
+    </FileDropzone>
 
-    <div v-if="fullSizeSrc" class="ring-primary/15 size-[200px] overflow-hidden rounded-xl ring-1">
-      <img :src="fullSizeSrc" class="size-full object-cover" alt="" />
-    </div>
-
-    <p v-if="errorKey" :id="errorId" role="alert" class="text-destructive-text text-xs" data-test="logo-image-error">
-      {{ $t(errorKey) }}
+    <p v-if="errorMessage" role="alert" class="text-destructive-text text-sm" data-test="logo-image-error">
+      {{ errorMessage }}
     </p>
-    <p v-else class="text-muted-foreground text-xs">{{ $t('common.logo.imageHint') }}</p>
-
-    <Button type="button" :disabled="!canApply" data-test="logo-image-apply" @click="apply">
-      {{ $t('common.actions.apply') }}
-    </Button>
   </div>
 </template>

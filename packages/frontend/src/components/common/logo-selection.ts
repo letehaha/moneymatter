@@ -16,8 +16,7 @@ export type LogoTab = 'brand' | 'letters' | 'icon' | 'custom';
 
 export const ALL_LOGO_TABS: LogoTab[] = ['brand', 'letters', 'icon', 'custom'];
 
-/** Non-tracker endpoints drop `logoImage`, so the custom tab is opt-in. */
-export const DEFAULT_LOGO_TABS: LogoTab[] = ['brand', 'letters'];
+export const ACCOUNT_LOGO_TABS: LogoTab[] = ['brand', 'letters', 'custom'];
 
 /** Default swatch of the Letters tab – the app's primary violet. */
 export const DEFAULT_MONOGRAM_COLOR = '#7355be';
@@ -43,9 +42,8 @@ export const toLogoSelection = ({
 
 /**
  * Maps a selection onto mutation fields. Null clears the domain, initials and
- * icon columns – the stored color goes with them. Clearing an image needs
- * `logoImage: null`, which only tracker endpoints accept, so `toLogoPatch` adds
- * it. A stored image contributes nothing because it is already on the server.
+ * icon columns – the stored color and image go with them. A stored image
+ * contributes nothing because it is already on the server.
  */
 export const toLogoPayload = ({ selection }: { selection: LogoSelection | null }): EntityLogoWritePayload => {
   if (!selection) return { logoDomain: null, logoInitials: null, logoIcon: null };

@@ -37,7 +37,7 @@ const storedGoal = () =>
 
 /** Insights as `loadGoalInsights` returns them: base-currency amounts, 1 EUR = 2 base units. */
 const insights = ({ currentValue, status = 'on_track' }: { currentValue: number; status?: string }) =>
-  ({ currentValue, status, rateToBase: 2 }) as never;
+  ({ currentValue, status, rateToBase: 2, goalDecimals: 2 }) as never;
 
 const mockInsights = (byKey: Record<string, ReturnType<typeof insights> | null>) =>
   jest

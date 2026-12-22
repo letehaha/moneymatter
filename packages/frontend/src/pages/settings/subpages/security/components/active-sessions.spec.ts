@@ -1,3 +1,4 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 
@@ -15,6 +16,17 @@ vi.mock('@/lib/auth-client', () => ({
   getSession: mockGetSession,
   authClient: { revokeSession: mockRevokeSession, revokeOtherSessions: mockRevokeOtherSessions },
 }));
+vi.mock('@/components/lib/ui/tooltip', async () => {
+  const { defineComponent } = await import('vue');
+  return {
+    DesktopOnlyTooltip: defineComponent({
+      setup:
+        (_, { slots }) =>
+        () =>
+          slots.default?.(),
+    }),
+  };
+});
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({ addErrorNotification: vi.fn(), addSuccessNotification: vi.fn() }),
 }));
@@ -50,8 +62,10 @@ const buildSession = ({ token, userAgent = 'Chrome/120' }: { token: string; user
   expiresAt: '2026-10-25T10:00:00.000Z',
 });
 
-const mountComponent = async () => {
-  const wrapper = mount(ActiveSessions, { global: { plugins: [i18n] } });
+const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const mountComponent = async ({ queryClient = createQueryClient() }: { queryClient?: QueryClient } = {}) => {
+  const wrapper = mount(ActiveSessions, { global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] } });
   await flushPromises();
   return wrapper;
 };
@@ -122,6 +136,20 @@ describe('active sessions', () => {
 
     expect(mockGetAuthSessions).toHaveBeenCalledTimes(2);
     expect(wrapper.find('[data-testid="sessions-load-error"]').exists()).toBe(false);
+    expect(wrapper.findAll('[data-testid="session-item"]')).toHaveLength(1);
+  });
+
+  it('shows the cached sessions at once when opened again, while it refetches', async () => {
+    const queryClient = createQueryClient();
+    mockGetAuthSessions.mockResolvedValueOnce([buildSession({ token: 'current-token' })]);
+    (await mountComponent({ queryClient })).unmount();
+
+    mockGetAuthSessions.mockReturnValueOnce(new Promise(() => {}));
+    const wrapper = mount(ActiveSessions, { global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] } });
+
+    expect(wrapper.findAll('[data-testid="session-item"]')).toHaveLength(1);
+    await flushPromises();
+    expect(mockGetAuthSessions).toHaveBeenCalledTimes(2);
     expect(wrapper.findAll('[data-testid="session-item"]')).toHaveLength(1);
   });
 });

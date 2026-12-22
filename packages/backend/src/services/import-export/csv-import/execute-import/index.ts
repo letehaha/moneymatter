@@ -14,6 +14,11 @@ import { logger } from '@js/utils/logger';
 import { trackImportCompleted } from '@js/utils/posthog';
 import * as Accounts from '@models/accounts.model';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
+import { lockImportTargets, mayConfirmPlan } from '@services/import-export/core/assert-import-target-sync-settled';
+import {
+  getAccountDecimals,
+  roundToAccountDecimals,
+} from '@services/import-export/core/duplicates/get-account-decimals';
 import { type OpenImportBatch, withImportBatchRecord } from '@services/import-export/core/import-batch-record';
 import { partitionReconcileAccounts } from '@services/import-export/core/partition-reconcile-accounts';
 import { ImportJobError } from '@services/import-export/core/queue/import-job-error';
@@ -222,6 +227,7 @@ async function executeImportImpl({
     importDetails,
     createdAccountIds: createdAccounts.map((account) => account.accountId),
   });
+  const seamStartByAccountId = await lockImportTargets({ userId, accountIds: capturedAccountIds });
   const reconciler = await startBalanceReconciliation({ userId, accountIds: capturedAccountIds });
 
   const plannedMatchAccountIds = await selectAccountsWithPlannedRows({ accountIds: capturedAccountIds });
@@ -261,6 +267,10 @@ async function executeImportImpl({
     userId,
     payeeNames: uniquePayeeNames,
   });
+
+  // A row amount keeps every digit the file wrote. It is rounded to its account's decimals before it
+  // is written and tallied, so the stored amount, the balance tally and the balance hook agree.
+  const decimalsByAccountId = await getAccountDecimals({ accountIds: accountNameToId.values() });
 
   // Create transactions
   const errors: ImportError[] = [];
@@ -313,7 +323,7 @@ async function executeImportImpl({
       const rowTagIds = resolveRowTagIds({ tagNames: row.tagNames, tagNameToId });
       const hasImportedTags = rowTagIds.length > 0;
 
-      const rowAmount = Money.fromCents(row.amount);
+      const rowAmount = roundToAccountDecimals({ decimalsByAccountId, accountId, amount: row.amount });
 
       // Service-layer createTransaction handles refAmount + currency from the
       // account, plus Payee extraction + payee_rule via `rawMerchantName` when
@@ -345,7 +355,8 @@ async function executeImportImpl({
         payeeId: payeeId || undefined,
         tagIds: hasImportedTags ? rowTagIds : undefined,
         categoryIdIsExplicit: Boolean(mappedCategoryId),
-        matchPlanned: plannedMatchAccountIds.has(accountId),
+        matchPlanned:
+          plannedMatchAccountIds.has(accountId) && mayConfirmPlan({ seamStartByAccountId, accountId, time: row.date }),
       });
       const [transaction] = createResult;
 

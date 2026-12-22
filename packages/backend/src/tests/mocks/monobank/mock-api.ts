@@ -53,4 +53,6 @@ export const monobankHandlers = [
 
     return HttpResponse.json(getMockedClientData());
   }),
+  // Fallback so a test that doesn't mock statements never reaches the real API.
+  getMonobankTransactionsMock(),
 ];

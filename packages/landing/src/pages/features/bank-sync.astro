@@ -26,8 +26,8 @@ const SECTIONS = [
     screenshot: {
       name: 'features/import/bank-connection-details',
       alt: 'A bank connection page with the total balance, connected account count, 12-hour auto-sync, last sync time, a Sync now button and the Manage menu open',
-      width: 1043,
-      height: 423,
+      width: 1020,
+      height: 421,
     },
   },
   {
@@ -36,8 +36,8 @@ const SECTIONS = [
     screenshot: {
       name: 'features/import/bank-data-connection-tab',
       alt: 'The Data Connection tab of a bank-connected account with Sync latest transactions, Load transactions for selected period and a Danger zone',
-      width: 548,
-      height: 426,
+      width: 580,
+      height: 438,
     },
   },
   {
@@ -54,7 +54,7 @@ const SECTIONS = [
 ];
 
 const GOOD_TO_KNOW = [
-  'You cannot add transactions by hand or import files into a bank-connected account.',
+  'You can still add transactions by hand or import files into a bank-connected account, for example history from before you connected. When your bank reports the same payment, MoneyMatter merges the two instead of counting it twice.',
   'If you leave Plus or your trial ends, your accounts and transactions stay, but connections stop syncing until you are on Plus.',
 ];
 
@@ -87,7 +87,7 @@ const FAQ = [
   {
     question: 'Does bank sync work when self-hosting?',
     answer:
-      'Yes. A self-hosted install has every feature with no plan to buy, including bank sync. LunchFlow and SimpleFIN still charge for their own service.',
+      'Yes. A self-hosted install has every feature with no plan to buy, including bank sync. LunchFlow and SimpleFIN still charge for their own service. A self-hosted install can also connect banks in the USA and Canada through Plaid, using a Plaid account the server owner sets up.',
   },
 ];
 

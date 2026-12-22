@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HintIcon from '@/components/common/hint-icon.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -10,6 +11,8 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { getErrorMessage } from '@/common/utils/error-message';
 import { fractionToPercentInput, isPercentInputValid, percentInputToFraction } from '@/common/utils/percentage';
 import { isPositiveDecimal } from '@/common/utils/validators';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { useCreateVentureDeal, useUpdateVentureDeal } from '@/composable/data-queries/venture/deals';
 import { useVenturePlatforms } from '@/composable/data-queries/venture/platforms';
 import { useCurrenciesStore } from '@/stores';
@@ -39,7 +42,11 @@ const { data: platformsData } = useVenturePlatforms();
 const platforms = computed<VenturePlatformModel[]>(() => platformsData.value?.data ?? []);
 
 const currenciesStore = useCurrenciesStore();
-const userCurrencies = computed(() => currenciesStore.currencies);
+const currencyOptions = computed(() =>
+  currenciesStore.currencies
+    .filter((c) => !c.currency?.isCustom)
+    .map((c) => ({ code: c.currencyCode, currency: c.currency?.currency })),
+);
 
 const NO_PLATFORM = '__none__';
 
@@ -106,9 +113,15 @@ watch(
 
 const isPending = computed(() => createMutation.isPending.value || updateMutation.isPending.value);
 
+const currencyDecimal = useCurrencyDecimalRule({ decimals: () => getCurrencyDecimals({ code: form.currencyCode }) });
+const decimalError = ({ value }: { value: unknown }) =>
+  currencyDecimal.isValid(value) ? undefined : currencyDecimal.message.value;
+
 const isFormValid = computed(
   () =>
     form.name.trim().length > 0 &&
+    currencyDecimal.isValid(form.principal) &&
+    currencyDecimal.isValid(form.entryFee) &&
     form.currencyCode.length === 3 &&
     isPositiveDecimal(form.principal) &&
     form.investmentDate instanceof Date &&
@@ -188,21 +201,14 @@ const onSubmit = async () => {
       </FieldLabel>
     </div>
 
-    <div class="grid grid-cols-2 gap-4">
-      <div>
-        <FieldLabel :label="$t('venture.deals.form.currencyLabel')">
-          <Select.Select v-model="form.currencyCode" :disabled="isPending">
-            <Select.SelectTrigger>
-              <Select.SelectValue :placeholder="$t('venture.deals.form.currencyPlaceholder')" />
-            </Select.SelectTrigger>
-            <Select.SelectContent>
-              <Select.SelectItem v-for="c in userCurrencies" :key="c.currencyCode" :value="c.currencyCode">
-                {{ c.currencyCode }}
-              </Select.SelectItem>
-            </Select.SelectContent>
-          </Select.Select>
-        </FieldLabel>
-      </div>
+    <div class="grid grid-cols-2 items-end gap-4">
+      <CurrencySelectField
+        v-model="form.currencyCode"
+        :currencies="currencyOptions"
+        :label="$t('venture.deals.form.currencyLabel')"
+        :placeholder="$t('venture.deals.form.currencyPlaceholder')"
+        :disabled="isPending"
+      />
       <div>
         <FieldLabel :label="$t('venture.deals.form.subtypeLabel')">
           <template #label-after>
@@ -240,10 +246,12 @@ const onSubmit = async () => {
       <InputField
         v-model="form.principal"
         type="number"
-        step="0.01"
+        only-positive
+        :decimals="getCurrencyDecimals({ code: form.currencyCode })"
         :label="$t('venture.deals.form.principalLabel')"
         :disabled="isPending"
         :error="!isPositiveDecimal(form.principal) && $t('venture.deals.form.principalInvalid')"
+        :error-message="decimalError({ value: form.principal })"
       >
         <template #label-after>
           <HintIcon :content="$t('venture.deals.form.principalHint')" />
@@ -252,10 +260,12 @@ const onSubmit = async () => {
       <InputField
         v-model="form.entryFee"
         type="number"
-        step="0.01"
+        only-positive
+        :decimals="getCurrencyDecimals({ code: form.currencyCode })"
         :label="$t('venture.deals.form.entryFeeLabel')"
         :placeholder="$t('venture.deals.form.entryFeeAutoHint')"
         :disabled="isPending"
+        :error-message="decimalError({ value: form.entryFee })"
       >
         <template #label-after>
           <HintIcon :content="$t('venture.deals.form.entryFeeHint')" />
@@ -263,7 +273,7 @@ const onSubmit = async () => {
       </InputField>
     </div>
 
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-2 items-end gap-4">
       <DateField
         v-model="form.investmentDate"
         :label="$t('venture.deals.form.investmentDateLabel')"
@@ -286,6 +296,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.entryFeePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.entryFeePctLabel')"
         :disabled="isPending"
@@ -298,6 +309,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.mgmtFeePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.mgmtFeePctLabel')"
         :disabled="isPending"
@@ -310,6 +322,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.carryPctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.carryPctLabel')"
         :disabled="isPending"
@@ -322,6 +335,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.hurdlePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.hurdlePctLabel')"
         :disabled="isPending"

@@ -1,7 +1,7 @@
 {
   "automations": {
     "title": "Automatisierungen",
-    "subtitle": "Werden auf neue über Banksynchronisation oder Dateiimport erstellte Transaktionen angewendet. Die erste übereinstimmende Regel gewinnt — ziehe eine Regel, um sie neu zu ordnen.",
+    "subtitle": "Wird bei neuen Transaktionen aus Bank-Sync, Dateiimporten sowie API- oder MCP-Apps ausgeführt, die diese anfordern. Die erste passende Regel greift – zum Neuordnen eine Regel ziehen.",
     "newAutomation": "Neue Automatisierung",
     "new": "Neu",
     "dragHint": "Ziehen zum Neuordnen",
@@ -19,7 +19,7 @@
       "disabled": "Nur Deaktivierte",
       "empty": "Keine Automatisierungen entsprechen diesem Filter."
     },
-    "pausedMissingRef": "Pausiert — {refType} \"{label}\" wurde gelöscht",
+    "pausedMissingRef": "Pausiert – {refType} \"{label}\" wurde entfernt",
     "pausedMissingRefUnnamed": "Pausiert: Ein von dieser Regel referenziertes Objekt ({refType}) wurde gelöscht",
     "matchStats": "{count} Treffer · zuletzt {date} | {count} Treffer · zuletzt {date}",
     "matchStatsNever": "Noch kein Treffer",
@@ -39,6 +39,7 @@
       "noteReplace": "Notiz festlegen",
       "noteAppend": "anfügen",
       "notePrepend": "voranstellen",
+      "excludeFromStats": "von Statistiken ausgeschlossen",
       "note": {
         "containsAny": "Notiz enthält",
         "notContainsAny": "Notiz enthält nicht",
@@ -66,13 +67,13 @@
     },
     "emptyState": {
       "title": "Noch keine Automatisierungen",
-      "description": "Automatisierungen kategorisieren, taggen und versehen Transaktionen mit Notizen, sobald sie aus einem Bank-Sync oder Datei-Import eingehen.",
+      "description": "Automatisierungen kategorisieren, verschlagworten und kommentieren Transaktionen in dem Moment, in dem sie über einen Bank-Sync, einen Dateiimport oder eine API- bzw. MCP-App eingehen, die diese anfordert.",
       "cta": "Erstelle deine erste Automatisierung"
     },
     "delete": {
       "title": "Automatisierung löschen?",
       "description": "\"{name}\" wird nicht mehr für neue Transaktionen ausgeführt. Bereits kategorisierte Transaktionen behalten ihre Kategorie, Tags und Notiz.",
-      "confirm": "Delete"
+      "confirm": "Löschen"
     },
     "notifications": {
       "deleteSuccess": "Automatisierung gelöscht.",
@@ -89,7 +90,7 @@
       "amount": "Betrag",
       "transactionType": "Transaktionstyp",
       "account": "Konto",
-      "accountGroup": "Account group",
+      "accountGroup": "Kontogruppe",
       "bankConnection": "Bankverbindung",
       "dayOfMonth": "Tag des Monats"
     },
@@ -112,6 +113,7 @@
       "set_payee": "Zahlungsempfänger festlegen",
       "add_tags": "Tags hinzufügen",
       "set_note": "Notiz festlegen",
+      "exclude_from_stats": "Von Statistiken ausschließen",
       "noteMode": {
         "replace": "Ersetzen",
         "append": "Anfügen",
@@ -119,7 +121,7 @@
       }
     },
     "editor": {
-      "titleNew": "New automation",
+      "titleNew": "Neue Automatisierung",
       "titleEdit": "Automatisierung bearbeiten",
       "back": "Zurück zu Automatisierungen",
       "enabled": "Aktiviert",
@@ -142,8 +144,7 @@
       "currencyPlaceholder": "Währung auswählen",
       "currency": {
         "transaction": "Transaktionswährung",
-        "base": "Basiswährung ({code})",
-        "specific": "in {code}"
+        "base": "Basiswährung ({code})"
       },
       "accountsPlaceholder": "Konten auswählen",
       "accountGroupPlaceholder": "Kontogruppe auswählen",
@@ -161,7 +162,7 @@
       "notFound": {
         "title": "Automatisierung nicht gefunden",
         "description": "Diese Automatisierung existiert nicht mehr oder wurde gelöscht.",
-        "link": "Back to automations"
+        "link": "Zurück zu den Automatisierungen"
       },
       "unsaved": {
         "title": "Ungespeicherte Änderungen verwerfen?",
@@ -214,7 +215,7 @@
       }
     },
     "applyToHistory": {
-      "trigger": "Auf vergangene Transaktionen anwenden",
+      "trigger": "Auf Bestehende anwenden",
       "saveFirst": "Speichere zuerst deine Änderungen",
       "pickTitle": "Eine Regel auf vergangene Transaktionen anwenden",
       "pickHint": "Wähle eine Regel. Du wirst die passenden Transaktionen überprüfen können, bevor etwas geändert wird.",
@@ -229,7 +230,7 @@
         "noneTitle": "Noch keine Treffer",
         "noneDescription": "Keine der vergangenen Transaktionen in deinen synchronisierten oder importierten Konten entspricht diesen Bedingungen."
       },
-      "selectAll": "Select all",
+      "selectAll": "Alle auswählen",
       "selectedCount": "{count} ausgewählt",
       "irreversible": "Dies kann nicht rückgängig gemacht werden. Überprüfe die Liste sorgfältig.",
       "applyAction": "Auf {count} Transaktionen anwenden",

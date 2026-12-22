@@ -8,9 +8,9 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Screenshot from '~/components/screenshot.astro';
 
-The **All Transactions** page shows every transaction across your accounts. Filters narrow it down, and selecting rows lets you change or delete many transactions in one go.
+The **All transactions** page shows every transaction across your accounts. Filters narrow it down, and selecting rows lets you change or delete many transactions in one go.
 
-To open it, go to the sidebar and choose **Transactions** → **All Transactions**.
+To open it, go to the sidebar and choose **Transactions** → **All transactions**.
 
 ## List view and table view
 
@@ -29,10 +29,13 @@ On a computer the page opens in **Table view**; on a phone it opens in **List vi
 
 ### Working with the table
 
-- **Open a transaction:** click its row.
+- **Edit a cell:** click a **Date**, **Account**, **Category**, **Payee**, **Amount**, **Note** or **Tags** cell to change it right in the table. Click **Save** or press Enter.
+- **Open a transaction:** click the arrow icon (↗, **Open details**) at the end of its row. Clicking a cell you can't edit in place, such as **Base amount**, opens it too.
 - **Sort:** click a column header. You can sort by **Date**, **Category**, **Amount**, **Base amount**, **Account**, **Payee**, **Note** and **Categorized by**. The default is **Date**, newest first.
 - **Choose columns:** open **Table settings** to show, hide and reorder columns, or click **Reset to defaults**. The available columns are **Date**, **Account**, **Category**, **Payee**, **Amount**, **Base amount**, **Original amount**, **Note**, **Tags**, **Categorized by**, **Group**, **Refund** and **Split**. **Categorized by** shows what set each transaction's category, for example **Manual** when you changed the category on an existing transaction (a category picked while creating the transaction leaves this blank), or **Payee rule** when a payee set to **Always use payee category** filled it in.
 - **Focus mode:** click **Focus mode** to hide the rest of the app and give the table the whole screen. Press Esc or click **Close** (**Exit focus mode** on a phone) to return.
+
+Some cells can't be edited in place. On a transfer, a split transaction or a payment split across accounts, clicking the date, account or amount opens the full transaction instead. Cells filled in by your bank (the date, account and amount of a synced transaction) transactions that belong to a portfolio, venture, vehicle or loan, and the values set on an [asset](/accounts/real-estate-and-valuables/#values-in-your-transaction-lists) are locked: they're shaded when you hover the row, and clicking one tells you why. Turn on **Always show locked cells** in **Table settings** to mark them on every row.
 
 Sorting by **Amount** uses each transaction's value in your base currency, so a list with several currencies still sorts in a sensible order.
 
@@ -56,35 +59,58 @@ Your filters and sorting stay in place while you move around the app in the same
 
 | Filter | What it does |
 | --- | --- |
-| Date | Pick a date or a range, or use a preset: **This month**, **Last 3 months**, **Last 6 months**, **Last 12 months**. |
+| Date | Pick a date or a range, or use a preset: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **This year**, **Last year**. |
 | Accounts | Only transactions on the accounts you pick. Archived accounts are listed too. |
 | Categories | Only transactions in the categories you pick. Picking a parent category also picks all its subcategories. |
-| **Transaction type** | **All types**, **Income** or **Expense**. |
-| **Amount range** | A minimum and/or maximum amount. |
+| **Type** | **All types**, **Income** or **Expense**. |
+| **Amount range** | A minimum and/or maximum amount, in each transaction's own currency or in your base currency. |
 | **Tags** | Transactions with any of the tags you pick. Choose **No tags** to find untagged transactions. |
 | **Payees** | Transactions with any of the payees you pick. Choose **No payee** to find ones without a payee. |
+| **Trackers** | Transactions in any of the [trackers](/planned/trackers/) you pick. Choose **Not in any tracker** to find ones that aren't in any (see [find a tracker's transactions](/planned/trackers/#find-a-trackers-transactions-on-the-transactions-page)). |
 | **Refunds** | **All**, **Exclude** or **Only** transactions that are part of a refund link: both the refund and the purchase it refunds. |
 | **Transfers** | **All**, **Exclude** or **Only** transfers. |
-| **Transfer kinds** | Narrow transfers down by kind, such as **Between accounts** or **Out of wallet** (see [how transfers work](/transfers-and-refunds/how-transfers-work/)). Has no effect when **Transfers** is set to **Exclude**. |
+| **Transfer kinds** | Narrow transfers down by kind: **Between accounts**, **Out of wallet**, **To portfolio** or **To venture** (see [kinds of transfer](/transfers-and-refunds/how-transfers-work/#kinds-of-transfer)). Loan payments have no kind of their own. Has no effect when **Transfers** is set to **Exclude**. |
+| **Planned** | **All**, **Exclude** or **Only** [planned transactions](/planned/planned-transactions/). |
 | **Attachments** | **All**, **Exclude** or **Only** transactions that have attachments. |
 
 A few details worth knowing:
 
-- **The amount filter uses each transaction's own currency**, not your base currency. A filter of "at least 100" matches 100 EUR on a euro account and 100 USD on a dollar account.
+- **The amount filter uses each transaction's own currency** by default, not your base currency. A filter of "at least 100" matches 100 EUR on a euro account and 100 USD on a dollar account. Turn on the coins button at the end of the amount field to compare in your base currency instead: every transaction is converted first, so a 5,000 krone expense worth 430 euro doesn't match "at least 1,000" when your base currency is euro.
 - **The categories filter also looks inside splits.** A transaction split between Groceries and Drug-store, chemist shows up when you filter by either one, and the whole transaction is listed. See [split a transaction](/transactions/split-a-transaction/).
 - **Refunds and Transfers both set to Only** show transactions that are refunds *or* transfers.
+- **Loan payments have no transfer kind of their own.** They show while every kind in **Transfer kinds** is ticked, and are hidden as soon as you untick any kind.
 
 ### Search
 
-The search box at the top of the list looks through transaction notes, payee names and tag names. Results update as you type.
+The search box at the top of the list looks through transaction notes, payee names, tag names and amounts. Results update as you type.
 
 It ignores upper and lower case, and matches any part of the text, so "amaz" finds "Amazon order".
 
-Type several words to narrow the results. A transaction matches only if it contains **every** word, each in its note, payee or tags. For example, `starbucks latte` finds a Starbucks transaction with "latte" in its note.
+Type several words to narrow the results. A transaction matches only if it contains **every** word, each in its note, payee, tags or amount. For example, `starbucks latte` finds a Starbucks transaction with "latte" in its note.
 
-<Aside type="caution" title="Categories and amounts aren't searched">
-To find transactions by category or amount, use the **Categories** or **Amount** filter.
+Type a number such as `468.87` or `$468.87` to find transactions of exactly that amount, in the account's currency or in your base currency. Leave out spaces and currency codes: `1,234.56` works, `USD 1 234.56` doesn't. For a range, use the **Amount** filter.
+
+<Aside type="caution" title="Categories aren't searched">
+To find transactions by category, use the **Categories** filter.
 </Aside>
+
+### Saved views
+
+A view stores your current filters and sorting under a name, so you can bring them back in one click. Views are saved to your account, so they're on every device you sign in on.
+
+<Steps>
+
+1. Set up the filters and sorting you want.
+2. Click **Views** and choose **Save as new view**.
+3. Enter a **Name** and click **Save**.
+
+</Steps>
+
+To use a view, click **Views** and pick it. While a view is applied, the button shows its name. If you change the filters afterwards, a dot appears on the button, and the **Views** menu offers to update the view with your current filters. In list view on a wide screen, the filters panel also shows a bar with **Update view** and **Revert**.
+
+The **This month**, **Last 3 months**, **Last 6 months** and **Last 12 months** date presets stay rolling in a view: a view saved with **This month** always shows the current month. Any other date range is saved as fixed dates.
+
+Each view in the list has a **View actions** menu with **Rename**, **Move up**, **Move down** and **Delete**. You can have up to 50 views.
 
 ### Open the list from a category
 
@@ -95,9 +121,11 @@ In **Settings** → **Categories**, the menu next to a category has **View trans
 Tick the checkbox on a row to select it. You can also:
 
 - Hold **Shift** and click another checkbox to select everything in between.
-- Tick the checkbox in the table's header row (in list view, **Select all**) to select every transaction currently loaded.
+- Tick the checkbox in the table's header row (in list view, **Select all**) to select every transaction that matches your filters, including ones further down that haven't loaded yet. Untick rows to leave them out.
 
-The bar at the top shows how many rows are selected, with totals in your base currency: **Income**, **Expense**, **Net** and **Transfers**. Transfers between your own accounts are shown on their own and never counted in **Net**, since moving money between your accounts doesn't make you richer or poorer. Out of Wallet transfers, including balance adjustments, count as income or expense here, even though your [stats](/stats/how-stats-are-calculated/) leave them out.
+Before you select anything, the bar at the top shows **Total:** and the number of transactions that match your filters. Once you select rows, it shows how many are selected. Either way it adds them up in your base currency: **Income**, **Expense**, **Net** and **Transfers**.
+
+**Transfers** collects money moved between your own accounts, loan payments, and transfers to a portfolio or venture. It's never counted in **Net**, since that money stays yours. Out of wallet transfers, including balance adjustments, count as income or expense here, even though your [stats](/stats/how-stats-are-calculated/) leave them out.
 
 <Screenshot
   src="/screenshots/transactions/bulk-selection-toolbar.png"
@@ -106,9 +134,9 @@ The bar at the top shows how many rows are selected, with totals in your base cu
 />
 
 <Aside type="note" title="Good to know">
-- **Selecting all only picks what's loaded.** The page loads more transactions as you scroll, so scroll to the end first if you want everything that matches.
+- **Grouping needs every row loaded.** After **Select all**, **Group** stays unavailable until you scroll to the end of the list. **Edit** and **Delete** work on everything that matches right away, but you can delete, or mark as transfers, at most 500 transactions at once.
 - **Changing filters or sorting clears the selection.** The list reloads from the top, so you start a fresh selection.
-- **Split transactions can't be selected.** Bulk editing doesn't support them, so edit them one at a time.
+- **Transactions on accounts shared with you can't be selected.** Edit them one at a time. See [household and sharing](/settings/household-and-sharing/).
 </Aside>
 
 With rows selected you can **Edit**, **Group** or **Delete** them. On a phone, list view puts these actions in a menu; table view shows them as icon buttons. In table view, **Cancel selection** clears the selection.
@@ -119,7 +147,7 @@ With rows selected you can **Edit**, **Group** or **Delete** them. On a phone, l
 
 1. Select the transactions.
 2. Click **Edit**. The **Edit N transactions** window opens.
-3. Fill in only what you want to change: **Category**, **Payee**, **Tags** or **Note**. Empty fields are left alone.
+3. Fill in only what you want to change: **Category**, **Payee** or **Tags**. For **Transfer**, **Note** or **Exclude from stats**, click it in the **Add** row first. Empty fields, and fields you didn't add, are left alone.
 4. If you picked tags, choose what happens to them with the tabs above the **Tags** field:
    - **Add** (the default) keeps the tags each transaction already has.
    - **Replace** swaps them for the ones you picked.
@@ -141,7 +169,30 @@ Things to watch for:
 - **A new note replaces the old one** on every selected transaction. It isn't added to the end. If you also change the category, transfers in the selection keep their old note. Edit notes on transfers in a separate bulk edit.
 - **You can't clear a field in bulk.** Leaving the note or payee empty means "don't change", not "remove".
 - **Category changes skip transfers.** Transfers don't use categories, so they keep what they have. If you selected only transfers and set a category, the edit is refused.
+- **Exclude from stats** works like [the same switch](/transactions/add-and-edit/#more-options) on a single transaction. Switched on, it takes the selected transactions out of the reports. Switched off, it brings them back. Click **×** next to it to leave them as they are.
 - **Payees set in bulk are locked**, the same as when you set them by hand. Automatic payee detection won't change them later.
+
+#### Mark several transactions as transfers
+
+Click **Transfer** in the **Add** row, then pick where the money went:
+
+- **Account**: one of your accounts, or **Out of wallet**. Selected expenses move money to that account, and selected incomes come from it. The other side of each transfer is created for you, with the same amount and date.
+- **Portfolio**: each transaction is linked to the portfolio. Tick the checkbox under the portfolio if its cash already includes this money.
+
+You can set a category, payee, tags or note in the same edit.
+
+Some transactions can't become transfers and are skipped. **Confirm changes** shows how many before you apply. Skipped transactions are the ones that:
+
+- are already transfers, including **Out of wallet** ones;
+- are planned, split, linked as a refund, or paid from several accounts;
+- have a zero amount, unless you pick **Out of wallet**;
+- are on the account you picked, or in a different currency from it;
+- are in a [custom currency](/settings/base-currency-and-currencies/), when you pick a portfolio;
+- were added to your account by someone you share it with.
+
+<Aside type="caution" title="Both sides already recorded?">
+Picking an account always adds a new transaction there. If the other side is already on that account, for example because both accounts are connected to a bank, use [Transfer matching](/transfers-and-refunds/link-existing-transactions/#find-pairs-with-transfer-matching) instead, so it isn't counted twice.
+</Aside>
 
 ### Group transactions
 
@@ -151,7 +202,7 @@ A group bundles related transactions under one name, for example a salary and th
 
 1. Select at least two transactions.
 2. Click **Group** → **Create new group**.
-3. Enter a **Name** and, if you like, a **Note (optional)**, then click **Create Group**.
+3. Enter a **Name** and, if you like, a **Note (optional)**, then click **Create group**.
 
 </Steps>
 
@@ -162,11 +213,11 @@ To add transactions to a group you already have:
 1. Select one or more transactions.
 2. Click **Group** → **Add to existing group**.
 3. Pick the group. Use **Search groups...** if you have many.
-4. Click **Add to Group**.
+4. Click **Add to group**.
 
 </Steps>
 
-- A group can hold 2 to 50 transactions, and a transaction can only be in one group.
+- A group can hold 2 to 500 transactions, and a transaction can only be in one group.
 - Groups are just labels. They don't change any amounts or stats.
 - In list view, a group shows as one row. It expands into its transactions when any filter other than the date is active.
 - Deleting a group keeps its transactions.
@@ -183,9 +234,14 @@ You'll find your groups in the sidebar under **Transactions** → **Groups**. To
 
 </Steps>
 
-This can't be undone. If a selected transaction is one side of a transfer, both sides are deleted.
+Deleted transactions go to [**Trash**](/transactions/trash/), where they stay for 30 days and you can restore them until then. Click **Undo** in the message that appears right after to bring them all back at once. If a selected transaction is one side of a transfer, both sides move to Trash.
 
-If any selected transaction came from a bank connection, the **Delete** button is disabled and nothing is deleted. Bank-synced transactions can't be deleted, so remove them from the selection first. If a selected transfer has its other side on a bank-connected account, the bulk delete fails and nothing in the selection is deleted. Take that transfer out of the selection. Transfers like this can't be deleted, not even one at a time. See [bank-synced transactions](/transactions/add-and-edit/#bank-synced-transactions).
+Some transactions are skipped and stay where they are:
+
+- **Transactions linked to a payment, a portfolio or a venture.** The message after deleting says how many were skipped. Remove them from the payment, or unlink them from the portfolio or venture, first.
+- **Transactions from a bank connection.** If the selection includes any, the **Delete** button is disabled. Remove them from the selection first. See [bank-synced transactions](/transactions/add-and-edit/#bank-synced-transactions).
+
+If a selected transfer has a transaction from your bank as its other side, the delete fails and nothing in the selection is deleted. Take that transfer out of the selection.
 
 ## Related
 

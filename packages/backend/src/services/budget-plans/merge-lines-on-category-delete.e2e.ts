@@ -2,14 +2,18 @@ import { TRANSACTION_TYPES } from '@bt/shared/types';
 import type { RecordId } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import BudgetLineNotes from '@models/budget-line-notes.model';
 import BudgetPeriods from '@models/budget-periods.model';
 import * as helpers from '@tests/helpers';
 import { Op } from 'sequelize';
 
 type Period = { id: string; startDate: string; endDate: string };
 
-const setup = async ({ monthsAgo = 2 }: { monthsAgo?: number } = {}) => {
-  const account = await helpers.createAccount({ raw: true });
+const setup = async ({
+  monthsAgo = 2,
+  currencyCode = global.BASE_CURRENCY.code,
+}: { monthsAgo?: number; currencyCode?: string } = {}) => {
+  const account = await helpers.createAccount({ payload: helpers.buildAccountPayload({ currencyCode }), raw: true });
   const food = await helpers.addCustomCategory({ name: 'Food', color: '#111111', raw: true });
   const [groceries, restaurants, transport, bills] = await Promise.all([
     helpers.addCustomCategory({ name: 'Groceries', color: '#222222', parentId: food.id, raw: true }),
@@ -116,6 +120,27 @@ describe('Category delete: budget line merge', () => {
     await deleteCategory({ categoryId: transport.id });
 
     expect((await helpers.getBudgetPlan({ planId, raw: true })).lines).toEqual([]);
+  });
+
+  it('archives instead of deleting an emptied line that only owns a note', async () => {
+    const { planId, transport, periods } = await setup({ monthsAgo: 0 });
+    const line = await addLine({ planId, name: 'Transport', categoryIds: [transport.id] });
+    await helpers.setBudgetLineNote({
+      planId,
+      periodId: periods[0]!.id,
+      lineId: line.id,
+      payload: { note: 'Car service' },
+      raw: true,
+    });
+
+    await deleteCategory({ categoryId: transport.id });
+
+    expect((await helpers.getBudgetPlan({ planId, raw: true })).lines).toEqual([
+      { ...line, activeUntil: periods[0]!.startDate, categoryIds: [] },
+    ]);
+    expect((await BudgetLineNotes.findAll({ where: { lineId: line.id } })).map((row) => row.note)).toEqual([
+      'Car service',
+    ]);
   });
 
   it('archives an emptied line from the current period and leaves its closed periods owned', async () => {
@@ -362,6 +387,36 @@ describe('Category delete: budget line merge', () => {
       { assigned: 350 },
       { assigned: 350 },
     ]);
+  });
+
+  it('merges the amounts of a JPY plan as whole yen', async () => {
+    const merged = await helpers.asNewUserWithBaseCurrency({
+      currencyCode: 'JPY',
+      fn: async () => {
+        const { planId, groceries, transport, periods } = await setup({ currencyCode: 'JPY' });
+        const source = await addLine({
+          planId,
+          name: 'Groceries',
+          categoryIds: [groceries.id],
+          activeFrom: periods[0]!.startDate,
+        });
+        const target = await addLine({
+          planId,
+          name: 'Transport',
+          categoryIds: [transport.id],
+          activeFrom: periods[0]!.startDate,
+        });
+        await assign({ planId, periodId: periods[0]!.id, lineId: source.id, amount: 1001 });
+        await assign({ planId, periodId: periods[1]!.id, lineId: source.id, amount: 1502 });
+        await assign({ planId, periodId: periods[0]!.id, lineId: target.id, amount: 2003 });
+
+        await deleteCategory({ categoryId: groceries.id, replaceWithCategoryId: transport.id });
+
+        return lineByPeriod({ planId, periods, name: 'Transport' });
+      },
+    });
+
+    expect(merged.map((line) => line?.assigned)).toEqual([3004, 3505, 3505]);
   });
 
   it('keeps the amounts of a closed middle period on the emptied line it merges', async () => {

@@ -1,5 +1,6 @@
 import type { AccountBalanceChange, ImportError, RecordId } from '@bt/shared/types';
-import { isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { ACCOUNT_TYPES, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
@@ -35,6 +36,11 @@ interface AccountBalanceCapture {
    * this day classify as `new`; older rows classify as `historical` (backfill).
    */
   boundaryDayKey: string | undefined;
+  /**
+   * The bank owns the balance, and the seam rebuild owns the opening balance when there is a seam,
+   * so nothing is written and every row counts as history.
+   */
+  isBankAccount: boolean;
 }
 
 /** Per-account accumulator over successfully written imported rows. */
@@ -82,9 +88,15 @@ const forceTargetAndRecordEffect = withTransaction(
   }) => {
     const account = await lockAccountRow({ accountId, userId });
     if (!account) throw new ValidationError({ message: `Account with ID ${accountId} not found` });
-    await updateAccount({ id: accountId, userId, currentBalance: targetCurrentBalance });
+    const target = await roundToCurrency({
+      money: targetCurrentBalance,
+      userId,
+      currencyCode: account.currencyCode,
+      mode: 'half-up',
+    });
+    await updateAccount({ id: accountId, userId, currentBalance: target });
     await ImportBatchAccountEffects.update(
-      { absorbedAmount: targetCurrentBalance.subtract(account.currentBalance) },
+      { absorbedAmount: target.subtract(account.currentBalance) },
       { where: { importBatchId, accountId } },
     );
   },
@@ -204,10 +216,13 @@ class BalanceReconciliationSessionImpl implements BalanceReconciliationSession {
   }
 
   recordRow({ accountId, rowIso, signedAmount }: { accountId: string; rowIso: string; signedAmount: Money }): void {
-    const boundaryDayKey = this.captures.get(accountId)?.boundaryDayKey;
+    const capture = this.captures.get(accountId);
+    const boundaryDayKey = capture?.boundaryDayKey;
     // YYYY-MM-DD keys compare correctly as strings; no boundary means `new`.
     const classification =
-      boundaryDayKey !== undefined && importDayKey({ iso: rowIso }) < boundaryDayKey ? 'historical' : 'new';
+      capture?.isBankAccount || (boundaryDayKey !== undefined && importDayKey({ iso: rowIso }) < boundaryDayKey)
+        ? 'historical'
+        : 'new';
 
     const tally = this.tallyByAccountId.get(accountId) ?? emptyTally();
     if (classification === 'new') {
@@ -315,6 +330,7 @@ class BalanceReconciliationSessionImpl implements BalanceReconciliationSession {
     );
     for (const capture of sortedCaptures) {
       const tally = this.tallyByAccountId.get(capture.accountId) ?? emptyTally();
+
       const amountDelta = recalculateBalance
         ? tally.deltaHistorical.negate()
         : tally.deltaHistorical.add(tally.deltaNew).negate();
@@ -323,10 +339,10 @@ class BalanceReconciliationSessionImpl implements BalanceReconciliationSession {
       const semanticDelta = recalculateBalance ? tally.deltaNew : Money.zero();
 
       let balanceAfter: Money;
-      if (amountDelta.isZero()) {
-        // Nothing to remove — the balance hook already left the account at its
-        // target, and ref balances derive from the native balance, so a zero native
-        // delta leaves nothing to fix. Skipping the write also skips a row lock.
+      if (capture.isBankAccount || amountDelta.isZero()) {
+        // A bank account's balance is the bank's. Otherwise nothing to remove — the
+        // balance hook already left the account at its target, and ref balances derive
+        // from the native balance. Skipping the write also skips a row lock.
         balanceAfter = capture.balanceBefore.add(semanticDelta);
       } else {
         try {
@@ -477,6 +493,7 @@ export async function startBalanceReconciliation({
       accountName: account.name,
       balanceBefore: account.currentBalance,
       boundaryDayKey: latestTx ? importDayKey({ iso: latestTx.time.toISOString() }) : undefined,
+      isBankAccount: account.type !== ACCOUNT_TYPES.system,
     });
   }
 

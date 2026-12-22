@@ -18,7 +18,7 @@
               type="button"
               :class="
                 cn(
-                  'border-input bg-input-background ring-offset-background focus-visible:ring-ring flex h-10 w-full items-center gap-2 rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                  'border-input bg-input-background focus-visible:ring-ring/25 flex h-10 w-full items-center gap-2 rounded-md border px-3 py-2 text-sm focus-visible:ring-[3px] focus-visible:outline-hidden',
                   !form.icon && 'text-muted-foreground',
                 )
               "
@@ -65,7 +65,7 @@
     <div class="mt-2 flex items-center" :class="isEditMode ? 'justify-between' : 'justify-end'">
       <AlertDialog v-if="isEditMode">
         <AlertDialogTrigger as-child>
-          <Button type="button" variant="destructive" :disabled="isSubmitting">
+          <Button type="button" variant="soft-destructive" :disabled="isSubmitting">
             {{ $t('common.actions.delete') }}
           </Button>
         </AlertDialogTrigger>

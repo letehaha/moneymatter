@@ -27,7 +27,7 @@
       class="-mx-2 px-2 @5xl/trends:max-h-[calc(100vh-var(--header-height)-7rem)]"
       viewport-class="@5xl/trends:max-h-[calc(100vh-var(--header-height)-7rem)]"
     >
-      <TransactionsList :transactions="transactions" :paginate="false" raw-list disable-grouping />
+      <TransactionsList :transactions="transactions" :paginate="false" raw-list disable-grouping tags-variant="rails" />
     </ScrollArea>
   </div>
 </template>

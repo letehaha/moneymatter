@@ -49,7 +49,7 @@ describe('describeChatContext', () => {
   it('names every kind of page, not only a few', () => {
     expect(describeWith({ context: { route: ROUTES_NAMES.plannedSubscriptions } })).toBe('Recurring payments');
     expect(describeWith({ context: { route: ROUTES_NAMES.plannedTrackers } })).toBe('Trackers');
-    expect(describeWith({ context: { route: ROUTES_NAMES.settingsGeneral } })).toBe('General settings');
+    expect(describeWith({ context: { route: ROUTES_NAMES.settingsTransactions } })).toBe('Transaction settings');
   });
 
   it('names an entity page by the entity, with the open drawer after it', () => {

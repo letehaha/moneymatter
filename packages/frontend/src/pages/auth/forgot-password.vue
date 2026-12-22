@@ -56,9 +56,9 @@
       </CardContent>
 
       <CardFooter>
-        <router-link :to="{ name: ROUTES_NAMES.signIn }" class="w-full">
-          <Button as="span" variant="outline" class="w-full"> {{ $t('auth.forgotPassword.backToSignIn') }} </Button>
-        </router-link>
+        <Button as-child variant="outline" class="w-full">
+          <router-link :to="{ name: ROUTES_NAMES.signIn }"> {{ $t('auth.forgotPassword.backToSignIn') }} </router-link>
+        </Button>
       </CardFooter>
     </Card>
   </div>

@@ -48,7 +48,7 @@ const failWith = ({ error }: { error: Error }) =>
 
 describe('computeCardState of a card whose resolver fails', () => {
   const failingPolicy = {
-    name: 'update_subscription',
+    name: 'update_recurring_payment',
     previewResolver: 'failing',
     danger: 'none',
     egress: null,

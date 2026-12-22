@@ -9,7 +9,7 @@ import type {
   GoalStatus,
   RecordId,
 } from '@bt/shared/types';
-import { centsToApiDecimal, centsToApiDecimalOrNull, Money } from '@common/types/money';
+import { Money, moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import GoalAccounts from '@models/goal-accounts.model';
 import Goals from '@models/goals.model';
@@ -40,14 +40,14 @@ const AFFECTED_COLUMNS: ChatCardAffected['columns'] = [
 const stateOfStored = ({ goal, accounts }: { goal: Goals; accounts: GoalAccounts[] }): GoalState => ({
   name: goal.name,
   currencyCode: goal.currencyCode,
-  targetAmount: centsToApiDecimal(goal.targetAmount),
+  targetAmount: moneyToApiDecimal(goal.targetAmount),
   targetDate: goal.targetDate,
-  plannedMonthly: centsToApiDecimalOrNull(goal.plannedMonthly),
+  plannedMonthly: moneyToApiDecimalOrNull(goal.plannedMonthly),
   status: goal.status,
   accounts: accounts.map(({ accountId, sharePercent, fixedAmount, fixedPosition }) => ({
     accountId,
     sharePercent,
-    fixedAmount: centsToApiDecimalOrNull(fixedAmount),
+    fixedAmount: moneyToApiDecimalOrNull(fixedAmount),
     fixedPosition,
   })),
 });
@@ -163,7 +163,9 @@ const progressOf = async ({
       if (!state) return [key, null];
 
       const found = insights.get(key as RecordId) ?? null;
-      const currentValue = found ? toGoalCurrency({ amount: found.currentValue, rateToBase: found.rateToBase }) : null;
+      const currentValue = found
+        ? toGoalCurrency({ amount: found.currentValue, rateToBase: found.rateToBase, decimals: found.goalDecimals })
+        : null;
 
       return [
         key,

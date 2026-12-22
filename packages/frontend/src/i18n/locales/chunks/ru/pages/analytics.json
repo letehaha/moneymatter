@@ -64,6 +64,7 @@
         "savings": "Сбережения",
         "taxes": "Taxes",
         "deficit": "Дефицит",
+        "debtPaydown": "Debt paydown",
         "other": "Другое",
         "noData": "За этот период нет транзакций",
         "noDataHint": "Выберите другой период или нажмите на столбец на графике выше",
@@ -97,9 +98,9 @@
       },
       "scope": {
         "label": "Category scope",
-        "all": "All categories",
+        "all": "Все категории",
         "up": "Up one level",
-        "transactions": "Transactions",
+        "transactions": "Транзакции",
         "count": "{count} category | {count} categories",
         "more": "+{count}",
         "allExcept": "All except {list}",
@@ -219,7 +220,6 @@
       "planLink": "Plan for FIRE",
       "addToDashboard": "Add to dashboard",
       "addedToDashboard": "FIRE progress added to your dashboard",
-      "addToDashboardFailed": "Couldn't add the widget. Try again.",
       "saveFailed": "Couldn't save your FIRE assumptions. Try again to keep your changes.",
       "loading": "Loading FIRE plan",
       "loadFailed": "Couldn't load the data for your FIRE plan.",
@@ -233,11 +233,11 @@
         "portfolioUnavailable": "The portfolio this plan used is gone or has too little history. Return switched to world stocks.",
         "customMissing": "Enter a custom return. Until then, the plan uses world stocks.",
         "historyDegraded": "Some holdings are valued at cost, or an exchange rate is missing. Your balance may be understated until prices sync.",
-        "hide": "Hide warning",
-        "hideTitle": "Hide this warning?",
+        "hide": "Скрыть предупреждение",
+        "hideTitle": "Скрыть это предупреждение?",
         "hideDescription": "It comes back the next time you open the planner.",
-        "dontShowAgain": "Don't show again",
-        "hideConfirm": "Hide"
+        "dontShowAgain": "Больше не показывать",
+        "hideConfirm": "Скрыть"
       },
       "assumptions": {
         "title": "Assumptions",
@@ -258,9 +258,10 @@
         "countsCash": "Cash & bank accounts",
         "countsPortfolios": "Investment portfolios",
         "countsVentures": "Ventures",
-        "countsVehicles": "Vehicles",
-        "countsLoans": "Loans",
-        "countsHint": "Cash and portfolios always count. Loan payments already count as spending, so loans are off by default.",
+        "countsVehicles": "Транспорт",
+        "countsLoans": "Other loans",
+        "countsRealAssets": "Real assets",
+        "countsHint": "Cash and portfolios always count. Loan payments already count as spending, so loans are off by default. A loan linked to an asset or vehicle counts together with it.",
         "archivedNote": "{count} archived account excluded from stats still holds {amount}. {link} | {count} archived accounts excluded from stats still hold {amount}. {link}",
         "archivedNoteLink": "Review",
         "presetLabel": "{label} · ≈{real} real ({nominal} nominal, {inflation} US inflation)",
@@ -654,7 +655,8 @@
       "cash": "Денежные средства и счета",
       "investments": "Инвестиции",
       "vehicles": "Транспорт",
-      "ventures": "Бизнесы"
+      "ventures": "Бизнесы",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "Все активы",

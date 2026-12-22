@@ -17,6 +17,8 @@ export const useAccountDisplayBalance = ({ account }: { account: Ref<AccountMode
       creditLimit: account.value.creditLimit,
       refCreditLimit: account.value.refCreditLimit,
       includeCreditLimit: !!userSettings.value?.includeCreditLimitInStats,
+      accountCategory: account.value.accountCategory,
+      accountType: account.value.type,
     }),
   );
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button, buttonVariants } from '@/components/lib/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import { buttonVariants } from '@/components/lib/ui/button';
+import WidgetSettingsPopover from '@/components/widgets/components/widget-settings-popover.vue';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { Switch } from '@/components/lib/ui/switch';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -14,17 +14,16 @@ import { useGoalsAccess } from '@/pages/goals/composables/use-goals-access';
 import { GOAL_DISPLAY_TONES, getGoalDisplayKind, getGoalProgress, splitGoalSections } from '@/pages/goals/helpers';
 import { ROUTES_NAMES } from '@/routes/constants';
 import type { GoalModel } from '@bt/shared/types';
-import { ArrowUpRightIcon, CheckIcon, FlagIcon, LockIcon, SettingsIcon } from '@lucide/vue';
+import { ArrowUpRightIcon, CheckIcon, FlagIcon, LockIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ErrorState from '../components/error-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import GoalsSkeleton from '../skeletons/goals-skeleton.vue';
 import { useWidgetConfigFlag } from '../use-include-planned-config';
 
 defineOptions({ name: 'goals-widget' });
-
-const SKELETON_ROWS = 3;
 
 const { t } = useI18n();
 const { formatWholeOrCompactAmount } = useFormatCurrency();
@@ -86,47 +85,27 @@ const groups = computed(() => {
         </span>
       </DesktopOnlyTooltip>
 
-      <Popover v-if="widgetConfigRef && !isGated">
-        <PopoverTrigger as-child>
-          <Button size="icon-sm" variant="ghost" :aria-label="$t('common.actions.settings')">
-            <SettingsIcon class="text-muted-foreground size-4" />
-          </Button>
-        </PopoverTrigger>
-
-        <PopoverContent class="w-72 overflow-hidden p-0" align="end">
-          <header class="border-b px-3 py-2 text-sm font-medium">
-            {{ $t('common.actions.settings') }}
-          </header>
-          <div class="flex flex-col p-2">
-            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-              <span class="text-sm font-medium">{{ $t('dashboard.widgets.registry.goals.settings.showReached') }}</span>
-              <Switch
-                class="shrink-0"
-                :model-value="showReached"
-                data-testid="goals-widget-show-reached-switch"
-                @update:model-value="(value: boolean) => setShowReached({ value })"
-              />
-            </div>
+      <WidgetSettingsPopover v-if="widgetConfigRef && !isGated">
+        <header class="border-b px-3 py-2 text-sm font-medium">
+          {{ $t('common.actions.settings') }}
+        </header>
+        <div class="flex flex-col p-2">
+          <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+            <span class="text-sm font-medium">{{ $t('dashboard.widgets.registry.goals.settings.showReached') }}</span>
+            <Switch
+              class="shrink-0"
+              :model-value="showReached"
+              data-testid="goals-widget-show-reached-switch"
+              @update:model-value="(value: boolean) => setShowReached({ value })"
+            />
           </div>
-        </PopoverContent>
-      </Popover>
+        </div>
+      </WidgetSettingsPopover>
     </template>
 
     <ErrorState v-if="isError" :message="$t('errors.api.unexpectedError')" @retry="refetch" />
 
-    <div v-else-if="isPending" class="grid animate-pulse @xl:grid-cols-2 @xl:gap-x-6" aria-busy="true">
-      <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-4 w-32 rounded" />
-          <div class="bg-muted h-4 w-10 rounded" />
-        </div>
-        <div class="bg-muted h-1.5 rounded-full" />
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-3 w-24 rounded" />
-          <div class="bg-muted h-3 w-16 rounded" />
-        </div>
-      </div>
-    </div>
+    <GoalsSkeleton v-else-if="isPending" />
 
     <div v-else-if="!groups.length" class="flex h-full flex-col items-center justify-center gap-2 text-center">
       <span class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full">
@@ -169,7 +148,7 @@ const groups = computed(() => {
             v-for="row in group.rows"
             :key="row.goal.id"
             :to="{ name: ROUTES_NAMES.goalDetails, params: { goalId: row.goal.id } }"
-            class="hover:bg-foreground/5 border-border/60 -mx-2 block rounded-md border-t px-2 py-2 transition-colors first:border-t-0 @xl:nth-2:border-t-0"
+            class="hover:bg-hover border-border/60 -mx-2 block rounded-md border-t px-2 py-2 transition-colors first:border-t-0 @xl:nth-2:border-t-0"
           >
             <span class="flex min-w-0 items-center justify-between gap-3">
               <span class="flex min-w-0 items-center gap-2">

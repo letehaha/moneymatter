@@ -1,0 +1,66 @@
+{
+  "settings": {
+    "notifications": {
+      "thisDevice": {
+        "title": "Notifiche del browser",
+        "toggleLabel": "Notifiche del browser su questo dispositivo",
+        "toggleDescription": "Le notifiche arrivano su questo browser anche quando la scheda o l'intero browser è chiuso.",
+        "unsupported": "Questo browser non può ricevere notifiche push. Aprire MoneyMatter in una versione aggiornata di Chrome, Edge, Firefox o Safari per attivarle.",
+        "needsHomeScreen": "Aggiungere prima MoneyMatter alla schermata Home: Condividi → Aggiungi alla schermata Home, poi aprirlo da lì e attivare questa opzione.",
+        "denied": "Le notifiche sono bloccate per questo sito, quindi il browser non chiederà più l'autorizzazione.",
+        "braveBlocked": "Brave blocca le notifiche del browser per impostazione predefinita. Aprire {url}, attivare “Usa i servizi Google per la messaggistica push”, riavviare Brave, poi riprovare.",
+        "pushServiceUnreachable": "Impossibile raggiungere il servizio push di questo browser. Potrebbe essere bloccato da una VPN, un firewall o un ad blocker, oppure questo browser potrebbe non supportare le notifiche push.",
+        "blockedHint": {
+          "chrome": "Fare clic sull'icona a sinistra della barra degli indirizzi, aprire Impostazioni sito e impostare Notifiche su Consenti.",
+          "edge": "Fare clic sull'icona a sinistra della barra degli indirizzi, aprire Autorizzazioni per questo sito e impostare Notifiche su Consenti.",
+          "firefox": "Fare clic sull'icona a sinistra della barra degli indirizzi, rimuovere il blocco dal permesso Notifiche, poi ricaricare la pagina.",
+          "safari": "Aprire Safari → Impostazioni → Siti web → Notifiche e impostare questo sito su Consenti.",
+          "ios": "Aprire Impostazioni → Notifiche → MoneyMatter e attivare Consenti notifiche.",
+          "other": "Consentire le notifiche per questo sito nelle impostazioni dei siti del browser, poi ricaricare la pagina."
+        },
+        "tapAgain": "Il browser conservava ancora una sottoscrizione precedente. È stata rimossa: attivare di nuovo questa opzione.",
+        "setupFailed": "Impossibile configurare le notifiche su questo dispositivo. Verificare la connessione e riprovare.",
+        "toasts": {
+          "enabled": "Notifiche attivate per questo dispositivo",
+          "disabled": "Notifiche disattivate per questo dispositivo",
+          "denied": "Le notifiche sono bloccate nelle impostazioni del browser",
+          "dismissed": "La richiesta di autorizzazione è stata ignorata. Attivare di nuovo questa opzione per consentire le notifiche.",
+          "tapAgain": "Attivare ancora una volta questa opzione per completare",
+          "failed": "Impossibile attivare le notifiche per questo dispositivo",
+          "disableFailed": "Impossibile disattivare le notifiche per questo dispositivo"
+        }
+      },
+      "devices": {
+        "title": "Dispositivi",
+        "description": "Browser che ricevono le notifiche del profilo.",
+        "loadFailed": "Impossibile caricare i dispositivi.",
+        "thisDeviceBadge": "Questo dispositivo",
+        "unnamed": "Dispositivo senza nome",
+        "lastSuccess": "Ultima consegna {time}",
+        "never": "Nessuna consegna",
+        "remove": "Rimuovi dispositivo",
+        "removeDialog": {
+          "title": "Rimuovere questo dispositivo?",
+          "description": "{device} non riceverà più notifiche finché non verranno riattivate da lì.",
+          "thisDeviceNote": "È il browser attualmente in uso. La sua autorizzazione alle notifiche resta invariata.",
+          "confirm": "Rimuovi"
+        },
+        "toasts": {
+          "removed": "Dispositivo rimosso",
+          "removeFailed": "Impossibile rimuovere il dispositivo"
+        },
+        "empty": {
+          "title": "Ancora nessun dispositivo",
+          "description": "Attivare le notifiche in un browser per vederlo comparire qui.",
+          "action": "Attiva per questo dispositivo"
+        },
+        "test": {
+          "button": "Invia notifica di prova",
+          "result": "Notifica di prova: {sent} inviate, {failed} non riuscite, {removed} rimosse",
+          "failed": "Impossibile inviare la notifica di prova."
+        }
+      },
+      "browserNeedsDevice": "L'opzione Browser funziona quando le notifiche del browser sono attive per almeno un dispositivo. Attivarle qui sotto per questo dispositivo."
+    }
+  }
+}

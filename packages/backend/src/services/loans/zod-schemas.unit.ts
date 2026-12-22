@@ -15,6 +15,8 @@ const VALID_CREATE = {
   startDate: '2024-01-15',
 };
 
+const TAG_ID = '11111111-1111-4111-8111-111111111111';
+
 describe('createLoanBodySchema', () => {
   it('is built from the exported fields, which carry plain numbers for the amounts', () => {
     const fields = z.object(createLoanBodyFields);
@@ -80,6 +82,13 @@ describe('updateLoanBodySchema', () => {
     expect(updateLoanBodySchema.safeParse({}).success).toBe(false);
     expect(updateLoanBodySchema.safeParse({ currentBalanceAsOf: '2024-01-01' }).success).toBe(false);
     expect(updateLoanBodySchema.safeParse({ currentBalance: 1, currentBalanceAsOf: '2024-01-01' }).success).toBe(true);
+  });
+
+  it('takes an empty paymentTagIds as a clear and caps the list at 20', () => {
+    expect(updateLoanBodySchema.parse({ paymentTagIds: [] }).paymentTagIds).toEqual([]);
+    expect(updateLoanBodySchema.safeParse({ paymentTagIds: Array.from({ length: 21 }, () => TAG_ID) }).success).toBe(
+      false,
+    );
   });
 
   it('rejects negative amounts', () => {

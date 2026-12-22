@@ -11,7 +11,10 @@
           "thisMonth": "Tento mesiac",
           "last3Months": "Posledné 3 mesiace",
           "last6Months": "Posledných 6 mesiacov",
-          "last12Months": "Posledných 12 mesiacov"
+          "last12Months": "Posledných 12 mesiacov",
+          "lastMonth": "Posledný mesiac",
+          "thisYear": "Tento rok",
+          "lastYear": "Posledný rok"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Všetky typy"
       },
       "amountRange": {
-        "from": "Suma od (vrátane)",
-        "to": "Do (vrátane)",
-        "placeholderFrom": ">= než",
-        "placeholderTo": "<= než",
+        "label": "Suma",
         "compactFrom": "Minimálna suma",
-        "compactTo": "Maximálna suma"
+        "compactTo": "Maximálna suma",
+        "baseCurrencyTitle": "Základná mena",
+        "baseCurrencyHint": "Ak je táto možnosť zapnutá, sumy sa filtrujú podľa ich ekvivalentu v základnej mene."
       },
       "refundsFilter": {
         "label": "Vratky"
@@ -45,16 +47,15 @@
         "exclude": "Vylúčiť",
         "only": "Iba"
       },
-      "noteIncludes": {
-        "label": "Poznámka obsahuje (oddelené čiarkami):",
-        "placeholder": "Amazon,nike",
-        "compactPlaceholder": "Hľadať v poznámkach"
+      "search": {
+        "placeholder": "Hľadať v poznámkach, príjemcoch a značkách"
       },
       "tags": {
         "allTags": "Všetky značky",
         "tagSingular": "značka",
         "tagPlural": "značky",
         "selected": "vybrané",
+        "excluded": "vylúčené",
         "searchPlaceholder": "Hľadať značky...",
         "blankOption": "Bez značiek"
       },
@@ -68,8 +69,7 @@
         "type": "Typ",
         "tags": "Značky",
         "budgets": "Sledovače",
-        "amount": "Rozsah sumy",
-        "note": "Poznámky"
+        "amount": "Rozsah sumy"
       },
       "transferNature": {
         "label": "Druhy prevodov",
@@ -115,6 +115,7 @@
       "cancelButton": "Zrušiť",
       "confirmApplyButton": "Použiť",
       "successMessage": "Úspešne aktualizovaných {count} transakcií",
+      "transferredMessage": "– {count} označená ako prevod | – {count} označené ako prevody | – {count} označených ako prevody",
       "unexpectedError": "Vyskytla sa neočakávaná chyba",
       "tagModeLabel": "Akcia so značkami",
       "tagModeAdd": "Pridať k existujúcim značkám",
@@ -126,6 +127,18 @@
       "tagModeAddHint": "Ponechá súčasné značky a pridá tieto.",
       "tagModeReplaceHint": "Odstráni všetky súčasné značky a potom pridá tieto.",
       "tagModeRemoveHint": "Odstráni len tieto značky. Ostatné značky zostanú.",
+      "excludeFromStatsHint": "Zapnutie vylúči vybrané transakcie z reportov, widgetov na nástenke, rozpočtov a sledovačov. Vypnutie ich vráti späť. Zostatky to neovplyvní.",
+      "excludeFromStatsDontChange": "Nemeniť štatistiky",
+      "confirmExcludeFromStats": "Vylúčiť zo štatistík",
+      "confirmIncludeInStats": "Zahrnúť do štatistík",
+      "transferLabel": "Prevod",
+      "transferHint": "Výdavky presunú peniaze na vybrané miesto, príjmy prídu z neho. Druhá strana každého prevodu sa vytvorí automaticky. Ak je už zaznamenaná na druhom účte, použite namiesto toho párovanie prevodov, aby sa nepridala dvakrát.",
+      "transferAccountLabel": "Iný účet",
+      "transferPortfolioLabel": "Portfólio",
+      "transferRemove": "Neoznačiť ako prevod",
+      "confirmTransferLabel": "Označiť ako prevod",
+      "transferSkipped": "{count} transakcia nebude označená ako prevod | {count} transakcie nebudú označené ako prevody | {count} transakcií nebude označených ako prevody",
+      "transferSkippedHint": "Niektoré transakcie nie je možné zmeniť na prevody: tie, ktoré už sú prevodmi, sú plánované, rozdelené, prepojené ako vrátenie platby, zaplatené z viacerých účtov, majú nulovú sumu alebo ich pridal niekto, s kým účet zdieľate. Vynechajú sa aj transakcie na vybranom účte alebo v inej mene a pri výbere portfólia aj transakcie vo vlastnej mene.",
       "totals": {
         "income": "Príjmy",
         "expense": "Výdavky",
@@ -191,9 +204,15 @@
         "nameRequired": "Názov skupiny je povinný",
         "minTransactions": "Vyberte aspoň {min} transakcie",
         "alreadyInGroup": "Niektoré vybrané transakcie už do skupiny patria",
+        "tooManyTransactions": "Skupina môže obsahovať najviac {max} transakcií, touto akciou by ich bolo {count}. Prevody sa počítajú z oboch strán. Zrušte výber niektorých transakcií alebo ich rozdeľte do viacerých skupín.",
+        "alreadyInNamedGroup": "Niektoré vybrané transakcie sú už zaradené v: {name}. Transakcia môže byť len v jednej skupine – najprv ju odtiaľ odstráňte.",
         "createFailed": "Vytvorenie skupiny zlyhalo",
         "addFailed": "Pridanie do skupiny transakcií zlyhalo"
       }
+    },
+    "excludeFromStats": {
+      "label": "Vylúčené zo štatistík",
+      "tooltip": "Nezahŕňa sa do reportov, widgetov na nástenke, rozpočtov a sledovačov. Stále sa započítava do zostatku a zostáva v zozname transakcií."
     },
     "planned": {
       "label": "Naplánované",
@@ -205,6 +224,9 @@
     "pending": {
       "label": "Čakajúce",
       "tooltip": "Banka túto transakciu ešte nezaúčtovala. Neovplyvňuje zostatok účtu."
+    },
+    "manualMatch": {
+      "tooltip": "Zlúčené s transakciou z banky"
     },
     "table": {
       "columns": {
@@ -222,9 +244,13 @@
         "refund": "Vrátenie platby",
         "split": "Rozdeliť"
       },
+      "splitBreakdown": {
+        "label": "Zobraziť rozdelenie",
+        "total": "Spolu"
+      },
       "outOfWallet": "Mimo peňaženky",
       "hint": "Kliknutím na bunku ju upravíte, alebo ↗ otvorte celú transakciu. Výberom riadkov ich upravíte hromadne.",
-      "plannedRows": "Plánované transakcie: {count}",
+      "plannedRows": "{count} plánovaná transakcia | {count} plánované transakcie | {count} plánovaných transakcií",
       "emptyTitle": "Týmto filtrom nezodpovedajú žiadne transakcie",
       "emptyDescription": "Skúste filtre upraviť alebo vynulovať.",
       "columnConfig": {
@@ -255,7 +281,7 @@
     },
     "bulkDelete": {
       "button": "Zmazať",
-      "externalTooltip": "Výber obsahuje transakcie synchronizované s bankou, ktoré nemožno zmazať.",
+      "externalTooltip": "Výber obsahuje transakcie synchronizované z banky alebo s dátumom od dňa prepojenia účtu, ktoré nemožno zmazať.",
       "confirmButton": "Zmazať",
       "confirmTitle": "Zmazať {count} transakcií?",
       "confirmDescription": "V koši zostanú 30 dní, dovtedy ich môžete obnoviť. Prevody presunú obe strany.",
@@ -268,6 +294,7 @@
       "saveFailed": "{field} sa nepodarilo uložiť. Skúste to znova.",
       "bankTitle": "Nastavené vašou bankou",
       "bankDescription": "Dátum, účet a suma sa synchronizujú z vášho bankového pripojenia. Všetko ostatné na tejto transakcii môžete zmeniť.",
+      "lockedAdjustmentDescription": "Zostatok tohto účtu určuje vaša banka, preto dátum, účet ani sumu tejto úpravy nemožno zmeniť. Všetko ostatné môžete upraviť.",
       "managedTitle": "Spravované inde",
       "managedDescription": "Táto transakcia patrí k portfóliu, investícii, vozidlu alebo pôžičke. Upravte ju na jej vlastnej stránke, aby zostali zostatky správne.",
       "gotIt": "Rozumiem",

@@ -147,7 +147,7 @@ const accountsDialog = ({ page, goalName }: { page: Page; goalName: string }) =>
 const accountCheckbox = ({ dialog, name }: { dialog: Locator; name: string }) =>
   dialog.getByRole('checkbox', { name: new RegExp(`^${escapeRegex(name)}`) });
 const shareInput = ({ dialog, name }: { dialog: Locator; name: string }) =>
-  dialog.getByRole('spinbutton', { name: `Share of ${name}` });
+  dialog.getByRole('textbox', { name: `Share of ${name}` });
 
 const rowMenuButton = ({ page, name }: { page: Page; name: string }) =>
   page.getByRole('button', { name: `More actions for ${name}`, exact: true });

@@ -2,7 +2,7 @@ import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const/
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Ref, defineComponent, ref } from 'vue';
 
 import { useImportExportStore } from './import-export';
@@ -69,7 +69,7 @@ vi.mock('./onboarding', () => ({
 // Only reached through the resolve engine's account link targets; mocked so the
 // real store's accounts query never fires.
 vi.mock('./accounts', () => ({
-  useAccountsStore: vi.fn(() => ({ importLinkableAccounts: [] })),
+  useAccountsStore: vi.fn(() => ({ importLinkableAccounts: [], accountsRecord: {} })),
 }));
 
 vi.mock('./categories/categories', () => ({
@@ -101,6 +101,7 @@ vi.mock('@/composable/data-queries/user-settings', () => ({
 
 import * as apiModule from '@/api/import-export';
 import {
+  ACCOUNT_TYPES,
   AccountOptionValue,
   type CategoryMappingPreset,
   CategoryOptionValue,
@@ -115,6 +116,7 @@ import {
   TransactionTypeOptionValue,
 } from '@bt/shared/types';
 
+import { useAccountsStore } from './accounts';
 import { useCategoriesStore } from './categories/categories';
 
 const mockDetectDuplicatesApi = vi.mocked(apiModule.detectDuplicates);
@@ -377,6 +379,72 @@ describe('useImportExportStore – unpriceableRows', () => {
     store.reset();
 
     expect(store.unpriceableRows).toHaveLength(0);
+  });
+});
+
+describe('useImportExportStore – bank accounts', () => {
+  const seamAccount = { id: 'acc-1', type: ACCOUNT_TYPES.monobank, bankSeamAt: '2026-11-01T00:00:00.000Z' };
+  const bankAccount = { id: 'acc-2', type: ACCOUNT_TYPES.enableBanking, bankSeamAt: null };
+  const manualAccount = { id: 'acc-3', type: ACCOUNT_TYPES.system, bankSeamAt: null };
+
+  const withAccounts = (accounts: { id: string; type: ACCOUNT_TYPES; bankSeamAt: string | null }[]) => {
+    vi.mocked(useAccountsStore).mockReturnValue({
+      importLinkableAccounts: accounts,
+      accountsRecord: Object.fromEntries(accounts.map((account) => [account.id, account])),
+    } as unknown as ReturnType<typeof useAccountsStore>);
+  };
+
+  const mapSourceAccounts = ({
+    store,
+    accountIds,
+  }: {
+    store: ReturnType<typeof useImportExportStore>;
+    accountIds: string[];
+  }) => {
+    store.columnMapping.account = { option: AccountOptionValue.dataSourceColumn, columnName: 'Account' };
+    store.accountMapping = Object.fromEntries(
+      accountIds.map((accountId, index) => [`Source ${index}`, { action: 'link-existing', accountId }]),
+    );
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mountWithPlugins();
+    withAccounts([seamAccount, bankAccount, manualAccount]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    withAccounts([]);
+  });
+
+  it('sends recalculateBalance: false when every target is a bank account, keeping the saved preference', async () => {
+    mockExecuteImportApi.mockResolvedValue(EXECUTE_RESPONSE);
+    const store = useImportExportStore();
+    seedStore(store);
+    store.recalculateBalance = true;
+
+    await store.executeImport();
+
+    expect(mockExecuteImportApi).toHaveBeenCalledWith(expect.objectContaining({ recalculateBalance: false }));
+    expect(mockPatchUserSettingsAsync).toHaveBeenCalledWith({ import: { recalculateAccountBalance: true } });
+
+    mapSourceAccounts({ store, accountIds: [seamAccount.id, bankAccount.id] });
+    await store.executeImport();
+
+    expect(mockExecuteImportApi).toHaveBeenLastCalledWith(expect.objectContaining({ recalculateBalance: false }));
+  });
+
+  it('keeps recalculateBalance when only some targets are bank accounts', async () => {
+    mockExecuteImportApi.mockResolvedValue(EXECUTE_RESPONSE);
+    const store = useImportExportStore();
+    seedStore(store);
+    mapSourceAccounts({ store, accountIds: [seamAccount.id, manualAccount.id] });
+    store.recalculateBalance = true;
+
+    await store.executeImport();
+
+    expect(mockExecuteImportApi).toHaveBeenCalledWith(expect.objectContaining({ recalculateBalance: true }));
   });
 });
 
@@ -708,6 +776,32 @@ describe('useImportExportStore – execute error handling', () => {
     await capturedJobProgressConfig!.onFailure(failedPayload as never);
 
     expect(store.progress).toEqual(expect.objectContaining({ status: 'failed', error: 'Worker blew up' }));
+  });
+
+  const seedReviewData = (store: ReturnType<typeof useImportExportStore>) => {
+    store.validRows = [{ rowIndex: 0 }] as never;
+    store.invalidRows = [{ rowIndex: 1 }] as never;
+    store.duplicates = [{ rowIndex: 0 }] as never;
+  };
+
+  const failedPayloadWithCode = (code: string) => ({
+    jobId: 'job-1',
+    status: 'failed' as const,
+    processedCount: 0,
+    totalCount: 0,
+    error: 'failed',
+    failure: { code },
+  });
+
+  it('keeps review data on a job failure', async () => {
+    const store = useImportExportStore();
+    seedReviewData(store);
+
+    await capturedJobProgressConfig!.onFailure(failedPayloadWithCode('interrupted') as never);
+
+    expect(store.validRows).toHaveLength(1);
+    expect(store.invalidRows).toHaveLength(1);
+    expect(store.duplicates).toHaveLength(1);
   });
 
   it('reset clears the watchdog error and stops the watchdog', () => {
@@ -1328,6 +1422,26 @@ describe('useImportExportStore – parseFiles', () => {
     expect(store.csvHeaders).toEqual(['date', 'amount', 'account', 'category']);
     // Travel appears only on Savings rows, so skipping that account hides it.
     expect(store.visibleCategoriesToResolve).toEqual(['Food']);
+  });
+
+  it('auto-selects a matched Tags column and activates the categories resolve step', async () => {
+    mockParseCsvApi.mockResolvedValue({
+      headers: ['Date', 'Amount', 'Tags'],
+      preview: [{ Date: '2026-01-01', Amount: '100', Tags: 'travel; work' }],
+      detectedDelimiter: ',',
+      totalRows: 1,
+    });
+
+    const store = useImportExportStore();
+
+    await store.parseFiles({ files: [fakeFile('Date,Amount,Tags\n2026-01-01,100,travel; work')] });
+
+    expect(store.columnMapping.tags).toEqual({
+      option: TagOptionValue.mapDataSourceColumn,
+      columnName: 'Tags',
+    });
+    expect(store.needsTagResolution).toBe(true);
+    expect(store.visibleSteps.map((s) => s.key)).toContain('resolve-categories');
   });
 });
 

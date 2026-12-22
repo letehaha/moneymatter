@@ -65,16 +65,25 @@ describe('canDuplicateTransaction', () => {
       expect(canDuplicateTransaction(nonTransferParams())).toBe(true);
     });
 
-    it('allows a copy on an own bank-connected account, created as a plan', () => {
-      expect(canDuplicateTransaction(nonTransferParams({ form: { account: connected }, hasLockedLeg: true }))).toBe(
-        true,
-      );
+    it('allows a real copy of a bank row on a bank-connected account the form offers', () => {
+      expect(
+        canDuplicateTransaction(
+          nonTransferParams({
+            form: { account: connected },
+            sourceAccounts: [source, connected],
+            plannedAccounts: [],
+            hasLockedLeg: true,
+          }),
+        ),
+      ).toBe(true);
     });
 
-    it('rejects a bank-connected account that plans cannot target', () => {
-      expect(canDuplicateTransaction(nonTransferParams({ form: { account: connected }, plannedAccounts: [] }))).toBe(
-        false,
-      );
+    it('allows a planned copy on a bank-connected account plans can target', () => {
+      expect(canDuplicateTransaction(nonTransferParams({ form: { account: connected, isPlanned: true } }))).toBe(true);
+    });
+
+    it('rejects a bank-connected account the form does not offer', () => {
+      expect(canDuplicateTransaction(nonTransferParams({ form: { account: connected } }))).toBe(false);
     });
 
     it('rejects a planned copy on an account plans cannot target', () => {
@@ -152,7 +161,6 @@ describe('canDuplicateTransaction', () => {
     });
 
     it('rejects non-account destinations', () => {
-      expect(canDuplicateTransaction(build({ transferDestinationType: 'loan' }))).toBe(false);
       expect(canDuplicateTransaction(build({ transferDestinationType: 'portfolio' }))).toBe(false);
     });
 

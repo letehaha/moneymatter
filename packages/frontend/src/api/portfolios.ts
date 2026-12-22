@@ -1,13 +1,19 @@
 import { api } from '@/api/_api';
-import type { EntityLogoFields, NonImageLogoPayload } from '@bt/shared/types';
+import type { EntityLogoFields, EntityLogoWritePayload } from '@bt/shared/types';
 import {
   PORTFOLIO_TYPE,
+  type PortfolioActivityFilter,
+  type PortfolioActivityResponse,
   PortfolioBalanceModel,
   PortfolioModel,
   PortfolioTransferModel,
 } from '@bt/shared/types/investments';
 import type { PortfolioAnnualizedReturnModel } from '@bt/shared/types/investments/portfolio-annualized-return.model';
 import type { PortfolioSummaryModel } from '@bt/shared/types/investments/portfolio-summary.model';
+import type {
+  PortfolioValueHistoryInterval,
+  PortfolioValueHistoryModel,
+} from '@bt/shared/types/investments/portfolio-value-history.model';
 
 interface CreatePortfolioRequest {
   name: string;
@@ -15,6 +21,7 @@ interface CreatePortfolioRequest {
   description?: string;
   /** Currency for displaying portfolio summary/stats. Null/omitted = user's base currency. */
   displayCurrencyCode?: string | null;
+  externalUrl?: string | null;
   isEnabled?: boolean;
 }
 
@@ -45,7 +52,7 @@ export const getPortfolio = async ({ portfolioId }: { portfolioId: string }): Pr
 type UpdatePortfolioParams = {
   portfolioId: string;
 } & Partial<Omit<CreatePortfolioRequest, 'portfolioType'> & { portfolioType: PORTFOLIO_TYPE }> &
-  NonImageLogoPayload;
+  EntityLogoWritePayload;
 
 export const updatePortfolio = async ({ portfolioId, ...params }: UpdatePortfolioParams): Promise<PortfolioModel> => {
   const result = await api.put(`/investments/portfolios/${portfolioId}`, params);
@@ -143,18 +150,18 @@ export const getPortfolioBalances = async ({
   return result;
 };
 
-export const getPortfolioTransfers = async ({
+export const getPortfolioActivity = async ({
   portfolioId,
+  type,
   limit,
   offset,
 }: {
   portfolioId: string;
-  limit?: number;
-  offset?: number;
-}): Promise<PortfolioTransferModel[]> => {
-  const result = await api.get(`/investments/portfolios/${portfolioId}/transfers`, { limit, offset });
-  return result.data;
-};
+  type: PortfolioActivityFilter;
+  limit: number;
+  offset: number;
+}): Promise<PortfolioActivityResponse> =>
+  api.get(`/investments/portfolios/${portfolioId}/activity`, { type, limit, offset });
 
 interface DirectCashTransactionRequest {
   type: 'deposit' | 'withdrawal';
@@ -245,15 +252,8 @@ export const getTransactionPortfolioLink = async ({
   return result;
 };
 
-export const getPortfolioSummary = async ({
-  portfolioId,
-  date,
-}: {
-  portfolioId: string;
-  date?: string;
-}): Promise<PortfolioSummaryModel> => {
-  const params = date ? { date } : {};
-  const result = await api.get(`/investments/portfolios/${portfolioId}/summary`, params);
+export const getPortfolioSummary = async ({ portfolioId }: { portfolioId: string }): Promise<PortfolioSummaryModel> => {
+  const result = await api.get(`/investments/portfolios/${portfolioId}/summary`);
   return result;
 };
 
@@ -268,3 +268,14 @@ export const getPortfoliosAnnualizedReturns = async ({ asOf }: { asOf?: string }
   const result = await api.get('/investments/portfolios/annualized-returns', asOf ? { asOf } : undefined);
   return result;
 };
+
+export const getPortfolioValueHistory = async ({
+  portfolioId,
+  from,
+  interval,
+}: {
+  portfolioId: string;
+  from?: string;
+  interval?: PortfolioValueHistoryInterval;
+}): Promise<PortfolioValueHistoryModel> =>
+  api.get(`/investments/portfolios/${portfolioId}/value-history`, { from, interval });

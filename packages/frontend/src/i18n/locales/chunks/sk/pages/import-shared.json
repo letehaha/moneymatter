@@ -17,7 +17,8 @@
         "categoryNameTooLong": "Názov kategórie „{name}“ je príliš dlhý ({length} znakov); maximum je {max}.",
         "payeeNameTooLong": "Názov príjemcu „{name}“ je príliš dlhý ({length} znakov); maximum je {max}.",
         "accountMappingMissing": "Tieto účty zo súboru nemajú priradenie: {accounts}. Vráťte sa späť a priraďte ich.",
-        "linkedAccountNotFound": "Účet prepojený s „{account}“ už neexistuje. Vráťte sa späť a vyberte iný účet alebo vytvorte nový."
+        "linkedAccountNotFound": "Účet prepojený s „{account}“ už neexistuje. Vráťte sa späť a vyberte iný účet alebo vytvorte nový.",
+        "targetFirstSyncPending": "Účet {account} čaká na prvú synchronizáciu s bankou. Skúste to znova po jej dokončení."
       },
       "importResults": {
         "findTransfers": "Nájsť prevody"
@@ -108,6 +109,8 @@
       "renameAria": "Premenovať priradenie",
       "deleteAria": "Zmazať priradenie",
       "confirmRenameAria": "Uložiť názov"
-    }
+    },
+    "bankBalanceHint": "Zostatok tohto účtu určuje vaša banka, preto ho import nezmení.",
+    "bankBalanceMixedHint": "Netýka sa to účtov prepojených s bankou. Ich zostatok určuje vaša banka."
   }
 }

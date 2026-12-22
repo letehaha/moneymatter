@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Estadísticas",
-      "description": "Controle cómo se calculan y muestran sus datos financieros en la aplicación.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Incluir límites de crédito en el saldo",
         "description": "Cuando está habilitado, los límites de crédito se restan de los saldos de las cuentas en las estadísticas y en el gráfico de tendencia del saldo. Esto muestra su posición financiera real en lugar del crédito disponible.",
@@ -12,8 +17,15 @@
       "payday": {
         "label": "El ciclo de pago comienza el",
         "description": "Día del mes que comienza tu ciclo de pago. El período predeterminado del tablero de control se extiende de este día al día anterior al mes próximo.",
-        "placeholder": "Select day",
+        "placeholder": "Seleccionar día",
         "successNotification": "Inicio del ciclo de pago actualizado"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Alertas de pérdida no realizadas",
@@ -85,11 +97,31 @@
         "successNotification": "Ajustes del selector de cuentas actualizados",
         "errorNotification": "Error al actualizar los ajustes del selector de cuentas"
       },
+      "iosAddExpense": {
+        "label": "Añadir Gasto en iPhone",
+        "description": "Configuración del atajo Añadir Gastos en iPhone (Siri, Spotlight y el botón de Acción).",
+        "showBankAccounts": {
+          "label": "Mostrar cuentas conectadas al banco",
+          "description": "De forma predeterminada: las transacciones en cuentas conectadas con el banco llegan a través de sincronizaciones."
+        },
+        "hiddenCategories": {
+          "label": "Categorías ocultas",
+          "description": "Las categorías marcadas, con sus subcategorías, se ocultan de la lista de categorías del atajo directo.",
+          "placeholder": "Nada"
+        },
+        "successNotification": "Configuración de Añadir Gastos de iPhone actualizada",
+        "errorNotification": "Error al actualizar los ajustes de Añadir Gastos de iPhone"
+      },
       "showUpcomingTransactions": {
         "label": "Mostrar transacciones próximas",
         "description": "Fija en la parte superior de la lista de transacciones una sección con los pagos programados vencidos y los que vencen en los próximos 3 días.",
         "successNotification": "Ajuste de transacciones próximas actualizado",
         "errorNotification": "Error al actualizar el ajuste de transacciones próximas"
+      },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
       },
       "transactionFields": {
         "label": "Campos de transacción opcionales",
@@ -106,7 +138,7 @@
             "description": "Mantenga un número de pedido, número de factura o referencia de reserva con la transacción."
           },
           "originalAmount": {
-            "label": "Original amount",
+            "label": "Importe original",
             "description": "La cantidad realmente cobrada en otra moneda, cuando difiere de la divisa de la cuenta."
           },
           "location": {
@@ -125,6 +157,43 @@
         "placeholder": "Seleccione tipo de pago",
         "successNotification": "Tipo de pago por defecto actualizado",
         "errorNotification": "Error al actualizar el tipo de pago predeterminado"
+      }
+    },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Choose which alerts reach you, and where.",
+      "successNotification": "Notification settings saved",
+      "channels": {
+        "inApp": "In-app",
+        "push": "Push (iOS app)",
+        "email": "Email",
+        "browser": "Browser"
+      },
+      "categories": {
+        "watchlistAlerts": {
+          "label": "Watchlist alerts",
+          "description": "Price alerts on securities in your portfolio watchlists. Each alert can also turn its own channels off."
+        },
+        "subscriptionReminders": {
+          "label": "Payment reminders",
+          "description": "Reminders before a recurring payment is due. Email also needs the email option on the payment itself."
+        },
+        "invitations": {
+          "label": "Invitations",
+          "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
+        }
       }
     }
   }

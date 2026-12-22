@@ -1,5 +1,6 @@
 import type { OfxUploadResponse } from '@bt/shared/types';
 import { createController } from '@controllers/helpers/controller-factory';
+import { requestTimezone } from '@controllers/helpers/request-timezone';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { OfxParseError, parseOfxFile, storeOfxUpload } from '@services/import-export/ofx-import';
@@ -11,9 +12,10 @@ export const uploadOfxController = createController(z.object({}), async ({ user,
     throw new ValidationError({ message: t({ key: 'ofxImport.noFileUploaded' }) });
   }
 
+  const timezone = await requestTimezone({ req });
   const result = (() => {
     try {
-      return parseOfxFile({ bytes: body, timezone: req.get('X-Timezone') });
+      return parseOfxFile({ bytes: body, timezone });
     } catch (error) {
       if (error instanceof OfxParseError) {
         throw new ValidationError({ message: t({ key: error.key, variables: error.params }) });

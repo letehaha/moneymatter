@@ -4,8 +4,7 @@ import { parseISO } from 'date-fns';
 import { type MaybeRefOrGetter, computed, toValue } from 'vue';
 
 /**
- * Shared projection display formatting so the list row and detail projection card render the same
- * clamped progress width and null-to-em-dash rules.
+ * Shared projection display formatting: clamped progress width and null-to-em-dash payoff date.
  */
 export function useLoanProjectionDisplay({
   loan,
@@ -21,17 +20,11 @@ export function useLoanProjectionDisplay({
 
   const progressBarWidth = computed(() => Math.min(100, Math.max(0, projection.value.paidToDatePercent)));
 
-  const monthsRemainingDisplay = computed(() => {
-    const months = projection.value.monthsRemaining;
-    if (months === null) return '—';
-    return String(months);
-  });
-
   const payoffDateDisplay = computed(() => {
     const date = projection.value.payoffDate;
     if (!date) return '—';
     return formatDate(parseISO(date), payoffDateFormat);
   });
 
-  return { progressBarWidth, monthsRemainingDisplay, payoffDateDisplay };
+  return { progressBarWidth, payoffDateDisplay };
 }

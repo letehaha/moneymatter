@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { executeInvestmentImport } from '@/api/investment-transactions-import';
-import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useAllCurrencies } from '@/composable/data-queries/currencies';
+import { invalidatePortfolioState } from '@/composable/data-queries/invalidate-portfolio-state';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { extractApiErrorMessage } from '@/js/errors';
 import {
@@ -50,11 +50,6 @@ const skipTempIds = ref<Set<string>>(new Set());
 const expandedHoldings = ref<Set<string>>(new Set());
 
 const { data: allCurrencies } = useAllCurrencies();
-
-const currencyOptions = computed(() => {
-  const list = allCurrencies.value ?? [];
-  return list.map((c) => ({ value: c.code, label: c.code }));
-});
 
 type TransactionSide = InvestmentImportTransaction['side'];
 const sideOptions = computed<Array<{ value: TransactionSide; label: string }>>(() => [
@@ -170,10 +165,7 @@ const execute = useMutation({
       skipTempIds: Array.from(skipTempIds.value),
     }),
   onSuccess: (result) => {
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.holdingsList });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.portfolioInvestmentTransactions });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.portfolioSummary });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.portfolioBalances });
+    invalidatePortfolioState({ queryClient });
     addNotification({
       text: t('investmentsImport.notifications.imported', { count: result.createdTransactions }),
       type: NotificationType.success,
@@ -255,7 +247,7 @@ const execute = useMutation({
         :key="holding.tempId"
         :holding="holding"
         :blocked-provider-symbols="blockedProviderSymbolsForHolding(holding.tempId)"
-        :currency-options="currencyOptions"
+        :currency-options="allCurrencies ?? []"
         :side-options="sideOptions"
         :skip-temp-ids="skipTempIds"
         :expanded="expandedHoldings.has(holding.tempId)"
@@ -274,7 +266,7 @@ const execute = useMutation({
     <div class="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
       <Button variant="outline" @click="emit('back')">{{ $t('investmentsImport.review.back') }}</Button>
       <Button :disabled="!allValid || execute.isPending.value" @click="execute.mutate()">
-        <Loader2Icon v-if="execute.isPending.value" class="mr-1 size-4 animate-spin" />
+        <Loader2Icon v-if="execute.isPending.value" class="size-4 animate-spin" />
         {{ $t('investmentsImport.review.commit') }}
       </Button>
     </div>

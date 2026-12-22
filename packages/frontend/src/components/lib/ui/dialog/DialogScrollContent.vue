@@ -32,7 +32,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
   <DialogPortal>
     <DialogOverlay
       :class="[
-        'fixed inset-0 z-(--z-dialog) grid place-items-center overflow-y-auto bg-black/80',
+        'fixed inset-0 z-(--z-dialog) grid place-items-center overflow-y-auto bg-black/10 backdrop-blur-sm',
         'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
       ]"
     >
@@ -56,7 +56,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
       >
         <slot />
 
-        <DialogClose class="hover:bg-secondary absolute top-3 right-3 rounded-md p-0.5 transition-colors">
+        <DialogClose class="hover:bg-hover absolute top-3 right-3 rounded-md p-0.5 transition-colors">
           <X class="size-4" />
           <span class="sr-only">{{ t('common.ui.close') }}</span>
         </DialogClose>

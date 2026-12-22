@@ -145,6 +145,7 @@
                   :scroll-area-id="SCROLL_AREA_IDS.transactionsPage"
                   :selection-scope-key="selectionScopeKey"
                   :matching="matching"
+                  :day-headers="isNewestFirst"
                   @fetch-next-page="fetchNextPage"
                 />
               </div>
@@ -159,7 +160,7 @@
       <div v-if="showDesktopListLayout" class="flex min-h-0 flex-1 gap-4">
         <Card class="flex w-87.5 shrink-0 flex-col gap-3 overflow-hidden p-4">
           <div class="flex flex-wrap items-center gap-2">
-            <div class="bg-card flex shrink-0 items-center gap-0.5 rounded-md border p-0.5">
+            <div class="bg-card flex h-10 shrink-0 items-center gap-0.5 rounded-md border p-0.5">
               <DesktopOnlyTooltip :content="$t('transactions.table.viewToggle.list')">
                 <Button
                   :variant="desktopView === 'list' ? 'secondary' : 'ghost'"
@@ -219,6 +220,7 @@
                   :scroll-area-id="SCROLL_AREA_IDS.transactionsPage"
                   :selection-scope-key="selectionScopeKey"
                   :matching="matching"
+                  :day-headers="isNewestFirst"
                   @fetch-next-page="fetchNextPage"
                 />
               </div>
@@ -308,7 +310,7 @@
                   <DesktopOnlyTooltip :content="$t('transactions.table.fullscreen.exit')">
                     <Button
                       variant="secondary"
-                      :size="isTouchPointer ? 'icon' : 'sm'"
+                      :size="isTouchPointer ? 'icon' : 'default'"
                       :aria-label="$t('transactions.table.fullscreen.exit')"
                       @click="exitFullscreen"
                     >
@@ -332,7 +334,7 @@
             </Card>
 
             <div v-else class="flex shrink-0 items-center justify-between gap-2">
-              <Button variant="ghost" size="sm" @click="exitFullscreen">
+              <Button variant="ghost" @click="exitFullscreen">
                 <Minimize2Icon class="size-4" />
                 {{ $t('transactions.table.fullscreen.exit') }}
               </Button>
@@ -374,6 +376,7 @@
               :is-mobile-mode="isMobileMode"
               :selection-scope-key="selectionScopeKey"
               :matching="matching"
+              :leg-filters="filterParams"
               :always-show-locked-cells="alwaysShowLockedCells"
               @update:sorting="onSortingChange"
               @fetch-next-page="fetchNextPage"
@@ -433,6 +436,7 @@ import FiltersToolbar from './components/filters-toolbar.vue';
 import SavedViewsMenu from './components/saved-views-menu.vue';
 import ColumnConfigPopover from '@/components/common/column-config-popover.vue';
 import { DEFAULT_SORTING, type TableSorting } from '@/components/transactions-table/columns';
+import { SORT_DIRECTIONS, TRANSACTION_SORT_FIELD } from '@bt/shared/types';
 import TransactionsTable from '@/components/transactions-table/transactions-table.vue';
 import { useTableColumns } from '@/components/transactions-table/use-table-columns';
 import { useTransactionsView } from './components/use-transactions-view';
@@ -440,6 +444,9 @@ import UpcomingSection from './components/upcoming-section.vue';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 
 const sorting = ref<TableSorting>({ ...DEFAULT_SORTING });
+const isNewestFirst = computed(
+  () => sorting.value.sortBy === TRANSACTION_SORT_FIELD.time && sorting.value.order === SORT_DIRECTIONS.desc,
+);
 
 const {
   isResetButtonDisabled,
@@ -455,6 +462,7 @@ const {
   isFetched,
   transactionsListRef,
   matching,
+  filterParams,
 } = useTransactionsWithFilters({ sorting, withSummary: true });
 
 const { visibleColumns, configurableColumns, toggleColumn, reorderColumns, setColumnWidth, resetToDefaults } =

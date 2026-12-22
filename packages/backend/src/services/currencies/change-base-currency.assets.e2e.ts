@@ -5,7 +5,9 @@ import {
   RESOURCE_TYPES,
   SHARE_PERMISSIONS,
   TRANSACTION_TYPES,
+  type TransactionModel,
   VEHICLE_CLASS,
+  asDecimal,
 } from '@bt/shared/types';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import Accounts from '@models/accounts.model';
@@ -217,6 +219,91 @@ describe('Change Base Currency — vehicles', () => {
   }, 30000);
 });
 
+describe('Change Base Currency — assets', () => {
+  beforeEach(pinBaseToGbpWithEurAndUsd);
+
+  const openedOn = format(subDays(new Date(), 90), 'yyyy-MM-dd');
+  const revaluedOn = format(subDays(new Date(), 30), 'yyyy-MM-dd');
+
+  const createValuedAsset = async ({ currencyCode }: { currencyCode: string }) => {
+    const asset = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({
+        name: `${currencyCode} flat`,
+        accountCategory: ACCOUNT_CATEGORIES.asset,
+        currencyCode,
+        initialBalance: 300_000,
+        valueAsOf: openedOn,
+      }),
+      raw: true,
+    });
+    await helpers.balanceAdjustment({
+      id: asset.id,
+      payload: { targetBalance: asDecimal(320_000), time: revaluedOn },
+      raw: true,
+    });
+    return asset;
+  };
+
+  const stateOf = async ({ id }: { id: string }) => {
+    const account = await helpers.getAccount({ id, raw: true });
+    const rows = ((await helpers.getTransactions({ accountIds: [id], raw: true })) as unknown as TransactionModel[])
+      .filter((row) => row.valueSetTo !== null)
+      .toSorted((a, b) => a.valueDate!.localeCompare(b.valueDate!));
+    return {
+      native: {
+        currencyCode: account.currencyCode,
+        accountCategory: account.accountCategory,
+        currentBalance: account.currentBalance,
+        valuations: rows.map(({ valueDate, valueSetTo, amount, transactionType, currencyCode }) => ({
+          valueDate,
+          valueSetTo,
+          amount,
+          transactionType,
+          currencyCode,
+        })),
+      },
+      refCurrentBalance: account.refCurrentBalance,
+      refValuations: rows.map(({ refAmount, refCurrencyCode }) => ({ refAmount, refCurrencyCode })),
+    };
+  };
+
+  it('keeps a valued asset on its own currency, value and valuations, and moves its ref values to the new base', async () => {
+    const eurAsset = await createValuedAsset({ currencyCode: 'EUR' });
+    const usdAsset = await createValuedAsset({ currencyCode: 'USD' });
+
+    const eurBefore = await stateOf({ id: eurAsset.id });
+    expect(eurBefore.native).toMatchObject({
+      currencyCode: 'EUR',
+      accountCategory: ACCOUNT_CATEGORIES.asset,
+      currentBalance: 320_000,
+      valuations: [
+        { valueDate: openedOn, valueSetTo: 300_000 },
+        { valueDate: revaluedOn, valueSetTo: 320_000 },
+      ],
+    });
+    expect(eurBefore.refValuations.map((row) => row.refCurrencyCode)).toEqual([
+      global.BASE_CURRENCY_CODE,
+      global.BASE_CURRENCY_CODE,
+    ]);
+
+    helpers.expectBaseCurrencyChangeCompleted(await changeBaseTo('USD'));
+
+    const eurAfter = await stateOf({ id: eurAsset.id });
+    expect(eurAfter.native).toEqual(eurBefore.native);
+    expect(eurAfter.refCurrentBalance).not.toEqual(eurBefore.refCurrentBalance);
+    eurAfter.refValuations.forEach((row, index) => {
+      expect(row.refCurrencyCode).toBe('USD');
+      expect(row.refAmount).not.toEqual(eurBefore.refValuations[index]!.refAmount);
+    });
+
+    const usdAfter = await stateOf({ id: usdAsset.id });
+    expect(usdAfter.refCurrentBalance).toEqual(usdAfter.native.currentBalance);
+    expect(usdAfter.refValuations.map((row) => row.refAmount)).toEqual(
+      usdAfter.native.valuations.map((row) => row.amount),
+    );
+  }, 60_000);
+});
+
 /**
  * The ledger-boundary (earliest-transaction) rate that `recalculateAccounts` uses to
  * restamp `refInitialBalance` on a base-currency change must be resolved by
@@ -238,8 +325,6 @@ const HISTORICAL_DATE = subDays(startOfDay(new Date()), 5);
 const HISTORICAL_EUR_PER_USD = 0.5;
 const HISTORICAL_AED_PER_USD = 3.5;
 const HISTORICAL_EUR_TO_USD = 1 / HISTORICAL_EUR_PER_USD; // 2.0
-
-const decimalToCents = (decimal: unknown) => Math.round(Number(decimal) * 100);
 
 const seedHistoricalRates = async () => {
   // ExchangeRates is keyed on (baseCode, quoteCode, date) and is not truncated between tests, so
@@ -333,7 +418,7 @@ describe('Change base currency — shared-account ledger boundary is author-blin
     // date (2.0) = 400 USD. The boundary is account-scoped (not author-scoped),
     // matching `restampRefInitialBalance`, so a recipient-authored earliest tx sets it.
     const afterChange = await helpers.getAccount({ id: account.id, raw: true });
-    expect(decimalToCents(afterChange.refInitialBalance)).toEqualRefValue(20000 * HISTORICAL_EUR_TO_USD);
+    expect(Number(afterChange.refInitialBalance)).toEqualRefValue(200 * HISTORICAL_EUR_TO_USD);
 
     // A subsequent owner-authored write triggers the account-scoped restamp. Because
     // change-base used the same boundary, refInitialBalance must NOT move — it stays
@@ -349,6 +434,6 @@ describe('Change base currency — shared-account ledger boundary is author-blin
     });
 
     const afterOwnerWrite = await helpers.getAccount({ id: account.id, raw: true });
-    expect(decimalToCents(afterOwnerWrite.refInitialBalance)).toEqualRefValue(20000 * HISTORICAL_EUR_TO_USD);
+    expect(Number(afterOwnerWrite.refInitialBalance)).toEqualRefValue(200 * HISTORICAL_EUR_TO_USD);
   });
 });

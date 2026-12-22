@@ -1,6 +1,6 @@
 {
   "loans": {
-    "title": "Loans",
+    "title": "Kredite",
     "loadError": "Kredite konnten nicht geladen werden.",
     "tryAgain": "Erneut versuchen",
     "addButton": {
@@ -8,7 +8,7 @@
     },
     "actions": {
       "more": "Mehr",
-      "moreAriaLabel": "More actions",
+      "moreAriaLabel": "Weitere Aktionen",
       "excludeFromStats": "Aus Statistiken ausschließen",
       "linkPayments": "Bisherige Zahlungen verknüpfen"
     },
@@ -17,15 +17,25 @@
       "description": "Wähle Transaktionen aus, die du bereits für diesen Kredit gezahlt hast, um sie als Kreditrückzahlung zu erfassen.",
       "emptyTitle": "Keine passenden Transaktionen",
       "emptyDescription": "Keine Transaktionen entsprechen diesen Filtern. Versuche, den Datumsbereich zu erweitern oder Filter zu löschen.",
-      "selectedCount": "{count} selected",
-      "clearSelection": "Clear",
+      "selectedCount": "{count} ausgewählt",
+      "clearSelection": "Aufheben",
       "linkSelected": "{count} verknüpfen",
       "success": "{count} Zahlung mit dem Kredit verknüpft. | {count} Zahlungen mit dem Kredit verknüpft.",
       "preAnchorWarning": "{count} ausgewählte Zahlung liegt vor dem Saldo-Stichtag des Kredits ({date}) – sie wird nur als Verlauf verknüpft und verringert nicht den offenen Saldo. | {count} ausgewählte Zahlungen liegen vor dem Saldo-Stichtag des Kredits ({date}) – sie werden nur als Verlauf verknüpft und verringern nicht den offenen Saldo.",
+      "changeBalanceDate": "Datum des Kontostands ändern",
+      "splitNotLinkable": "Zwischen Kategorien aufgeteilte Transaktionen können nicht verknüpft werden. Entferne zuerst ihre Aufteilungen.",
       "error": "Die ausgewählten Zahlungen konnten nicht verknüpft werden. Bitte versuche es erneut.",
       "overpayTitle": "Zahlungen übersteigen den Saldo",
       "overpayDescription": "Die ausgewählten Zahlungen ergeben {amount} mehr als den verbleibenden Kreditsaldo. Trotzdem verknüpfen?",
-      "overpayConfirmButton": "Trotzdem verknüpfen"
+      "overpayConfirmButton": "Trotzdem verknüpfen",
+      "principalLabel": "Tilgung",
+      "principalPlaceholder": "Tilgung eingeben",
+      "principalEstimate": "Schätzung: {amount}",
+      "interestEstimateLine": "Zinsen {interest} (Schätzung) · Sonstiges {other}",
+      "principalRangeError": "Muss mindestens 0 und höchstens {amount} betragen",
+      "applyAllEstimates": "Schätzung auf alle anwenden",
+      "fillPrincipals": "{count} Tilgung eintragen oder Schätzungen anwenden | {count} Tilgungen eintragen oder Schätzungen anwenden",
+      "estimatesUnavailable": "Der Kontostandsverlauf des Kredits konnte nicht geladen werden, daher sind keine Tilgungsschätzungen verfügbar."
     },
     "dialog": {
       "createTitle": "Kredit hinzufügen",
@@ -34,10 +44,10 @@
       "editDescription": "Aktualisiere die Kreditbedingungen. Änderungen an Zinssatz, Laufzeit oder geplanter Zahlung werden im Verlauf aufgezeichnet."
     },
     "settings": {
-      "title": "Settings",
+      "title": "Einstellungen",
       "editTitle": "Kreditdetails bearbeiten",
       "editDescription": "Aktualisiere Name, Saldo, Zinssatz, Laufzeit, Zahlungsfelder oder Kreditgeber-Infos.",
-      "editButton": "Edit",
+      "editButton": "Bearbeiten",
       "excludeFromStatsTitle": "Aus Statistiken ausschließen",
       "excludeFromStatsDescription": "Blende diesen Kredit im Nettovermögen, in Diagrammen und Berichten aus, ohne ihn zu archivieren.",
       "archiveTitle": "Kredit archivieren",
@@ -45,13 +55,13 @@
       "archiveButton": "Archivieren",
       "archivedTitle": "Dieser Kredit ist archiviert",
       "archivedDescription": "Er ist in der Seitenleiste und den Kontenauswahlen ausgeblendet und unter \"Archiviert\" auf der Kreditseite aufgeführt. Stelle ihn wieder her, um die Verfolgung fortzusetzen.",
-      "unarchiveButton": "Restore",
+      "unarchiveButton": "Wiederherstellen",
       "archiveConfirmTitle": "Diesen Kredit archivieren?",
       "archiveConfirmDescription": "{name} wird in den Bereich \"Archiviert\" auf dieser Seite verschoben und in der Seitenleiste sowie den Kontenauswahlen ausgeblendet.",
       "archiveAlsoExclude": "Auch aus der Statistik ausschließen",
       "deleteTitle": "Kredit löschen",
       "deleteDescription": "Entfernt den Kredit und seinen Verlauf dauerhaft. Dies kann nicht rückgängig gemacht werden.",
-      "deleteButton": "Delete",
+      "deleteButton": "Löschen",
       "deleteConfirmTitle": "Diesen Kredit dauerhaft löschen?",
       "deleteConfirmDescription": "{name} und alle zugehörigen Ereignisse werden dauerhaft entfernt. Dies kann nicht rückgängig gemacht werden.",
       "toggleSuccess": "Einstellung aktualisiert",
@@ -76,8 +86,8 @@
       "interestPaid": "Gezahlte Zinsen (geschätzt)"
     },
     "archivedList": {
-      "sectionTitle": "Archived",
-      "badge": "Archived",
+      "sectionTitle": "Archiviert",
+      "badge": "Archiviert",
       "outstanding": "Offener Saldo"
     },
     "aggregate": {
@@ -90,11 +100,11 @@
     },
     "list": {
       "columns": {
-        "loan": "Loan",
+        "loan": "Kredit",
         "progress": "Fortschritt",
         "balance": "Saldo",
         "apr": "Sollzinssatz",
-        "monthly": "Monthly",
+        "monthly": "Monatlich",
         "payoff": "Abbezahlt am",
         "interestLeft": "Verbleibende Zinsen"
       },
@@ -103,7 +113,7 @@
       "ofPrincipal": "von {amount}"
     },
     "types": {
-      "mortgage": "Mortgage",
+      "mortgage": "Hypothek",
       "auto": "Fahrzeugkredit",
       "student": "Studienkredit",
       "personal": "Personalkredit",
@@ -120,59 +130,186 @@
       "backToList": "Zurück zu Kredite",
       "loadError": "Dieser Kredit konnte nicht geladen werden.",
       "paidOffBadge": "Abbezahlt",
+      "plannedPaymentHint": "Nur der Teil, der in den Kredit fließt: Tilgung und Zinsen. Lasse Grundsteuer, Versicherung und Gebühren weg, die dein Kreditgeber mit der Zahlung einzieht.",
       "summary": {
-        "outstanding": "Offener Saldo",
-        "principalOnlyTooltip": "Der angezeigte Saldo berücksichtigt nur erfasste Tilgungen. Zinsen werden nicht automatisch hinzugerechnet; maßgeblich ist die Abrechnung deines Kreditgebers.",
         "apr": "Sollzinssatz",
         "originalPrincipal": "Ursprünglicher Kreditbetrag",
         "term": "Laufzeit",
         "termMonths": "{count} Monat | {count} Monate",
-        "startDate": "Start date",
+        "startDate": "Startdatum",
         "paymentDay": "Zahlungstag",
         "dayOfMonth": "Am {day}. jedes Monats",
         "accountNumber": "Kontonummer",
         "balanceAnchor": "Saldo vom",
-        "balanceAnchorTooltip": "Der offene Saldo ist zu diesem Datum festgelegt. Frühere Zahlungen werden im Verlauf aufbewahrt, ändern aber nicht den Fortschritt.",
-        "actualDuration": "Tatsächliche Dauer"
+        "balanceAnchorTooltip": "Der offene Saldo ist zu diesem Datum festgelegt. Frühere Zahlungen werden im Verlauf aufbewahrt, ändern aber nicht den Fortschritt."
       },
       "paidOff": {
-        "bannerTitle": "{name} – vollständig abbezahlt",
-        "bannerSubline": "{type} · Eröffnet {opened} · Geschlossen {closed}",
-        "took": "Dauer",
         "monthsEarly": "{count} Mon. früher",
         "duration": {
           "full": "{years} J. {months} Mon.",
           "years": "{years} J.",
           "months": "{months} Mon."
-        },
-        "cost": {
-          "title": "Was dieser Kredit gekostet hat",
-          "totalLabel": "Gesamtkosten",
-          "principal": "Tilgung",
-          "interest": "Zinsen (geschätzt)",
-          "estimateFootnote": "Zinsen sind eine Schätzung anhand des Tilgungsplans – Zahlungen werden als Tilgung erfasst, daher wird keine genaue Zinsaufteilung gespeichert.",
-          "effectiveCost": "Effektive Kosten: {percent} Zinsen auf den geliehenen Betrag"
-        },
-        "chart": {
-          "title": "Saldoverlauf",
-          "titleHint": "Der tatsächlich erfasste Saldo deines Kredits im Zeitverlauf im Vergleich zum ursprünglichen Tilgungsplan.",
-          "noData": "Nicht genügend Verlauf vorhanden, um den Saldoverlauf dieses Kredits darzustellen."
         }
       },
       "projection": {
-        "title": "Hochrechnung",
-        "paidLabel": "Abbezahlt",
-        "paidOfOriginal": "{paid} von {original} abbezahlt",
         "payoffDate": "Rückzahlungsdatum",
-        "monthsRemaining": "Verbleibende Monate",
-        "totalInterestRemaining": "Verbleibende Gesamtzinsen",
-        "nextMonthInterest": "Zinsen für nächsten Monat",
-        "nextMonthPrincipal": "Tilgung für nächsten Monat",
-        "plannedPayment": "Geplante Zahlung"
+        "totalInterestRemaining": "Verbleibende Gesamtzinsen"
+      },
+      "overview": {
+        "principalLeft": "Verbleibende Tilgung",
+        "repaid": "{percent} zurückgezahlt",
+        "ofBorrowed": "von {amount} geliehen",
+        "paidSoFar": "Bisher gezahlt",
+        "principal": "Tilgung",
+        "interest": "Zinsen",
+        "otherCharges": "Sonstige Gebühren",
+        "notSplitYet": "Noch nicht aufgeteilt",
+        "paidOff": "Abbezahlt",
+        "took": "dauerte {duration}"
+      },
+      "tabs": {
+        "activity": "Aktivität",
+        "payoffPlan": "Tilgungsplan",
+        "history": "Verlauf"
+      },
+      "activity": {
+        "filterLabel": "Anzeigen",
+        "filters": {
+          "all": "Alle",
+          "payments": "Zahlungen",
+          "changes": "Änderungen",
+          "notSplit": "Nicht aufgeteilt"
+        },
+        "upcoming": "Anstehend",
+        "scheduledPayment": "Geplante Zahlung",
+        "addSplit": "Aufteilung hinzufügen",
+        "addInterest": "Zinsen hinzufügen",
+        "linkPayments": "Zahlungen verknüpfen",
+        "loadingOlder": "Ältere Aktivitäten werden geladen",
+        "empty": {
+          "title": "Noch keine Aktivitäten",
+          "description": "Zahlungen und Änderungen an diesem Kredit erscheinen hier.",
+          "allSplit": "Alle Zahlungen sind aufgeteilt"
+        }
+      },
+      "history": {
+        "loading": "Zahlungsverlauf wird geladen",
+        "loadError": "Der Zahlungsverlauf konnte nicht geladen werden.",
+        "chartLabel": "Wie sich jede Zahlung in Tilgung, Zinsen und Gebühren aufteilt, {caption}",
+        "caption": {
+          "month": "{range} · nach Monat",
+          "quarter": "{range} · Monatsdurchschnitt nach Quartal",
+          "year": "{range} · Monatsdurchschnitt nach Jahr"
+        },
+        "view": {
+          "label": "Diagrammtyp",
+          "bars": "Balken",
+          "trends": "Trends"
+        },
+        "periods": {
+          "label": "Zeitraum",
+          "last12Months": "Letzte 12 Monate",
+          "thisYear": "Dieses Jahr",
+          "allTime": "Gesamter Zeitraum",
+          "lastYears": "Letztes {count} Jahr | Letzte {count} Jahre",
+          "short": {
+            "oneYear": "1J",
+            "yearToDate": "YTD",
+            "allTime": "Gesamt",
+            "custom": "Benutzerdefiniert",
+            "years": "{count}J"
+          }
+        },
+        "bars": {
+          "rateUp": "Zinssatz ↑",
+          "rateDown": "Zinssatz ↓"
+        },
+        "tooltip": {
+          "title": "{period} · {count} Zahlung | {period} · {count} Zahlungen",
+          "perMonth": "{amount} Ø pro Monat"
+        },
+        "drift": {
+          "single": "{part}: {value}",
+          "everyMonth": "{part}: {value} jeden Monat",
+          "sameAs": "{part}: {value}, wie {period}",
+          "since": "{part}: {change} seit {period}"
+        },
+        "trends": {
+          "lastPayment": "Letzte Zahlung · {period}",
+          "avgPerMonth": "{period} · Ø pro Monat",
+          "ownScale": "Jede Linie hat ihre eigene Skala",
+          "lineLabel": "{part}-Trend",
+          "onlyOne": "Bisher nur eine Zahlung",
+          "sameEveryMonth": "Jeden Monat gleich",
+          "sameAs": "Wie {period}",
+          "since": "{change} seit {period}"
+        },
+        "notes": {
+          "rateChange": "{period}: Zinssatz {from}% → {to}%",
+          "singlePayment": "Änderungen werden ab der zweiten Zahlung angezeigt.",
+          "noInterest": "Keine Zinsen auf diesen Kredit."
+        },
+        "unsplit": {
+          "one": "1 Zahlung ist noch nicht vollständig aufgeteilt ({period}). Die Änderungen oben lassen sie aus.",
+          "splitIt": "Aufteilen",
+          "many": "{count} von {total} Zahlung ist noch nicht vollständig aufgeteilt. Die Änderungen oben verwenden die übrigen {rest}. | {count} von {total} Zahlungen sind noch nicht vollständig aufgeteilt. Die Änderungen oben verwenden die übrigen {rest}.",
+          "showNotSplit": "Nicht aufgeteilte Zahlungen anzeigen"
+        },
+        "empty": {
+          "noPayments": {
+            "title": "Noch keine Zahlungen",
+            "description": "Erfasse eine Zahlung oder verknüpfe vergangene Zahlungen, dann erscheint hier ihre Aufteilung."
+          },
+          "nothingSplit": {
+            "title": "Teile deine Zahlungen auf, um diesen Verlauf zu sehen",
+            "description": "Bei der Zahlung steht noch nicht, wie viel auf Tilgung, Zinsen und Gebühren entfiel. | Bei keiner der {count} Zahlungen steht bisher, wie viel auf Tilgung, Zinsen und Gebühren entfiel."
+          },
+          "noneInPeriod": {
+            "title": "Keine Zahlungen von {from} bis {to}",
+            "firstPayment": "Die erste Zahlung dieses Kredits liegt in {period}.",
+            "lastPayment": "Die letzte Zahlung dieses Kredits liegt in {period}.",
+            "showAllTime": "Gesamten Zeitraum anzeigen"
+          }
+        }
+      },
+      "missingPayments": {
+        "title": "Hast du diesen Kredit schon vor dem Hinzufügen bezahlt?",
+        "description": "Der Kredit begann in {start}, aber die erste Zahlung hier stammt aus {first}. Verknüpfe die Zahlungen, die bereits in deinen Konten vorhanden sind.",
+        "link": "Frühere Zahlungen verknüpfen",
+        "notNow": "Jetzt nicht"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Nächste Zahlung",
+          "noPlan": "Lege eine geplante Zahlung fest, um deine nächste zu sehen.",
+          "principal": "Tilgung ~{amount}",
+          "interest": "Zinsen ~{amount}",
+          "today": "heute",
+          "inDays": "in {count} Tag | in {count} Tagen"
+        },
+        "payoff": {
+          "title": "Tilgung",
+          "debtFree": "Schuldenfrei",
+          "interestToCome": "Künftige Zinsen",
+          "balance": "Kontostand",
+          "schedule": "Ursprünglicher Plan",
+          "ahead": "{amount} im Voraus",
+          "behind": "{amount} im Rückstand",
+          "chartAria": "Bisheriger Kontostand und prognostizierte Tilgung"
+        },
+        "terms": {
+          "title": "Kreditkonditionen",
+          "seeAll": "Alle anzeigen",
+          "seeLess": "Weniger anzeigen"
+        },
+        "securedBy": {
+          "title": "Besichert durch",
+          "value": "Wert {amount}",
+          "equity": "Eigenkapital {amount}",
+          "ltv": "Beleihungsauslauf {percent}"
+        }
       },
       "events": {
-        "title": "Änderungsverlauf",
-        "empty": "Noch kein Verlauf – Zinsänderungen, Saldokorrekturen und Notizen werden hier angezeigt.",
         "rateChange": "Zinssatz geändert von {from}% auf {to}%",
         "termChange": "Laufzeit geändert von {from} auf {to} Monate",
         "plannedPaymentChange": "Geplante Zahlung geändert von {from} auf {to}",
@@ -180,11 +317,7 @@
         "balanceCorrection": "Offener Saldo korrigiert von {from} auf {to}"
       },
       "payments": {
-        "title": "Letzte Zahlungen",
-        "empty": "Für diesen Kredit wurden noch keine Zahlungen erfasst.",
-        "loadError": "Letzte Zahlungen konnten nicht geladen werden.",
-        "seeAll": "Alle anzeigen",
-        "allTitle": "Alle Zahlungen"
+        "loadError": "Letzte Zahlungen konnten nicht geladen werden."
       },
       "recordPayment": "Kreditrückzahlung erfassen",
       "payoffChart": {
@@ -195,6 +328,12 @@
         "applyConfirmTitle": "Als geplante Zahlung übernehmen?",
         "applyConfirmDescription": "Dies setzt die geplante monatliche Zahlung des Kredits auf {amount}.",
         "applySuccess": "Geplante Zahlung aktualisiert.",
+        "monthlyPrincipalLabel": "Monatliche Tilgung",
+        "fixedPrincipalHint": "Jeden Monat wird derselbe Tilgungsbetrag gezahlt; die Zinsen auf den Restbetrag kommen obendrauf.",
+        "applyAsFixedPrincipal": "Als feste Tilgung übernehmen",
+        "applyFixedConfirmTitle": "Feste Tilgung aktualisieren?",
+        "applyFixedConfirmDescription": "Feste monatliche Tilgung auf {amount} festlegen?",
+        "applyFixedSuccess": "Feste Tilgung aktualisiert.",
         "applyError": "Die geplante Zahlung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
         "belowInterest": "Diese Zahlung deckt die monatlichen Zinsen nicht ab, sodass der Saldo nie sinkt.",
         "paidOff": "Dieser Kredit ist abbezahlt – es gibt nichts mehr zu projizieren.",

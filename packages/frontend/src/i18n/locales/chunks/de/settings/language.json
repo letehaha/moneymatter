@@ -1,7 +1,7 @@
 {
   "settings": {
     "language": {
-      "title": "Sprache",
+      "title": "Sprache & Region",
       "description": "Anzeigesprache für die App-Oberfläche.",
       "community": {
         "title": "Community-Übersetzungen",
@@ -13,6 +13,9 @@
         "requestNote": "Möchtest du Crowdin lieber nicht nutzen? Schlage eine Sprache auf unserem {boardLink} vor.",
         "requestNoteLink": "Feature-Board",
         "action": "Auf Crowdin mithelfen"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

@@ -105,6 +105,32 @@ describe('FIRE settings slice', () => {
     expect(fetched.fire).toStrictEqual({ withdrawalRatePct: 3.5, birthYear: 1990, targetType: 'lean' });
   });
 
+  it('saves includeRealAssets, turns it off again and keeps the other fire keys', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { fire: { withdrawalRatePct: 3.5 } } });
+
+    await helpers.patchUserSettings({ raw: true, patch: { fire: { includeRealAssets: true } } });
+    expect((await helpers.getUserSettings({ raw: true })).fire).toStrictEqual({
+      withdrawalRatePct: 3.5,
+      includeRealAssets: true,
+    });
+
+    await helpers.patchUserSettings({ raw: true, patch: { fire: { includeRealAssets: false } } });
+    expect((await helpers.getUserSettings({ raw: true })).fire).toStrictEqual({
+      withdrawalRatePct: 3.5,
+      includeRealAssets: false,
+    });
+  });
+
+  it('rejects a non-boolean includeRealAssets and changes nothing', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { fire: { includeRealAssets: true } } });
+    const before = await helpers.getUserSettings({ raw: true });
+
+    const response = await helpers.patchUserSettings({ patch: { fire: { includeRealAssets: 'yes' } } });
+    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    expect(await helpers.getUserSettings({ raw: true })).toStrictEqual(before);
+  });
+
   it('rejects an unknown target type and changes nothing', async () => {
     await helpers.patchUserSettings({ raw: true, patch: { fire: { targetType: 'fat' } } });
     const before = await helpers.getUserSettings({ raw: true });
@@ -130,7 +156,7 @@ describe('FIRE settings slice', () => {
     await helpers.patchUserSettings({ raw: true, patch: { fire: { coastTargetAge: 60 } } });
 
     const fetched = await helpers.getUserSettings({ raw: true });
-    expect(fetched.dashboard?.widgets).toStrictEqual(widgets);
+    expect(fetched.dashboard?.widgets).toStrictEqual(widgets.map((widget) => ({ ...widget, id: widget.widgetId })));
     expect(fetched.fire).toStrictEqual({ coastTargetAge: 60 });
   });
 

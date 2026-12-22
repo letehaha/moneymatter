@@ -9,7 +9,7 @@ export const deleteImportBatchTool = defineTool({
   toolset: 'imports',
   access: 'delete',
   description:
-    'Undo an import: permanently delete every transaction the batch created, reverse the balance shift the import absorbed, and remove accounts the import created once they are empty. Irreversible: call list_import_batches first and check transactionCount. A batch of up to 1000 rows is deleted at once and returns { queued: false, deletedCount }. A larger batch runs as a background job and returns { queued: true, jobId }; follow it with get_import_batch_delete_status. While that job runs, writes are blocked. Refused when the batch touches an account that is now bank-connected, or while its import is still running.',
+    'Undo an import: permanently delete every transaction the batch created, reverse the balance shift the import absorbed, and remove accounts the import created once they are empty. Irreversible: call list_import_batches first and check transactionCount. A batch of up to 1000 rows is deleted at once and returns { queued: false, deletedCount }. A larger batch runs as a background job and returns { queued: true, jobId }; follow it with get_import_batch_delete_status. While that job runs, writes are blocked. On a bank-connected account the current balance stays with the bank: the rows are deleted and, when the account has a bankSeamAt (see get_account), the opening balance is rebuilt from the rows before it. A row a bank sync has since merged into stays a bank transaction. Refused while a bank-connected account in the batch still awaits its first sync, or while its import is still running.',
   input: {
     batchId: recordId().describe('The batchId of the import to undo, from list_import_batches.'),
     deleteLinkedTransfers: z

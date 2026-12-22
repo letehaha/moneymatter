@@ -120,6 +120,17 @@
         @update:model-value="resetFeedback"
       />
 
+      <SelectField
+        v-if="isCustomProvider"
+        :model-value="selectedReasoningOption"
+        :values="REASONING_OPTIONS"
+        :label-key="(opt: ReasoningOption) => t(opt.labelKey)"
+        value-key="id"
+        :label="$t('settings.ai.connections.form.reasoningEffortLabel')"
+        :disabled="isBusy"
+        @update:model-value="handleReasoningChange"
+      />
+
       <p v-if="formError" class="text-destructive-text text-sm">{{ formError }}</p>
 
       <div v-if="testResult" class="flex items-start gap-2 text-sm">
@@ -176,6 +187,7 @@ import { useAiConnections } from '@/composable/data-queries/use-ai-connections';
 import { extractApiErrorMessage } from '@/js/errors';
 import {
   AIConnectionInfo,
+  AIReasoningEffort,
   AI_CONNECTION_NAME_MAX_LENGTH,
   AI_MODEL_NAME_MAX_LENGTH,
   AI_PROVIDER,
@@ -208,12 +220,27 @@ const {
   isTestingConnection,
 } = useAiConnections();
 
+type ReasoningOptionId = AIReasoningEffort | 'default';
+interface ReasoningOption {
+  id: ReasoningOptionId;
+  labelKey: string;
+}
+
+const REASONING_OPTIONS: ReasoningOption[] = [
+  { id: 'default', labelKey: 'settings.ai.connections.form.reasoningOptions.default' },
+  { id: 'none', labelKey: 'settings.ai.connections.form.reasoningOptions.none' },
+  { id: 'low', labelKey: 'settings.ai.connections.form.reasoningOptions.low' },
+  { id: 'medium', labelKey: 'settings.ai.connections.form.reasoningOptions.medium' },
+  { id: 'high', labelKey: 'settings.ai.connections.form.reasoningOptions.high' },
+];
+
 const selectedPreset = ref<AiConnectionPreset>(AI_CONNECTION_PRESETS[0]!);
 const form = reactive({
   name: '',
   baseUrl: '',
   model: '',
   apiKey: '',
+  reasoningEffort: 'default' as ReasoningOptionId,
 });
 
 const formError = ref('');
@@ -243,6 +270,7 @@ watch(
     form.baseUrl = base?.baseUrl ?? '';
     form.model = base?.model ?? '';
     form.apiKey = '';
+    form.reasoningEffort = base?.reasoningEffort ?? 'default';
     isRemoveKeyDialogOpen.value = false;
     resetFeedback();
   },
@@ -264,6 +292,12 @@ const trimmedBaseUrl = computed(() => form.baseUrl.trim());
 const trimmedModel = computed(() => form.model.trim());
 const requestBaseUrl = computed(() => (isCustomProvider.value ? trimmedBaseUrl.value : undefined));
 const requestApiKey = computed(() => typedKey.value || undefined);
+const selectedReasoningOption = computed(
+  () => REASONING_OPTIONS.find((option) => option.id === form.reasoningEffort) ?? REASONING_OPTIONS[0]!,
+);
+const requestReasoningEffort = computed<AIReasoningEffort | undefined>(() =>
+  isCustomProvider.value && form.reasoningEffort !== 'default' ? form.reasoningEffort : undefined,
+);
 
 /** A duplicate reuses the source's stored key until the user types one. */
 const borrowedKeySource = computed(() => {
@@ -304,6 +338,12 @@ const handlePresetChange = (preset: AiConnectionPreset | null) => {
   form.baseUrl = preset.baseUrl ?? '';
   form.model = '';
   form.apiKey = '';
+  form.reasoningEffort = 'default';
+  resetFeedback();
+};
+
+const handleReasoningChange = (option: ReasoningOption | null) => {
+  form.reasoningEffort = option?.id ?? 'default';
   resetFeedback();
 };
 
@@ -319,6 +359,7 @@ const handleSave = async () => {
         name: form.name.trim(),
         model: trimmedModel.value,
         baseUrl: requestBaseUrl.value,
+        reasoningEffort: isCustomProvider.value ? (requestReasoningEffort.value ?? null) : undefined,
         // A blank field keeps whatever key is already stored
         apiKey: requestApiKey.value,
       });
@@ -328,6 +369,7 @@ const handleSave = async () => {
         name: form.name.trim(),
         model: trimmedModel.value,
         baseUrl: requestBaseUrl.value,
+        reasoningEffort: requestReasoningEffort.value,
         apiKey: requestApiKey.value,
         keyFromConnectionId: borrowedKeySource.value?.id,
       });

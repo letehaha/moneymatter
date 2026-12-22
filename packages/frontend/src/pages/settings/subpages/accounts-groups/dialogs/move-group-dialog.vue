@@ -67,7 +67,7 @@ const submit = () => {
         :model-value="selectedOption"
         :values="options"
         label-key="label"
-        :value-key="(option) => option.id ?? ''"
+        :value-key="(option) => option.id ?? 'no-parent'"
         :label="$t('settings.accountGroups.dialogs.move.parentLabel')"
         :placeholder="$t('settings.accountGroups.dialogs.move.parentPlaceholder')"
         with-search

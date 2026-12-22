@@ -1,5 +1,5 @@
 import type { AccountGroups } from '@/common/types/models';
-import { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, AccountModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { collectGroupAccounts, flattenAccounts, sumAccountsBaseBalance } from './account-totals';
@@ -13,6 +13,7 @@ const makeAccount = (partial: {
   creditLimit?: number;
   refCreditLimit?: number;
   currencyCode?: string;
+  accountCategory?: ACCOUNT_CATEGORIES;
 }): AccountModel =>
   ({
     currentBalance: 0,
@@ -89,6 +90,20 @@ describe('sumAccountsBaseBalance', () => {
     expect(
       sumAccountsBaseBalance({ accounts: [account], baseCurrencyCode: 'USD', includeCreditLimit: true }).total,
     ).toBe(-600);
+  });
+
+  it('keeps the credit limit of an asset out of the total even when the setting is enabled', () => {
+    const asset = makeAccount({
+      currentBalance: 10_000,
+      refCurrentBalance: 10_000,
+      creditLimit: 200,
+      refCreditLimit: 200,
+      accountCategory: ACCOUNT_CATEGORIES.asset,
+    });
+
+    expect(sumAccountsBaseBalance({ accounts: [asset], baseCurrencyCode: 'USD', includeCreditLimit: true }).total).toBe(
+      10_000,
+    );
   });
 
   it('never flags approximate when the base currency is unknown', () => {

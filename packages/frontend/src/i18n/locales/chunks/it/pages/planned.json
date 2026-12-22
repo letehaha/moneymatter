@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Settimanale",
         "biweekly": "Bisettimanale",
+        "semiMonthly": "Due volte al mese",
         "monthly": "Mensile",
         "quarterly": "Trimestrale",
         "semiAnnual": "Semestrale",
@@ -104,6 +105,28 @@
         "intervalUnitLabel": "Unità",
         "intervalUnitPlaceholder": "Selezionare un'unità",
         "validationIntervalCount": "Inserire un numero intero da 1 a {max}",
+        "semiMonthly": {
+          "firstDayLabel": "Primo giorno di pagamento",
+          "secondDayLabel": "Secondo giorno di pagamento",
+          "dayPlaceholder": "Selezionare un giorno",
+          "lastDay": "Ultimo giorno",
+          "validationTooClose": "Scegliere giorni distanti almeno {days} giorni, anche a febbraio"
+        },
+        "weekendShift": {
+          "toggleLabel": "Spostare i pagamenti del fine settimana a un giorno feriale",
+          "directionLabel": "Spostare a",
+          "directionPlaceholder": "Selezionare un giorno feriale",
+          "before": "Venerdì precedente",
+          "after": "Lunedì successivo",
+          "hint": "Una scadenza di sabato o domenica viene spostata al giorno feriale scelto."
+        },
+        "lastDay": {
+          "toggleLabel": "Pagare l'ultimo giorno di ogni mese",
+          "hint": "Segue la durata di ogni mese. Disattivare per pagare sempre il giorno {day}."
+        },
+        "schedulePreview": {
+          "label": "Date di pagamento in scadenza"
+        },
         "startDateLabel": "Data di inizio",
         "endDateLabel": "Data di fine",
         "accountLabel": "Conto",
@@ -122,7 +145,7 @@
         "notesPlaceholder": "Note facoltative su questo abbonamento",
         "update": "Aggiorna",
         "create": "Crea",
-        "rulesCount": "{count} regole di abbinamento configurate",
+        "rulesCount": "{count} regola di abbinamento configurata | {count} regole di abbinamento configurate",
         "validationAmountCurrency": "Importo e valuta devono essere indicati insieme.",
         "validationSubscriptionRequiresAmount": "Gli abbonamenti richiedono un importo e una valuta.",
         "typeInstallmentDesc": "Acquisto finanziato pagato con un numero fisso di rate",
@@ -170,7 +193,8 @@
           "note": "Nota",
           "amount": "Importo",
           "transactionType": "Tipo di transazione",
-          "account": "Conto"
+          "account": "Conto",
+          "payee": "Beneficiario"
         },
         "transactionTypeOptions": {
           "income": "Entrata",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "Ancora nessun periodo di pagamento.",
         "dueOn": "Scadenza {date}",
         "paidAt": "Pagato il {date}",
+        "movedFrom": "Data originale: {date}",
         "viewTransaction": "Visualizza transazione",
         "paymentInTrash": "Pagamento nel Cestino",
         "actions": {
           "markPaid": "Segna pagato",
-          "skip": "Salta"
+          "skip": "Salta",
+          "move": "Sposta data"
         },
         "tooltips": {
           "markAsPaid": "Segna come pagato",
           "skip": "Salta",
           "unlinkTransaction": "Scollega transazione",
-          "revert": "Annulla"
+          "revert": "Annulla",
+          "move": "Spostare questo pagamento a un altro giorno"
         },
         "dialogs": {
           "revertTitle": "Annulla periodo",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "La transazione collegata verrà scollegata e questo periodo verrà segnato come non pagato.",
           "revertDescriptionDeletesTransaction": "La transazione generata verrà eliminata e questo periodo verrà segnato come non pagato."
         },
+        "moveDialog": {
+          "title": "Spostare questo pagamento",
+          "description": "Viene spostato solo questo pagamento. I successivi mantengono la loro pianificazione.",
+          "thisPayment": "Questo pagamento",
+          "nextPayment": "Pagamento successivo, invariato",
+          "hint": "Scegliere un giorno qualsiasi da oggi fino al pagamento successivo.",
+          "usePlanned": "Usa la data pianificata",
+          "submit": "Sposta pagamento"
+        },
         "notifications": {
           "periodSkipped": "Periodo saltato",
           "skipFailed": "Impossibile saltare il periodo",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Scollegamento della transazione non riuscito",
           "periodReverted": "Periodo annullato",
           "revertFailed": "Impossibile annullare il periodo",
-          "transactionLoadFailed": "Caricamento della transazione non riuscito"
+          "transactionLoadFailed": "Caricamento della transazione non riuscito",
+          "periodMoved": "Nuova data del pagamento: {date}",
+          "moveFailed": "Impossibile spostare il pagamento. Riprovare."
         }
       },
       "actions": {

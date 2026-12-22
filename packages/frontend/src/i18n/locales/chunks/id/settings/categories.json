@@ -18,6 +18,13 @@
         "placeholder": "Pilih kategori induk",
         "hiddenHint": "Kategori yang tidak dapat digunakan sebagai induk disembunyikan dari daftar."
       },
+      "defaultCategory": {
+        "label": "Default category",
+        "description": "Used when a transaction, such as a loan payment, is saved without a category.",
+        "placeholder": "Select a category",
+        "saveSuccess": "Default category updated",
+        "saveError": "Couldn't update the default category"
+      },
       "moveDialog": {
         "title": "Pindahkan “{name}”",
         "description": "Pilih kategori induk baru.",

@@ -14,9 +14,12 @@ import AccountGroup from '@models/accounts-groups/account-groups.model';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import BudgetLines from '@models/budget-lines.model';
+import BudgetPlans from '@models/budget-plans.model';
 import Categories from '@models/categories.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Portfolios from '@models/investments/portfolios.model';
+import WatchlistAlerts from '@models/investments/watchlist-alerts.model';
+import WatchlistItems from '@models/investments/watchlist-items.model';
 import Notifications from '@models/notifications.model';
 import Payees from '@models/payees.model';
 import SubscriptionCandidates from '@models/subscription-candidates.model';
@@ -129,10 +132,12 @@ async function rewriteColumn({
 export async function remapEmbeddedReferences({
   archive,
   insertedIds,
+  securitiesRemap,
   transaction,
 }: {
   archive: ParsedArchive;
   insertedIds: InsertedIds;
+  securitiesRemap: Map<string, string>;
   transaction: Transaction;
 }): Promise<void> {
   // DB table names read live so they can't drift from the models.
@@ -147,10 +152,13 @@ export async function remapEmbeddedReferences({
     accountGroups: String(AccountGroup.getTableName()),
     bankConnections: String(BankDataProviderConnections.getTableName()),
     transactionAutomations: String(TransactionAutomations.getTableName()),
+    portfolios: String(Portfolios.getTableName()),
+    watchlistItems: String(WatchlistItems.getTableName()),
+    watchlistAlerts: String(WatchlistAlerts.getTableName()),
   };
 
   // Shared by the two link tables that snapshot a transaction's pre-link state.
-  // Only categoryId/accountId are owned ids; transferId is a shared token — leave it.
+  // Only categoryId/accountId/linkedAssetId are owned ids; transferId is a shared token — leave it.
   const mutateOriginalTransactionState = ({ draft }: { draft: unknown }): void => {
     if (typeof draft !== 'object' || draft === null) return;
     const state = (draft as { originalTransactionState?: unknown }).originalTransactionState;
@@ -160,6 +168,8 @@ export async function remapEmbeddedReferences({
       s.categoryId = remapId({ insertedIds, targetTable: tables.categories, oldId: s.categoryId });
     if (typeof s.accountId === 'string')
       s.accountId = remapId({ insertedIds, targetTable: tables.accounts, oldId: s.accountId });
+    if (typeof s.linkedAssetId === 'string')
+      s.linkedAssetId = remapId({ insertedIds, targetTable: tables.accounts, oldId: s.linkedAssetId });
   };
 
   // 1. SubscriptionCandidates.sampleTransactionIds[] → Transactions.
@@ -194,7 +204,8 @@ export async function remapEmbeddedReferences({
     mutate: mutateCategorizationMeta,
   });
 
-  // 2b. Transactions.paymentLinkSnapshot → categoryId, payeeId, tagIds[], categorizationMeta.
+  // 2b. Transactions.paymentLinkSnapshot → categoryId, payeeId, linkedAssetId, tagIds[],
+  //     categorizationMeta.
   //     Rows whose payment was not restored had the snapshot cleared, so they are skipped.
   await rewriteColumn({
     model: Transactions,
@@ -211,12 +222,14 @@ export async function remapEmbeddedReferences({
         snapshot.categoryId = remapId({ insertedIds, targetTable: tables.categories, oldId: snapshot.categoryId });
       if (typeof snapshot.payeeId === 'string')
         snapshot.payeeId = remapId({ insertedIds, targetTable: tables.payees, oldId: snapshot.payeeId });
+      if (typeof snapshot.linkedAssetId === 'string')
+        snapshot.linkedAssetId = remapId({ insertedIds, targetTable: tables.accounts, oldId: snapshot.linkedAssetId });
       remapIdArrayInPlace({ arr: snapshot.tagIds, targetTable: tables.tags, insertedIds });
       mutateCategorizationMeta({ draft: snapshot.categorizationMeta });
     },
   });
 
-  // 3. Subscriptions.matchingRules → rules[] with field 'accountId', value → Accounts.
+  // 3. Subscriptions.matchingRules → rules[] with field 'accountId' / 'payeeId', value → Accounts / Payees.
   await rewriteColumn({
     model: Subscriptions,
     fileName: 'subscriptions',
@@ -231,6 +244,8 @@ export async function remapEmbeddedReferences({
       for (const rule of rules) {
         if (rule && rule.field === 'accountId' && typeof rule.value === 'string')
           rule.value = remapId({ insertedIds, targetTable: tables.accounts, oldId: rule.value });
+        if (rule && rule.field === 'payeeId' && typeof rule.value === 'string')
+          rule.value = remapId({ insertedIds, targetTable: tables.payees, oldId: rule.value });
       }
     },
   });
@@ -290,7 +305,8 @@ export async function remapEmbeddedReferences({
     },
   });
 
-  // 6. Notifications.payload → trackerId (Trackers), tagId (Tags), transactionIds[] (Transactions).
+  // 6. Notifications.payload → trackerId (Trackers), tagId (Tags), transactionIds[] (Transactions),
+  //    and a watchlist alert's portfolioId, itemId, alertId and securityId (resolved catalog id).
   //    Share payloads' invitationId/shareId/resourceId reference cross-user data
   //    that isn't restored, so they're left verbatim.
   await rewriteColumn({
@@ -307,10 +323,17 @@ export async function remapEmbeddedReferences({
         p.trackerId = remapId({ insertedIds, targetTable: tables.trackers, oldId: p.trackerId });
       if (typeof p.tagId === 'string') p.tagId = remapId({ insertedIds, targetTable: tables.tags, oldId: p.tagId });
       remapIdArrayInPlace({ arr: p.transactionIds, targetTable: tables.transactions, insertedIds });
+      if (typeof p.portfolioId === 'string')
+        p.portfolioId = remapId({ insertedIds, targetTable: tables.portfolios, oldId: p.portfolioId });
+      if (typeof p.itemId === 'string')
+        p.itemId = remapId({ insertedIds, targetTable: tables.watchlistItems, oldId: p.itemId });
+      if (typeof p.alertId === 'string')
+        p.alertId = remapId({ insertedIds, targetTable: tables.watchlistAlerts, oldId: p.alertId });
+      if (typeof p.securityId === 'string') p.securityId = securitiesRemap.get(p.securityId) ?? p.securityId;
     },
   });
 
-  // 7. PortfolioTransfers.metaData.originalTransactionState → categoryId, accountId.
+  // 7. PortfolioTransfers.metaData.originalTransactionState → categoryId, accountId, linkedAssetId.
   await rewriteColumn({
     model: PortfolioTransfers,
     fileName: 'portfolio-transfers',
@@ -321,7 +344,7 @@ export async function remapEmbeddedReferences({
     mutate: mutateOriginalTransactionState,
   });
 
-  // 8. VentureEventLinks.metaData.originalTransactionState → categoryId, accountId.
+  // 8. VentureEventLinks.metaData.originalTransactionState → categoryId, accountId, linkedAssetId.
   await rewriteColumn({
     model: VentureEventLinks,
     fileName: 'venture-event-links',
@@ -337,6 +360,17 @@ export async function remapEmbeddedReferences({
     model: BudgetLines,
     fileName: 'budget-lines',
     column: 'archivedCategoryIds',
+    archive,
+    insertedIds,
+    transaction,
+    mutate: ({ draft }) => remapIdArrayInPlace({ arr: draft, targetTable: tables.categories, insertedIds }),
+  });
+
+  // 10. BudgetPlans.ignoredCategoryIds[] → Categories.
+  await rewriteColumn({
+    model: BudgetPlans,
+    fileName: 'budget-plans',
+    column: 'ignoredCategoryIds',
     archive,
     insertedIds,
     transaction,
@@ -378,6 +412,7 @@ export function remapSavedTransactionViewIds({
     accountIds: Accounts,
     categoryIds: Categories,
     tagIds: Tags,
+    excludedTagIds: Tags,
     payeeIds: Payees,
     trackerIds: Trackers,
     excludedTrackerIds: Trackers,

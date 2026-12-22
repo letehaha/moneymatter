@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Nucleo Familiare",
-      "description": "Condividere l'accesso a tutti i conti posseduti con persone di fiducia. I membri vedono i conti e, con accesso in scrittura, possono registrarvi transazioni.",
       "myHousehold": {
         "title": "Il mio Nucleo Familiare",
         "description": "Le persone qui elencate hanno accesso a tutti i conti posseduti. Le condivisioni dei singoli conti hanno sempre la priorità sull'accesso del nucleo familiare."
@@ -11,9 +9,9 @@
       "noMembers": "Nessuno fa ancora parte del nucleo familiare.",
       "loadMembersError": "Impossibile caricare il nucleo",
       "permissions": {
-        "read": "Lettura",
-        "write": "Scrittura",
-        "manage": "Gestione"
+        "read": "Solo visualizzazione",
+        "write": "Può modificare",
+        "manage": "Può gestire"
       },
       "writeScope": {
         "all": "Può modificare qualsiasi transazione",
@@ -38,8 +36,8 @@
         "error": "Impossibile rimuovere questo membro."
       },
       "permissionChange": {
-        "setRead": "Imposta sola lettura",
-        "setWrite": "Consenti accesso in scrittura",
+        "setRead": "Imposta solo visualizzazione",
+        "setWrite": "Consenti modifica",
         "success": "Autorizzazioni aggiornate.",
         "error": "Impossibile aggiornare i permessi."
       },
@@ -71,6 +69,12 @@
         "resendError": "Impossibile inviare l'invito.",
         "resendDeliveryFailed": "Invito aggiornato, ma l'email non può essere inviata. Riprova più tardi."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Condivisione",
+      "description": "Chi può vedere le finanze e cosa viene condiviso da altri utenti."
     }
   }
 }

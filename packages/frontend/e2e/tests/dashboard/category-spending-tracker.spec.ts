@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { completeOnboarding, createAccount } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
+import { addDashboardWidgets, waitForSettingsSave } from '../../helpers/dashboard';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
 
 const CURRENCY = 'USD';
@@ -40,38 +41,10 @@ test.describe('Category Spending Tracker Widget', () => {
     await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
   });
 
-  test('add widget to dashboard via edit mode', async ({ page }) => {
-    // Enter dashboard edit mode
-    const customizeBtn = page.getByRole('button', { name: /customize/i }).first();
-    await expect(customizeBtn).toBeVisible({ timeout: 10_000 });
-    await customizeBtn.click();
+  test('add widget to dashboard from Customize', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Customize' })).toBeEnabled({ timeout: 10_000 });
+    await addDashboardWidgets({ page, widgetIds: ['category-spending-tracker'] });
 
-    // Find the add widgets panel and click the category tracker widget
-    const addPanel = page.locator('.border-dashed').filter({ hasText: /add/i }).last();
-    await expect(addPanel).toBeVisible({ timeout: 5_000 });
-
-    const categoryWidgetBtn = addPanel
-      .locator('button')
-      .filter({ hasText: /categor/i })
-      .first();
-    await expect(categoryWidgetBtn).toBeVisible();
-    await categoryWidgetBtn.click();
-
-    // Save the dashboard layout. The Done button click is fire-and-forget — the underlying
-    // mutateAsync persists settings asynchronously. Wait for edit mode to exit (Customize
-    // button re-appears) before moving on, otherwise the next test may race the in-flight
-    // PUT and see stale settings.
-    const doneBtn = page.getByRole('button', { name: /done/i }).first();
-    await expect(doneBtn).toBeVisible();
-    await doneBtn.click();
-
-    // Wait for edit mode to exit so we know the save has fully committed in the UI. This is
-    // a synchronization point — `isEditMode.value = false` only fires after `mutateAsync`
-    // resolves in `saveLayout`, so the PUT must have completed before this assertion passes.
-    await expect(customizeBtn).toBeVisible({ timeout: 30_000 });
-    await expect(doneBtn).not.toBeVisible();
-
-    // Verify widget appears with ghost slots
     const widget = page.getByTestId('widget-category-spending-tracker');
     await expect(widget).toBeVisible({ timeout: 10_000 });
     await expect(widget.getByTestId('cst-add-slot').first()).toBeVisible();
@@ -87,7 +60,9 @@ test.describe('Category Spending Tracker Widget', () => {
     // Select "Food" from the picker dialog
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const saved = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Food' }).first().click();
+    await saved;
 
     // Verify dialog closes and category appears
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
@@ -108,7 +83,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await expect(dialog.locator('button').filter({ hasText: 'Food' }).first()).toBeDisabled();
 
     // Select "Shopping"
+    const saved = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Shopping' }).first().click();
+    await saved;
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
 
     // Both categories visible
@@ -126,7 +103,9 @@ test.describe('Category Spending Tracker Widget', () => {
 
     // Remove "Shopping" via its trash button
     const shoppingRow = widget.locator('.cursor-pointer').filter({ hasText: 'Shopping' });
+    const saved = waitForSettingsSave({ page });
     await shoppingRow.getByTestId('cst-remove-category').click();
+    await saved;
 
     // Exit customize mode
     await widget.getByTestId('cst-customize-toggle').click();
@@ -144,7 +123,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await widget.getByTestId('cst-add-slot').first().click();
     let dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const added = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Shopping' }).first().click();
+    await added;
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
     await expect(widget.getByText('Shopping')).toBeVisible({ timeout: 10_000 });
 
@@ -162,7 +143,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await expect(dialog.locator('button').filter({ hasText: 'Food' }).first()).toBeDisabled();
 
     // Select Housing to replace Shopping
+    const replaced = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Housing' }).first().click();
+    await replaced;
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
 
     // Housing appears, Shopping gone
@@ -206,7 +189,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await page.waitForTimeout(300);
 
     // Exit customize mode (persists the new order)
+    const saved = waitForSettingsSave({ page });
     await widget.getByTestId('cst-customize-toggle').click();
+    await saved;
 
     // Reload page to verify order persisted
     await page.reload();

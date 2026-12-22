@@ -5,33 +5,35 @@ import BankDataProviderConnections from '@models/bank-data-provider-connections.
 import { withTransaction } from '@root/services/common/with-transaction';
 
 import { EnableBankingProvider } from '../enablebanking';
+import { PlaidProvider } from '../plaid';
 import { isProviderAvailableForUser } from '../provider-availability';
 import { bankProviderRegistry } from '../registry';
 
-export const connectProvider = withTransaction(
+const connectProviderInTransaction = withTransaction(
   async ({
     providerType,
     userId,
     credentials,
     providerName,
+    externalUrl,
   }: {
     providerType: BANK_PROVIDER_TYPE;
     userId: number;
     credentials: Record<string, unknown>;
     providerName?: string;
+    externalUrl?: string | null;
   }): Promise<{ connectionId: string; authUrl?: string; message: string }> => {
-    if (!(await isProviderAvailableForUser({ userId, providerType }))) {
-      throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
-    }
-
     const provider = bankProviderRegistry.get(providerType);
 
     // Create connection (stores encrypted credentials)
     const connectionId = await provider.connect(userId, credentials);
 
-    // Update provider name if provided
-    if (providerName) {
-      await BankDataProviderConnections.update({ providerName: providerName }, { where: { id: connectionId } });
+    // Update provider name or external URL if provided
+    const patch: { providerName?: string; externalUrl?: string | null } = {};
+    if (providerName) patch.providerName = providerName;
+    if (externalUrl !== undefined) patch.externalUrl = externalUrl;
+    if (Object.keys(patch).length > 0) {
+      await BankDataProviderConnections.update(patch, { where: { id: connectionId } });
     }
 
     // For Enable Banking, get the authorization URL
@@ -50,3 +52,14 @@ export const connectProvider = withTransaction(
     };
   },
 );
+
+// Plaid connects outside a transaction: it must see its own create fail to remove the exchanged Item.
+export const connectProvider = async (params: Parameters<typeof connectProviderInTransaction>[0]) => {
+  if (!(await isProviderAvailableForUser({ userId: params.userId, providerType: params.providerType }))) {
+    throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
+  }
+  if (params.providerType !== BANK_PROVIDER_TYPE.PLAID) return connectProviderInTransaction(params);
+  const provider = bankProviderRegistry.get(params.providerType) as PlaidProvider;
+  const connectionId = await provider.connectWithDetails(params);
+  return { connectionId, authUrl: undefined, message: 'Provider connected successfully' };
+};

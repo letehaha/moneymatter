@@ -65,6 +65,7 @@ export interface SidebarSectionsConfig {
   ventures: boolean;
   vehicles: boolean;
   loans: boolean;
+  assets: boolean;
 }
 
 // How fiat amounts render their currency: `symbol` disambiguates (CA$, A$, SGD), `narrowSymbol`
@@ -72,3 +73,65 @@ export interface SidebarSectionsConfig {
 // user-settings JSONB; the backend Zod enum is built straight off this tuple.
 export const CURRENCY_DISPLAY_PREFERENCES = ['symbol', 'narrowSymbol'] as const;
 export type CurrencyDisplayPreference = (typeof CURRENCY_DISPLAY_PREFERENCES)[number];
+
+export const COLOR_THEME_PRESETS = [
+  'violet',
+  'midnight',
+  'iris',
+  'ink',
+  'slate',
+  'teal',
+  'sunset',
+  'ruby',
+  'amber',
+] as const;
+export type ColorThemePreset = (typeof COLOR_THEME_PRESETS)[number];
+export const DEFAULT_COLOR_THEME: ColorThemePreset = 'violet';
+export const COLOR_THEME_IDS = [...COLOR_THEME_PRESETS, 'custom'] as const;
+export type ColorThemeId = (typeof COLOR_THEME_IDS)[number];
+
+export const COLOR_THEME_BACKGROUNDS = ['plain', 'warm', 'cool', 'accent'] as const;
+export type ColorThemeBackground = (typeof COLOR_THEME_BACKGROUNDS)[number];
+export const COLOR_THEME_STRENGTHS = ['subtle', 'medium', 'strong'] as const;
+export type ColorThemeStrength = (typeof COLOR_THEME_STRENGTHS)[number];
+
+export const COLOR_THEME_HEX_PATTERN = /^#[0-9a-f]{6}$/i;
+
+export interface CustomColorTheme {
+  accent: string;
+  /** `null` derives the dark-mode accent from `accent`. */
+  darkAccent: string | null;
+  background: ColorThemeBackground;
+  strength: ColorThemeStrength;
+}
+
+// Account-wide; light/dark/system mode stays per device. The backend Zod schema is asserted to
+// infer exactly this shape.
+export interface ColorThemeSettings {
+  light?: ColorThemeId;
+  /** Read only while `separateDark` is on; otherwise `light` covers both modes. */
+  dark?: ColorThemeId;
+  separateDark?: boolean;
+  custom?: CustomColorTheme;
+}
+
+export const DASHBOARD_GRID_COLS = 12;
+export const DASHBOARD_WIDGET_MAX_H = 48;
+export const DASHBOARD_DENSITIES = ['tight', 'compact', 'standard'] as const;
+export type DashboardDensity = (typeof DASHBOARD_DENSITIES)[number];
+
+/** `widgetId` names the widget type and `id` the instance; a missing `id` becomes `widgetId`, or `widgetId-2`, `-3`… once taken. */
+export const assignDashboardWidgetIds = <T extends { widgetId: string; id?: string }>({
+  widgets,
+}: {
+  widgets: T[];
+}): (T & { id: string })[] => {
+  const taken = new Set(widgets.flatMap((widget) => (widget.id ? [widget.id] : [])));
+  return widgets.map((widget) => {
+    if (widget.id) return widget as T & { id: string };
+    let id = widget.widgetId;
+    for (let n = 2; taken.has(id); n++) id = `${widget.widgetId}-${n}`;
+    taken.add(id);
+    return { ...widget, id };
+  });
+};

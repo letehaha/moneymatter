@@ -18,7 +18,13 @@
         "add": "Add",
         "loadingMore": "Loading more...",
         "unlinkError": "Failed to unlink transactions",
-        "addError": "Failed to add transactions"
+        "addError": "Failed to add transactions",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {
@@ -42,14 +48,9 @@
       "transactionsLinked": "{count} transaction linked to this tracker | {count} transactions linked to this tracker",
       "tabs": {
         "statistics": "Statistics",
-        "transactions": "Transactions",
-        "sharing": "Sharing"
+        "transactions": "Transactions"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Categories",
-          "timeline": "Timeline"
-        },
         "errorTitle": "Failed to load statistics",
         "errorDescription": "Something went wrong while loading the data. Please try again later.",
         "noDataTitle": "No spending data",

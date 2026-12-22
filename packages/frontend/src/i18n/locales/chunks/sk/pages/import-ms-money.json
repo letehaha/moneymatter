@@ -38,7 +38,7 @@
             "currentBalancePlaceholder": "Nechajte prázdne, ak chcete použiť importovaný súčet",
             "willCreateHint": "Vytvorí sa v mene {currency}.",
             "currencyNotInFile": "Nie je v súbore",
-            "skippedNote": "Preskočí sa účtov: {count}. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú."
+            "skippedNote": "{count} účet sa preskočí. Jeho transakcie — a akékoľvek prevody z neho alebo naň — sa neimportujú. | {count} účty sa preskočia. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú. | {count} účtov sa preskočí. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú."
           },
           "categories": {
             "sectionTitle": "Kategórie"
@@ -69,22 +69,22 @@
           "warningsTitle": "Niektoré veci boli vynechané",
           "warningsHint": "Tieto riadky nie sú súčasťou importu.",
           "warnings": {
-            "accountTypeUnsupported": "Preskočené účty: {count}",
-            "orphanRowSkipped": "Preskočené transakcie: {count}",
-            "transferCounterpartNotImported": "Strany prevodu importované ako mimo peňaženky: {count}",
-            "rowLimitReached": "Vynechané transakcie nad limit: {count}",
-            "accountCurrencyMissing": "Účty bez uvedenej meny v súbore: {count} — použila sa vaša základná mena, ak to nie je správne, zmeňte ju v kroku s účtami",
-            "rowMissingDate": "Preskočené transakcie bez čitateľného dátumu: {count}",
-            "accountNameMissing": "Účty bez názvu: {count}",
-            "accountNameDuplicated": "Účty so zhodným názvom: {count}",
-            "rowAmountUnreadable": "Preskočené transakcie bez čitateľnej sumy: {count}",
-            "fileSchemaUnexpected": "Nájdené neočakávané problémy so štruktúrou súboru: {count}"
+            "accountTypeUnsupported": "Preskočený {count} účet | Preskočené {count} účty | Preskočených {count} účtov",
+            "orphanRowSkipped": "Preskočená {count} transakcia | Preskočené {count} transakcie | Preskočených {count} transakcií",
+            "transferCounterpartNotImported": "{count} strana prevodu importovaná ako mimo peňaženky | {count} strany prevodu importované ako mimo peňaženky | {count} strán prevodu importovaných ako mimo peňaženky",
+            "rowLimitReached": "{count} transakcia nad limit bola vynechaná | {count} transakcie nad limit boli vynechané | {count} transakcií nad limit bolo vynechaných",
+            "accountCurrencyMissing": "{count} účet nemal v súbore menu, preto sa použila vaša základná mena — ak to nie je správne, zmeňte ju v kroku s účtami | {count} účty nemali v súbore menu, preto sa použila vaša základná mena — ak to nie je správne, zmeňte ju v kroku s účtami | {count} účtov nemalo v súbore menu, preto sa použila vaša základná mena — ak to nie je správne, zmeňte ju v kroku s účtami",
+            "rowMissingDate": "{count} transakcia bez čitateľného dátumu bola preskočená | {count} transakcie bez čitateľného dátumu boli preskočené | {count} transakcií bez čitateľného dátumu bolo preskočených",
+            "accountNameMissing": "{count} účet nemal názov | {count} účty nemali názov | {count} účtov nemalo názov",
+            "accountNameDuplicated": "{count} účet mal rovnaký názov | {count} účty mali rovnaký názov | {count} účtov malo rovnaký názov",
+            "rowAmountUnreadable": "{count} transakcia bez čitateľnej sumy bola preskočená | {count} transakcie bez čitateľnej sumy boli preskočené | {count} transakcií bez čitateľnej sumy bolo preskočených",
+            "fileSchemaUnexpected": "Nájdený {count} neočakávaný problém so štruktúrou súboru | Nájdené {count} neočakávané problémy so štruktúrou súboru | Nájdených {count} neočakávaných problémov so štruktúrou súboru"
           },
           "includeVoided": {
-            "label": "Importovať zrušené transakcie ({count})",
+            "label": "Importovať {count} zrušenú transakciu | Importovať {count} zrušené transakcie | Importovať {count} zrušených transakcií",
             "hint": "Microsoft Money uchováva zrušené záznamy v registri, no nikdy ich nepremietne do zostatku, preto sa importujú s nulovou sumou a označením „Void\" — so zachovaním dátumu, protistrany, kategórie, poznámky a čísla šeku."
           },
-          "duplicatesTitle": "Možné duplicity: {count}",
+          "duplicatesTitle": "{count} možná duplicita | {count} možné duplicity | {count} možných duplicít",
           "duplicatesHint": "Tieto vyzerajú ako transakcie, ktoré už máte. Označte riadok, ak ho chcete napriek tomu importovať; neoznačené duplicity sa preskočia.",
           "back": "Späť",
           "importing": "Spúšťanie importu…",
@@ -103,7 +103,7 @@
         "done": {
           "successTitle": "Import dokončený",
           "successDescription": "Všetko z vášho súboru Money je teraz vo vašom účte.",
-          "partialTitle": "Importované s problémami ({count})",
+          "partialTitle": "Importované s {count} problémom | Importované s {count} problémami | Importované s {count} problémami",
           "partialDescription": "Väčšina riadkov sa importovala. Zoznam nižšie ukazuje tie, ktoré nie.",
           "emptyTitle": "Nie je čo nové importovať",
           "emptyDescription": "Každý riadok bol buď preskočený, alebo už bol vo vašich záznamoch, preto sa nevytvorili žiadne transakcie.",
@@ -122,7 +122,7 @@
           "mergedIntoPlanned": "Zlúčené s plánovanými",
           "balanceWarningTitle": "Niektoré zostatky môžu byť nesprávne",
           "balanceWarningBody": "Konečný zostatok sa nepodarilo nastaviť pri každom účte. Skontrolujte ich a v prípade potreby upravte.",
-          "errorsTitle": "Nepodarilo sa importovať riadky: {count}",
+          "errorsTitle": "{count} riadok sa nepodarilo importovať | {count} riadky sa nepodarilo importovať | {count} riadkov sa nepodarilo importovať",
           "errorsOverflow": "…a {count} ďalších",
           "rowPrefix": "Riadok {rowIndex}:",
           "errors": {

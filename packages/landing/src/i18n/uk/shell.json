@@ -134,7 +134,7 @@
   "No ads or data sales, encrypted bank credentials, and control over your logins and sessions.": "Без реклами й продажу даних, із зашифрованими банківськими обліковими даними та контролем над входами й сесіями.",
   "Base currency and currencies": "Базова валюта та валюти",
   "Keep accounts in different currencies and see one total, with each transaction converted at the rate of its own date.": "Ведіть рахунки в різних валютах і бачте єдиний підсумок: кожна транзакція конвертується за курсом на свою дату.",
-  "Follow stocks, ETFs and crypto with cost basis, gains and dividends.": "Стежте за акціями, ETF і криптовалютою з базовою вартістю, прибутками й дивідендами.",
+  "Follow stocks, ETFs and crypto with cost basis, real returns, benchmarks and price alerts.": "Стежте за акціями, ETF і криптовалютами: базова вартість, реальна дохідність, бенчмарки та сповіщення про ціну.",
   "Take your data out as CSV, Excel or JSON, or as a full backup you can restore.": "Вивантажуйте дані в CSV, Excel чи JSON або як повну резервну копію, яку можна відновити.",
   "See when you could retire early, based on what you actually spend and save.": "Дізнайтеся, коли зможете вийти на пенсію раніше, з огляду на те, скільки ви справді витрачаєте й заощаджуєте.",
   "How transfers work": "Як працюють перекази",
@@ -176,7 +176,7 @@
   "Import:": "Імпорт:",
   "Dedicated importer for Wallet CSV exports in English or Spanish.": "Окремий імпортер для CSV-експорту з Wallet англійською або іспанською.",
   "Read the comparison": "Читати порівняння",
-  "Switch if you want an open-source tracker you can host yourself for free, with your YNAB accounts, categories, payees, flags and transfers kept. Stay on YNAB if you budget the zero-based way: a MoneyMatter budget has a line per category with rollover and goals, but no Ready to Assign.": "Переходьте, якщо вам потрібен трекер із відкритим кодом, який можна безкоштовно розмістити на власному сервері, зі збереженням ваших рахунків, категорій, отримувачів, прапорців і переказів із YNAB. Залишайтеся з YNAB, якщо ведете бюджет за методом нульового балансу: бюджет у MoneyMatter має рядок для кожної категорії з перенесенням залишків і цілями, але без «Ready to Assign».",
+  "Switch if you want an open-source tracker you can host yourself for free, with your YNAB accounts, categories, payees, flags and transfers kept. Stay on YNAB if you want finished iOS and Android apps or offline access: the MoneyMatter iPhone app is in beta, and there is no Android app.": "Переходьте, якщо вам потрібен трекер із відкритим кодом, який можна безкоштовно розмістити на власному сервері, зі збереженням ваших рахунків, категорій, отримувачів, прапорців і переказів із YNAB. Залишайтеся з YNAB, якщо вам потрібні готові застосунки для iOS та Android або робота офлайн: застосунок MoneyMatter для iPhone — у бета-версії, а застосунку для Android немає.",
   "Dedicated importer for the YNAB register export: accounts, categories, payees, flags and transfers. It takes .csv files only.": "Окремий імпортер для експорту реєстру YNAB: рахунки, категорії, отримувачі, прапорці й перекази. Він приймає лише файли .csv.",
   "Switch if you hold accounts in more than one currency, live outside the US and Canada, or want to host the app yourself. Stay on Monarch if you bank in the US or Canada and want bank sync and native phone apps in one subscription.": "Переходьте, якщо маєте рахунки в кількох валютах, живете за межами США й Канади або хочете розмістити застосунок на власному сервері. Залишайтеся з Monarch, якщо ваш банк у США чи Канаді й вам потрібні синхронізація з банком і нативні застосунки для телефона в одній підписці.",
   "No dedicated importer. Monarch exports CSV, and MoneyMatter imports CSV with column mapping; this route has not been tested with a real Monarch file. An AI assistant connected over MCP is a second route for a short history.": "Окремого імпортера немає. Monarch експортує CSV, а MoneyMatter імпортує CSV із зіставленням стовпців; цей спосіб не перевіряли на справжньому файлі Monarch. Другий спосіб для короткої історії — AI-помічник, підключений через MCP.",
@@ -207,5 +207,6 @@
   "Docs [header]": "Довідка",
   "Sign in [header]": "Увійти",
   "Try for free [header]": "Спробувати",
-  "Dismiss": "Приховати"
+  "Dismiss": "Приховати",
+  "Gift a subscription": "Подарувати підписку"
 }

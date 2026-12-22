@@ -13,6 +13,9 @@
         "requestNote": "¿Prefiere no usar Crowdin? Solicite un idioma en nuestro {boardLink}.",
         "requestNoteLink": "tablón de sugerencias",
         "action": "Colaborar en Crowdin"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

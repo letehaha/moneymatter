@@ -36,16 +36,29 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   // better-auth extensions — account credential management, no monetary data.
   'POST /api/v1/auth/set-password',
 
-  // Notifications: read-marking and admin broadcasts, non-monetary state.
+  // Notifications: read-marking, dismissal, device tokens and admin broadcasts, non-monetary state.
   'POST /api/v1/notifications/read-all',
+  'POST /api/v1/notifications/device-tokens',
+  'DELETE /api/v1/notifications/device-tokens/:token',
   'POST /api/v1/notifications/:id/read',
+  'POST /api/v1/notifications/:id/dismiss',
   'POST /api/v1/admin/notifications/broadcast',
+
+  // Push device registration: no monetary data, and notifications must be switchable during a base-currency change.
+  'DELETE /api/v1/push/subscriptions/:id',
+  'POST /api/v1/push/subscriptions',
+  'POST /api/v1/push/subscriptions/sync',
+  'POST /api/v1/push/subscriptions/unsubscribe',
+  // Push test send: no monetary data.
+  'POST /api/v1/push/test',
 
   // Billing and admin plan grants: Stripe sessions and plan flags, no monetary data.
   'PATCH /api/v1/admin/users/:id/plan',
   'POST /api/v1/billing/checkout',
+  'POST /api/v1/billing/lifetime/checkout',
   'POST /api/v1/billing/portal',
   'POST /api/v1/billing/apple/transactions',
+  'POST /api/v1/billing/gifts/redeem',
 
   // Lease extension writes no financial data, and refusing it mid-wizard would
   // drop the user's upload for nothing.
@@ -62,6 +75,8 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   'DELETE /api/v1/user/settings/mcp/connected-apps/:clientId',
   'PATCH /api/v1/user/settings',
   'POST /api/v1/user/backup',
+  // A rate-source preview fetches one URL and saves nothing.
+  'POST /api/v1/user/currencies/:code/rate-source/test',
   'POST /api/v1/user/data-export',
   'POST /api/v1/user/feature-trials/:feature',
   'POST /api/v1/user/settings/ai/connections',
@@ -73,6 +88,8 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   'PUT /api/v1/user/settings/ai/custom-instructions',
   'PUT /api/v1/user/settings/ai/features/:feature',
   'PUT /api/v1/user/settings/onboarding',
+  // Runs once, and only before the user has picked a base currency.
+  'POST /api/v1/user/settings/onboarding/setup',
   'PUT /api/v1/user/update',
 
   // Chat threads, retention, attachments and runs: conversation metadata, file context, and the
@@ -98,9 +115,24 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   'POST /api/v1/transactions/extract-receipt',
   'POST /api/v1/transactions/extract-message',
 
+  // Counts the rows a bulk transfer would convert; stores nothing.
+  'POST /api/v1/transactions/bulk/transfer-preview',
+
   // AI categorization writes categoryId/categorizationMeta only, never ref amounts,
   // so a base-currency migration and a run cannot corrupt each other.
   'POST /api/v1/user/ai/categorization/trigger',
+
+  // Watchlist prices are in the security's own currency; nothing here holds a ref amount.
+  'PUT /api/v1/investments/portfolios/:id/watchlist/layout',
+  'POST /api/v1/investments/portfolios/:id/watchlist/sections',
+  'PATCH /api/v1/investments/portfolios/:id/watchlist/sections/:sectionId',
+  'DELETE /api/v1/investments/portfolios/:id/watchlist/sections/:sectionId',
+  'POST /api/v1/investments/portfolios/:id/watchlist/items',
+  'PATCH /api/v1/investments/portfolios/:id/watchlist/items/:itemId',
+  'DELETE /api/v1/investments/portfolios/:id/watchlist/items/:itemId',
+  'POST /api/v1/investments/portfolios/:id/watchlist/items/:itemId/alerts',
+  'PATCH /api/v1/investments/portfolios/:id/watchlist/items/:itemId/alerts/:alertId',
+  'DELETE /api/v1/investments/portfolios/:id/watchlist/items/:itemId/alerts/:alertId',
 
   // Attachments are files on a transaction; they touch no amounts.
   'DELETE /api/v1/attachments/:id',
@@ -264,6 +296,23 @@ describe('Base-currency lock returns 423 on guarded routes', () => {
         );
         expectLocked(
           await helpers.makeRequest({ method: 'post', url: '/categories', payload: { name: 'Blocked category' } }),
+        );
+      },
+    });
+  });
+
+  it('blocks PUT /user/currencies/:code/rate-source', async () => {
+    const user = await helpers.getUserInfo({ raw: true });
+
+    await withUserLock({
+      userId: user.id,
+      fn: async () => {
+        expectLocked(
+          await helpers.makeRequest({
+            method: 'put',
+            url: '/user/currencies/USD/rate-source',
+            payload: { rateSource: 'manual' },
+          }),
         );
       },
     });

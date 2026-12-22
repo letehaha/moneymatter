@@ -1,8 +1,9 @@
-import { toLocalCurrencyNumber } from '@/js/helpers';
+import { getCurrencyDecimals, roundToDecimals, toLocalCurrencyNumber } from '@/js/helpers';
 import {
   FULL_SHARE,
   accountGoalValue,
   etaDate,
+  getGoalProgress as getGoalProgressFromInsights,
   goalDisplayStatus,
   roundShare,
   scheduleOffset,
@@ -18,6 +19,7 @@ import {
   type GoalModel,
   type GoalProgress,
   type GoalScheduleOffset,
+  isDebtStyleAccount,
   type RecordId,
 } from '@bt/shared/types';
 import { sumBy } from 'lodash-es';
@@ -45,28 +47,23 @@ export const splitGoalSections = <T extends SectionFields>({ goals }: { goals: T
   return sections;
 };
 
-type RateSource = Pick<GoalInsights, 'rateToBase'>;
+type RateSource = Pick<GoalInsights, 'rateToBase' | 'goalDecimals'>;
 
 /** Insights amounts are base-currency decimals; this turns one into the goal currency. Null in, null out. */
 export function toGoalCurrency(params: { amount: number; insights: RateSource }): number;
 export function toGoalCurrency(params: { amount: number | null; insights: RateSource | null }): number | null;
 export function toGoalCurrency({ amount, insights }: { amount: number | null; insights: RateSource | null }) {
-  return insights ? toGoalCurrencyFromBase({ amount, rateToBase: insights.rateToBase }) : null;
+  return insights
+    ? toGoalCurrencyFromBase({ amount, rateToBase: insights.rateToBase, decimals: insights.goalDecimals })
+    : null;
 }
 
 export const getGoalProgress = ({
   goal,
 }: {
   goal: Pick<GoalModel, 'targetAmount' | 'insights'>;
-}): { saved: number; percent: number } | null => {
-  const { insights } = goal;
-  if (!insights) return null;
-
-  const saved = toGoalCurrency({ amount: insights.currentValue, insights });
-  const percent = goal.targetAmount > 0 ? Math.floor((saved / goal.targetAmount) * 100) : 0;
-  // Keeps the bar off 100% until the server calls it reached, and on it once it has.
-  return { saved, percent: insights.status === 'reached' ? Math.max(100, percent) : Math.min(99, percent) };
-};
+}): { saved: number; percent: number } | null =>
+  getGoalProgressFromInsights({ targetAmount: goal.targetAmount, insights: goal.insights });
 
 export const getGoalDisplayKind = ({ goal }: { goal: SectionFields }): GoalDisplayStatus => goalDisplayStatus(goal);
 
@@ -224,32 +221,38 @@ export const getAccountFixedHolders = ({
     .map(({ position: _position, ...holder }) => holder);
 
 /**
- * What a share counts from the account now, as a base-currency decimal; null when the account's
- * rate is unknown. A fixed share sits at its `fixedPosition` among `holders`, or after them.
+ * What a share counts from the account now, as a base-currency decimal at `baseDecimals`; null when
+ * the account's rate is unknown. A fixed share sits at its `fixedPosition` among `holders`, or after them.
  */
 export const countedFromAccount = ({
   account,
   share,
   holders,
+  baseDecimals,
 }: {
-  account: Pick<AccountModel, 'currentBalance' | 'creditLimit' | 'refCurrentBalance'>;
+  account: Pick<AccountModel, 'type' | 'currencyCode' | 'currentBalance' | 'creditLimit' | 'refCurrentBalance'>;
   share: Pick<GoalAccountShare, 'sharePercent' | 'fixedAmount' | 'fixedPosition'>;
   holders: Pick<FixedAmountHolder, 'fixedAmount'>[];
+  baseDecimals: number;
 }): number | null => {
   const position = Math.min(share.fixedPosition ?? holders.length, holders.length);
   const counted = accountGoalValue({
     balance: account.currentBalance,
-    creditLimit: account.creditLimit,
+    creditLimit: isDebtStyleAccount({ accountType: account.type }) ? 0 : account.creditLimit,
     sharePercent: share.sharePercent,
     fixedAmount: share.fixedAmount,
     fixedAhead: sumBy(holders.slice(0, position), 'fixedAmount'),
     fixedOthers: sumBy(holders, 'fixedAmount'),
+    decimals: getCurrencyDecimals({ code: account.currencyCode }),
   });
   if (!counted) return 0;
   // A zero base balance against a non-zero own one means the rate is unknown, not zero.
   if (!account.refCurrentBalance) return null;
   // ponytail: the account's base-to-own balance ratio stands in for today's rate
-  return Math.round(((counted * account.refCurrentBalance) / account.currentBalance) * 100) / 100;
+  return roundToDecimals({
+    value: (counted * account.refCurrentBalance) / account.currentBalance,
+    decimals: baseDecimals,
+  });
 };
 
 /** "40%", or the fixed amount in the account's currency; a bare number while that currency is unknown. */

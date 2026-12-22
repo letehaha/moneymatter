@@ -29,8 +29,8 @@
       "copyInviteLink": "Copiar enlace de invitación",
       "moveTo": "Mover a…",
       "learnMore": "Saber más",
-      "undo": "Undo",
-      "more": "More"
+      "undo": "Deshacer",
+      "more": "Más"
     },
     "ui": {
       "close": "Cerrar",
@@ -58,6 +58,10 @@
     "errors": {
       "copyToClipboardFailed": "Error al copiar al portapapeles",
       "settingsSaveFailed": "No se pudo guardar tu configuración. Inténtelo de nuevo."
+    },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
     },
     "notifications": {
       "subscriptionCurrencyNotConnected": "El resumen de suscripciones no puede convertir {currencies} a su moneda base. Conecte la moneda en Ajustes → Monedas.",
@@ -96,7 +100,27 @@
       "mortgage": "Hipoteca",
       "overdraft": "Descubierto",
       "crypto": "Cripto",
-      "vehicle": "Vehículo"
+      "vehicle": "Vehículo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Tarjeta de crédito",
@@ -106,7 +130,7 @@
       "mobilePayment": "Pago móvil",
       "voucher": "Vale",
       "webPayment": "Pago web",
-      "none": "None"
+      "none": "Nada"
     },
     "vehicleClasses": {
       "sedan": "Sedán",
@@ -146,15 +170,15 @@
         "description": "Escanea nuevas transacciones y sugiere las que pertenecen a un rastreador inteligente."
       },
       "transferMatching": {
-        "name": "Transfer matching",
+        "name": "Transferir coincidencia",
         "description": "Comprueba la transferencia de resultados del escaneo y mantiene los pares que parecen transferencias reales"
       }
     },
     "transactions": {
       "delete": {
-        "success": "Eliminado correctamente",
-        "undoSuccess": "Restored",
-        "undoError": "Couldn't undo. You can still restore it from the Trash.",
+        "success": "Movido a la papelera",
+        "undoSuccess": "Restaurado",
+        "undoError": "No se pudo deshacer. Todavía puede restaurarlo desde la basura.",
         "error": "Error al eliminar la transacción"
       },
       "submit": {
@@ -164,14 +188,15 @@
         "error": "Error al desvincular las transacciones"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "{handle} adjuntó esta transacción al presupuesto",
         "addedByRule": "Agregado por las reglas del rastreador",
-        "matchedByAi": "Matched by AI",
+        "matchedByAi": "Coincidencia por IA",
         "externalLinkTooltip": "Abrir enlace externo",
         "locationTooltip": "Abrir ubicación en el mapa",
         "attachmentsTooltip": "Tiene adjuntos",
         "hiddenAccount": "Cuenta oculta",
-        "selectRow": "Select transaction",
+        "selectRow": "Seleccionar transacción",
         "unselectableReasons": {
           "sharedAccount": "No se puede seleccionar: esta transacción pertenece a una cuenta compartida contigo, y solo su propietario puede editarla."
         },
@@ -241,7 +266,7 @@
       "tabs": {
         "brand": "Marca",
         "letters": "Letras",
-        "icon": "Icon",
+        "icon": "Icono",
         "custom": "Imagen"
       },
       "searchPlaceholder": "Nombre de marca o dominio",
@@ -259,20 +284,20 @@
       "remove": "Quitar logo",
       "pickerDescription": "Elige un logo de marca o usa letras en su lugar.",
       "updatedToast": "Logo actualizado",
-      "resetToast": "Logo removed",
+      "resetToast": "Logo eliminado",
       "updateError": "No se pudo actualizar el logo. Vuelve a intentarlo.",
-      "lettersLabel": "Letras (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Color",
       "colorSwatchAriaLabel": "Usar color {color}",
       "customColorAriaLabel": "Elegir un color personalizado",
       "lettersSelectedLabel": "Letras “{letters}”",
       "lettersHint": "1–2 letras o un emoji",
-      "chooseImage": "Elige una imagen",
-      "replaceImage": "Reemplazar imagen",
       "imageHint": "Recortado a un cuadrado y redimensionado a 200×200 en tu dispositivo.",
       "imageTooLarge": "La imagen tiene aún más de 50 KB después de cambiar el tamaño. Prueba con una imagen más sencilla.",
-      "imageUnreadable": "No se ha podido leer {name} como una imagen."
+      "imageUnreadable": "No se ha podido leer {name} como una imagen.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Buscar iconos...",
@@ -283,12 +308,12 @@
       "description": "Se está eliminando un gran lote de importación. Los saldos se recalculan cuando termina, por lo que la aplicación está bloqueada hasta entonces.",
       "deleting": "Eliminando transacción",
       "preparing": "Preparándose",
-      "finishing": "Finishing up",
+      "finishing": "Finalizando",
       "takingLong": "Esto está tardando más de lo habitual, grandes lotes pueden tardar varios minutos. Mantenga esta página abierta.",
-      "unreachableTitle": "Can't reach the server",
+      "unreachableTitle": "No se puede conectar con el servidor",
       "unreachableDescription": "El borrado puede estar ejecutándose. Descartar para seguir usando la aplicación, y volver a cargar más tarde para ver el resultado.",
       "failedTitle": "No se pudo eliminar",
-      "dismiss": "Dismiss"
+      "dismiss": "Descartar"
     },
     "duration": {
       "years": "{n} año | {n} años",
@@ -350,8 +375,10 @@
     "title": "Notificaciones",
     "markAllAsRead": "Marcar todas como leídas",
     "empty": "No hay notificaciones todavía",
+    "notFound": "This notification is no longer available",
     "containerAriaLabel": "Notificaciones",
     "closeToast": "Cerrar notificación",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Ver en GitHub",
     "newVersion": "Nueva versión {version}",
     "newRelease": "Nueva versión publicada",
@@ -372,6 +399,9 @@
     "goalReached": {
       "title": "Objetivo alcanzado: {name}",
       "message": "Has guardado {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} sosteniendo tu alerta de pérdida | {count} existencias cruzaron tu alerta de pérdida"
@@ -476,6 +506,12 @@
       "plus": "Incluido en el Plan Plus",
       "hint": "Su plan actual no incluye esta característica. Actualice para desbloquearlo."
     },
+    "featureTrialGate": {
+      "title": "Try it free for {days} days",
+      "startTrial": "Start {days}-day free trial",
+      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
+      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
+    },
     "banner": {
       "trial": "Queda {count} día de prueba · {link} | Quedan {count} días de prueba · {link}",
       "readOnly": "Tu prueba ha terminado. Puedes ver y exportar tus datos, suscríbete para seguir editando. {link}",
@@ -519,10 +555,10 @@
   "aiUsage": {
     "title": "Incluye uso IA",
     "used": "usado",
-    "percentUsed": "{percent}% used",
+    "percentUsed": "{percent}% usado",
     "resetsOn": "Se reinicia en {date}",
     "connectOwnModel": "Conecte su propio modelo",
-    "gotIt": "Got it",
+    "gotIt": "Entendido",
     "badge": {
       "used": "{percent}% IA utilizada",
       "reached": "Límite de IA alcanzado"
@@ -568,12 +604,12 @@
       "removeTransactionDescriptionNormal": "¿Está seguro de que desea quitar esta transacción del grupo?",
       "removeButtonText": "Quitar",
       "removeAndDeleteButtonText": "Quitar y eliminar el grupo",
-      "removeFromGroup": "Remove from group",
+      "removeFromGroup": "Quitar del grupo",
       "saveError": "No se pudo guardar el grupo",
       "removeError": "No se pudo eliminar la transacción del grupo",
-      "manageTransactions": "Manage",
+      "manageTransactions": "Gestionar",
       "showMoreNote": "Mostrar más",
-      "showLessNote": "Show less",
+      "showLessNote": "Mostrar menos",
       "summary": {
         "transactions": "Transacciones",
         "net": "Neto",
@@ -587,52 +623,52 @@
   },
   "mcpToolsets": {
     "core": {
-      "label": "Core",
-      "description": "Accounts, transactions, categories, tags, payees and reports"
+      "label": "Núcleo",
+      "description": "Cuentas, transacciones, categorías, etiquetas, beneficiarios y reportes"
     },
     "subscriptions": {
-      "label": "Recurring payments",
-      "description": "Recurring payments, their periods and planned transactions"
+      "label": "Pagos recurrentes",
+      "description": "Pagos recurrientes, sus períodos y transacciones planificadas"
     },
     "budgetPlans": {
-      "label": "Budget plans",
-      "description": "Plans, lines, line goals and savings goals"
+      "label": "Planes de presupuesto",
+      "description": "Planes, líneas, metas de línea y objetivos de ahorro"
     },
     "trackers": {
-      "label": "Trackers",
-      "description": "Spending trackers and their suggestions"
+      "label": "Rastreadores",
+      "description": "Rastreadores de gastos y sus sugerencias"
     },
     "automations": {
-      "label": "Automations",
-      "description": "Rules, payee aliases, ignored payee names and tag reminders"
+      "label": "Automatizaciones",
+      "description": "Reglas, alias de beneficiario, nombres de beneficiarios ignorados y recordatorios de etiquetas"
     },
     "review": {
-      "label": "Review and cleanup",
-      "description": "Transfer and refund matches, duplicates and stuck pending transactions"
+      "label": "Revisar y limpiar",
+      "description": "Transferir y reembolsar partidos, duplicar y atascar transacciones pendientes"
     },
     "groupsTemplates": {
-      "label": "Groups and templates",
-      "description": "Transaction groups and transaction templates"
+      "label": "Grupos y plantillas",
+      "description": "Grupos de transacciones y plantillas de transacción"
     },
     "investments": {
-      "label": "Investments",
-      "description": "Portfolios, holdings, securities and investment transactions"
+      "label": "Inversiones",
+      "description": "Carteras, tenencias, valores y transacciones de inversión"
     },
     "ventures": {
       "label": "Ventures",
-      "description": "Venture platforms, deals and events"
+      "description": "Plataformas de ventas, ofertas y eventos"
     },
     "loansVehicles": {
-      "label": "Loans and vehicles",
-      "description": "Loans with their payments, and vehicles"
+      "label": "Préstamos y vehículos",
+      "description": "Préstamos con sus pagos y vehículos"
     },
     "currencies": {
-      "label": "Currencies",
-      "description": "Your currencies and exchange rates"
+      "label": "Monedas",
+      "description": "Sus monedas y tipos de cambio"
     },
     "imports": {
-      "label": "Imports and sharing",
-      "description": "Import batches (list, undo) and bank connections (status, unlink an account); sharing is read only."
+      "label": "Importar y compartir",
+      "description": "Importar lotes (lista, deshacer) y conexiones bancarias (estado, desvincular una cuenta); compartir sólo es de lectura."
     }
   }
 }

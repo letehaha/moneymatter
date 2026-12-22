@@ -14,28 +14,34 @@
           <HintIcon :content="$t('loans.detail.payoffChart.titleHint')" />
         </div>
         <div class="flex items-center gap-1">
-          <span class="text-muted-foreground shrink-0 text-sm">
-            {{ $t('loans.detail.payoffChart.customPaymentLabel') }}
+          <span class="text-muted-foreground flex shrink-0 items-center gap-1 text-sm">
+            {{ customLabel }}
+            <HintIcon
+              :content="
+                isFixed ? $t('loans.detail.payoffChart.fixedPrincipalHint') : $t('loans.detail.plannedPaymentHint')
+              "
+            />
           </span>
           <div class="w-28">
             <InputField
               :model-value="customPayment"
               type="number"
+              :decimals="decimals"
               :only-positive="true"
-              :aria-label="$t('loans.detail.payoffChart.customPaymentLabel')"
+              :aria-label="customLabel"
               :placeholder="customPaymentPlaceholder"
               @update:model-value="onCustomInput"
             />
           </div>
 
-          <DesktopOnlyTooltip :content="$t('loans.detail.payoffChart.applyAsPlanned')" side="top">
+          <DesktopOnlyTooltip :content="applyLabel" side="top">
             <span>
               <Button
                 variant="outline"
                 size="icon"
                 class="shrink-0"
                 :disabled="!canApply || updateLoanMutation.isPending.value"
-                :aria-label="$t('loans.detail.payoffChart.applyAsPlanned')"
+                :aria-label="applyLabel"
                 @click="isApplyOpen = true"
               >
                 <SaveIcon class="size-4" />
@@ -136,13 +142,23 @@
 
     <ResponsiveAlertDialog
       v-model:open="isApplyOpen"
-      :confirm-label="$t('loans.detail.payoffChart.applyAsPlanned')"
+      :confirm-label="applyLabel"
       :confirm-disabled="updateLoanMutation.isPending.value"
       @confirm="handleApply"
     >
-      <template #title>{{ $t('loans.detail.payoffChart.applyConfirmTitle') }}</template>
+      <template #title>
+        {{
+          isFixed
+            ? $t('loans.detail.payoffChart.applyFixedConfirmTitle')
+            : $t('loans.detail.payoffChart.applyConfirmTitle')
+        }}
+      </template>
       <template #description>
-        {{ $t('loans.detail.payoffChart.applyConfirmDescription', { amount: appliedAmountDisplay }) }}
+        {{
+          isFixed
+            ? $t('loans.detail.payoffChart.applyFixedConfirmDescription', { amount: appliedAmountDisplay })
+            : $t('loans.detail.payoffChart.applyConfirmDescription', { amount: appliedAmountDisplay })
+        }}
       </template>
     </ResponsiveAlertDialog>
   </div>
@@ -150,7 +166,7 @@
 
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import HintIcon from '@/components/common/hint-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
@@ -163,7 +179,9 @@ import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-p
 import { useUpdateLoan } from '@/composable/data-queries/loans';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { formatDuration } from '@/js/helpers/format-duration';
+import { areAmountsHidden, formatUIAmount, maskAmountText } from '@/js/helpers/formatters';
 import { captureException } from '@/lib/sentry';
 import { refDebounced, useResizeObserver } from '@vueuse/core';
 import { parseISO, startOfToday } from 'date-fns';
@@ -172,13 +190,14 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { usePayoffChartRender } from '../composables/use-payoff-chart-render';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import {
   type PayoffScenario,
   comparePayoffScenarios,
+  computeFixedPrincipalFromTerm,
   computeMinimumPaymentFromTerm,
   computePayoffScenario,
-} from '../utils/payoff-schedule';
+} from '@/common/utils/loan-payoff-schedule';
 
 const props = defineProps<{ loan: LoanApi; withTitle?: boolean }>();
 
@@ -205,21 +224,40 @@ const currencyCode = computed(() => props.loan.currencyCode);
 const isPaidOff = computed(() => props.loan.projection.isPaidOff);
 const balance = computed(() => outstandingAmount({ balance: props.loan.currentBalance }));
 const apr = computed(() => props.loan.loanDetails.interestRate);
-const plannedPayment = computed(() => props.loan.loanDetails.plannedPayment);
+// With a fixed principal every scenario's amount is a monthly principal, not a payment.
+const isFixed = computed(() => props.loan.loanDetails.fixedPrincipal != null);
+const plannedPayment = computed(() =>
+  isFixed.value ? props.loan.loanDetails.fixedPrincipal : props.loan.loanDetails.plannedPayment,
+);
+const customLabel = computed(() =>
+  isFixed.value
+    ? t('loans.detail.payoffChart.monthlyPrincipalLabel')
+    : t('loans.detail.payoffChart.customPaymentLabel'),
+);
+const applyLabel = computed(() =>
+  isFixed.value ? t('loans.detail.payoffChart.applyAsFixedPrincipal') : t('loans.detail.payoffChart.applyAsPlanned'),
+);
 
-const formatCurrency = (amount: number) => formatAmountByCurrencyCode(amount, currencyCode.value);
+const decimals = computed(() => getCurrencyDecimals({ code: currencyCode.value }));
+
+const formatCurrency = (amount: number) => formatAmountByCurrencyCode({ amount, currencyCode: currencyCode.value });
 
 const currencySymbol = computed(() => getCurrencySymbol(currencyCode.value));
 
 // Minimum payment: a saved value wins; otherwise derive the level payment amortizing the original
-// principal over the contractual term.
+// principal over the contractual term. With a fixed principal, the principal that clears the loan
+// over the term (the saved minimum is a payment, not a principal).
 const minimumPayment = computed<number | null>(() => {
-  const saved = props.loan.loanDetails.minPayment;
-  if (saved != null && saved > 0) return saved;
+  const { originalPrincipal, termMonths, minPayment } = props.loan.loanDetails;
+  if (isFixed.value) {
+    return computeFixedPrincipalFromTerm({ principal: originalPrincipal, termMonths, decimals: decimals.value });
+  }
+  if (minPayment != null && minPayment > 0) return minPayment;
   return computeMinimumPaymentFromTerm({
-    principal: props.loan.loanDetails.originalPrincipal,
+    principal: originalPrincipal,
     interestRate: apr.value,
-    termMonths: props.loan.loanDetails.termMonths,
+    termMonths,
+    decimals: decimals.value,
   });
 });
 
@@ -256,7 +294,14 @@ const scenarioDefs = computed<ScenarioDef[]>(() => {
     ...def,
     scenario:
       def.payment != null && def.payment > 0
-        ? computePayoffScenario({ balance: balance.value, interestRate: apr.value, payment: def.payment, today })
+        ? computePayoffScenario({
+            balance: balance.value,
+            interestRate: apr.value,
+            payment: def.payment,
+            today,
+            decimals: decimals.value,
+            isFixedPrincipal: isFixed.value,
+          })
         : null,
   }));
 });
@@ -288,7 +333,7 @@ const hasAnyLine = computed(() => renderableLines.value.length > 0);
 
 const customBelowInterest = computed(() => {
   const custom = scenarioMap.value.custom;
-  return custom?.payment != null && custom.payment > 0 && !custom.scenario?.paysOff;
+  return !isFixed.value && custom?.payment != null && custom.payment > 0 && !custom.scenario?.paysOff;
 });
 
 const SCENARIO_SWATCH: Record<ScenarioKey, { dashed: boolean; bgClass?: string; borderClass?: string }> = {
@@ -343,7 +388,7 @@ const comparisons = computed(() => {
 
     if (baseline) {
       const { savesInterest, costsInterest, faster, slower, sameInterest, sameTime, interestDelta, monthsDelta } =
-        comparePayoffScenarios({ scenario, baseline });
+        comparePayoffScenarios({ scenario, baseline, decimals: decimals.value });
 
       result.push({
         key,
@@ -355,7 +400,9 @@ const comparisons = computed(() => {
         slower,
         interestText: sameInterest
           ? t('loans.detail.payoffChart.sameAsPlanned')
-          : `${interestDelta < 0 ? MINUS_SIGN : '+'}${formatCurrency(Math.abs(interestDelta))}`,
+          : maskAmountText({
+              text: `${interestDelta < 0 ? MINUS_SIGN : '+'}${formatCurrency(Math.abs(interestDelta))}`,
+            }),
         timeText: sameTime
           ? t('loans.detail.payoffChart.sameAsPlanned')
           : monthsDelta < 0
@@ -391,7 +438,9 @@ const canApply = computed(() => {
   );
 });
 
-const appliedAmountDisplay = computed(() => formatCurrency(debouncedCustomPayment.value ?? 0));
+const appliedAmountDisplay = computed(() =>
+  formatUIAmount(debouncedCustomPayment.value ?? 0, { currency: currencyCode.value, revealed: true }),
+);
 const customPaymentPlaceholder = computed(() => formatCurrency(minimumPayment.value ?? 0));
 
 const isApplyOpen = ref(false);
@@ -399,12 +448,20 @@ const isApplyOpen = ref(false);
 const handleApply = async () => {
   if (debouncedCustomPayment.value == null) return;
   try {
-    await updateLoanMutation.mutateAsync({ id: props.loan.id, plannedPayment: debouncedCustomPayment.value });
+    const amount = debouncedCustomPayment.value;
+    await updateLoanMutation.mutateAsync(
+      isFixed.value ? { id: props.loan.id, fixedPrincipal: amount } : { id: props.loan.id, plannedPayment: amount },
+    );
     isApplyOpen.value = false;
-    addSuccessNotification(t('loans.detail.payoffChart.applySuccess'));
+    addSuccessNotification(
+      isFixed.value ? t('loans.detail.payoffChart.applyFixedSuccess') : t('loans.detail.payoffChart.applySuccess'),
+    );
   } catch (error) {
     addErrorNotification(t('loans.detail.payoffChart.applyError'));
-    captureException({ error, context: { source: 'loanPayoffChart.applyAsPlanned' } });
+    captureException({
+      error,
+      context: { source: isFixed.value ? 'loanPayoffChart.applyAsFixedPrincipal' : 'loanPayoffChart.applyAsPlanned' },
+    });
   }
 };
 
@@ -441,5 +498,5 @@ const { render } = usePayoffChartRender({
 useResizeObserver(containerRef, render);
 // Re-render off the debounced value so the curve only redraws once the user
 // settles on an amount, not on every keystroke.
-watch([() => props.loan, debouncedCustomPayment, currentTheme], render, { deep: true });
+watch([() => props.loan, debouncedCustomPayment, themeSignature, areAmountsHidden], render, { deep: true });
 </script>

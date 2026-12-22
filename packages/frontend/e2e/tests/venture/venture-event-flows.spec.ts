@@ -161,7 +161,7 @@ test.describe('Venture Out-of-wallet event — UI flow', () => {
     await page.getByRole('option', { name: /^fee payment$/i }).click();
 
     // Gross amount (first number input)
-    await dialog.locator('input[type="number"]').first().fill('500');
+    await dialog.locator('input[data-type="number"]').first().fill('500');
 
     // Combobox 1 = cash flow mode (default = out_of_wallet, but click to be explicit)
     await comboboxes.nth(1).click();
@@ -244,7 +244,7 @@ test.describe('Venture multi-tx picker — UI flow', () => {
     await comboboxes.nth(0).click();
     await page.getByRole('option', { name: /^fee payment$/i }).click();
 
-    await eventDialog.locator('input[type="number"]').first().fill('17360');
+    await eventDialog.locator('input[data-type="number"]').first().fill('17360');
 
     await comboboxes.nth(1).click();
     await page.getByRole('option', { name: /link to existing/i }).click();

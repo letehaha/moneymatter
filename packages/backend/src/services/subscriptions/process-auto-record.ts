@@ -1,8 +1,10 @@
 import { SUBSCRIPTION_PERIOD_STATUSES } from '@bt/shared/types';
+import { dateOnlyToInstant, latestDateString, toZonedDateString } from '@common/utils/date';
 import { logger } from '@js/utils/logger';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
+import { getUserTimezones } from '@services/user-settings/get-user-timezone';
 import { Op } from 'sequelize';
 
 import { markPeriodPaid } from './mark-period-paid';
@@ -36,7 +38,7 @@ interface ProcessResult {
  * failure would.
  */
 export async function processAutoRecordPeriods(): Promise<ProcessResult> {
-  const today = new Date().toISOString().split('T')[0]!;
+  const now = new Date();
 
   const subscriptions = await Subscriptions.findAll({
     where: {
@@ -51,7 +53,7 @@ export async function processAutoRecordPeriods(): Promise<ProcessResult> {
         required: true,
         where: {
           status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
-          dueDate: { [Op.lte]: today },
+          dueDate: { [Op.lte]: latestDateString({ date: now }) },
         },
       },
     ],
@@ -65,6 +67,7 @@ export async function processAutoRecordPeriods(): Promise<ProcessResult> {
   // Skip that user's subscriptions this tick — the hourly cron retries once the
   // lock clears. Cached per user so one Redis GET covers all their subscriptions.
   const lockedUserCache = new Map<number, boolean>();
+  const timezones = await getUserTimezones({ userIds: [...new Set(subscriptions.map(({ userId }) => userId))] });
 
   for (const subscription of subscriptions) {
     let userLocked = lockedUserCache.get(subscription.userId);
@@ -74,18 +77,19 @@ export async function processAutoRecordPeriods(): Promise<ProcessResult> {
     }
     if (userLocked) continue;
 
+    const timezone = timezones.get(subscription.userId)!;
+    const today = toZonedDateString({ date: now, timezone });
+
     for (const period of subscription.periods) {
+      if (period.dueDate > today) continue;
       try {
         await markPeriodPaid({
           userId: subscription.userId,
           subscriptionId: subscription.id,
           periodId: period.id,
           createTransaction: true,
-          // The booked transaction is dated at the period's dueDate (start of
-          // day UTC) rather than "now", so the user's history reads the way
-          // they scheduled it: the bill is dated when it was supposed to fall,
-          // not when the cron happened to run.
-          time: new Date(period.dueDate + 'T00:00:00Z'),
+          // Dated at the dueDate rather than "now", so history reads the way the user scheduled it.
+          time: dateOnlyToInstant({ day: period.dueDate, timezone }),
         });
         booked += 1;
       } catch (error) {

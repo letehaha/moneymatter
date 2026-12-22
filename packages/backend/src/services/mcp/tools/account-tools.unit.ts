@@ -1,5 +1,6 @@
 import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, USER_ROLES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import Accounts from '@models/accounts.model';
 import * as accountsService from '@services/accounts.service';
@@ -60,6 +61,7 @@ const makeAccountRow = ({
   currencyCode: 'USD',
   userId,
   externalId: null,
+  externalUrl: null,
   status: 'active',
   excludeFromStats: false,
   bankDataProviderConnectionId: null,
@@ -122,7 +124,9 @@ describe('get_account', () => {
   it('throws a not-found error for an unknown account', async () => {
     service.getAccountById.mockResolvedValueOnce(null);
 
-    await expect(tool.handler({ accountId: ACCOUNT_ID }, makeExtra())).rejects.toThrow(/accounts.accountNotFound/);
+    await expect(tool.handler({ accountId: ACCOUNT_ID }, makeExtra())).rejects.toThrow(
+      t({ key: 'accounts.accountNotFound' }),
+    );
     expect(transactionCount).not.toHaveBeenCalled();
   });
 });
@@ -140,6 +144,7 @@ describe('create_account', () => {
         accountCategory: ACCOUNT_CATEGORIES.saving,
         initialBalance: 10.25,
         creditLimit: 500,
+        externalUrl: 'https://bank.example/checking',
         logoDomain: 'example.com',
       }).success,
     ).toBe(true);
@@ -154,6 +159,8 @@ describe('create_account', () => {
     { label: 'an invalid currency code', input: { currencyCode: '!' } },
     { label: 'an unknown category', input: { accountCategory: 'piggy' } },
     { label: 'a negative credit limit', input: { creditLimit: -1 } },
+    { label: 'a non-http externalUrl', input: { externalUrl: 'ftp://example.com' } },
+    { label: 'a malformed externalUrl', input: { externalUrl: 'not-a-url' } },
   ])('rejects $label', ({ input: patch }) => {
     expect(schema.safeParse({ ...input, ...patch }).success).toBe(false);
   });
@@ -168,7 +175,13 @@ describe('create_account', () => {
     service.createAccount.mockResolvedValueOnce(makeAccountRow() as never);
 
     const result = await tool.handler(
-      { ...input, initialBalance: 100, creditLimit: 50.5, logoDomain: 'example.com' },
+      {
+        ...input,
+        initialBalance: 100,
+        creditLimit: 50.5,
+        externalUrl: 'https://bank.example/savings',
+        logoDomain: 'example.com',
+      },
       WRITE,
     );
 
@@ -180,6 +193,7 @@ describe('create_account', () => {
       currencyCode: 'EUR',
       type: ACCOUNT_TYPES.system,
       accountCategory: ACCOUNT_CATEGORIES.general,
+      externalUrl: 'https://bank.example/savings',
       logoDomain: 'example.com',
     });
     expect(payload.initialBalance.toNumber()).toBe(100);
@@ -195,6 +209,42 @@ describe('create_account', () => {
     const payload = service.createAccount.mock.calls[0]![0];
     expect(payload.initialBalance.toNumber()).toBe(0);
     expect(payload.creditLimit.toNumber()).toBe(0);
+  });
+
+  it('passes an asset value and its valuation date to the service as REST does', async () => {
+    service.createAccount.mockResolvedValueOnce(makeAccountRow() as never);
+
+    await tool.handler(
+      { ...input, accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 250000, valueAsOf: '2026-03-15' },
+      WRITE,
+    );
+
+    const payload = service.createAccount.mock.calls[0]![0];
+    expect(payload).toMatchObject({ accountCategory: ACCOUNT_CATEGORIES.asset, valueAsOf: '2026-03-15' });
+    expect(payload.initialBalance.toNumber()).toBe(250000);
+    expect(schema.safeParse({ ...input, valueAsOf: '2026-02-30' }).success).toBe(false);
+  });
+
+  it('passes the asset purchase amounts as Money and the purchase date as given', async () => {
+    service.createAccount.mockResolvedValueOnce(makeAccountRow() as never);
+
+    await tool.handler(
+      {
+        ...input,
+        accountCategory: ACCOUNT_CATEGORIES.asset,
+        purchasePrice: 240000.5,
+        otherPurchaseCosts: 12000,
+        purchaseDate: '2021-05-14',
+      },
+      WRITE,
+    );
+
+    const payload = service.createAccount.mock.calls[0]![0];
+    expect(payload.purchasePrice).toBeInstanceOf(Money);
+    expect(payload.purchasePrice!.toNumber()).toBe(240000.5);
+    expect(payload.otherPurchaseCosts).toBeInstanceOf(Money);
+    expect(payload.otherPurchaseCosts!.toNumber()).toBe(12000);
+    expect(payload.purchaseDate).toBe('2021-05-14');
   });
 
   it('is refused without the write scope, for read-only and for demo users', async () => {
@@ -213,7 +263,7 @@ describe('create_account', () => {
   it('is refused while the base-currency lock is set', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler(input, WRITE)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler(input, WRITE)).rejects.toThrow(t({ key: 'currencies.baseCurrencyChangeInProgress' }));
     expect(service.createAccount).not.toHaveBeenCalled();
   });
 });
@@ -237,11 +287,13 @@ describe('update_account', () => {
         excludeFromStats: true,
         currentBalance: -5,
         initialBalance: 3,
+        externalUrl: 'https://bank.example/account',
         logoDomain: null,
         logoInitials: null,
         logoColor: null,
       }).success,
     ).toBe(true);
+    expect(schema.safeParse({ accountId: ACCOUNT_ID, externalUrl: null }).success).toBe(true);
     expect(Object.keys(tool.config.inputSchema!.shape)).not.toContain('status');
   });
 
@@ -250,6 +302,7 @@ describe('update_account', () => {
     { label: 'a blank name', input: { name: '' } },
     { label: 'a negative credit limit', input: { creditLimit: -1 } },
     { label: 'an unknown category', input: { accountCategory: 'piggy' } },
+    { label: 'a javascript externalUrl', input: { externalUrl: 'javascript:alert(1)' } },
   ])('rejects $label', ({ input }) => {
     expect(schema.safeParse({ accountId: ACCOUNT_ID, name: 'x', ...input }).success).toBe(false);
   });
@@ -269,6 +322,7 @@ describe('update_account', () => {
         creditLimit: 20,
         excludeFromStats: true,
         currentBalance: 12.5,
+        externalUrl: null,
         logoDomain: null,
       },
       WRITE,
@@ -284,6 +338,7 @@ describe('update_account', () => {
       userId: 42,
       name: 'Renamed',
       excludeFromStats: true,
+      externalUrl: null,
       logoDomain: null,
     });
     expect(payload.creditLimit.toNumber()).toBe(20);
@@ -292,6 +347,29 @@ describe('update_account', () => {
     expect(Object.keys(payload)).not.toContain('status');
     expect(Object.keys(payload)).not.toContain('accountCategory');
     expect(parseToolResult({ result })).toMatchObject({ id: ACCOUNT_ID });
+  });
+
+  it('passes the asset purchase amounts as Money with the date as given, and keeps null to clear each', async () => {
+    await tool.handler(
+      { accountId: ACCOUNT_ID, purchasePrice: 240000.5, otherPurchaseCosts: 12000, purchaseDate: '2021-05-14' },
+      WRITE,
+    );
+    await tool.handler(
+      { accountId: ACCOUNT_ID, purchasePrice: null, otherPurchaseCosts: null, purchaseDate: null },
+      WRITE,
+    );
+
+    const [set, cleared] = service.updateAccount.mock.calls.map(([payload]) => payload) as unknown as {
+      purchasePrice: Money | null;
+      otherPurchaseCosts: Money | null;
+      purchaseDate: string | null;
+    }[];
+    expect(set!.purchasePrice).toBeInstanceOf(Money);
+    expect(set!.purchasePrice!.toNumber()).toBe(240000.5);
+    expect(set!.otherPurchaseCosts).toBeInstanceOf(Money);
+    expect(set!.otherPurchaseCosts!.toNumber()).toBe(12000);
+    expect(set!.purchaseDate).toBe('2021-05-14');
+    expect(cleared).toMatchObject({ purchasePrice: null, otherPurchaseCosts: null, purchaseDate: null });
   });
 
   it('refuses currentBalance on an account that is not a system account', async () => {
@@ -364,7 +442,7 @@ describe('update_account', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ accountId: ACCOUNT_ID, name: 'x' }, WRITE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.updateAccount).not.toHaveBeenCalled();
   });
@@ -412,7 +490,7 @@ describe('delete_account', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ accountId: ACCOUNT_ID }, DELETE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.deleteAccountById).not.toHaveBeenCalled();
   });
@@ -460,7 +538,7 @@ describe('unlink_account_from_bank_connection', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ accountId: ACCOUNT_ID }, WRITE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.unlinkAccountFromBankConnection).not.toHaveBeenCalled();
   });

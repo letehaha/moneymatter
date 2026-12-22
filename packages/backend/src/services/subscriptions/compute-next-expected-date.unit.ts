@@ -1,7 +1,11 @@
-import { SUBSCRIPTION_FREQUENCIES, SUBSCRIPTION_INTERVAL_UNITS } from '@bt/shared/types';
-import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { SUBSCRIPTION_FREQUENCIES, SUBSCRIPTION_INTERVAL_UNITS, SUBSCRIPTION_WEEKEND_SHIFTS } from '@bt/shared/types';
+import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 
-import { computeNextExpectedDate, resolveNextExpectedDate } from './subscription-date.utils';
+import {
+  computeNextExpectedDate,
+  computeNextExpectedOccurrence,
+  resolveNextExpectedDate,
+} from './subscription-date.utils';
 
 const FROZEN_NOW = new Date('2025-06-15T12:00:00Z');
 
@@ -294,5 +298,64 @@ describe('computeNextExpectedDate with a custom frequency', () => {
       transactions: [{ time: '2024-02-29T00:00:00Z' }],
     });
     expect(result).toBe('2026-02-28');
+  });
+});
+
+describe('computeNextExpectedDate with a semi-monthly schedule', () => {
+  const semiMonthly = SUBSCRIPTION_FREQUENCIES.semiMonthly;
+
+  it('steps over the two days past today', () => {
+    const result = computeNextExpectedDate({
+      startDate: '2025-06-01T00:00:00Z',
+      frequency: semiMonthly,
+      anchorDay: 15,
+      secondAnchorDay: 31,
+    });
+    // Jun 15 is today, which the estimate never counts, so the next payday is the clamped last day.
+    expect(result).toBe('2025-06-30');
+  });
+
+  it('moves a Saturday estimate to the Friday before', () => {
+    const result = computeNextExpectedDate({
+      startDate: '2025-01-01T00:00:00Z',
+      frequency: semiMonthly,
+      anchorDay: 5,
+      secondAnchorDay: 21,
+      weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
+      transactions: [{ time: '2025-06-06T00:00:00Z' }],
+    });
+    expect(result).toBe('2025-06-20');
+  });
+});
+
+describe('computeNextExpectedDate with a weekend shift', () => {
+  afterEach(() => {
+    jest.setSystemTime(FROZEN_NOW);
+  });
+
+  it('never returns a past date when the next date moves back before today', () => {
+    // Saturday: the next monthly date is tomorrow, a Sunday, which moves back to yesterday.
+    jest.setSystemTime(new Date('2025-06-21T12:00:00Z'));
+    const result = computeNextExpectedDate({
+      startDate: '2025-01-22T00:00:00Z',
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
+      transactions: [{ time: '2025-05-22T10:00:00Z' }],
+    });
+    expect(result).toBe('2025-07-22');
+  });
+
+  it('does not predict again an occurrence paid on its moved day', () => {
+    // Jun 15 is a Sunday, so that payment falls due and is paid on Friday Jun 13.
+    jest.setSystemTime(new Date('2025-06-13T18:00:00Z'));
+    const result = computeNextExpectedOccurrence({
+      startDate: '2025-01-01T00:00:00Z',
+      frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+      anchorDay: 1,
+      secondAnchorDay: 15,
+      weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
+      transactions: [{ time: '2025-06-13T09:00:00Z' }],
+    });
+    expect(result).toEqual({ nominal: '2025-07-01', dueDate: '2025-07-01' });
   });
 });

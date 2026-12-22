@@ -38,7 +38,14 @@ import { categoryTreeOwner } from './tracker-category-owner';
  * currencies). Every other kind has no list there, so a card would show only its kind
  * ("Subscription", "Transaction") unless the server names the record.
  */
-const NAMED_BY_THE_APP = new Set<ChatEntityKind>(['account', 'category', 'tag', 'payee', 'userCurrency']);
+const NAMED_BY_THE_APP = new Set<ChatEntityKind>([
+  'account',
+  'category',
+  'tag',
+  'payee',
+  'userCurrency',
+  'customCurrency',
+]);
 
 /** Ids named per argument; a card with more lists the first ones, the rest stay unnamed. */
 const LABELED_IDS_PER_FIELD = SAMPLE_ROW_LIMIT;

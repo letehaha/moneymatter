@@ -3,6 +3,7 @@ import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
+import { formatUIAmount, toLocalCurrencyNumber } from '@/js/helpers/formatters';
 import type { InvestmentImportTransaction } from '@bt/shared/types/investments';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { Trash2Icon, TriangleAlertIcon } from '@lucide/vue';
@@ -24,6 +25,7 @@ const props = defineProps<{
   skipTempIds: Set<string>;
   sideOptions: Array<{ value: TransactionSide; label: string }>;
   isTransactionValid: (tx: InvestmentImportTransaction) => boolean;
+  currencyCode: string | null;
   /** Switch row layout + height for narrow viewports. */
   compact: boolean;
 }>();
@@ -47,6 +49,11 @@ const virtualizer = useVirtualizer(
 const virtualRows = computed(() => virtualizer.value.getVirtualItems());
 const totalSize = computed(() => virtualizer.value.getTotalSize());
 
+const formatAmount = (amount: string) =>
+  props.currencyCode
+    ? formatUIAmount(Number(amount), { currency: props.currencyCode, revealed: true })
+    : toLocalCurrencyNumber(Number(amount), { revealed: true });
+
 function measureRow(el: Element | null) {
   if (el) virtualizer.value.measureElement(el as HTMLElement);
 }
@@ -64,7 +71,7 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
 </script>
 
 <template>
-  <div class="bg-muted/20 border-t">
+  <div class="bg-muted/20 fields-plain border-t">
     <!-- Wide column headers -->
     <div
       v-if="!compact"
@@ -103,37 +110,36 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
               ...rowBackgroundClasses(transactions[virtualRow.index]!),
             ]"
           >
-            <InputField
-              v-model="transactions[virtualRow.index]!.date"
-              type="date"
-              class="[&_input]:h-8 [&_input]:px-2 [&_input]:text-sm"
-            />
+            <InputField v-model="transactions[virtualRow.index]!.date" type="date" size="xs" class="[&_input]:px-2" />
             <SelectField
               :model-value="sideOptions.find((o) => o.value === transactions[virtualRow.index]!.side) ?? null"
               :values="sideOptions"
-              class="[&_button]:h-8 [&_button]:text-sm"
+              size="xs"
               @update:model-value="(opt) => opt && (transactions[virtualRow.index]!.side = opt.value)"
             />
             <InputField
               v-model="transactions[virtualRow.index]!.quantity"
               type="text"
               inputmode="decimal"
-              class="[&_input]:h-8 [&_input]:px-2 [&_input]:text-right [&_input]:text-sm"
+              size="xs"
+              class="[&_input]:px-2 [&_input]:text-right"
             />
             <InputField
               v-model="transactions[virtualRow.index]!.price"
               type="text"
               inputmode="decimal"
-              class="[&_input]:h-8 [&_input]:px-2 [&_input]:text-right [&_input]:text-sm"
+              size="xs"
+              class="[&_input]:px-2 [&_input]:text-right"
             />
             <InputField
               v-model="transactions[virtualRow.index]!.fees"
               type="text"
               inputmode="decimal"
-              class="[&_input]:h-8 [&_input]:px-2 [&_input]:text-right [&_input]:text-sm"
+              size="xs"
+              class="[&_input]:px-2 [&_input]:text-right"
             />
             <div class="text-right text-sm tabular-nums">
-              {{ Number(transactions[virtualRow.index]!.amount).toFixed(2) }}
+              {{ formatAmount(transactions[virtualRow.index]!.amount) }}
             </div>
             <div class="flex items-center justify-end gap-1.5">
               <DesktopOnlyTooltip
@@ -143,9 +149,9 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
               >
                 <Button
                   type="button"
-                  size="sm"
+                  size="xs"
                   :variant="skipTempIds.has(transactions[virtualRow.index]!.tempId) ? 'secondary' : 'soft-destructive'"
-                  class="h-7 gap-1 px-2 text-xs"
+                  class="gap-1 px-2 text-xs"
                   @click="emit('toggle-skip', transactions[virtualRow.index]!.tempId)"
                 >
                   <TriangleAlertIcon class="size-3.5" />
@@ -178,18 +184,14 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
           >
             <div>
               <label class="text-muted-foreground text-xs">{{ $t('investmentsImport.review.cols.date') }}</label>
-              <InputField
-                v-model="transactions[virtualRow.index]!.date"
-                type="date"
-                class="[&_input]:h-9 [&_input]:px-2 [&_input]:text-sm"
-              />
+              <InputField v-model="transactions[virtualRow.index]!.date" type="date" size="sm" class="[&_input]:px-2" />
             </div>
             <div>
               <label class="text-muted-foreground text-xs">{{ $t('investmentsImport.review.cols.side') }}</label>
               <SelectField
                 :model-value="sideOptions.find((o) => o.value === transactions[virtualRow.index]!.side) ?? null"
                 :values="sideOptions"
-                class="[&_button]:h-9 [&_button]:text-sm"
+                size="sm"
                 @update:model-value="(opt) => opt && (transactions[virtualRow.index]!.side = opt.value)"
               />
             </div>
@@ -199,7 +201,8 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
                 v-model="transactions[virtualRow.index]!.quantity"
                 type="text"
                 inputmode="decimal"
-                class="[&_input]:h-9 [&_input]:px-2 [&_input]:text-right [&_input]:text-sm"
+                size="sm"
+                class="[&_input]:px-2 [&_input]:text-right"
               />
             </div>
             <div>
@@ -208,7 +211,8 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
                 v-model="transactions[virtualRow.index]!.price"
                 type="text"
                 inputmode="decimal"
-                class="[&_input]:h-9 [&_input]:px-2 [&_input]:text-right [&_input]:text-sm"
+                size="sm"
+                class="[&_input]:px-2 [&_input]:text-right"
               />
             </div>
             <div>
@@ -217,13 +221,14 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
                 v-model="transactions[virtualRow.index]!.fees"
                 type="text"
                 inputmode="decimal"
-                class="[&_input]:h-9 [&_input]:px-2 [&_input]:text-right [&_input]:text-sm"
+                size="sm"
+                class="[&_input]:px-2 [&_input]:text-right"
               />
             </div>
             <div>
               <label class="text-muted-foreground text-xs">{{ $t('investmentsImport.review.cols.amount') }}</label>
               <div class="flex h-9 items-center justify-end pr-2 text-sm font-medium tabular-nums">
-                {{ Number(transactions[virtualRow.index]!.amount).toFixed(2) }}
+                {{ formatAmount(transactions[virtualRow.index]!.amount) }}
               </div>
             </div>
             <div class="col-span-2 flex items-center justify-between gap-2">
@@ -234,9 +239,9 @@ function rowBackgroundClasses(tx: InvestmentImportTransaction): string[] {
               >
                 <Button
                   type="button"
-                  size="sm"
+                  size="xs"
                   :variant="skipTempIds.has(transactions[virtualRow.index]!.tempId) ? 'secondary' : 'soft-destructive'"
-                  class="h-8 gap-1 text-xs"
+                  class="gap-1 text-xs"
                   @click="emit('toggle-skip', transactions[virtualRow.index]!.tempId)"
                 >
                   <TriangleAlertIcon class="size-3.5" />

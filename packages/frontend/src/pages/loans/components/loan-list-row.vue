@@ -4,8 +4,8 @@
     :class="
       cn(
         LOAN_LIST_GRID_COLS,
-        'hover:bg-muted/40 focus-visible:ring-ring/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 px-4 py-4',
-        'transition-colors focus-visible:ring-2 focus-visible:outline-none @[56rem]/loans-list:py-3.5',
+        'hover:bg-hover focus-visible:ring-ring/25 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 px-4 py-4',
+        'transition-colors focus-visible:ring-[3px] focus-visible:outline-none @[56rem]/loans-list:py-3.5',
       )
     "
   >
@@ -89,6 +89,7 @@ import type { LoanApi } from '@/api/loans';
 import LoanLogo from '@/components/common/loan-logo.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
+import { getNextMonthlyPayment } from '@/common/utils/loan-payment';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
 import { ChevronRightIcon, TriangleAlertIcon } from '@lucide/vue';
@@ -97,7 +98,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { useLoanProjectionDisplay } from '../composables/use-loan-projection-display';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import { LOAN_LIST_GRID_COLS } from './loan-list-grid';
 
 const props = defineProps<{ loan: LoanApi }>();
@@ -106,25 +107,31 @@ const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { t } = useI18n();
 
 const balanceDisplay = computed(() =>
-  formatAmountByCurrencyCode(outstandingAmount({ balance: props.loan.currentBalance }), props.loan.currencyCode),
+  formatAmountByCurrencyCode({
+    amount: outstandingAmount({ balance: props.loan.currentBalance }),
+    currencyCode: props.loan.currencyCode,
+  }),
 );
 
 const originalPrincipalDisplay = computed(() =>
-  formatAmountByCurrencyCode(props.loan.loanDetails.originalPrincipal, props.loan.currencyCode),
+  formatAmountByCurrencyCode({
+    amount: props.loan.loanDetails.originalPrincipal,
+    currencyCode: props.loan.currencyCode,
+  }),
 );
 
 const aprDisplay = computed(() => `${props.loan.loanDetails.interestRate.toFixed(2)}%`);
 
 const monthlyDisplay = computed(() => {
-  const planned = props.loan.loanDetails.plannedPayment;
+  const planned = getNextMonthlyPayment(props.loan);
   if (planned === null) return '—';
-  return formatAmountByCurrencyCode(planned, props.loan.currencyCode);
+  return formatAmountByCurrencyCode({ amount: planned, currencyCode: props.loan.currencyCode });
 });
 
 const interestRemainingDisplay = computed(() => {
   const interest = props.loan.projection.totalInterestRemaining;
   if (interest === null) return '—';
-  return formatAmountByCurrencyCode(interest, props.loan.currencyCode);
+  return formatAmountByCurrencyCode({ amount: interest, currencyCode: props.loan.currencyCode });
 });
 
 const { progressBarWidth, payoffDateDisplay } = useLoanProjectionDisplay({

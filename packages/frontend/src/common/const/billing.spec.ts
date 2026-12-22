@@ -33,6 +33,7 @@ describe('analyticsPlan', () => {
     readOnly: false,
     seats: 2,
     plan: null,
+    lifetimePlan: null,
     trialEndsAt: null,
     budgetPlanTrialEndsAt: null,
     subscriptions: [],

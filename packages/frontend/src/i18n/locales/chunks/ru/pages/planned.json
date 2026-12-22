@@ -1,7 +1,7 @@
 {
   "planned": {
     "budgets": {
-      "backToList": "Назад к бюджетам"
+      "backToList": "Вернуться к трекерам"
     },
     "subscriptions": {
       "notFound": "Регулярный платёж не найден",
@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Еженедельно",
         "biweekly": "Раз в две недели",
+        "semiMonthly": "Twice a month",
         "monthly": "Ежемесячно",
         "quarterly": "Ежеквартально",
         "semiAnnual": "Раз в полгода",
@@ -71,10 +72,10 @@
           "year": "Every year | Every {count} years"
         },
         "units": {
-          "day": "day | days",
-          "week": "week | weeks",
-          "month": "month | months",
-          "year": "year | years"
+          "day": "день | дней",
+          "week": "неделя | неделей",
+          "month": "месяц | месяцев",
+          "year": "год | лет"
         }
       },
       "matchSource": {
@@ -99,11 +100,33 @@
         "amountPlaceholder": "0.00",
         "currencyLabel": "Валюта",
         "frequencyLabel": "Периодичность",
-        "intervalCountLabel": "Repeat every",
-        "intervalCountPlaceholder": "e.g. 30",
+        "intervalCountLabel": "Повторять каждые",
+        "intervalCountPlaceholder": "например, 30",
         "intervalUnitLabel": "Unit",
         "intervalUnitPlaceholder": "Select a unit",
         "validationIntervalCount": "Enter a whole number from 1 to {max}",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Дата начала",
         "endDateLabel": "Дата окончания",
         "accountLabel": "Счёт",
@@ -170,7 +193,8 @@
           "note": "Примечание",
           "amount": "Сумма",
           "transactionType": "Тип транзакции",
-          "account": "Счёт"
+          "account": "Счёт",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Доход",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "Периодов платежей пока нет.",
         "dueOn": "Срок {date}",
         "paidAt": "Оплачено {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Просмотреть транзакцию",
         "paymentInTrash": "Payment in Trash",
         "actions": {
           "markPaid": "Отметить оплаченным",
-          "skip": "Пропустить"
+          "skip": "Пропустить",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Отметить оплаченным",
           "skip": "Пропустить",
           "unlinkTransaction": "Отвязать транзакцию",
-          "revert": "Вернуть"
+          "revert": "Вернуть",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Вернуть период",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "Связанная транзакция будет отвязана, а период снова отмечен как неоплаченный.",
           "revertDescriptionDeletesTransaction": "Созданная транзакция будет удалена, а период снова отмечен как неоплаченный."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Период пропущен",
           "skipFailed": "Не удалось пропустить период",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Не удалось отвязать транзакцию",
           "periodReverted": "Период возвращён",
           "revertFailed": "Не удалось вернуть период",
-          "transactionLoadFailed": "Не удалось загрузить транзакцию"
+          "transactionLoadFailed": "Не удалось загрузить транзакцию",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

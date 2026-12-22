@@ -2,13 +2,13 @@
   "accounts": {
     "title": "Conti",
     "createAccount": "Crea un conto",
-    "createVehicle": "Aggiungi veicolo",
-    "actionsMenu": "Azioni del conto",
+    "addAsset": "Aggiungi asset",
     "sections": {
       "archived": "Archiviati",
       "manual": "Conti manuali",
       "sharedWithMe": "Condivisi con me",
       "vehicles": "Veicoli",
+      "assets": "Asset",
       "bankConnections": "Connessioni bancarie"
     },
     "empty": {
@@ -22,6 +22,7 @@
       "assets": "Asset",
       "liabilities": "Passività",
       "vehicles": "Veicoli",
+      "realAssets": "Asset reali",
       "projected": "Pianificato {amount} · {count} previsto il {date} | Pianificato {amount} · {count} previsto il {date}"
     },
     "sharedBy": "Condiviso da {handle}",

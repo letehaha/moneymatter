@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Impossibile copiare negli appunti",
       "settingsSaveFailed": "Impossibile salvare le impostazioni. Riprovare."
     },
+    "timezoneAutoSet": {
+      "title": "Fuso orario impostato su {timezone}",
+      "description": "È stato rilevato da questo dispositivo. Analisi, sincronizzazione bancaria e nuove transazioni lo usano per assegnare il giorno corretto. È possibile modificarlo in Impostazioni → Generale."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Il riepilogo abbonamenti non può convertire {currencies} nella valuta di base. Collegare la valuta in Impostazioni → Valute.",
       "backgroundJobFailed": "Un processo in background non è riuscito durante l'assenza: {error}",
@@ -96,7 +100,27 @@
       "mortgage": "Mutuo",
       "overdraft": "Scoperto",
       "crypto": "Crypto",
-      "vehicle": "Veicolo"
+      "vehicle": "Veicolo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Denaro di tutti i giorni",
+        "description": "Funzionano tutti allo stesso modo. Scegliere il nome più adatto."
+      },
+      "credit": {
+        "title": "Credito",
+        "description": "Quanto dovuto conta come debito nel patrimonio netto."
+      },
+      "other": {
+        "title": "Altri beni",
+        "description": "Come il denaro di tutti i giorni, ma non possono far parte di un Budget."
+      },
+      "owned": {
+        "title": "Beni di proprietà",
+        "description": "Questo funziona in modo diverso. Il valore si imposta per data. Non accetta entrate, uscite o trasferimenti e compare come Asset reali nel patrimonio netto.",
+        "descriptionWithVehicle": "Questi funzionano in modo diverso. Non accettano entrate, uscite o trasferimenti e il loro valore cambia nel tempo: il valore di un asset si imposta per data, mentre un veicolo si deprezza da solo."
+      }
     },
     "paymentTypes": {
       "creditCard": "Carta di credito",
@@ -164,6 +188,7 @@
         "error": "Impossibile scollegare le transazioni!"
       },
       "record": {
+        "valueSetTo": "Valore impostato a {value}",
         "addedByTooltip": "Questa transazione è stata associata al tracker da {handle}",
         "addedByRule": "Aggiunta dalle regole del tracker",
         "matchedByAi": "Abbinato dall'IA",
@@ -261,18 +286,18 @@
       "updatedToast": "Logo aggiornato",
       "resetToast": "Logo rimosso",
       "updateError": "Impossibile aggiornare il logo. Riprovare.",
-      "lettersLabel": "Lettere (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Colore",
       "colorSwatchAriaLabel": "Usa il colore {color}",
       "customColorAriaLabel": "Scegli un colore personalizzato",
       "lettersSelectedLabel": "Lettere «{letters}»",
       "lettersHint": "1–2 lettere o un'emoji",
-      "chooseImage": "Scegli immagine",
-      "replaceImage": "Sostituisci immagine",
       "imageHint": "Ritagliata in un quadrato e ridimensionata a 200×200 sul dispositivo.",
       "imageTooLarge": "Dopo il ridimensionamento l'immagine supera ancora i 50 KB. Provare con un'immagine più semplice.",
-      "imageUnreadable": "Impossibile leggere il file come immagine."
+      "imageUnreadable": "Impossibile leggere il file come immagine.",
+      "applyLogo": "Applica logo",
+      "previewEmpty": "Nessuna selezione",
+      "useEmojiAriaLabel": "Usa {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Cercare un'icona...",
@@ -350,8 +375,10 @@
     "title": "Notifiche",
     "markAllAsRead": "Segna tutte come lette",
     "empty": "Ancora nessuna notifica",
+    "notFound": "Questa notifica non è più disponibile",
     "containerAriaLabel": "Notifiche",
     "closeToast": "Chiudi notifica",
+    "dismiss": "Chiudi notifica",
     "viewOnGitHub": "Visualizza su GitHub",
     "newVersion": "Nuova versione {version}",
     "newRelease": "Nuovo rilascio",
@@ -372,6 +399,9 @@
     "goalReached": {
       "title": "Obiettivo raggiunto: {name}",
       "message": "Risparmiati {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} voce pianificata confermata | {count} voci pianificate confermate"
     },
     "unrealizedLossAlert": {
       "title": "{count} posizione ha superato la soglia di perdita | {count} posizioni hanno superato la soglia di perdita"
@@ -475,6 +505,12 @@
       "essential": "Incluso nel piano Essential",
       "plus": "Incluso nel piano Plus",
       "hint": "Il piano attuale non include questa funzionalità. Passare a un piano superiore per sbloccarla."
+    },
+    "featureTrialGate": {
+      "title": "Prova gratis per {days} giorni",
+      "startTrial": "Inizia la prova gratuita di {days} giorni",
+      "trialEnded": "La prova gratuita è terminata. Passare a Plus per continuare a usarla.",
+      "daysLeft": "La prova gratuita termina tra {n} giorno | La prova gratuita termina tra {n} giorni"
     },
     "banner": {
       "trial": "{count} giorno rimasto nella prova · {link} | {count} giorni rimasti nella prova · {link}",

@@ -81,9 +81,10 @@ export const copyLogoImageIfPresent = async ({ id }: { id: string | null }): Pro
   }
 };
 
-/** Best effort, never throws; inside a transaction it waits for the commit. */
-export const deleteLogoImage = ({ id }: { id: string }): Promise<void> =>
-  runAfterCommit({
+/** Best effort, never throws; a null id is a no-op. Inside a transaction it waits for the commit. */
+export const deleteLogoImage = async ({ id }: { id: string | null }): Promise<void> => {
+  if (!id) return;
+  await runAfterCommit({
     fn: async () => {
       try {
         await deleteObject({ key: logoImageKey({ id }) });
@@ -95,3 +96,4 @@ export const deleteLogoImage = ({ id }: { id: string }): Promise<void> =>
       }
     },
   });
+};

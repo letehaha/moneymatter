@@ -118,9 +118,9 @@
             <Button variant="link" disabled> {{ $t('common.actions.signUp') }} </Button>
           </span>
         </ResponsiveTooltip>
-        <router-link v-else :to="{ name: ROUTES_NAMES.signUp }">
-          <Button as="span" variant="link"> {{ $t('common.actions.signUp') }} </Button>
-        </router-link>
+        <Button v-else as-child variant="link">
+          <router-link :to="{ name: ROUTES_NAMES.signUp }"> {{ $t('common.actions.signUp') }} </router-link>
+        </Button>
       </card-footer>
     </Card>
   </div>

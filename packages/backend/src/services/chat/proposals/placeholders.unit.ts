@@ -120,7 +120,9 @@ describe('validateWithRefs', () => {
   });
 
   it('accepts an empty object for a tool with no input', () => {
-    expect(validateWithRefs({ entry: entryOf({ name: 'detect_subscription_candidates' }), args: {} }).refs).toEqual([]);
+    expect(
+      validateWithRefs({ entry: entryOf({ name: 'detect_recurring_payment_candidates' }), args: {} }).refs,
+    ).toEqual([]);
   });
 });
 

@@ -60,6 +60,9 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - LunchFlow and SimpleFIN are separate paid services: you open an account with them and pay them
   directly, on top of Plus. Monobank, Walutomat and Akahu (your own accounts, via a personal app)
   cost nothing extra.
+- Self-hosted only: Plaid (US, Canada). The server owner creates a Plaid account and adds its
+  keys to the server's .env; everyone on that install can then connect banks through it. Plaid's
+  own terms and pricing apply. Plaid is not available on the cloud.
 - Banks in the EU, the UK and any other country not named above connect through LunchFlow. To
   see whether a country or one specific bank is covered, search LunchFlow's coverage list:
   https://www.lunchflow.app/coverage
@@ -69,12 +72,13 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Sync runs automatically while you use the app, at most once every 12 hours, and you can start a
   sync by hand anytime. Balances update with every sync.
 - History on first connect: 12 months with Walutomat, about 6 months with SimpleFIN, 31 days with
-  Monobank (Monobank's own limit), up to about 2 years with Akahu (its 730-day limit), and
+  Monobank (Monobank's own limit), up to about 2 years with Akahu (its 730-day limit) and Plaid, and
   whatever LunchFlow has already collected for LunchFlow.
 - A broken connection is flagged and you reconnect it.
 - You can connect several banks, providers and countries at once, and several accounts per bank.
 - Bank-synced transactions: category, note, tags, payee and splits are editable; amount, date,
-  type and account are locked.
+  type and account are locked. Transactions you add yourself to a bank-connected account stay fully
+  editable at any date, but your bank keeps setting the account's balance.
 - Not supported: PayPal, Stripe or broker connections.
 - If a bank is missing: import CSV, OFX/QFX or statement files instead.
 
@@ -88,6 +92,12 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Paste a bank statement or an email and AI turns it into transactions.
 - Export everything to CSV or Excel: transactions, accounts, categories, tags, payees, budgets,
   subscriptions, templates and investments. Full backup export and restore too.
+- Automatic backups (cloud only): a backup is saved every night after a day the account was used,
+  and the latest 7 are kept under Settings > Security > Backup & restore, where each can be
+  downloaded or restored. Before a restore from that list, the current data is saved as a
+  "Before restore" backup. Restoring needs a paid plan; when a plan ends no new backups are made,
+  but the stored ones stay downloadable. Attachments are not in backups. Self-hosted servers do
+  not make automatic backups: the operator schedules pg_dump and the attachments copy.
 
 ## Budgets
 
@@ -156,11 +166,11 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
   payments send reminders in the app and by email.
 - Planned transactions: mark an income or expense as planned for money you expect to move. A plan
   does not count in the balance, budgets or reports until confirmed; accounts show the balance
-  with pending plans added. On a manual account you confirm a plan by hand. A bank sync, or a
+  with pending plans added. You can confirm a plan by hand. A bank sync, or a
   CSV, OFX, Wallet, MS Money or statement import, confirms it by itself: a transaction on the same
   account with the same type, currency and amount, within ${PLANNED_MATCH_WINDOW_DAYS} days of the
-  plan's date, merges into the plan instead of adding a duplicate. On a bank-connected account
-  only the sync can confirm a plan, and the first sync after connecting does not merge. YNAB
+  plan's date, merges into the plan instead of adding a duplicate. The first sync after connecting
+  does not merge. YNAB
   imports do not merge. Each plan is one transaction; for repeating payments use subscriptions.
   Only the account owner can create plans; transfers and loan or vehicle accounts cannot be planned.
 - Not supported: hiding a single transaction from reports (a whole account can be excluded),
@@ -260,7 +270,8 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Exchange rates and stock prices work without any API key. Crypto prices need your own CoinGecko
   key. AI, merchant logos, email and Google or GitHub sign-in are optional and use your own keys.
   Without email set up, invitation links are shared by hand.
-- Bank sync works on self-hosted with your own provider accounts.
+- Bank sync works on self-hosted with your own provider accounts. Self-hosted installs can also
+  add Plaid for banks in the US and Canada, using the server owner's Plaid keys.
 - Up to 10 users per instance. Sign-ups can be capped or closed.
 - Update with "docker compose pull" then "docker compose up -d". Back up with pg_dump plus the
   attachments volume; the same backup moves you to another server. Releases are tagged on GitHub

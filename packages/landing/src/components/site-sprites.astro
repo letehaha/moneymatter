@@ -1,5 +1,19 @@
+---
+import { WINTER } from '@/lib/season';
+---
+
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
   <defs>
+    {
+      WINTER && (
+        <symbol id="mm-hat" viewBox="0 0 64 56">
+          <path fill="#d63a45" d="M10 42C10 24 20 9 35 9c12 0 20 9 23 21l-7 3c-2-7-6-11-10-11 4 6 7 13 7 20z" />
+          <path fill="#b52733" d="M41 22c-5 0-9 3-12 8 4-3 8-4 12-3 3 4 5 9 6 15h1c0-7-3-14-7-20z" />
+          <rect x="5" y="38" width="48" height="13" rx="6.5" fill="#fff" stroke="#c9d3e3" />
+          <circle cx="55" cy="33" r="6.5" fill="#fff" stroke="#c9d3e3" />
+        </symbol>
+      )
+    }
     <linearGradient id="mm-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#8b5cf6"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#9333ea"/>
     </linearGradient>

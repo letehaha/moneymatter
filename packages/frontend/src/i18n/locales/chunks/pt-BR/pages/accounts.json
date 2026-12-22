@@ -2,13 +2,13 @@
   "accounts": {
     "title": "Contas",
     "createAccount": "Criar conta",
-    "createVehicle": "Adicionar veículo",
-    "actionsMenu": "Ações da conta",
+    "addAsset": "Add asset",
     "sections": {
       "archived": "Arquivadas",
       "manual": "Contas manuais",
       "sharedWithMe": "Compartilhadas comigo",
       "vehicles": "Veículos",
+      "assets": "Assets",
       "bankConnections": "Conexões bancárias"
     },
     "empty": {
@@ -22,6 +22,7 @@
       "assets": "Bens",
       "liabilities": "Dívidas",
       "vehicles": "Veículos",
+      "realAssets": "Real assets",
       "projected": "Projeção: {amount} · {count} lançamento agendado até {date} | Projeção: {amount} · {count} lançamentos agendados até {date}"
     },
     "sharedBy": "Compartilhada por {handle}",

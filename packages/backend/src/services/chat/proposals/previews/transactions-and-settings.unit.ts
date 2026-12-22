@@ -518,7 +518,7 @@ describe('transaction and settings previews', () => {
     });
   });
 
-  describe('revert_subscription_period', () => {
+  describe('revert_recurring_payment_period', () => {
     const args = { subscriptionId: uuid(60), periodId: uuid(61) };
     const period = (overrides: Record<string, unknown> = {}) => ({
       id: uuid(61),
@@ -530,7 +530,7 @@ describe('transaction and settings previews', () => {
       ...overrides,
     });
     const revert = () =>
-      run({ resolver: resolveRevertSubscriptionPeriod, toolName: 'revert_subscription_period', args });
+      run({ resolver: resolveRevertSubscriptionPeriod, toolName: 'revert_recurring_payment_period', args });
 
     beforeEach(() => {
       jest.spyOn(Subscriptions, 'findOne').mockResolvedValue({ id: uuid(60) } as never);

@@ -1,28 +1,55 @@
 <template>
   <div class="w-full">
-    <FieldLabel :label="fieldLabel" only-template>
-      <Popover v-model:open="isOpen">
-        <PopoverTrigger
-          :disabled="disabled"
-          :class="
-            cn(
-              'border-input bg-input-background not-dark:hover:bg-accent ring-offset-background focus-visible:ring-ring flex h-10 w-full items-center gap-2 overflow-hidden rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none md:h-9',
-              disabled && 'cursor-not-allowed opacity-50',
-              triggerClass,
-            )
-          "
-        >
-          <MultiSelectTriggerContent
-            :active="active"
-            :label="label"
-            :selected-label="selectedLabel"
-            :hide-clear-button="hideClearButton"
-            @clear="emit('clear')"
+    <DefineTriggerContent>
+      <MultiSelectTriggerContent
+        :active="active"
+        :label="label"
+        :selected-label="selectedLabel"
+        :hide-clear-button="hideClearButton"
+        @clear="emit('clear')"
+      >
+        <template v-if="$slots.leading" #leading>
+          <slot name="leading" />
+        </template>
+      </MultiSelectTriggerContent>
+    </DefineTriggerContent>
+
+    <DefineListbox>
+      <ListboxRoot ref="listboxRef" multiple :model-value="selected" highlight-on-hover>
+        <div v-if="searchable" class="flex items-center gap-2 p-2 pb-0">
+          <div
+            class="border-input bg-input-background flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 text-sm"
           >
-            <template v-if="$slots.leading" #leading>
-              <slot name="leading" />
-            </template>
-          </MultiSelectTriggerContent>
+            <SearchIcon class="text-muted-foreground size-4 shrink-0" />
+            <ListboxFilter
+              v-model="searchTerm"
+              class="min-w-0 flex-1 bg-transparent outline-none"
+              :placeholder="searchPlaceholder"
+            />
+          </div>
+          <Button v-if="active" variant="ghost" size="sm" class="shrink-0" @click="emit('clear')">
+            {{ $t('common.actions.clear') }}
+          </Button>
+        </div>
+
+        <slot :search-term="searchTerm" :is-open="isOpen" />
+      </ListboxRoot>
+    </DefineListbox>
+
+    <FieldLabel :label="fieldLabel" only-template>
+      <Drawer.Drawer v-if="mobileDrawerTitle && isMobile" v-model:open="isOpen">
+        <Drawer.DrawerTrigger :disabled="disabled" :class="triggerClasses">
+          <slot name="trigger"><TriggerContent /></slot>
+        </Drawer.DrawerTrigger>
+        <Drawer.DrawerContent class="px-2 pb-4">
+          <Drawer.DrawerTitle class="px-2 pt-3 text-base font-semibold">{{ mobileDrawerTitle }}</Drawer.DrawerTitle>
+          <Listbox />
+        </Drawer.DrawerContent>
+      </Drawer.Drawer>
+
+      <Popover v-else v-model:open="isOpen">
+        <PopoverTrigger :disabled="disabled" :class="triggerClasses">
+          <slot name="trigger"><TriggerContent /></slot>
         </PopoverTrigger>
 
         <PopoverContent
@@ -30,25 +57,7 @@
           :side-offset="4"
           align="start"
         >
-          <ListboxRoot ref="listboxRef" multiple :model-value="selected" highlight-on-hover>
-            <div v-if="searchable" class="flex items-center gap-2 p-2 pb-0">
-              <div
-                class="border-input bg-input-background flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 text-sm"
-              >
-                <SearchIcon class="text-muted-foreground size-4 shrink-0" />
-                <ListboxFilter
-                  v-model="searchTerm"
-                  class="min-w-0 flex-1 bg-transparent outline-none"
-                  :placeholder="searchPlaceholder"
-                />
-              </div>
-              <Button v-if="active" variant="ghost" size="sm" class="shrink-0" @click="emit('clear')">
-                {{ $t('common.actions.clear') }}
-              </Button>
-            </div>
-
-            <slot :search-term="searchTerm" :is-open="isOpen" />
-          </ListboxRoot>
+          <Listbox />
         </PopoverContent>
       </Popover>
     </FieldLabel>
@@ -61,11 +70,15 @@ import FieldError from '@/components/fields/components/field-error.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import MultiSelectTriggerContent from '@/components/fields/multi-select-trigger-content.vue';
 import { Button } from '@/components/lib/ui/button';
+import * as Drawer from '@/components/lib/ui/drawer';
+import { type ControlSize, controlHeight } from '@/components/lib/ui/control-size';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { cn } from '@/lib/utils';
 import { SearchIcon } from '@lucide/vue';
+import { createReusableTemplate } from '@vueuse/core';
 import { ListboxFilter, ListboxRoot } from 'reka-ui';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 /**
  * Popover shell shared by the multi-select filter fields (categories / payees /
@@ -80,7 +93,7 @@ import { ref, watch } from 'vue';
  * of `MultiSelectItem` rows, so the search input's arrow keys and Enter drive it. The `#leading` slot is
  * forwarded into the trigger for per-entity chrome (e.g. a payee brand logo).
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** True when a narrowing selection is active (vs. the wide-open default). Drives
      * the trigger's clear-vs-chevron affordance and the header clear button. */
@@ -108,6 +121,9 @@ withDefaults(
     errorMessage?: string;
     /** Values of the checked rows. */
     selected?: string[];
+    size?: ControlSize;
+    /** Opens the list in a bottom drawer with this heading on mobile, instead of a popover. */
+    mobileDrawerTitle?: string;
   }>(),
   {
     searchPlaceholder: undefined,
@@ -119,7 +135,22 @@ withDefaults(
     fieldLabel: undefined,
     errorMessage: undefined,
     selected: () => [],
+    size: 'default',
+    mobileDrawerTitle: undefined,
   },
+);
+
+const [DefineTriggerContent, TriggerContent] = createReusableTemplate();
+const [DefineListbox, Listbox] = createReusableTemplate();
+const isMobile = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
+
+const triggerClasses = computed(() =>
+  cn(
+    'border-input bg-input-background focus-visible:ring-ring/25 flex w-full items-center gap-2 overflow-hidden rounded-md border px-3 text-sm focus-visible:ring-[3px] focus-visible:outline-none',
+    controlHeight[props.size],
+    props.disabled && 'cursor-not-allowed opacity-50',
+    props.triggerClass,
+  ),
 );
 
 const emit = defineEmits<{ clear: [] }>();

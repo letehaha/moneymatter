@@ -1,7 +1,9 @@
 import { TRANSACTION_TYPES } from '@bt/shared/types';
-import { recordId } from '@common/lib/zod/custom-types';
+import { dateBound, recordId } from '@common/lib/zod/custom-types';
 import { Money } from '@common/types/money';
+import { toZonedDateString } from '@common/utils/date';
 import { getSpendingsByCategoriesReport } from '@services/stats/reports/spendings-by-categories.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -13,8 +15,10 @@ export const getSpendingByCategoriesTool = defineTool({
   description:
     'Get spending breakdown by category for a date range. Returns each category with its total amount. Great for understanding where money goes. Defaults to current month expenses.',
   input: {
-    startDate: z.string().optional().describe('Start date (ISO 8601). Default: start of current month'),
-    endDate: z.string().optional().describe('End date (ISO 8601). Default: today'),
+    startDate: dateBound()
+      .optional()
+      .describe('First day (YYYY-MM-DD, in your timezone, inclusive). Default: start of current month'),
+    endDate: dateBound().optional().describe('Last day (YYYY-MM-DD, in your timezone, inclusive). Default: today'),
     accountId: recordId().optional().describe('Filter by specific account ID'),
     transactionType: z
       .enum([TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense])
@@ -24,17 +28,20 @@ export const getSpendingByCategoriesTool = defineTool({
     excludedCategoryIds: z.array(recordId()).optional().describe('Exclude specific category IDs'),
   },
   run: async ({ userId, args }) => {
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const timezone = await getUserTimezone({ userId });
+    const today = toZonedDateString({ date: new Date(), timezone });
+    const startDate = args.startDate ?? `${today.slice(0, 8)}01`;
+    const endDate = args.endDate ?? today;
 
     const serialized = await getSpendingsByCategoriesReport({
       userId,
-      from: args.startDate ?? startOfMonth.toISOString(),
-      to: args.endDate ?? now.toISOString(),
+      from: startDate,
+      to: endDate,
       accountId: args.accountId,
       transactionType: args.transactionType,
       categoryIds: args.categoryIds,
       excludedCategoryIds: args.excludedCategoryIds,
+      timezone,
     });
 
     // Convert from object keyed by ID to an array for easier AI consumption
@@ -46,10 +53,7 @@ export const getSpendingByCategoriesTool = defineTool({
     const total = categories.reduce((sum, c) => sum.add(Money.fromDecimal(c.amount)), Money.zero()).toNumber();
 
     return {
-      period: {
-        startDate: args.startDate ?? startOfMonth.toISOString().split('T')[0],
-        endDate: args.endDate ?? now.toISOString().split('T')[0],
-      },
+      period: { startDate, endDate },
       categories,
       total,
     };

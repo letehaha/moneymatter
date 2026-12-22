@@ -1,4 +1,5 @@
 import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { getPayeeNames } from '@services/payees/get-payee-names';
@@ -50,7 +51,7 @@ import { listTransferSuggestionsTool } from './list-transfer-suggestions';
 
 const READ = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const payeeNames = jest.mocked(getPayeeNames);
@@ -369,6 +370,7 @@ describe('list_transfer_suggestions', () => {
       offset: 0,
       includeOutOfWallet: false,
       aiReview: false,
+      minConfidence: 50,
     });
     expect(data.total).toBe(1);
     expect(data.items[0]!.expense).toMatchObject({ id: ID_1, payee: { id: PAYEE_ID, name: 'Starbucks' } });
@@ -377,7 +379,7 @@ describe('list_transfer_suggestions', () => {
   });
 
   it('passes the page and the out-of-wallet switch through', async () => {
-    bulkScan.mockResolvedValue({ total: 0, items: [] });
+    bulkScan.mockResolvedValue({ total: 0, items: [], counts: { all: 0, high: 0, exact: 0 }, exactPairs: [] });
 
     const data = await call({ tool, args: { ...RANGE, limit: 5, offset: 10, includeOutOfWallet: true } });
 
@@ -388,6 +390,7 @@ describe('list_transfer_suggestions', () => {
       offset: 10,
       includeOutOfWallet: true,
       aiReview: false,
+      minConfidence: 50,
     });
     expect(data).toEqual({ total: 0, items: [] });
   });
@@ -413,7 +416,7 @@ describe('list_transfer_suggestions', () => {
   });
 
   it('needs no scope: a read-only user may scan', async () => {
-    bulkScan.mockResolvedValue({ total: 0, items: [] });
+    bulkScan.mockResolvedValue({ total: 0, items: [], counts: { all: 0, high: 0, exact: 0 }, exactPairs: [] });
 
     await call({ tool, args: RANGE, extra: READ });
 

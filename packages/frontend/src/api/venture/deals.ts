@@ -1,6 +1,6 @@
 import { api } from '@/api/_api';
 import type {
-  NonImageLogoPayload,
+  EntityLogoWritePayload,
   VENTURE_DEAL_STATUS,
   VENTURE_SPV_SUBTYPE,
   VENTURE_VEHICLE_TYPE,
@@ -26,7 +26,7 @@ interface CreateVentureDealPayload {
 }
 
 type UpdateVentureDealPayload = Partial<CreateVentureDealPayload> &
-  NonImageLogoPayload & {
+  EntityLogoWritePayload & {
     status?: VENTURE_DEAL_STATUS;
   };
 
@@ -59,6 +59,12 @@ export const updateVentureDeal = async (params: {
   return api.put(`/venture/deals/${params.dealId}`, params.payload);
 };
 
-export const deleteVentureDeal = async (params: { dealId: string; force?: boolean }): Promise<void> => {
-  return api.delete(`/venture/deals/${params.dealId}`, { data: { force: params.force } });
+export const deleteVentureDeal = async (params: {
+  dealId: string;
+  force?: boolean;
+  deleteLinkedTransactions?: boolean;
+}): Promise<void> => {
+  return api.delete(`/venture/deals/${params.dealId}`, {
+    data: { force: params.force, deleteLinkedTransactions: params.deleteLinkedTransactions },
+  });
 };

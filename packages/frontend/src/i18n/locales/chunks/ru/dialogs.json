@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Описание (необязательно)",
         "descriptionPlaceholder": "Краткое описание этого портфеля...",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Создать портфель",
         "submitButtonLoading": "Создание..."
       },
@@ -107,11 +109,13 @@
         "paymentTypeLabel": "Тип платежа",
         "noteLabel": "Примечание",
         "notePlaceholder": "Примечание",
-        "addFieldsLabel": "Add",
+        "addFieldsLabel": "Добавить",
         "externalUrlLabel": "Внешний URL",
         "externalUrlPlaceholder": "Ссылка на страницу заказа, бронирования или чека",
         "externalReferenceLabel": "Внешний идентификатор",
         "externalReferencePlaceholder": "Номер заказа, счёта или бронирования",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Местоположение",
           "useCurrent": "Использовать моё местоположение",
@@ -154,11 +158,14 @@
         "targetAmountLabel": "Целевая сумма",
         "targetAmountPlaceholder": "Целевая сумма",
         "plannedLabel": "Запланировано",
+        "excludeFromStatsChipLabel": "Исключить из статистики",
+        "excludeFromStatsLabel": "Исключить из статистики",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Запланированные транзакции здесь недоступны, поэтому параметр отключён.",
         "plannedTooltip": "Запишите будущую транзакцию. Баланс не изменится, пока операция не будет проведена.",
-        "plannedConnectedAccountTooltip": "На счёте, подключённом к банку, могут находиться только запланированные транзакции. Отключение этого параметра очистит счёт и дату.",
         "plannedConfirmTooltip": "Отключите после фактического движения денег — при сохранении операция будет учтена в балансе.",
-        "plannedAccountsUnlockedHint": "Теперь можно выбирать счета, подключённые к банку",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "Будущие даты доступны",
         "datetimeLabel": "Дата и время",
         "splitInfo": "Разбито на {count} категорий",
@@ -170,7 +177,7 @@
         "deleteAriaLabel": "Удалить транзакцию",
         "deleteConfirmTitle": "Удалить эту транзакцию?",
         "deleteConfirmDescription": "Это действие нельзя отменить. Все связанные разбиения и связи возвратов также будут удалены.",
-        "deleteBlockedByPayment": "Remove it from the payment first to delete it",
+        "deleteBlockedByPayment": "Перед удалением сначала удалите транзакцию из платежа",
         "createAriaLabel": "Создать транзакцию",
         "editAriaLabel": "Изменить транзакцию",
         "loadingButton": "Загрузка...",
@@ -178,8 +185,8 @@
         "editButton": "Изменить",
         "duplicateButton": "Duplicate",
         "createMore": {
-          "label": "Create more",
-          "createdToast": "Transaction created"
+          "label": "Создать ещё",
+          "createdToast": "Транзакция создана"
         },
         "fromAccountLabel": "Со счёта",
         "toAccountLabel": "На счёт",
@@ -195,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Записывает перевод в историю взносов без добавления денежных средств в портфель. Используйте для старых транзакций, если портфель был создан с текущим балансом.",
         "selectPortfolioPlaceholder": "Выберите портфель",
         "noPortfoliosExist": "Портфелей нет",
-        "destinationTypeLoan": "Кредит",
-        "toLoanLabel": "На кредит",
-        "selectLoanPlaceholder": "Выберите кредит",
-        "noLoansExist": "Кредитов нет",
         "validation": {
           "required": "Это поле обязательно",
           "minValue": "Сумма должна быть не меньше 0",
@@ -210,39 +213,39 @@
           "httpUrl": "Введите корректный URL с http(s)"
         },
         "attachments": {
-          "label": "Attachments",
-          "loading": "Loading attachments…",
-          "listLoadFailed": "Couldn't load attachments. Close and reopen this dialog to try again.",
+          "label": "Вложения",
+          "loading": "Загрузка вложений…",
+          "listLoadFailed": "Не удалось загрузить вложения. Закройте это диалоговое окно, и затем попробуйте снова.",
           "hint": "Up to {max} files, {size} each. JPEG, PNG, WebP or PDF.",
           "trigger": {
-            "empty": "Add attachments",
+            "empty": "Добавить вложения",
             "count": "{count} attachment | {count} attachments",
-            "uploading": "Uploading…"
+            "uploading": "Загрузка…"
           },
           "dropzone": {
-            "idle": "Drop files here or click to browse",
-            "drag": "Drop to attach"
+            "idle": "Перетащите файлы сюда или нажмите, чтобы выбрать",
+            "drag": "Перетащите, чтобы прикрепить"
           },
           "errors": {
             "unsupportedType": "Some files were skipped: only JPEG, PNG, WebP and PDF files can be attached.",
-            "tooMany": "A transaction can have at most {max} attachments.",
-            "tooLarge": "\"{filename}\" is larger than {max} and was not uploaded.",
-            "upload": "Failed to upload the attachment.",
-            "delete": "Failed to delete the attachment."
+            "tooMany": "Транзакция может иметь не более {max} вложений.",
+            "tooLarge": "\"{filename}\" превышает {max} и не был загружен.",
+            "upload": "Ошибка загрузки вложения.",
+            "delete": "Ошибка удаления вложения."
           },
           "deleteConfirm": {
-            "title": "Delete attachment?",
+            "title": "Удалить вложение?",
             "description": "\"{filename}\" will be permanently deleted. This action cannot be undone."
           },
-          "deleteAll": "Delete all",
+          "deleteAll": "Удалить всё",
           "deleteAllConfirm": {
-            "title": "Delete all attachments?",
+            "title": "Удалить все вложения?",
             "description": "All {count} files will be permanently deleted. This action cannot be undone."
           },
           "viewer": {
-            "loadFailed": "Could not load this file.",
-            "openInNewTab": "Open in new tab",
-            "download": "Download"
+            "loadFailed": "Не удалось загрузить этот файл.",
+            "openInNewTab": "Открыть в новой вкладке",
+            "download": "Скачать"
           }
         },
         "paymentLegs": {
@@ -287,6 +290,14 @@
           }
         }
       },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
+      },
       "refundRecordsList": {
         "filtersDialogTitle": "Выберите фильтры",
         "fromDateLabel": "Дата от",
@@ -315,6 +326,7 @@
         "mainCategoryLabel": "Основная категория",
         "selectCategoryPlaceholder": "Выберите категорию",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "Добавить категорию",
         "removeRowLabel": "Удалить категорию",
         "totalAmountLabel": "Общая сумма",
@@ -326,8 +338,7 @@
         "saveSplitsButton": "Сохранить разбиения",
         "errors": {
           "amountMustBePositive": "Сумма должна быть положительной",
-          "duplicateCategory": "Категория повторяется",
-          "cannotUseMainCategory": "Основную категорию нельзя использовать в разбиениях"
+          "duplicateCategory": "Категория повторяется"
         }
       },
       "markAsRefund": {
@@ -438,6 +449,12 @@
         "editHint": "Измените или отвяжите её на временной шкале событий соответствующей венчурной сделки.",
         "openVenture": "Открыть венчурную сделку"
       },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
+      },
       "vehicleLinked": {
         "title": "Корректировка транспортного средства",
         "description": "Эта транзакция является записью аудита ручной корректировки стоимости {name}.",
@@ -497,6 +514,24 @@
           "update": "Не удалось обновить шаблон. Попробуйте снова.",
           "delete": "Не удалось удалить шаблон. Попробуйте снова."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -565,11 +600,12 @@
       "inheritParentColor": "Использовать цвет родительской категории",
       "iconLabel": "Значок",
       "iconPlaceholder": "Выберите значок",
-      "defaultTagsLabel": "Default tags",
+      "defaultTagsLabel": "Теги по умолчанию",
       "defaultTagsPlaceholder": "Select tags",
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Настройки",
       "saveButton": "Сохранить",
       "createButton": "Создать",
@@ -577,6 +613,7 @@
         "updated": "Категория обновлена",
         "created": "Категория создана",
         "saveFailed": "Не удалось сохранить категорию",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Непредвиденная ошибка"
       }
     },
@@ -627,7 +664,7 @@
       "invoice": {
         "number": "Invoice №",
         "issued": "Issued",
-        "total": "Total"
+        "total": "Итого"
       },
       "fixDetails": "Fix details",
       "form": {
@@ -637,7 +674,7 @@
         "customerPlaceholder": "Who the invoice is billed to",
         "total": "Total",
         "totalPlaceholder": "0.00",
-        "currency": "Currency",
+        "currency": "Валюта",
         "currencyPlaceholder": "EUR",
         "issued": "Invoice date",
         "submit": "Search again"
@@ -770,7 +807,7 @@
       "decline": "Отклонить",
       "close": "Закрыть",
       "goToAccount": "Перейти к счёту",
-      "goToBudget": "Перейти к бюджету",
+      "goToBudget": "Перейти к трекеру",
       "updateBaseCurrency": "Изменить базовую валюту",
       "acceptSuccess": "Теперь у вас есть доступ к этому общему ресурсу.",
       "acceptError": "Не удалось принять приглашение. Попробуйте снова.",
@@ -809,7 +846,8 @@
       "badgeTooltip": "Из этого виджета исключена 1 категория | Из этого виджета исключено {count} категории | Из этого виджета исключено {count} категорий",
       "andMore": "и ещё {count}",
       "clearAll": "Очистить всё",
-      "countExcluded": "Исключена 1 категория | Исключено {count} категории | Исключено {count} категорий"
+      "countExcluded": "Исключена 1 категория | Исключено {count} категории | Исключено {count} категорий",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "Отметить платёж",
@@ -852,6 +890,22 @@
       "targetAmountLabel": "Сумма, зачисляемая в кредит",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Исходный счёт в {source}, кредит в {loan}. Мы автоматически подставляем конвертированную сумму по текущему обменному курсу — измените её, если банк применил другой курс.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Сохранить",
       "recordButton": "Записать",
       "overdrawWarning": "Эта сумма превышает баланс счёта {account} и приведёт к овердрафту.",

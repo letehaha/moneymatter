@@ -1,15 +1,17 @@
+import type { LegFilters } from '@bt/shared/transactions/leg-filters';
 import type { PivotRowDimension, TRANSACTION_TYPES } from '@bt/shared/types';
 import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
 import Transactions from '@models/transactions.model';
 import { EMPTY_LOGO_FIELDS, serializeLogoFields } from '@root/serializers/logo-fields.serializer';
 import { AccessibleCategoryInfo } from '@services/categories/get-accessible-category-map.service';
+import { getMatchedShares } from '@services/transactions/matched-legs';
 import { Includeable, Op } from 'sequelize';
 
 import { computeCategoryAllocations } from '../category-allocation';
 import { resolveWholeTxRefunds } from './refunds';
 import {
-  PivotReportRowCents,
+  PivotReportRowMinor,
   UNASSIGNED_ID,
   UNASSIGNED_LABEL,
   UNKNOWN_PAYEE_LABEL,
@@ -31,7 +33,11 @@ interface PivotAggregateContext {
   /** The transaction type the report measures; refunds net against their leg on this side. */
   side: TRANSACTION_TYPES;
   cellData: Map<string, Map<string, number>>;
-  addCell: (args: { rowKey: string; columnKey: string; cents: number }) => void;
+  addCell: (args: { rowKey: string; columnKey: string; minor: number }) => void;
+  /** Decimals of the base currency: the scale the cells' minor units are at. */
+  decimals: number;
+  /** Keeps only the matching parts of a split transaction. */
+  legFilters: LegFilters;
 }
 
 interface PivotAssembleContext {
@@ -48,8 +54,8 @@ interface PivotAssembleContext {
 interface PivotDimensionStrategy {
   buildInclude(): Includeable[];
   aggregate(ctx: PivotAggregateContext): Promise<void>;
-  assembleRows(ctx: PivotAssembleContext): PivotReportRowCents[];
-  hydrate?(ctx: { userId: number; rows: PivotReportRowCents[] }): Promise<void>;
+  assembleRows(ctx: PivotAssembleContext): PivotReportRowMinor[];
+  hydrate?(ctx: { userId: number; rows: PivotReportRowMinor[] }): Promise<void>;
 }
 
 /**
@@ -72,13 +78,15 @@ const createCategoryStrategy = ({
     const allocations = await computeCategoryAllocations({
       transactions: ctx.transactions,
       applyRefunds: true,
+      decimals: ctx.decimals,
       refundSide: ctx.side,
+      filters: ctx.legFilters,
     });
 
     for (const leg of allocations.base) {
       const bucketIndex = ctx.bucketIndexForTime(leg.time);
       if (bucketIndex === -1) continue;
-      ctx.addCell({ rowKey: resolveRowKey(leg.categoryId), columnKey: ctx.columnKeys[bucketIndex]!, cents: leg.cents });
+      ctx.addCell({ rowKey: resolveRowKey(leg.categoryId), columnKey: ctx.columnKeys[bucketIndex]!, minor: leg.minor });
     }
 
     // No base leg in this row means nothing to net; skipping avoids a phantom negative row.
@@ -87,7 +95,7 @@ const createCategoryStrategy = ({
       if (!ctx.cellData.has(rowKey)) continue;
       const bucketIndex = ctx.bucketIndexForTime(leg.time);
       if (bucketIndex === -1) continue;
-      ctx.addCell({ rowKey, columnKey: ctx.columnKeys[bucketIndex]!, cents: leg.cents });
+      ctx.addCell({ rowKey, columnKey: ctx.columnKeys[bucketIndex]!, minor: leg.minor });
     }
   },
   assembleRows: (ctx) => {
@@ -113,25 +121,34 @@ const createCategoryStrategy = ({
 const createPayeeStrategy = (): PivotDimensionStrategy => ({
   buildInclude: () => [],
   aggregate: async (ctx) => {
+    const matchedShares = await getMatchedShares({
+      rows: ctx.transactions,
+      filters: ctx.legFilters,
+      decimals: ctx.decimals,
+    });
+    const contributedTxIds = new Set<string>();
     for (const tx of ctx.transactions) {
       const bucketIndex = ctx.bucketIndexForTime(new Date(tx.time));
       if (bucketIndex === -1) continue;
-      const rowKey = tx.payeeId ?? UNASSIGNED_ID;
-      ctx.addCell({ rowKey, columnKey: ctx.columnKeys[bucketIndex]!, cents: tx.refAmount.toCents() });
+      const minor = matchedShares.get(tx.id)?.refMinor ?? tx.refAmount.toMinorUnits({ decimals: ctx.decimals });
+      if (minor === 0) continue;
+      contributedTxIds.add(tx.id);
+      ctx.addCell({ rowKey: tx.payeeId ?? UNASSIGNED_ID, columnKey: ctx.columnKeys[bucketIndex]!, minor });
     }
 
     const refunds = await resolveWholeTxRefunds({
       transactions: ctx.transactions,
-      needTags: false,
       side: ctx.side,
+      decimals: ctx.decimals,
     });
     for (const refund of refunds) {
+      if (!contributedTxIds.has(refund.transactionId)) continue;
       const refundBucket = ctx.bucketIndexForTime(refund.time);
       if (refundBucket === -1) continue;
       ctx.addCell({
         rowKey: refund.payeeId ?? UNASSIGNED_ID,
         columnKey: ctx.columnKeys[refundBucket]!,
-        cents: -refund.refundCents,
+        minor: -refund.refundMinor,
       });
     }
   },
@@ -167,49 +184,50 @@ const createPayeeStrategy = (): PivotDimensionStrategy => ({
   },
 });
 
+const rowKeysOf = ({ tagIds }: { tagIds: string[] }) => (tagIds.length ? tagIds : [UNTAGGED_ID]);
+
 /**
- * Tag: a transaction fans out into every one of its tags (double counting across tags is
- * expected); tagless transactions land in the Untagged bucket. Refunds fan the reduction out
- * across the tags of the pair's leg on the measured side the same way.
+ * Tag: every split-aware leg fans out into each of its own tags (double counting across tags is
+ * expected); legs without tags land in the Untagged bucket. A refund nets against the tags of the
+ * leg it reverses on the measured side.
  */
 const createTagStrategy = (): PivotDimensionStrategy => {
-  // Name/color travel on the tag include; captured here for assembly.
   const tagMeta = new Map<string, { name: string; color: string }>();
 
   return {
-    buildInclude: () => [
-      { model: Tags, through: { attributes: [] }, attributes: ['id', 'name', 'color'], required: false },
-    ],
+    buildInclude: () => [],
     aggregate: async (ctx) => {
-      for (const tx of ctx.transactions) {
-        const bucketIndex = ctx.bucketIndexForTime(new Date(tx.time));
+      const allocations = await computeCategoryAllocations({
+        transactions: ctx.transactions,
+        applyRefunds: true,
+        decimals: ctx.decimals,
+        refundSide: ctx.side,
+        filters: ctx.legFilters,
+        withTagIds: true,
+      });
+
+      for (const leg of allocations.base) {
+        const bucketIndex = ctx.bucketIndexForTime(leg.time);
         if (bucketIndex === -1) continue;
-        const columnKey = ctx.columnKeys[bucketIndex]!;
-        const txTags = tx.tags ?? [];
-        if (txTags.length === 0) {
-          ctx.addCell({ rowKey: UNTAGGED_ID, columnKey, cents: tx.refAmount.toCents() });
-        } else {
-          for (const tag of txTags) {
-            if (!tagMeta.has(tag.id)) tagMeta.set(tag.id, { name: tag.name, color: tag.color });
-            ctx.addCell({ rowKey: tag.id, columnKey, cents: tx.refAmount.toCents() });
-          }
+        for (const rowKey of rowKeysOf(leg)) {
+          ctx.addCell({ rowKey, columnKey: ctx.columnKeys[bucketIndex]!, minor: leg.minor });
         }
       }
 
-      const refunds = await resolveWholeTxRefunds({
-        transactions: ctx.transactions,
-        needTags: true,
-        side: ctx.side,
-      });
-      for (const refund of refunds) {
-        const refundBucket = ctx.bucketIndexForTime(refund.time);
-        if (refundBucket === -1) continue;
-        const columnKey = ctx.columnKeys[refundBucket]!;
-        const targets = refund.tagIds.length === 0 ? [UNTAGGED_ID] : refund.tagIds;
-        for (const rowKey of targets) {
-          ctx.addCell({ rowKey, columnKey, cents: -refund.refundCents });
+      // No base leg in this row means nothing to net; skipping avoids a phantom negative row.
+      for (const leg of allocations.refunds) {
+        const bucketIndex = ctx.bucketIndexForTime(leg.time);
+        if (bucketIndex === -1) continue;
+        for (const rowKey of rowKeysOf(leg)) {
+          if (!ctx.cellData.has(rowKey)) continue;
+          ctx.addCell({ rowKey, columnKey: ctx.columnKeys[bucketIndex]!, minor: leg.minor });
         }
       }
+
+      const tagIds = [...ctx.cellData.keys()].filter((rowKey) => rowKey !== UNTAGGED_ID);
+      if (tagIds.length === 0) return;
+      const tags = await Tags.findAll({ where: { id: { [Op.in]: tagIds } }, attributes: ['id', 'name', 'color'] });
+      for (const tag of tags) tagMeta.set(tag.id, { name: tag.name, color: tag.color });
     },
     assembleRows: (ctx) =>
       assembleFlatRows({

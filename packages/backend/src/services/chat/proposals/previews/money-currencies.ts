@@ -42,7 +42,7 @@ type ArgsOnlyResolver = (params: { userId: number; args: Record<string, unknown>
 /** Tools with no preview resolver that hold an amount their arguments can leave without a currency. */
 const ARGS_ONLY_RESOLVERS: Readonly<Record<string, ArgsOnlyResolver>> = {
   // Without an account of its own, the payment books on the account of the subscription.
-  pay_subscription_period: async ({ userId, args }) => {
+  pay_recurring_payment_period: async ({ userId, args }) => {
     const subscriptionId = existingId({ value: args.subscriptionId });
     if (typeof args.amount !== 'number' || args.accountId != null || !subscriptionId) return null;
 

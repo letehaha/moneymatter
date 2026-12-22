@@ -66,6 +66,8 @@
       "displayCurrencyPlaceholder": "Выберите валюту отображения",
       "displayCurrencyBaseOption": "Базовая валюта ({code})",
       "displayCurrencyDescription": "Стоимость портфеля и статистика конвертируются в эту валюту по текущему обменному курсу.",
+      "externalUrlLabel": "External URL (optional)",
+      "externalUrlPlaceholder": "https://broker.example.com",
       "cancelButton": "Отмена",
       "submitButton": "Сохранить изменения",
       "submitButtonLoading": "Сохранение...",
@@ -131,12 +133,18 @@
       "addCurrencyButton": "Добавить новую валюту",
       "initialBalanceLabel": "Начальный баланс",
       "initialBalancePlaceholder": "Начальный баланс",
+      "currentValueLabel": "Current value",
+      "currentValuePlaceholder": "Enter the current value",
+      "valueAsOfLabel": "As of",
       "initialBalanceHelpLink": "What should I enter?",
       "accountCategoryLabel": "Категория счёта",
-      "accountCategoryPlaceholder": "Выберите категорию счёта",
+      "accountCategoryDedicatedHint": "Loans have their own form on the Loans page.",
+      "changeCategoryButton": "Change",
       "creditLimitLabel": "Кредитный лимит",
       "creditLimitPlaceholder": "Кредитный лимит",
-      "defaultPaymentTypeLabel": "Default payment type",
+      "defaultPaymentTypeLabel": "Тип платежа по умолчанию",
+      "externalUrlLabel": "External URL (optional)",
+      "externalUrlPlaceholder": "https://bank.example.com",
       "submitButton": "Создать",
       "submitButtonLoading": "Создание...",
       "notifications": {
@@ -190,7 +198,10 @@
     },
     "validators": {
       "invalidCurrencyDecimal": "Введите корректную сумму (не более 2 знаков после запятой)",
-      "mustBePositive": "Сумма должна быть положительной"
+      "invalidCurrencyWholeAmount": "Enter a whole amount",
+      "mustBePositive": "Сумма должна быть положительной",
+      "httpUrl": "Enter a valid http(s) URL",
+      "maxLength": "Must not exceed {max} characters"
     },
     "exchangeCurrency": {
       "fromCurrencyLabel": "Исходная валюта",
@@ -221,17 +232,40 @@
       "namePlaceholder": "например, моя Camry",
       "currencyLabel": "Валюта",
       "makeLabel": "Марка",
+      "makePlaceholder": "e.g. Toyota",
       "modelLabel": "Модель",
+      "modelPlaceholder": "e.g. Camry",
       "trimLabel": "Комплектация (необязательно)",
+      "trimPlaceholder": "e.g. XLE",
       "yearLabel": "Год",
       "vehicleClassLabel": "Класс транспортного средства",
+      "vehicleClassHint": "Sets the default depreciation curve. Luxury cars lose value fastest, trucks slowest.",
       "purchasePriceLabel": "Цена покупки",
+      "purchasePricePlaceholder": "e.g. 32000",
       "purchaseDateLabel": "Дата покупки",
+      "purchaseHint": "The value estimate starts from this price on this date.",
+      "depreciationTitle": "Depreciation",
+      "depreciationDescription": "How the estimated value of the vehicle drops over time. You can change this later.",
       "depreciationPresetLabel": "Схема амортизации",
+      "presetHints": {
+        "classDefault": "The typical curve for this vehicle class: steepest in the first years, flatter later.",
+        "slow": "The class curve, {slowPct}% slower. For models that hold their value well.",
+        "average": "The class curve as is, same as Class default.",
+        "fast": "The class curve, {fastPct}% faster. For models that lose value quickly.",
+        "custom": "One fixed rate every year, whatever the vehicle class."
+      },
       "customAnnualRatePctLabel": "Пользовательская годовая ставка амортизации (%)",
+      "customAnnualRatePctPlaceholder": "e.g. 15",
       "salvageFloorPctLabel": "Минимальная остаточная стоимость (% от цены покупки)",
+      "salvageFloorPctPlaceholder": "e.g. 10",
+      "salvageFloorHint": "The estimate never drops below this share of the purchase price.",
+      "previewTitle": "Estimated value over time",
+      "previewEmpty": "Enter the purchase price to see how the value changes over time.",
+      "previewNeedsCustomRate": "Enter a custom rate between 0 and 100 to see the preview.",
+      "previewNeedsSalvageFloor": "Set a salvage floor between 0 and 100 to see the preview.",
       "currentMileageLabel": "Текущий пробег (необязательно)",
       "currentMileagePlaceholder": "например, 45000",
+      "currentMileageHint": "For your records. It doesn't change the estimated value.",
       "submitButton": "Добавить транспортное средство",
       "submitButtonLoading": "Добавление...",
       "notifications": {
@@ -250,8 +284,6 @@
     "loan": {
       "nameLabel": "Название кредита",
       "namePlaceholder": "например, основная ипотека",
-      "loanTypeLabel": "Тип кредита",
-      "loanTypePlaceholder": "Выберите тип кредита",
       "currencyLabel": "Валюта",
       "currencyPlaceholder": "Выберите валюту",
       "originalPrincipalLabel": "Первоначальная сумма кредита",
@@ -273,6 +305,9 @@
       "startDateTooltip": "Дата выдачи кредита — когда вы впервые его получили. Она носит информационный характер и не изменяет текущий остаток задолженности или прогноз погашения.",
       "plannedPaymentLabel": "Плановый ежемесячный платёж",
       "plannedPaymentPlaceholder": "Сколько вы фактически платите",
+      "fixedPrincipalLabel": "Fixed monthly principal",
+      "fixedPrincipalPlaceholder": "Optional",
+      "fixedPrincipalHint": "For loans that pay off the same principal every month, like Swedish mortgages. Payments pre-fill this principal and put the rest into interest.",
       "minPaymentLabel": "Минимальный ежемесячный платёж",
       "minPaymentPlaceholder": "Необязательно, от кредитора",
       "paymentDayLabel": "День платежа в месяце",
@@ -284,6 +319,17 @@
       "currentBalanceLabel": "Текущий остаток задолженности",
       "balanceAsOfLabel": "Баланс на дату",
       "balanceAsOfPlaceholder": "ДД/ММ/ГГГГ",
+      "balanceAsOfHint": "The balance on this date, before that day's payments. Linked payments from this date on reduce it.",
+      "securedByLabel": "What does it pay for?",
+      "securedByPlaceholder": "Not linked",
+      "applyToPaymentsTitle": "Apply to existing payments?",
+      "applyToPaymentsDescription": "This loan has 1 payment in its currency. Apply the new setting to it too? | This loan has {count} payments in its currency. Apply the new setting to them too?",
+      "applyToPaymentsConfirm": "Apply to 1 payment | Apply to {count} payments",
+      "applyToPaymentsOnlyNew": "Only new payments",
+      "recategorizePaymentsTitle": "Move past payments to the new category?",
+      "recategorizePaymentsDescription": "{count} past payment of this loan is in {from}. Move it to {to}? Payments you categorized yourself stay as they are. | {count} past payments of this loan are in {from}. Move them to {to}? Payments you categorized yourself stay as they are.",
+      "recategorizePaymentsConfirm": "Move {count} payment | Move {count} payments",
+      "recategorizePaymentsOnlyNew": "Only new payments",
       "saveButton": "Сохранить изменения",
       "submitButton": "Создать кредит",
       "submitButtonLoading": "Создание…",
@@ -304,7 +350,58 @@
         "asOfInFuture": "Дата не может быть в будущем",
         "startDateInFuture": "Start date can't be in the future"
       },
-      "balanceExceedsPrincipalWarning": "Остаток задолженности выше первоначальной суммы кредита — перепроверьте значения."
+      "balanceExceedsPrincipalWarning": "Остаток задолженности выше первоначальной суммы кредита — перепроверьте значения.",
+      "wizard": {
+        "steps": {
+          "basics": "Basics",
+          "amount": "Amount",
+          "schedule": "Schedule",
+          "spending": "Spending"
+        },
+        "basicsTitle": "What kind of loan is it?",
+        "basicsSubtitle": "We'll set it up to match.",
+        "amountTitle": "How much is it?",
+        "amountSubtitle": "Check your latest loan statement.",
+        "scheduleTitle": "Rate and schedule",
+        "scheduleSubtitle": "From your loan agreement, then how you actually pay.",
+        "spendingTitle": "How should payments count?",
+        "spendingSubtitle": "This decides what shows up as spending in your stats and budgets. You can change it later.",
+        "termsGroup": "Loan terms",
+        "paymentsGroup": "Your payments",
+        "paidOffSoFar": "paid off so far",
+        "securedByHint": "Link the home or car this loan bought, so you can see what you own against what you owe.",
+        "securedByEmptyHint": "You can add an asset that this loan pays for, then link it here to see your equity.",
+        "securedByEmptyPlaceholder": "No homes or vehicles yet",
+        "addExtraDetails": "Add lender or account number",
+        "continueButton": "Continue",
+        "backButton": "Back",
+        "spending": {
+          "wholeTitle": "Count the whole payment",
+          "wholeDescription": "The money left your account, so all of it is spending.",
+          "interestTitle": "Count only the interest",
+          "interestDescription": "Principal pays down your debt and isn't counted as spending.",
+          "spendingAmount": "{amount} spending",
+          "toLoanAmount": "{amount} to loan",
+          "paymentTagsLabel": "Tags for payments",
+          "paymentTagsHint": "Added to each new payment on this loan.",
+          "defaultCategoryLabel": "Payment category",
+          "defaultCategoryPlaceholder": "App default ({name})",
+          "defaultCategoryHint": "Payments to this loan are filed under this category. Leave empty to use the app's default category.",
+          "howItWorks": "How it works",
+          "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
+        }
+      }
+    },
+    "assetPurchase": {
+      "sectionTitle": "Purchase details",
+      "subtitle": "Optional. With an earlier purchase date, the value history starts at the purchase price.",
+      "priceLabel": "Purchase price",
+      "pricePlaceholder": "Enter the purchase price",
+      "dateLabel": "Purchase date",
+      "otherCostsLabel": "Other purchase costs",
+      "otherCostsPlaceholder": "Enter other costs",
+      "otherCostsHint": "Fees, taxes, renovation",
+      "collapsedHint": "Optional · price, date, other costs"
     }
   },
   "fields": {
@@ -325,8 +422,12 @@
       "searchPlaceholder": "Поиск..."
     },
     "currencySelect": {
-      "yourCurrencies": "Your currencies",
-      "otherCurrencies": "Other currencies"
+      "yourCurrencies": "Ваши валюты",
+      "otherCurrencies": "Другие валюты"
+    },
+    "accountSelect": {
+      "manualAccounts": "Manual accounts",
+      "connectedAccounts": "Connected accounts"
     },
     "comboboxAccounts": {
       "allAccounts": "Все счета",
@@ -350,13 +451,15 @@
     },
     "tagSelect": {
       "placeholder": "Выберите теги...",
-      "noTagsAvailable": "Нет доступных тегов"
+      "noTagsAvailable": "Нет доступных тегов",
+      "addTag": "Tag",
+      "removeTag": "Remove tag {name}"
     },
     "categoryMultiSelect": {
       "placeholder": "Выберите категории...",
       "searchPlaceholder": "Поиск категорий...",
       "noCategoriesFound": "Категории не найдены",
-      "takenBy": "In {name}"
+      "takenBy": "В {name}"
     },
     "payeeMultiSelect": {
       "label": "Все получатели",
@@ -373,7 +476,7 @@
       "searchPlaceholder": "Поиск трекеров",
       "noResults": "Трекеры не найдены",
       "unknownBudget": "Неизвестный трекер",
-      "blankOption": "Not in any tracker",
+      "blankOption": "Нет ни в одном трекере",
       "loadError": "Не удалось загрузить трекеры. Попробуйте снова."
     },
     "payeeSelect": {

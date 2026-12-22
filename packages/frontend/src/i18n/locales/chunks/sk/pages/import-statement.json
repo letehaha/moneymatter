@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(novo vytvorený)",
         "differentCurrency": "Iná mena",
-        "linkedToBanks": "Prepojené s bankami",
-        "linkedToBanksTooltip": "Import výpisov je zatiaľ obmedzený len na systémové účty.",
         "noAccountsFound": "Nenašli sa žiadne účty",
         "currencyAccounts": "Účty v mene {currency}"
       },
@@ -105,8 +103,6 @@
         "currency": "Mena:",
         "currencyNotDetected": "Menu výpisu sa nepodarilo rozpoznať. Vyberte menu ručne, prosím:",
         "currencyMismatch": "Mena výpisu ({statementCurrency}) sa líši od meny účtu ({accountCurrency}). Transakcie sa importujú v mene účtu.",
-        "yourCurrenciesGroup": "Vaše meny",
-        "allCurrenciesGroup": "Všetky meny",
         "createNew": "Vytvoriť nový",
         "back": "Späť",
         "importTransactions": "Importovať transakcie",

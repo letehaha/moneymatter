@@ -1,4 +1,4 @@
-import { PAYMENT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, PAYMENT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -9,9 +9,9 @@ import Portfolios from '@models/investments/portfolios.model';
 import * as Transactions from '@models/transactions.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { updatePortfolioBalance } from '@services/investments/portfolios/balances';
+import { roundPositiveAmount } from '@services/transactions/round-positive-amount';
 
 import {
-  assertAccountNotBankLinked,
   computeRefAmount,
   computeRestampForExistingTransaction,
   findAccountOrThrow,
@@ -49,8 +49,25 @@ const portfolioToAccountTransferImpl = async ({
   const account = await findAccountOrThrow({ accountId, userId, role: 'destination' });
   await findCurrencyOrThrow({ currencyCode });
 
+  if (currencyCode !== account.currencyCode) {
+    throw new ValidationError({
+      message: t({
+        key: 'investments.transferCurrencyMustMatchAccount',
+        variables: { currency: account.currencyCode },
+      }),
+    });
+  }
+
+  const txAmount = await roundPositiveAmount({ money: Money.fromDecimal(amount), userId, currencyCode });
+  const roundedAmount = txAmount.toDecimalString(10);
   const refCurrencyCode = await getUserBaseCurrencyCode({ userId });
-  const refAmount = await computeRefAmount({ amount, currencyCode, userId, date, baseCurrencyCode: refCurrencyCode });
+  const refAmount = await computeRefAmount({
+    amount: roundedAmount,
+    currencyCode,
+    userId,
+    date,
+    baseCurrencyCode: refCurrencyCode,
+  });
 
   let linkedTransactionId: string;
 
@@ -99,25 +116,15 @@ const portfolioToAccountTransferImpl = async ({
 
     linkedTransactionId = existingTransactionId;
   } else {
-    assertAccountNotBankLinked({ account });
-
-    const txAmount = Money.fromDecimal(amount);
-    const txRefAmount = await computeRefAmount({
-      amount,
-      currencyCode: account.currencyCode,
-      userId,
-      date,
-      baseCurrencyCode: refCurrencyCode,
-    });
-
     const newTx = await Transactions.createTransaction({
       userId,
+      definitionOwnerUserId: userId,
       amount: txAmount,
-      refAmount: txRefAmount,
+      refAmount,
       transactionType: TRANSACTION_TYPES.income,
       paymentType: PAYMENT_TYPES.bankTransfer,
       accountId,
-      accountType: account.type,
+      accountType: ACCOUNT_TYPES.system,
       currencyCode: account.currencyCode,
       refCurrencyCode,
       transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio,
@@ -135,7 +142,7 @@ const portfolioToAccountTransferImpl = async ({
     toAccountId: accountId,
     fromAccountId: null,
     toPortfolioId: null,
-    amount,
+    amount: roundedAmount,
     refAmount,
     currencyCode,
     date,
@@ -144,7 +151,7 @@ const portfolioToAccountTransferImpl = async ({
   });
 
   // Update portfolio cash balance (decrease)
-  const negated = negateAmount({ amount });
+  const negated = negateAmount({ amount: roundedAmount });
   await updatePortfolioBalance({
     userId,
     portfolioId,

@@ -11,7 +11,7 @@ import type { BudgetPlanGoalsSummary, BudgetPlanPeriodViewLine } from '@bt/share
 import { CircleCheckIcon, ChevronRightIcon, MoonIcon, PlusIcon, TargetIcon, TriangleAlertIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
-import { BUDGET_POOL_ENABLED, type PanelContext, amountToneClass } from '../helpers';
+import { type PanelContext, amountToneClass } from '../helpers';
 
 const props = defineProps<{
   context: PanelContext;
@@ -20,7 +20,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ selectLine: [lineId: string] }>();
 
-const { formatBaseCurrency } = useFormatCurrency();
+const { baseCurrencyDecimals, formatBaseCurrency } = useFormatCurrency();
 
 const isIncomeOpen = ref(false);
 const income = ref<number | null>(null);
@@ -103,7 +103,6 @@ const submitIncome = ({ value }: { value: number | null }) => {
     </div>
 
     <ResponsivePopover
-      v-if="BUDGET_POOL_ENABLED"
       align="end"
       v-model:open="isIncomeOpen"
       :title="$t('budgetPlans.goals.expectedIncome')"
@@ -152,6 +151,7 @@ const submitIncome = ({ value }: { value: number | null }) => {
 
       <form class="grid gap-3" @submit.prevent="submitIncome({ value: income })">
         <FormattedAmountField
+          :decimals="baseCurrencyDecimals"
           :model-value="income"
           :label="$t('budgetPlans.goals.expectedIncome')"
           :placeholder="$t('budgetPlans.goals.expectedIncomePlaceholder')"

@@ -1,90 +1,89 @@
 <template>
-  <div class="@container/ai-connections space-y-4">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-1">
-          <h3 class="text-lg font-medium">{{ $t('settings.ai.connections.title') }}</h3>
+  <div class="@container/ai-connections flex flex-col gap-2">
+    <SettingsSection
+      setting-id="ai-connections"
+      :title="$t('settings.ai.connections.title')"
+      :description="$t('settings.ai.connections.description')"
+    >
+      <template #actions>
+        <div class="flex items-center gap-2">
           <Popover>
             <PopoverTrigger as-child>
               <Button variant="ghost" size="icon-sm" :aria-label="$t('settings.ai.connections.tip.ariaLabel')">
                 <InfoIcon class="text-muted-foreground size-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent class="w-80 text-sm" align="start">
+            <PopoverContent class="w-80 text-sm" align="end">
               {{ $t('settings.ai.connections.tip.text') }}
             </PopoverContent>
           </Popover>
+
+          <Button v-if="hasConnections" size="xs" :disabled="isAtCap" @click="openAddDialog">
+            <PlusIcon class="size-4" />
+            {{ $t('settings.ai.connections.addButton') }}
+          </Button>
         </div>
-        <p class="text-muted-foreground text-sm">{{ $t('settings.ai.connections.description') }}</p>
+      </template>
+
+      <template v-if="isLoadingConnections">
+        <div v-for="i in 2" :key="i" class="flex items-start gap-3 px-4 py-3">
+          <div class="bg-muted size-5 animate-pulse rounded-full" />
+          <div class="flex-1 space-y-2">
+            <div class="bg-muted h-4 w-40 animate-pulse rounded" />
+            <div class="bg-muted/60 h-3 w-56 animate-pulse rounded" />
+          </div>
+        </div>
+      </template>
+
+      <!-- Ahead of the empty state: a failed fetch would otherwise say "no models yet"
+      and invite re-adding ones that are still saved. -->
+      <div v-else-if="isConnectionsError" class="flex flex-col items-center gap-2 p-6 text-center">
+        <TriangleAlertIcon class="text-destructive-text size-8" aria-hidden="true" />
+        <h4 class="font-medium">{{ $t('settings.ai.connections.loadError.title') }}</h4>
+        <p class="text-muted-foreground max-w-md text-sm">
+          {{ $t('settings.ai.connections.loadError.description') }}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          class="mt-2"
+          :disabled="isFetchingConnections"
+          @click="refetchConnections()"
+        >
+          <RotateCwIcon class="size-4" />
+          {{ $t('common.actions.retry') }}
+        </Button>
       </div>
 
-      <Button v-if="hasConnections" :disabled="isAtCap" @click="openAddDialog">
-        <PlusIcon class="size-4" />
-        {{ $t('settings.ai.connections.addButton') }}
-      </Button>
-    </div>
+      <template v-else-if="hasConnections">
+        <AiConnectionRow
+          v-for="(connection, index) in connections"
+          :key="connection.id"
+          :connection="connection"
+          :is-default="index === 0"
+          :can-duplicate="!isAtCap"
+          :pinned-feature-names="pinnedFeatureNames[connection.id] ?? []"
+          @edit="openEditDialog({ id: connection.id })"
+          @duplicate="openDuplicateDialog({ id: connection.id })"
+        />
+      </template>
+
+      <div v-else class="flex flex-col items-center gap-2 p-6 text-center">
+        <BrainIcon class="text-muted-foreground size-8" />
+        <h4 class="font-medium">{{ $t('settings.ai.connections.empty.title') }}</h4>
+        <p class="text-muted-foreground max-w-md text-sm">
+          {{ $t('settings.ai.connections.empty.description') }}
+        </p>
+        <Button class="mt-2" @click="openAddDialog">
+          <PlusIcon class="size-4" />
+          {{ $t('settings.ai.connections.addButton') }}
+        </Button>
+      </div>
+    </SettingsSection>
 
     <p v-if="isAtCap" class="text-muted-foreground text-xs">
       {{ $t('settings.ai.connections.capReached', { max: MAX_AI_CONNECTIONS }) }}
     </p>
-
-    <div v-if="isLoadingConnections" class="space-y-2">
-      <div v-for="i in 2" :key="i" class="flex items-start gap-3 rounded-lg border p-3">
-        <div class="bg-muted size-5 animate-pulse rounded-full" />
-        <div class="flex-1 space-y-2">
-          <div class="bg-muted h-4 w-40 animate-pulse rounded" />
-          <div class="bg-muted/60 h-3 w-56 animate-pulse rounded" />
-        </div>
-      </div>
-    </div>
-
-    <!-- Ahead of the empty state: a failed fetch would otherwise say "no models yet"
-    and invite re-adding ones that are still saved. -->
-    <div
-      v-else-if="isConnectionsError"
-      class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center"
-    >
-      <TriangleAlertIcon class="text-destructive-text size-8" aria-hidden="true" />
-      <h4 class="font-medium">{{ $t('settings.ai.connections.loadError.title') }}</h4>
-      <p class="text-muted-foreground max-w-md text-sm">
-        {{ $t('settings.ai.connections.loadError.description') }}
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        class="mt-2"
-        :disabled="isFetchingConnections"
-        @click="refetchConnections()"
-      >
-        <RotateCwIcon class="size-4" />
-        {{ $t('common.actions.retry') }}
-      </Button>
-    </div>
-
-    <div v-else-if="hasConnections" class="space-y-2">
-      <AiConnectionRow
-        v-for="(connection, index) in connections"
-        :key="connection.id"
-        :connection="connection"
-        :is-default="index === 0"
-        :can-duplicate="!isAtCap"
-        :pinned-feature-names="pinnedFeatureNames[connection.id] ?? []"
-        @edit="openEditDialog({ id: connection.id })"
-        @duplicate="openDuplicateDialog({ id: connection.id })"
-      />
-    </div>
-
-    <div v-else class="flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center">
-      <BrainIcon class="text-muted-foreground size-8" />
-      <h4 class="font-medium">{{ $t('settings.ai.connections.empty.title') }}</h4>
-      <p class="text-muted-foreground max-w-md text-sm">
-        {{ $t('settings.ai.connections.empty.description') }}
-      </p>
-      <Button class="mt-2" @click="openAddDialog">
-        <PlusIcon class="size-4" />
-        {{ $t('settings.ai.connections.addButton') }}
-      </Button>
-    </div>
 
     <AiConnectionDialog v-model:open="isDialogOpen" :connection="editedConnection" :source="duplicateSource" />
   </div>
@@ -97,6 +96,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/pop
 import { useNotificationCenter } from '@/components/notification-center';
 import { useAiSettings } from '@/composable/data-queries/ai-settings';
 import { useAiConnectionsList } from '@/composable/data-queries/use-ai-connections';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { MAX_AI_CONNECTIONS } from '@bt/shared/types';
 import { BrainIcon, InfoIcon, PlusIcon, RotateCwIcon, TriangleAlertIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';

@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/lib/ui/checkbox';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { UnlinkIcon, XIcon } from '@lucide/vue';
 
-defineProps<{ count: number; isAllSelected: boolean; isUnlinking: boolean }>();
+defineProps<{ count: number; isAllSelected: boolean; isUnlinking: boolean; checkboxClass?: string }>();
 
 const emit = defineEmits<{
   toggleAll: [];
@@ -15,6 +15,7 @@ const emit = defineEmits<{
 
 <template>
   <Checkbox
+    :class="checkboxClass"
     :model-value="isAllSelected ? true : 'indeterminate'"
     :aria-label="$t('pages.budgets.transactionsList.selectAll')"
     @update:model-value="emit('toggleAll')"
@@ -22,7 +23,7 @@ const emit = defineEmits<{
   <span class="text-sm font-medium tabular-nums">
     {{ $t('pages.budgets.transactionsList.selected', { count }) }}
   </span>
-  <Button variant="soft-destructive" size="sm" class="ml-auto" :disabled="isUnlinking" @click="emit('unlink')">
+  <Button variant="outline" size="sm" class="ml-auto" :disabled="isUnlinking" @click="emit('unlink')">
     <UnlinkIcon class="size-4" />
     {{ $t('pages.budgets.transactionsList.unlink') }}
   </Button>

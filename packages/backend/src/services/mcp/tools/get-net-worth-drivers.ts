@@ -1,6 +1,7 @@
 import { NET_WORTH_DRIVERS_GRANULARITIES } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
 import { getNetWorthDriversReport } from '@services/stats/reports/net-worth-drivers.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -20,7 +21,7 @@ export const getNetWorthDriversTool = defineTool({
       .optional()
       .describe('Scope the investment part to these portfolios. Savings stay user-wide. Unknown ids are dropped.'),
   },
-  run: ({ userId, args }) => {
+  run: async ({ userId, args }) => {
     assertStatsRangeOrder({ from: args.from, to: args.to });
 
     return getNetWorthDriversReport({
@@ -29,6 +30,7 @@ export const getNetWorthDriversTool = defineTool({
       to: args.to,
       granularity: args.granularity,
       portfolioIds: args.portfolioIds,
+      timezone: await getUserTimezone({ userId }),
     });
   },
 });

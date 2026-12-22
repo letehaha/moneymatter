@@ -6,6 +6,7 @@ import { Callout } from '@/components/lib/ui/callout';
 import RecalculateBalanceToggle from '@/pages/import-export/components/recalculate-balance-toggle.vue';
 import AccountMappingTable from '@/pages/import-export/components/resolve-values-step/account-mapping-table.vue';
 import type { QuickAction } from '@/pages/import-export/components/resolve-values-step/quick-action-toolbar.vue';
+import { getBankTargets } from '@/pages/import-export/utils/bank-targets';
 import { useAccountsStore } from '@/stores/accounts';
 import { useImportOfxStore } from '@/stores/import-ofx';
 import type { OfxParseAccount } from '@bt/shared/types';
@@ -15,7 +16,11 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
 const store = useImportOfxStore();
-const { importLinkableAccounts } = storeToRefs(useAccountsStore());
+const accountsStore = useAccountsStore();
+const { importLinkableAccounts } = storeToRefs(accountsStore);
+const bankTargets = computed(() =>
+  getBankTargets({ accountMapping: store.accountMapping, accountsRecord: accountsStore.accountsRecord }),
+);
 const isNavigating = ref(false);
 const accountItems = computed(() =>
   (store.parsedResult?.accounts ?? []).map((account) => ({
@@ -143,6 +148,7 @@ async function handleContinue() {
       v-model="store.recalculateBalance"
       :settings-loading="store.recalculateBalanceSettingLoading"
       :settings-load-failed="store.recalculateBalanceSettingLoadFailed"
+      :bank-targets="bankTargets"
     />
     <Callout v-if="store.detectError" variant="destructive" role="alert">{{ store.detectError }}</Callout>
     <div class="flex items-center justify-between pt-2">

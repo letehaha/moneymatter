@@ -6,12 +6,18 @@ import Currencies from '@models/currencies.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Portfolios from '@models/investments/portfolios.model';
 import * as Transactions from '@models/transactions.model';
+import { assertNotValuation } from '@services/accounts/valuation-row';
 import { withTransaction } from '@services/common/with-transaction';
 import { updatePortfolioBalance } from '@services/investments/portfolios/balances';
 import { assertNotInPayment } from '@services/transactions/payment-legs';
 import { format } from 'date-fns';
 
-import { computeRestampForExistingTransaction, findPortfolioOrThrow, negateAmount } from './transfer-validations';
+import {
+  computeRestampForExistingTransaction,
+  findCurrencyOrThrow,
+  findPortfolioOrThrow,
+  negateAmount,
+} from './transfer-validations';
 
 interface LinkTransactionToPortfolioParams {
   userId: number;
@@ -37,6 +43,8 @@ const linkTransactionToPortfolioImpl = async ({
     message: t({ key: 'transactions.notFound' }),
   });
 
+  assertNotValuation({ transaction: tx });
+
   if (DISALLOWED_TRANSFER_NATURES.includes(tx.transferNature)) {
     throw new ValidationError({
       message: t({ key: 'investments.transactionAlreadyTransfer' }),
@@ -55,6 +63,7 @@ const linkTransactionToPortfolioImpl = async ({
 
   await assertNotInPayment({ transactionIds: [transactionId] });
   await findPortfolioOrThrow({ portfolioId, userId, role: 'generic' });
+  await findCurrencyOrThrow({ currencyCode: tx.currencyCode });
 
   const amount = tx.amount.toDecimalString(10);
   const date = format(tx.time, 'yyyy-MM-dd');
@@ -83,14 +92,16 @@ const linkTransactionToPortfolioImpl = async ({
         transferNature: tx.transferNature,
         transferId: tx.transferId,
         categoryId: tx.categoryId,
-        amount: tx.amount.toCents(),
-        refAmount: tx.refAmount.toCents(),
+        amount: tx.amount.toNumber(),
+        refAmount: tx.refAmount.toNumber(),
         accountId: tx.accountId,
         transactionType: tx.transactionType,
         paymentType: tx.paymentType,
         currencyCode: tx.currencyCode,
         time: tx.time,
         note: tx.note,
+        linkedAssetId: tx.linkedAssetId,
+        excludeFromAssetTotals: tx.excludeFromAssetTotals,
       },
     },
   });

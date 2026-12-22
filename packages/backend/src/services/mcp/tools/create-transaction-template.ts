@@ -20,9 +20,7 @@ export const createTransactionTemplateTool = defineTool({
     amount: shape.amount.describe(
       'Pinned amount, 0 or more, in the currency of accountId. Needs accountId. Omit or null for none.',
     ),
-    accountId: shape.accountId.describe(
-      'Account the template posts to. Must be an active account that is not bank-connected.',
-    ),
+    accountId: shape.accountId.describe('Account the template posts to. Must be an active account.'),
     categoryId: shape.categoryId.describe('Category id (from get_categories).'),
     payeeId: shape.payeeId.describe('Payee id (from get_payees).'),
     paymentType: shape.paymentType.describe('Payment type.'),

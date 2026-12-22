@@ -4,7 +4,7 @@ import {
   collectGroupAccounts,
   sumAccountsBaseBalance,
 } from '@/components/sidebar/accounts-view/helpers/account-totals';
-import type { AccountModel } from '@bt/shared/types';
+import type { ACCOUNT_TYPES, AccountModel } from '@bt/shared/types';
 
 export type AccountsSortKey = 'auto' | 'name' | 'balance';
 
@@ -29,7 +29,14 @@ export const accountBaseValue = ({
   account,
   includeCreditLimit,
 }: {
-  account: { currentBalance: number; refCurrentBalance: number; creditLimit: number; refCreditLimit: number };
+  account: {
+    currentBalance: number;
+    refCurrentBalance: number;
+    creditLimit: number;
+    refCreditLimit: number;
+    accountCategory: string;
+    type: ACCOUNT_TYPES;
+  };
   includeCreditLimit: boolean;
 }): number =>
   computeAccountDisplayBalances({
@@ -38,6 +45,8 @@ export const accountBaseValue = ({
     creditLimit: account.creditLimit,
     refCreditLimit: account.refCreditLimit,
     includeCreditLimit,
+    accountCategory: account.accountCategory,
+    accountType: account.type,
   }).displayRefBalance;
 
 /**

@@ -18,7 +18,13 @@
         "add": "Pridať",
         "loadingMore": "Načítavanie ďalších...",
         "unlinkError": "Režim výberu — vyberte transakcie na odpojenie",
-        "addError": "Transakcie sa nepodarilo pridať do skupiny"
+        "addError": "Transakcie sa nepodarilo pridať do skupiny",
+        "columns": {
+          "date": "Dátum",
+          "transaction": "Transakcia",
+          "account": "Účet",
+          "amount": "Suma"
+        }
       }
     },
     "budgetDetails": {
@@ -42,14 +48,9 @@
       "transactionsLinked": "S týmto sledovačom je prepojená {count} transakcia | S týmto sledovačom sú prepojené {count} transakcie | S týmto sledovačom je prepojených {count} transakcií",
       "tabs": {
         "statistics": "Štatistiky",
-        "transactions": "Transakcie",
-        "sharing": "Zdieľanie"
+        "transactions": "Transakcie"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Kategórie",
-          "timeline": "Časová os"
-        },
         "errorTitle": "Štatistiky sa nepodarilo načítať",
         "errorDescription": "Pri načítavaní údajov sa niečo pokazilo. Skúste to znova neskôr, prosím.",
         "noDataTitle": "Žiadne údaje o výdavkoch",

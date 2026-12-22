@@ -1,7 +1,7 @@
 {
   "settings": {
     "language": {
-      "title": "Jazyk",
+      "title": "Jazyk a región",
       "description": "Zobrazovací jazyk rozhrania aplikácie.",
       "community": {
         "title": "Preklady od komunity",
@@ -13,6 +13,9 @@
         "requestNote": "Radšej nechcete používať Crowdin? Požiadajte o jazyk na našej {boardLink}.",
         "requestNoteLink": "nástenke návrhov",
         "action": "Prispieť na Crowdine"
+      },
+      "region": {
+        "title": "Región"
       }
     }
   }

@@ -33,10 +33,10 @@ Other things groups are good for:
 
 <Steps>
 
-1. Go to **Transactions** → **All Transactions** and select the transactions you want to group. Use [filters](/transactions/search-and-filter/) to find them, for example a note search or a payee.
+1. Go to **Transactions** → **All transactions** and select the transactions you want to group. Use [filters](/transactions/search-and-filter/) to find them, for example a note search or a payee.
 2. Click **Group** → **Create new group**.
 3. Enter a **Name** and, if you like, a **Note (optional)**.
-4. Click **Create Group**.
+4. Click **Create group**.
 
 </Steps>
 
@@ -46,16 +46,16 @@ Other things groups are good for:
   hint="Desktop width, /transactions in Table view. Select the four seeded pharmacy expenses, click Group → Create new group, fill Name 'Treatment plan: drugs' and Note 'Dr. Smith, September', then click the dialog title so no button shows a focus ring. Crop to the dialog."
 />
 
-To add more transactions later, select them and click **Group** → **Add to existing group**, pick the group (use **Search groups...** if you have many) and click **Add to Group**.
+To add more transactions later, select them and click **Group** → **Add to existing group**, pick the group (use **Search groups...** if you have many) and click **Add to group**.
 
 ## See a group's total
 
-Open a group to see its summary: how many **Transactions** it holds and the **Net**, meaning money in minus money out. If the group has both income and expenses, you also see **Money in** and **Money out** separately.
+Open a group to see its date range, how many transactions it holds and the **Net**, meaning money in minus money out. If the group has both income and expenses, you also see **Money in** and **Money out** separately.
 
 <Screenshot
   src="/screenshots/transactions/group-dialog.png"
-  alt="The Treatment plan: drugs group open, showing its date range, the note, a summary of 4 transactions with a Net of -$114.45, and the four pharmacy purchases listed below."
-  hint="Desktop width. Open /transaction-groups and click the 'Treatment plan: drugs' group. Show the title, date range, note, the Transactions and Net tiles and the four transactions. Crop to the dialog."
+  alt="The Treatment plan: drugs group open, showing its date range and transaction count, the note, a Net of -$114, and the four pharmacy purchases listed below."
+  hint="Desktop width. Open /transaction-groups and click the 'Treatment plan: drugs' group. Show the title, date range with the transaction count, note, the Net tile and the four transactions. Crop to the dialog."
 />
 
 Amounts are added up in your [base currency](/settings/base-currency-and-currencies/), so a group can mix accounts in different currencies.
@@ -63,19 +63,24 @@ Amounts are added up in your [base currency](/settings/base-currency-and-currenc
 You can open a group from two places:
 
 - **Transactions** → **Groups** in the sidebar lists all your groups with their transaction count and date range. Use **Search groups...** to find one by name or note.
-- In the list view of **All Transactions**, a group shows as a single row with its name, transaction count and date range. Click it to open the group. When a filter other than the date is active, the row expands into its transactions instead.
+- In the list view of **All transactions**, a group shows as a single row with its name, transaction count and date range. Click it to open the group. When a filter other than the date is active, the row expands into its transactions instead.
 
 ## Change or delete a group
 
 In the open group:
 
 - To rename it or change its note, click the three-dot menu next to the name and choose **Edit**.
-- To take a transaction out, click the **×** next to it. A group needs at least 2 transactions, so removing one from a group of two deletes the group (the button then reads **Remove & Delete Group**).
-- To delete the group, click the three-dot menu and choose **Delete Group**. You can also delete it with the bin button on the **Groups** page.
+- To take a transaction out, click **Manage** above the list, then the **×** next to it. Click **Done** when you're finished. A group needs at least 2 transactions, so removing one from a group of two deletes the group (the button then reads **Remove & delete group**).
+- To delete the group, click the three-dot menu and choose **Delete group**. You can also delete it from the three-dot menu on its row on the **Groups** page.
 
 Deleting a group, or removing a transaction from it, never deletes the transactions themselves.
 
+### When you delete a transaction in a group
+
+A deleted transaction goes to **Trash** and keeps its place in the group, so restoring it puts it back. Once it's deleted for good, it leaves the group, and a group left with fewer than 2 transactions is deleted automatically. The same happens when [reconciliation](/transactions/reconciliation/) removes a duplicate that was in a group.
+
 ## Limits
 
-- A group holds 2 to 50 transactions.
+- A group holds 2 to 500 transactions.
 - A transaction can be in only one group at a time.
+- Both sides of a transfer between your accounts always go together: adding or removing one side adds or removes the other too.

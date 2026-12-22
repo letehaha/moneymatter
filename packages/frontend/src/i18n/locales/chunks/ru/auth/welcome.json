@@ -1,20 +1,196 @@
 {
   "auth": {
     "welcome": {
-      "title": "Выберите базовую валюту",
-      "description": "В качестве базовой валюты лучше выбрать ту, которой вы пользуетесь чаще всего. Все транзакции в других валютах будут рассчитываться относительно неё.",
-      "submitButton": "Подтвердить валюту",
-      "trialStarted": "Your free trial has started, everything is unlocked for {count} day. {link} | Your free trial has started, everything is unlocked for {count} days. {link}",
+      "progressLabel": "Setup progress",
+      "goToStep": "Перейти к шагу {current}: {name}",
+      "progress": "{current} из {total} · {name}",
+      "steps": {
+        "currency": "Валюта",
+        "timezone": "Часовой пояс",
+        "theme": "Тема",
+        "goals": "Цели",
+        "holdings": "What you have",
+        "tagSets": "Labels",
+        "summary": "Your setup"
+      },
       "logout": "Выйти",
-      "labels": {
-        "baseCurrency": "Базовая валюта"
+      "skipSetup": "Пропустить настройку",
+      "back": "Назад",
+      "continue": "Продолжить",
+      "skip": "Пропустить",
+      "currency": {
+        "kicker": "Добро пожаловать в MoneyMatter",
+        "title": "Какой валютой вы больше всего пользуетесь?",
+        "subtitle": "Totals, charts and budgets are shown in it. Accounts can still be in any currency.",
+        "suggested": "Suggested",
+        "reasons": {
+          "timeZoneAndLanguage": "{code} is suggested for your time zone ({zone}) and browser language.",
+          "timeZone": "{code} is suggested for your time zone ({zone}).",
+          "language": "{code} is suggested for your browser language."
+        },
+        "otherLabel": "Other currency",
+        "otherPlaceholder": "Search all currencies",
+        "loading": "Loading currencies...",
+        "tip": "Not sure? Pick the one you're paid in. You can change it later in Settings.",
+        "errors": {
+          "load": "Couldn't load the currency list. Try again later."
+        }
       },
-      "placeholders": {
-        "loading": "Загрузка..."
+      "timezone": {
+        "kicker": "Ваш часовой пояс",
+        "title": "Откуда вы?",
+        "subtitle": "We use your timezone to put bank-synced and manual transactions on the right day and to show your analytics correctly.",
+        "fieldLabel": "Часовой пояс",
+        "placeholder": "Поиск часовых поясов",
+        "localTime": "Сейчас там {time}.",
+        "tip": "Можно изменить позже в Настройки → Общие."
       },
-      "errors": {
-        "unableToLoadCurrencies": "Не удалось загрузить список валют. Попробуйте позже",
-        "unableToSetCurrency": "Непредвиденная ошибка. Не удалось установить базовую валюту. Попробуйте позже или обратитесь в поддержку."
+      "theme": {
+        "kicker": "Make it yours",
+        "title": "Pick a look",
+        "subtitle": "Choose a color theme. You can change it any time in settings.",
+        "modeLabel": "Цветовой режим",
+        "tip": "Your theme follows your account to every device. Light or dark mode stays per device."
+      },
+      "questions": {
+        "goals": {
+          "kicker": "Ваши цели",
+          "title": "What should MoneyMatter help you with?",
+          "subtitle": "Pick all that apply. Each one adds to your dashboard.",
+          "options": {
+            "track": {
+              "label": "See where money goes",
+              "hint": "Cash flow, month by month"
+            },
+            "budget": {
+              "label": "Stick to a budget",
+              "hint": "Ежемесячные ограничения и темп"
+            },
+            "save": {
+              "label": "Save for something",
+              "hint": "Цели и прогресс"
+            },
+            "debt": {
+              "label": "Pay off debt",
+              "hint": "Loans and payoff"
+            },
+            "invest": {
+              "label": "Grow my net worth",
+              "hint": "Investments and assets"
+            }
+          }
+        },
+        "holdings": {
+          "kicker": "Your money",
+          "title": "Which of these do you have?",
+          "subtitle": "Each one adds a section to your sidebar.",
+          "options": {
+            "bank": {
+              "label": "Bank accounts and cash",
+              "hint": "Current, savings, wallet"
+            },
+            "credit": {
+              "label": "Credit cards",
+              "hint": "Limits and utilization"
+            },
+            "loans": {
+              "label": "Loans or mortgage",
+              "hint": "What's left to pay"
+            },
+            "invest": {
+              "label": "Investments or crypto",
+              "hint": "Portfolios and holdings"
+            },
+            "property": {
+              "label": "Property",
+              "hint": "Home, land, valuables"
+            },
+            "vehicle": {
+              "label": "A car",
+              "hint": "Value, fuel, service"
+            },
+            "venture": {
+              "label": "Startup stakes",
+              "hint": "Venture investments"
+            },
+            "business": {
+              "label": "Freelance or own business",
+              "hint": "Adds a Business category"
+            }
+          }
+        },
+        "tagSets": {
+          "kicker": "Your labels",
+          "title": "How do you like to label spending?",
+          "subtitle": "Each set adds its tags, plus a chart that splits your spending by them.",
+          "options": {
+            "priority": {
+              "label": "Need, want, must",
+              "hint": "Judge each purchase"
+            },
+            "travel": {
+              "label": "Travel and projects",
+              "hint": "Trips, renovations, events"
+            },
+            "business": {
+              "label": "Business and taxes",
+              "hint": "Business, tax-deductible, reimbursable"
+            }
+          }
+        }
+      },
+      "reasons": {
+        "bank": "Ticked for you: most people start here",
+        "debt": "Ticked because you want to pay off debt",
+        "invest": "Ticked because you want to grow your net worth",
+        "priority": "Ticked for you: our default set",
+        "business": "Suggested because you freelance"
+      },
+      "summary": {
+        "kicker": "All set",
+        "title": "Here's what we built",
+        "subtitle": "Set up in {currency}.",
+        "dashboard": "Dashboard",
+        "sidebar": "Sidebar",
+        "categories": "Categories",
+        "tags": "Tags",
+        "widgetsStandard": "{count} widgets, the standard layout",
+        "widgetsForGoals": "{count} widgets, for: {goals}",
+        "allSections": "Every section",
+        "categoriesCount": "{count} categories",
+        "withBusiness": "Including Business, for your freelance work",
+        "edit": "Edit",
+        "editLabel": "Edit {section}",
+        "configurable": "Everything stays configurable: you can change the currency, categories, tags, widgets and sidebar at any time in Settings.",
+        "trial": "Your free trial is on: {count} day left, everything unlocked. | Your free trial is on: {count} days left, everything unlocked.",
+        "finish": "Open my dashboard",
+        "errors": {
+          "apply": "Couldn't save your setup. Try again."
+        }
+      },
+      "preview": {
+        "label": "Preview of your app, built from your answers",
+        "titles": {
+          "currency": "Preview: your app",
+          "timezone": "Preview: your transactions",
+          "theme": "Preview: your colors",
+          "goals": "Preview: your dashboard",
+          "holdings": "Preview: your sidebar",
+          "tagSets": "Preview: transactions and tags",
+          "summary": "Your MoneyMatter"
+        },
+        "records": {
+          "groceries": "Groceries",
+          "cinema": "Cinema",
+          "rent": "Rent",
+          "flight": "Flight to Lisbon",
+          "tiles": "Bathroom tiles",
+          "laptopStand": "Laptop stand"
+        },
+        "accounts": {
+          "main": "Main account",
+          "creditCard": "Credit card"
+        }
       }
     },
     "oauthCallback": {
@@ -42,9 +218,9 @@
         },
         "unauthorizedClient": "Это приложение не авторизовано для использования данного способа аутентификации",
         "temporarilyUnavailable": "Сервис аутентификации временно недоступен. Попробуйте позже.",
-        "unableToLinkAccount": "We couldn't link this account because this server doesn't treat the provider's email as verified. Contact your administrator.",
+        "unableToLinkAccount": "Мы не смогли привязать этот аккаунт, т.к. этот сервер не находится в списке доверенных провайдеров. Обратитесь к администратору.",
         "emailDoesNotMatch": "The email on this provider account doesn't match your account email. Use a provider account with the same email.",
-        "emailNotVerified": "Check your email to verify your address, then sign in again."
+        "emailNotVerified": "Проверьте свою электронную почту, чтобы подтвердить свой адрес, а затем войдите снова."
       }
     }
   }

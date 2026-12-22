@@ -19,7 +19,7 @@ const isModalClosed = () => {
 </script>
 
 <template>
-  <div class="max-w-5xl">
+  <div>
     <div class="mb-4 flex items-center justify-between gap-3">
       <div class="min-w-0">
         <h1 class="text-2xl font-bold tracking-tight">{{ $t('budgets.title') }}</h1>

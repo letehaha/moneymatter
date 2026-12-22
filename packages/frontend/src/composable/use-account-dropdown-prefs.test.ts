@@ -1,4 +1,4 @@
-import { ACCOUNT_STATUSES } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES } from '@bt/shared/types';
 
 vi.mock('@/composable/data-queries/user-settings', () => ({
   useUserSettings: vi.fn(),
@@ -26,6 +26,24 @@ describe('resolveDefaultAccount', () => {
   it('returns null when the default is absent and the fallback is disabled', () => {
     expect(resolveDefaultAccount({ accounts, defaultAccountId: null, fallbackToFirst: false })).toBe(null);
     expect(resolveDefaultAccount({ accounts, defaultAccountId: 'missing', fallbackToFirst: false })).toBe(null);
+  });
+
+  it('uses the last-used account when no default is set, and the default wins over it', () => {
+    expect(resolveDefaultAccount({ accounts, defaultAccountId: null, lastUsedAccountId: 'b' })).toBe(accounts[1]);
+    expect(resolveDefaultAccount({ accounts, defaultAccountId: 'a', lastUsedAccountId: 'b' })).toBe(accounts[0]);
+    expect(
+      resolveDefaultAccount({ accounts, defaultAccountId: null, lastUsedAccountId: 'gone', fallbackToFirst: false }),
+    ).toBe(null);
+  });
+
+  it('never preselects a bank-connected account, as the default, the last used or the first', () => {
+    const bank = { ...account({ id: 'bank' }), type: ACCOUNT_TYPES.monobank };
+    const manual = { ...account({ id: 'manual' }), type: ACCOUNT_TYPES.system };
+    expect(resolveDefaultAccount({ accounts: [bank, manual], defaultAccountId: 'bank' })).toBe(manual);
+    expect(resolveDefaultAccount({ accounts: [bank, manual], defaultAccountId: null, lastUsedAccountId: 'bank' })).toBe(
+      manual,
+    );
+    expect(resolveDefaultAccount({ accounts: [bank], defaultAccountId: null })).toBe(null);
   });
 
   it('returns null for an empty list', () => {

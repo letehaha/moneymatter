@@ -166,12 +166,12 @@ const handleApply = () => {
 
       <div v-else-if="!rules?.length" class="flex flex-col items-center gap-3 py-6 text-center">
         <p class="text-muted-foreground text-sm">{{ $t('automations.applyToHistory.noRules') }}</p>
-        <router-link :to="{ name: ROUTES_NAMES.automationCreate }">
-          <Button as="span" variant="outline" size="sm">
+        <Button as-child variant="outline" size="sm">
+          <router-link :to="{ name: ROUTES_NAMES.automationCreate }">
             <PlusIcon class="size-4" />
             {{ $t('automations.emptyState.cta') }}
-          </Button>
-        </router-link>
+          </router-link>
+        </Button>
       </div>
 
       <div v-else class="divide-border @container/automations divide-y rounded-md border">

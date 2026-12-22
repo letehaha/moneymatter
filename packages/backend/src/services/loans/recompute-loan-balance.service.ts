@@ -1,4 +1,5 @@
 import { ACCOUNT_CATEGORIES, type LoanEvent } from '@bt/shared/types';
+import { getBaseCurrencyDecimals, getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils/logger';
 import Accounts from '@models/accounts.model';
@@ -8,9 +9,9 @@ import type Transactions from '@models/transactions.model';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
 import { measureSpotRefBalance } from '@services/accounts/measure-spot-ref-balance';
 import { withTransaction } from '@services/common/with-transaction';
-import { getPostAnchorPaymentLegs } from '@services/loans/get-post-anchor-payment-legs';
-import { replayLoanOutstanding } from '@services/loans/replay-loan-outstanding';
-import { Op } from 'sequelize';
+import { isOnOrAfterAnchorDay } from '@services/loans/anchor-day';
+import { getLoanPaymentLegs } from '@services/loans/get-loan-payment-legs';
+import { replayLoanHistory } from '@services/loans/replay-loan-outstanding';
 
 /**
  * The moment a loan actually settled: replay the post-anchor payment legs in
@@ -21,31 +22,31 @@ import { Op } from 'sequelize';
  * only when neither source applies.
  */
 const resolveSettledAt = ({
-  anchorBalanceCents,
+  anchorBalance,
   anchorDate,
   legs,
 }: {
-  anchorBalanceCents: number;
+  anchorBalance: Money;
   /** yyyy-MM-dd anchor boundary. */
   anchorDate: string;
   legs: Transactions[];
 }): string => {
-  if (anchorBalanceCents >= 0) return new Date(anchorDate).toISOString();
+  let cumulativeBalance = anchorBalance;
+  if (!cumulativeBalance.isNegative()) return new Date(anchorDate).toISOString();
 
   const sortedLegs = [...legs].toSorted((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
-  let cumulativeCents = anchorBalanceCents;
   for (const leg of sortedLegs) {
-    cumulativeCents += leg.amount.toCents();
-    if (cumulativeCents >= 0) return new Date(leg.time).toISOString();
+    cumulativeBalance = cumulativeBalance.add(leg.amount);
+    if (!cumulativeBalance.isNegative()) return new Date(leg.time).toISOString();
   }
   return new Date().toISOString();
 };
 
 /**
  * Recompute a loan's authoritative balance from its anchor snapshot plus
- * `transfer_to_loan` legs dated on/after `balanceAnchorDate` — pre-anchor legs
- * are baked into the snapshot and stay informational. Loans are NOT maintained
- * incrementally like ordinary accounts. Idempotent; no-op for non-loan accounts.
+ * `transfer_to_loan` legs dated on/after `balanceAnchorDate` (pre-anchor legs are
+ * baked into the snapshot), and rebuild its whole Balances history. Loans are NOT
+ * maintained incrementally like ordinary accounts. Idempotent; no-op for non-loan accounts.
  *
  * `userId` is optional because the Transactions model hooks that trigger this
  * don't carry it; all queries after the lookup are scoped by the account's own userId.
@@ -84,25 +85,23 @@ const recomputeLoanBalanceImpl = async ({
   }
   const anchorDate = loanDetails.balanceAnchorDate;
 
-  // Only DATE(time) >= anchor adjusts the outstanding; the snapshot already
-  // accounts for earlier payments.
-  const legs = await getPostAnchorPaymentLegs({
-    loanAccountId,
-    userId: account.userId,
-    anchorDate,
-  });
+  const legs = await getLoanPaymentLegs({ loanAccountId, userId: account.userId });
+  // Only legs on/after the anchor day adjust the outstanding; the snapshot
+  // already accounts for earlier payments.
+  const postAnchorLegs = legs.filter((leg) => isOnOrAfterAnchorDay({ time: leg.time, anchorDate }));
 
-  // Income legs move a negative liability balance toward zero, so they add.
-  let sumCents = 0;
-  for (const leg of legs) {
-    sumCents += leg.amount.toCents();
-  }
+  // The Balances replay walks the native legs at the loan currency's decimals, the ref ones at the
+  // base currency's.
+  const [decimals, baseDecimals] = await Promise.all([
+    getCurrencyDecimals({ userId: account.userId, code: account.currencyCode }),
+    getBaseCurrencyDecimals({ userId: account.userId }),
+  ]);
 
   // Loan balances are stored negative (liability); income legs add toward zero.
   // A batch that overshoots the owed amount would push the balance positive
   // (credit), but a loan never carries credit — the outstanding balance is
   // floored at zero and the excess stays only on the cash-account expense legs.
-  const rawCurrentBalance = account.initialBalance.add(Money.fromCents(sumCents));
+  const rawCurrentBalance = Money.sum([account.initialBalance, ...postAnchorLegs.map((leg) => leg.amount)]);
   const newCurrentBalance = rawCurrentBalance.isPositive() ? Money.zero() : rawCurrentBalance;
 
   // The base-currency outstanding is a spot measure of the native outstanding — the
@@ -150,54 +149,53 @@ const recomputeLoanBalanceImpl = async ({
   if (account.currentBalance.isNegative() && !newCurrentBalance.isNegative()) {
     const paidOffEvent: LoanEvent = {
       type: 'paid_off',
-      at: resolveSettledAt({ anchorBalanceCents: account.initialBalance.toCents(), anchorDate, legs }),
+      at: resolveSettledAt({ anchorBalance: account.initialBalance, anchorDate, legs: postAnchorLegs }),
     };
     await loanDetails.update({ events: [...events, paidOffEvent] });
   }
 
   // Rebuild the loan's Balances history off the base-currency (ref) anchor
-  // snapshot: one row on the anchor date (same-day payments fold in — the anchor
-  // boundary is inclusive) plus one cumulative row per later day with legs.
-  // Balances rows are unique per (accountId, date). Loans opt out of the
-  // per-transaction Balances cascade, so this rebuild is the loan's only history
-  // writer; pre-anchor rows stay untouched. Balances.amount stores the ref balance.
+  // snapshot (see `replayLoanHistory`). Balances rows are unique per
+  // (accountId, date). Loans opt out of the per-transaction Balances cascade, so
+  // this rebuild is the loan's only history writer. Balances.amount stores the ref balance.
   //
-  // A parallel native replay over the same legs/anchor gives the outstanding in
-  // the loan's own currency per day; both walks emit the same dates in the same
-  // order because the day grouping and anchor-row logic depend only on the legs
-  // and anchor, not on which amount each leg contributes.
+  // A parallel native replay over the same legs gives the outstanding in the
+  // loan's own currency per day; both walks emit the same dates because the day
+  // grouping depends only on the legs and dates, not on which amount each leg contributes.
   const nativeOutstandingByDate = new Map(
-    replayLoanOutstanding({
+    replayLoanHistory({
       legs,
       anchorDate,
+      startDate: loanDetails.startDate,
       openingBalance: account.initialBalance,
-      pickCents: ({ leg }) => leg.amount.toCents(),
+      decimals,
+      pickAmount: ({ leg }) => leg.amount,
     }).map((row) => [row.date, row.balance]),
   );
 
-  const rebuiltRows = replayLoanOutstanding({
+  const rebuiltRows = replayLoanHistory({
     legs,
     anchorDate,
+    startDate: loanDetails.startDate,
     openingBalance: account.refInitialBalance,
-    pickCents: ({ leg }) => leg.refAmount.toCents(),
+    decimals: baseDecimals,
+    pickAmount: ({ leg }) => leg.refAmount,
   }).map((row) => {
     // A day whose native outstanding is floored to zero is settled — nothing is
     // owed, so its base-currency row is zero too. The ref accumulator
     // (refInitialBalance stamped at the anchor rate plus each payment's refAmount
     // at its own historical rate) otherwise carries an FX residue once the native
     // balance reaches zero, splitting the net-worth chart from the spot account
-    // card. `replayLoanOutstanding` already floors each row at zero, so a
+    // card. The replay already floors each row at zero, so a
     // non-negative native outstanding means the loan is settled on that day.
     const nativeOutstanding = nativeOutstandingByDate.get(row.date);
     const settled = nativeOutstanding !== undefined && !nativeOutstanding.isNegative();
     return { date: new Date(row.date), refBalance: settled ? Money.zero() : row.balance };
   });
 
-  // Clear the range first so removed/moved payments leave no ghost rows; the
-  // account-creation row falls inside it and is re-written by the anchor row.
-  await Balances.destroy({
-    where: { accountId: loanAccountId, date: { [Op.gte]: anchorDate } },
-  });
+  // Clear every row first so removed/moved payments and a moved anchor or start
+  // date leave no ghost rows.
+  await Balances.destroy({ where: { accountId: loanAccountId } });
 
   for (const row of rebuiltRows) {
     // Absolute upsert on (accountId, date) — race-safe against any concurrent

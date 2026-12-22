@@ -11,6 +11,7 @@ import { useSupportButton } from '@/composable/use-support-button';
 import { HeartIcon, PanelLeftIcon } from '@lucide/vue';
 
 import AccountsView from './accounts-view/index.vue';
+import HideAmountsButton from './hide-amounts-button.vue';
 import NavigationLinks from './navigation-links.vue';
 import UserMenu from './user-menu.vue';
 import { useSidebarCollapsed } from './use-sidebar-collapsed';
@@ -33,6 +34,7 @@ const { isSupportButtonVisible, openSupport } = useSupportButton();
   <component
     :is="mobileView ? 'div' : Card"
     class="relative flex h-full flex-col rounded-none"
+    :class="!mobileView && 'bg-background dark:bg-card'"
     :style="mobileView ? undefined : { width: `${width}px` }"
   >
     <ResizeHandle
@@ -43,10 +45,13 @@ const { isSupportButtonVisible, openSupport } = useSupportButton();
       @reset="resetWidth"
     />
     <CardHeader class="h-14 px-4 py-3">
-      <div class="text-lg font-semibold tracking-tight">MoneyMatter</div>
+      <div class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <img src="/img/logo.svg" alt="" class="size-6 shrink-0" />
+        MoneyMatter
+      </div>
     </CardHeader>
     <CardContent class="flex max-h-[calc(100%-56px)] grow flex-col gap-3 px-3 pt-0 pb-3 sm:p-3 sm:pt-0">
-      <nav class="grid gap-0.5">
+      <nav class="relative isolate grid gap-0.5">
         <NavigationLinks />
       </nav>
 
@@ -58,6 +63,7 @@ const { isSupportButtonVisible, openSupport } = useSupportButton();
 
       <UserMenu :elevated="mobileView">
         <template #trailing>
+          <HideAmountsButton />
           <DesktopOnlyTooltip v-if="!mobileView" :content="$t('sidebar.collapse')">
             <UiButton variant="ghost" size="icon-sm" :aria-label="$t('sidebar.collapse')" @click="isCollapsed = true">
               <PanelLeftIcon class="size-4" />

@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Mingguan",
         "biweekly": "Dua Mingguan",
+        "semiMonthly": "Twice a month",
         "monthly": "Bulanan",
         "quarterly": "Triwulan",
         "semiAnnual": "Setengah Tahun",
@@ -104,6 +105,28 @@
         "intervalUnitLabel": "Unit",
         "intervalUnitPlaceholder": "Select a unit",
         "validationIntervalCount": "Enter a whole number from 1 to {max}",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Tanggal mulai",
         "endDateLabel": "Tanggal akhir",
         "accountLabel": "Akun",
@@ -170,7 +193,8 @@
           "note": "Catatan",
           "amount": "Jumlah",
           "transactionType": "Jenis Transaksi",
-          "account": "Akun"
+          "account": "Akun",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Pemasukan",
@@ -279,17 +303,20 @@
         "noPaymentPeriods": "Belum ada periode pembayaran.",
         "dueOn": "Jatuh tempo {date}",
         "paidAt": "Dibayar {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Lihat transaksi",
         "paymentInTrash": "Payment in Trash",
         "actions": {
           "markPaid": "Tandai Dibayar",
-          "skip": "Lewati"
+          "skip": "Lewati",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Tandai sebagai dibayar",
           "skip": "Lewati",
           "unlinkTransaction": "Lepaskan transaksi",
-          "revert": "Kembalikan"
+          "revert": "Kembalikan",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Kembalikan Periode",
@@ -298,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "Transaksi terkait akan dilepaskan, dan periode ini akan ditandai sebagai belum dibayar.",
           "revertDescriptionDeletesTransaction": "Transaksi yang dihasilkan akan dihapus, dan periode ini akan ditandai sebagai belum dibayar."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Periode dilewati",
           "skipFailed": "Gagal melewati periode",
@@ -305,7 +341,9 @@
           "unlinkFailed": "Gagal melepaskan transaksi",
           "periodReverted": "Periode dikembalikan",
           "revertFailed": "Gagal mengembalikan periode",
-          "transactionLoadFailed": "Gagal memuat transaksi"
+          "transactionLoadFailed": "Gagal memuat transaksi",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

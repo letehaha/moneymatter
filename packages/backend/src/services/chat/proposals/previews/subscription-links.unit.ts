@@ -52,7 +52,7 @@ const link = (n: number, subscriptionId: string, status = SUBSCRIPTION_LINK_STAT
 });
 
 const run = ({ toolName, args }: { toolName: string; args: Record<string, unknown> }) =>
-  (toolName === 'link_transactions_to_subscription'
+  (toolName === 'link_transactions_to_recurring_payment'
     ? resolveLinkTransactionsToSubscription
     : resolveUnlinkTransactionsFromSubscription)({
     userId: USER,
@@ -74,13 +74,16 @@ describe('subscription link previews', () => {
     jest.restoreAllMocks();
   });
 
-  describe('link_transactions_to_subscription', () => {
+  describe('link_transactions_to_recurring_payment', () => {
     const args = { subscriptionId: SUBSCRIPTION, transactionIds: [uuid(1), uuid(2)], matchSource: 'manual' };
 
     it('lists the transactions with date, amount, currency, note and account, and counts them', async () => {
       jest.mocked(transactionsQuery.findTransactions).mockResolvedValue([tx(2), tx(1)] as never);
 
-      const { preview, affectedCount, warnings } = await run({ toolName: 'link_transactions_to_subscription', args });
+      const { preview, affectedCount, warnings } = await run({
+        toolName: 'link_transactions_to_recurring_payment',
+        args,
+      });
 
       expect(affectedCount).toBe(2);
       expect(preview.affected).toMatchObject({ count: 2, truncated: false });
@@ -108,7 +111,7 @@ describe('subscription link previews', () => {
         ] as never);
       jest.spyOn(Subscriptions, 'findAll').mockResolvedValue([{ id: OTHER_SUBSCRIPTION, name: 'Spotify' }] as never);
 
-      const { preview, warnings } = await run({ toolName: 'link_transactions_to_subscription', args });
+      const { preview, warnings } = await run({ toolName: 'link_transactions_to_recurring_payment', args });
 
       const byId = Object.fromEntries(preview.affected!.rows.map((row) => [row.note, row.linkedTo]));
       expect(byId).toEqual({ 'Netflix 1': 'Spotify', 'Netflix 2': null });
@@ -123,7 +126,7 @@ describe('subscription link previews', () => {
         .spyOn(SubscriptionTransactions, 'findAll')
         .mockResolvedValue([link(1, SUBSCRIPTION), link(2, SUBSCRIPTION)] as never);
 
-      await expect(run({ toolName: 'link_transactions_to_subscription', args })).rejects.toMatchObject({
+      await expect(run({ toolName: 'link_transactions_to_recurring_payment', args })).rejects.toMatchObject({
         messageKey: 'chat.cards.nothingToLink',
         message: 'These transactions are already linked to this subscription, so there is nothing to link',
       });
@@ -136,7 +139,7 @@ describe('subscription link previews', () => {
         .spyOn(SubscriptionTransactions, 'findAll')
         .mockResolvedValue([link(1, SUBSCRIPTION), link(2, OTHER_SUBSCRIPTION)] as never);
 
-      const { warnings } = await run({ toolName: 'link_transactions_to_subscription', args: three });
+      const { warnings } = await run({ toolName: 'link_transactions_to_recurring_payment', args: three });
 
       expect(warnings).toEqual([
         { key: 'chat.warnings.subscriptionAlreadyLinkedHere', params: { count: 1 }, blocksApproval: true },
@@ -149,7 +152,7 @@ describe('subscription link previews', () => {
         .mocked(transactionsQuery.findTransactions)
         .mockResolvedValue([tx(1, { paymentParentId: uuid(9) }), tx(2, { paymentParentId: null })] as never);
 
-      const { warnings } = await run({ toolName: 'link_transactions_to_subscription', args });
+      const { warnings } = await run({ toolName: 'link_transactions_to_recurring_payment', args });
 
       expect(warnings).toEqual([
         { key: 'chat.warnings.subscriptionPaymentPart', params: { count: 1 }, blocksApproval: true },
@@ -162,7 +165,7 @@ describe('subscription link previews', () => {
         .mocked(transactionsQuery.findTransactions)
         .mockResolvedValue([tx(1, { transactionType: TRANSACTION_TYPES.income }), tx(2)] as never);
 
-      const { warnings } = await run({ toolName: 'link_transactions_to_subscription', args });
+      const { warnings } = await run({ toolName: 'link_transactions_to_recurring_payment', args });
 
       expect(warnings).toEqual([
         { key: 'chat.warnings.subscriptionTypeMismatch', params: { count: 1 }, blocksApproval: true },
@@ -171,25 +174,29 @@ describe('subscription link previews', () => {
 
     it('is not found when the subscription or a transaction is not the user’s', async () => {
       jest.spyOn(Subscriptions, 'findOne').mockResolvedValue(null);
-      await expect(run({ toolName: 'link_transactions_to_subscription', args })).rejects.toBeInstanceOf(PreviewError);
+      await expect(run({ toolName: 'link_transactions_to_recurring_payment', args })).rejects.toBeInstanceOf(
+        PreviewError,
+      );
 
       jest.spyOn(Subscriptions, 'findOne').mockResolvedValue(subscription as never);
       jest.mocked(transactionsQuery.findTransactions).mockResolvedValue([tx(1)] as never);
-      await expect(run({ toolName: 'link_transactions_to_subscription', args })).rejects.toBeInstanceOf(PreviewError);
+      await expect(run({ toolName: 'link_transactions_to_recurring_payment', args })).rejects.toBeInstanceOf(
+        PreviewError,
+      );
     });
 
     it('snapshots the links, so a link made after the preview makes the card stale', async () => {
       jest.mocked(transactionsQuery.findTransactions).mockResolvedValue([tx(2), tx(1)] as never);
-      const before = await run({ toolName: 'link_transactions_to_subscription', args });
+      const before = await run({ toolName: 'link_transactions_to_recurring_payment', args });
 
       jest.spyOn(SubscriptionTransactions, 'findAll').mockResolvedValue([link(1, OTHER_SUBSCRIPTION)] as never);
-      const after = await run({ toolName: 'link_transactions_to_subscription', args });
+      const after = await run({ toolName: 'link_transactions_to_recurring_payment', args });
 
       expect(after.snapshot.targetHash).not.toBe(before.snapshot.targetHash);
     });
   });
 
-  describe('unlink_transactions_from_subscription', () => {
+  describe('unlink_transactions_from_recurring_payment', () => {
     const args = { subscriptionId: SUBSCRIPTION, transactionIds: [uuid(1), uuid(2)] };
 
     it('lists the transactions linked to the subscription and warns about the others', async () => {
@@ -197,7 +204,7 @@ describe('subscription link previews', () => {
       jest.mocked(transactionsQuery.findTransactions).mockResolvedValue([tx(1)] as never);
 
       const { preview, affectedCount, warnings } = await run({
-        toolName: 'unlink_transactions_from_subscription',
+        toolName: 'unlink_transactions_from_recurring_payment',
         args,
       });
 
@@ -208,7 +215,7 @@ describe('subscription link previews', () => {
     });
 
     it('refuses a card when none of the transactions is linked', async () => {
-      await expect(run({ toolName: 'unlink_transactions_from_subscription', args })).rejects.toMatchObject({
+      await expect(run({ toolName: 'unlink_transactions_from_recurring_payment', args })).rejects.toMatchObject({
         messageKey: 'chat.cards.nothingToUnlink',
       });
     });

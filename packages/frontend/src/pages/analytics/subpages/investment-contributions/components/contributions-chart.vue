@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import {
   ChartTooltip,
   ChartTooltipDivider,
@@ -66,6 +66,7 @@ import { formatAxisCurrency } from '@/composable/charts/format-axis-currency';
 import { renderAverageLine } from '@/composable/charts/render-average-line';
 import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-position';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { areAmountsHidden } from '@/js/helpers/formatters';
 import type { InvestmentContributionsGranularity } from '@bt/shared/types';
 import { useResizeObserver } from '@vueuse/core';
 import * as d3 from 'd3';
@@ -394,6 +395,22 @@ const renderChart = () => {
       onLeave: handleMouseLeave,
       hitBand: true,
     });
+
+    // A % badge under the average label would be unreadable; the bar's tooltip still shows it.
+    const labelBox = g.select<SVGRectElement>('.average-label-bg').node()?.getBBox();
+    if (labelBox) {
+      badgeGroups
+        .filter(function () {
+          const box = this.getBBox();
+          return (
+            box.x < labelBox.x + labelBox.width &&
+            labelBox.x < box.x + box.width &&
+            box.y < labelBox.y + labelBox.height &&
+            labelBox.y < box.y + box.height
+          );
+        })
+        .remove();
+    }
   }
 };
 
@@ -428,7 +445,7 @@ useResizeObserver(containerRef, renderChart);
 
 // flush: 'post' lets the SVG container mount/resize before the first draw so it
 // reads correct dimensions; deep watch picks up in-place model mutations.
-watch([() => props.model, () => props.granularity, locale, currentTheme], renderChart, {
+watch([() => props.model, () => props.granularity, locale, themeSignature, areAmountsHidden], renderChart, {
   deep: true,
   flush: 'post',
 });

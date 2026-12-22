@@ -1,9 +1,9 @@
 {
   "serverInfo": {
     "name": "MoneyMatter Finance Tracker",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "title": "MoneyMatter — Personal Finance MCP Server",
-    "description": "OAuth-secured read/write access to your MoneyMatter financial data: accounts, transactions (including splits, refunds, transfers, and groups), trackers, savings goals, subscriptions, transaction automations (rules engine), categories, tags, cash flow, balance history, spending analytics, and investment portfolios (holdings, cash balances, and investment transactions). Supports creating, editing, and deleting records when the corresponding scopes are granted. Enables natural-language queries and automation of your personal finances. Tools come in toolsets: core is always on, and each other toolset is granted with its toolset:<id> scope on the consent screen.",
+    "description": "OAuth-secured read/write access to your MoneyMatter financial data: accounts, transactions (including splits, refunds, transfers, and groups), trackers, savings goals, recurring payments, transaction automations (rules engine), categories, tags, cash flow, balance history, spending analytics, and investment portfolios (holdings, cash balances, and investment transactions). Supports creating, editing, and deleting records when the corresponding scopes are granted. Enables natural-language queries and automation of your personal finances. Tools come in toolsets: core is always on, and each other toolset is granted with its toolset:<id> scope on the consent screen.",
     "website": "https://moneymatter.app",
     "documentation": "https://moneymatter.app/llms-full.txt",
     "vendor": {
@@ -219,7 +219,7 @@
     {
       "name": "get_account",
       "toolset": "core",
-      "description": "Read one account: balances (original and base currency), opening balance, credit limit, category, status, bank link and logo, plus transactionCount, the number of transactions the account holds (null for an account shared with the user)."
+      "description": "Read one account: balances (original and base currency), opening balance, credit limit, category, status, externalUrl, bank link (bankSeamAt: on a bank-connected account, the start of the day from which the bank owns the balance; hand-entered transactions there never change the current balance, and those before it move the opening balance) and logo, plus transactionCount, the number of transactions the account holds (null for an account shared with the user)."
     },
     {
       "name": "get_accounts",
@@ -269,7 +269,7 @@
     {
       "name": "get_net_worth_history",
       "toolset": "core",
-      "description": "Get net worth over time as points, each with assets by kind (cash, investments, vehicles, ventures), liabilities by kind (credit-card, loan, overdraft) and the net worth, in the base currency."
+      "description": "Get net worth over time as points, each with assets by kind (cash, investments, vehicles, ventures, realAssets), liabilities by kind (credit-card, loan, overdraft) and the net worth, in the base currency."
     },
     {
       "name": "get_payee",
@@ -379,7 +379,7 @@
     {
       "name": "update_account",
       "toolset": "core",
-      "description": "Update an account: name, accountCategory, defaultPaymentType (null clears it), creditLimit, excludeFromStats, logo, and balances. Requires finance:write scope."
+      "description": "Update an account: name, accountCategory, defaultPaymentType (null clears it), creditLimit, excludeFromStats, externalUrl (http(s) URL; null clears it), purchasePrice/otherPurchaseCosts/purchaseDate (asset accounts only; null clears each; the value history follows price and date edits while the purchase date is before the first value), logo, and balances. Requires finance:write scope."
     },
     {
       "name": "update_category",
@@ -402,34 +402,34 @@
       "description": "Update an existing transaction by ID. Requires finance:write scope."
     },
     {
-      "name": "accept_subscription_candidate",
+      "name": "accept_recurring_payment_candidate",
       "toolset": "subscriptions",
-      "description": "Accept a pending subscription candidate. Requires finance:write scope."
+      "description": "Accept a pending recurring payment candidate. Requires finance:write scope."
     },
     {
       "name": "confirm_planned_transaction",
       "toolset": "subscriptions",
-      "description": "Confirm a planned (upcoming) transaction once the money has moved: it becomes a real transaction and counts toward the account balance. Requires finance:write scope."
+      "description": "Confirm a planned (upcoming) transaction once the money has moved: it becomes a real transaction and counts toward the account balance; on a bank-connected account it becomes a hand-entered transaction and the bank keeps the balance. Requires finance:write scope."
     },
     {
-      "name": "create_subscription",
+      "name": "create_recurring_payment",
       "toolset": "subscriptions",
-      "description": "Create a new subscription, recurring bill, or installment plan. Requires finance:write scope."
+      "description": "Create a new recurring payment: a subscription, bill, installment plan or recurring income. Requires finance:write scope."
     },
     {
-      "name": "delete_subscription",
+      "name": "delete_recurring_payment",
       "toolset": "subscriptions",
-      "description": "Permanently delete a subscription or recurring bill. Requires finance:delete scope."
+      "description": "Permanently delete a recurring payment. Requires finance:delete scope."
     },
     {
-      "name": "detect_subscription_candidates",
+      "name": "detect_recurring_payment_candidates",
       "toolset": "subscriptions",
-      "description": "Scan the past 12 months of transactions to detect recurring payment patterns and generate subscription candidates. Requires finance:write scope."
+      "description": "Scan the past 12 months of transactions to detect recurring patterns and generate recurring payment candidates. Requires finance:write scope."
     },
     {
-      "name": "dismiss_subscription_candidate",
+      "name": "dismiss_recurring_payment_candidate",
       "toolset": "subscriptions",
-      "description": "Dismiss a pending subscription candidate so it no longer appears in the candidate list. Requires finance:write scope."
+      "description": "Dismiss a pending recurring payment candidate so it no longer appears in the candidate list. Requires finance:write scope."
     },
     {
       "name": "get_planned_summary",
@@ -437,84 +437,84 @@
       "description": "Totals of the planned (upcoming, not yet confirmed) transactions per account and currency: plannedDelta in the account currency, refPlannedDelta in the base currency, the number of plans and the latest plan date."
     },
     {
-      "name": "get_subscription_by_id",
+      "name": "get_recurring_payment_by_id",
       "toolset": "subscriptions",
-      "description": "Retrieve a single subscription by its ID including all linked transactions (with match source and date) and the computed next expected payment date."
+      "description": "Retrieve a single recurring payment by its ID including all linked transactions (with match source and date) and the computed next expected payment date."
     },
     {
-      "name": "get_subscription_periods",
+      "name": "get_recurring_payment_periods",
       "toolset": "subscriptions",
-      "description": "List a subscription’s billing periods, newest due date first, with the status of each (upcoming, overdue, paid, skipped) and the transaction behind a paid one."
+      "description": "List a recurring payment’s billing periods, newest due date first, with the status of each (upcoming, overdue, paid, skipped) and the transaction behind a paid one."
     },
     {
-      "name": "get_subscriptions_summary",
+      "name": "get_recurring_payments_summary",
       "toolset": "subscriptions",
-      "description": "Aggregate summary across all active subscriptions with an expected amount, split by direction."
+      "description": "Aggregate summary across all active recurring payments with an expected amount, split by direction."
     },
     {
-      "name": "get_subscriptions",
+      "name": "get_recurring_payments",
       "toolset": "subscriptions",
-      "description": "List all subscriptions and recurring bills for the user."
+      "description": "List all recurring payments of the user: subscriptions, bills (rent, utilities, taxes), installment plans and recurring income."
     },
     {
-      "name": "get_upcoming_subscription_payments",
+      "name": "get_upcoming_recurring_payments",
       "toolset": "subscriptions",
-      "description": "List upcoming subscription payments sorted by next expected payment date (soonest first)."
+      "description": "List upcoming recurring payments sorted by next expected payment date (soonest first)."
     },
     {
-      "name": "link_transactions_to_subscription",
+      "name": "link_transactions_to_recurring_payment",
       "toolset": "subscriptions",
-      "description": "Link one or more transactions to a subscription to mark them as payment instances. Requires finance:write scope."
+      "description": "Link one or more transactions to a recurring payment to mark them as payment instances. Requires finance:write scope."
     },
     {
-      "name": "list_subscription_candidates",
+      "name": "list_recurring_payment_candidates",
       "toolset": "subscriptions",
-      "description": "List auto-detected subscription candidates sorted by confidence score."
+      "description": "List auto-detected recurring payment candidates sorted by confidence score."
     },
     {
-      "name": "list_subscription_match_suggestions",
+      "name": "list_recurring_payment_match_suggestions",
       "toolset": "subscriptions",
-      "description": "List past transactions (the last 12 months, at most 100, newest first) that a subscription’s matching rules would match but that are not linked to it yet."
+      "description": "List past transactions (the last 12 months, at most 100, newest first) that a recurring payment’s matching rules would match but that are not linked to it yet."
     },
     {
-      "name": "pay_subscription_period",
+      "name": "pay_recurring_payment_period",
       "toolset": "subscriptions",
-      "description": "Mark a subscription period as paid and open the next one. Requires finance:write scope."
+      "description": "Mark a recurring payment period as paid and open the next one. Requires finance:write scope."
     },
     {
-      "name": "preview_subscription_payment",
+      "name": "preview_recurring_payment",
       "toolset": "subscriptions",
-      "description": "Preview what paying a subscription period would book: the amount in the account’s currency (converted at today’s rate when the subscription is billed in another currency), and, with periodId, the transactions already linked to the subscription that fall inside the period and could be linked instead of creating a new one."
+      "description": "Preview what paying a recurring payment period would book: the amount in the account’s currency (converted at today’s rate when the recurring payment is billed in another currency), and, with periodId, the transactions already linked to the recurring payment that fall inside the period and could be linked instead of creating a new one."
     },
     {
-      "name": "revert_subscription_period",
+      "name": "revert_recurring_payment_period",
       "toolset": "subscriptions",
       "description": "Undo a paid or skipped period: it becomes upcoming (or overdue when its due date has passed) again, and the open period the app generated after it is removed unless a later period was already paid or skipped. Requires finance:write scope, and finance:delete scope when it deletes the transaction the app created."
     },
     {
-      "name": "skip_subscription_period",
+      "name": "skip_recurring_payment_period",
       "toolset": "subscriptions",
-      "description": "Skip a subscription period, for a billing cycle that is not paid, and open the next one. Requires finance:write scope."
+      "description": "Skip a recurring payment period, for a billing cycle that is not paid, and open the next one. Requires finance:write scope."
     },
     {
-      "name": "toggle_subscription_active",
+      "name": "toggle_recurring_payment_active",
       "toolset": "subscriptions",
-      "description": "Activate or deactivate a subscription. Requires finance:write scope."
+      "description": "Activate or deactivate a recurring payment. Requires finance:write scope."
     },
     {
-      "name": "unlink_subscription_period_transaction",
+      "name": "unlink_recurring_payment_period_transaction",
       "toolset": "subscriptions",
       "description": "Detach the transaction a period points at: the transaction is kept (even one the app created for the period) and the period keeps its paid status, but it no longer points at any payment, so a later revert deletes nothing. Requires finance:write scope."
     },
     {
-      "name": "unlink_transactions_from_subscription",
+      "name": "unlink_transactions_from_recurring_payment",
       "toolset": "subscriptions",
-      "description": "Unlink transactions from a subscription without deleting them. Requires finance:write scope."
+      "description": "Unlink transactions from a recurring payment without deleting them. Requires finance:write scope."
     },
     {
-      "name": "update_subscription",
+      "name": "update_recurring_payment",
       "toolset": "subscriptions",
-      "description": "Update fields on an existing subscription or bill. Requires finance:write scope."
+      "description": "Update fields on an existing recurring payment. Requires finance:write scope."
     },
     {
       "name": "add_suggested_budget_plan_lines",
@@ -579,7 +579,7 @@
     {
       "name": "get_budget_plan_scheduled",
       "toolset": "budget-plans",
-      "description": "List what is still scheduled in a period of a budget plan, from today on: subscription payments and planned transactions dated in the period."
+      "description": "List what is still scheduled in a period of a budget plan, from today on: recurring payments and planned transactions dated in the period."
     },
     {
       "name": "get_budget_plan_suggestion_context",
@@ -619,7 +619,7 @@
     {
       "name": "set_budget_plan_assignment",
       "toolset": "budget-plans",
-      "description": "Assign money to a budget plan line in a period, or change its carry policy there. Requires finance:write scope."
+      "description": "Assign money to a budget plan line in a period, or change its carry policy or auto-cover setting there. Requires finance:write scope."
     },
     {
       "name": "set_budget_plan_line_goal",
@@ -749,7 +749,7 @@
     {
       "name": "create_transaction_automation",
       "toolset": "automations",
-      "description": "Create a transaction automation rule that categorizes, tags, sets a payee, or edits the note of matching transactions. Requires finance:write scope."
+      "description": "Create a transaction automation rule for matching transactions: categorize, tag, set a payee, edit the note, or exclude from stats. Requires finance:write scope."
     },
     {
       "name": "delete_payee_alias",
@@ -824,7 +824,7 @@
     {
       "name": "get_refund_recommendations",
       "toolset": "review",
-      "description": "Suggest transactions that a refund could be linked to: up to 5 of the opposite type (income for an expense, expense for an income) from the last 6 months, within 50 of the amount in the base currency, leaving out transfers, planned rows and rows that already act as refunds."
+      "description": "Suggest transactions that a refund could be linked to: up to 5 of the opposite type (income for an expense, expense for an income) within 6 months of its date (of today for a transaction that is not saved yet) and 50 of its amount in the base currency, closest in time first, leaving out transfers, planned rows and rows that already act as refunds."
     },
     {
       "name": "get_transfer_recommendations",
@@ -849,7 +849,7 @@
     {
       "name": "merge_duplicate_transactions",
       "toolset": "review",
-      "description": "Merge duplicate transactions of one account into a survivor: the other rows are removed and their tracker, group and subscription links move to the survivor, which keeps its own data. Requires finance:write scope."
+      "description": "Merge duplicate transactions of one account into a survivor: the other rows are removed and their tracker, group and recurring payment links move to the survivor, which keeps its own data. Requires finance:write scope."
     },
     {
       "name": "remove_duplicate_transactions",
@@ -974,7 +974,7 @@
     {
       "name": "get_portfolio_holdings",
       "toolset": "investments",
-      "description": "Positions held in a portfolio with dynamically calculated market value, cost basis, and realized/unrealized gain (value and percent)."
+      "description": "Positions held in a portfolio with dynamically calculated market value, cost basis, realized/unrealized gain (value and percent), and dividend income (net of fees, holding currency)."
     },
     {
       "name": "get_portfolio_summary",
@@ -982,9 +982,14 @@
       "description": "Portfolio-level aggregates for a single portfolio: total current market value, total cost basis, realized and unrealized gains (value and percent), cash balances, and total portfolio value (holdings + cash)."
     },
     {
+      "name": "get_portfolio_value_history",
+      "toolset": "investments",
+      "description": "Daily value history of one portfolio: total value, holdings value, cash, cost basis of open positions, cumulative realized gain, cumulative net deposits and cumulative time-weighted return per day."
+    },
+    {
       "name": "get_portfolio",
       "toolset": "investments",
-      "description": "Read one portfolio by id: name, portfolio type (investment/retirement/savings/other), description, enabled state and creation date."
+      "description": "Read one portfolio by id: name, portfolio type (investment/retirement/savings/other), description, externalUrl, enabled state and creation date."
     },
     {
       "name": "get_portfolios_overview",
@@ -1054,7 +1059,7 @@
     {
       "name": "update_portfolio",
       "toolset": "investments",
-      "description": "Update an existing portfolio's name, type, description, or enabled state. Requires finance:write scope."
+      "description": "Update an existing portfolio's name, type, description, displayCurrencyCode, externalUrl (pass null to clear), or enabled state. Requires finance:write scope."
     },
     {
       "name": "create_venture_deal",
@@ -1222,14 +1227,29 @@
       "description": "Add currencies to the ones the user holds, so accounts and transactions can use them. Requires finance:write scope."
     },
     {
+      "name": "create_custom_currency",
+      "toolset": "currencies",
+      "description": "Define a custom currency for the user (points, crypto tokens, a local unit). Requires finance:write scope."
+    },
+    {
+      "name": "delete_custom_currency",
+      "toolset": "currencies",
+      "description": "Permanently delete one of the user's custom currencies together with the user's own exchange rates for it. Requires finance:delete scope."
+    },
+    {
       "name": "delete_exchange_rates",
       "toolset": "currencies",
-      "description": "Remove the user's own exchange rates for currency pairs, so the pair falls back to the market rate. Requires finance:delete scope."
+      "description": "Remove the user's own exchange rates for currency pairs: an ISO pair falls back to the market rate, a custom currency to its other stored rates. Requires finance:delete scope."
     },
     {
       "name": "delete_user_currency",
       "toolset": "currencies",
       "description": "Stop holding a currency. Requires finance:delete scope."
+    },
+    {
+      "name": "get_currency_rate_history",
+      "toolset": "currencies",
+      "description": "List the stored rates of one of the user's custom currencies, latest first: quote currency, rate, effective date, source (initial, manual, coingecko, http), when it was written, and which row is in force now."
     },
     {
       "name": "get_exchange_rate",
@@ -1242,14 +1262,39 @@
       "description": "Get the currencies the user holds: baseCurrency (the reporting currency, null before one is set), currencies (every held currency with its settings: liveRateUpdate and exchangeRate) and exchangeRates (today's rate of each currency to the base)."
     },
     {
+      "name": "list_custom_currencies",
+      "toolset": "currencies",
+      "description": "List the user's custom currencies (their own units such as points or crypto tokens, not ISO codes)."
+    },
+    {
       "name": "list_supported_currencies",
       "toolset": "currencies",
       "description": "List every ISO 4217 currency the app supports, with its code, name and decimals."
     },
     {
+      "name": "search_coingecko_coins",
+      "toolset": "currencies",
+      "description": "Search CoinGecko coins by name or symbol, ranked by market cap."
+    },
+    {
+      "name": "set_currency_rate_source",
+      "toolset": "currencies",
+      "description": "Set how one of the user's custom currencies gets its rates. Requires finance:write scope."
+    },
+    {
       "name": "set_exchange_rates",
       "toolset": "currencies",
       "description": "Set the user's own exchange rates for currency pairs. Requires finance:write scope."
+    },
+    {
+      "name": "test_currency_rate_source",
+      "toolset": "currencies",
+      "description": "Try an HTTP rate source for one day without saving anything: the server fetches the filled URL and reads the price at jsonPath. Requires finance:write scope."
+    },
+    {
+      "name": "update_custom_currency",
+      "toolset": "currencies",
+      "description": "Update one of the user's custom currencies. Requires finance:write scope."
     },
     {
       "name": "update_user_currency",

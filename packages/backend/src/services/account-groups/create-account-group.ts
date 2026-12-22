@@ -1,8 +1,8 @@
-import type { EntityLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import AccountGroup from '@models/accounts-groups/account-groups.model';
-import { applyManualLogoPatch } from '@services/brand-logos';
+import { applyLogoWrite } from '@services/brand-logos';
 
 import { withTransaction } from '../common/with-transaction';
 
@@ -15,11 +15,12 @@ export const createAccountGroup = withTransaction(
     logoInitials,
     logoColor,
     logoIcon,
+    logoImage,
   }: {
     userId: number;
     name: string;
     parentGroupId?: string | null;
-  } & EntityLogoPayload): Promise<AccountGroup> => {
+  } & EntityLogoWritePayload): Promise<AccountGroup> => {
     if (parentGroupId) {
       await findOrThrowNotFound({
         query: AccountGroup.findOne({ where: { id: parentGroupId, userId } }),
@@ -31,9 +32,7 @@ export const createAccountGroup = withTransaction(
       userId,
       name,
       parentGroupId,
-      ...applyManualLogoPatch({
-        patch: { logoDomain, logoInitials, logoColor, logoIcon },
-      }),
+      ...(await applyLogoWrite({ write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage } })),
     });
   },
 );

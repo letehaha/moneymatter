@@ -2,6 +2,7 @@ import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import Transactions, { getTransactionById } from '@models/transactions.model';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { getTransactions } from '@services/transactions/get-transactions';
 import { addDays, endOfDay, startOfDay, subDays } from 'date-fns';
@@ -45,7 +46,7 @@ export async function getTransferRecommendations({
       userId,
     });
 
-    if (!transaction) {
+    if (!transaction || getValuationTarget({ transaction })) {
       return [];
     }
 
@@ -84,15 +85,16 @@ export async function getTransferRecommendations({
     refAmountCenter = await calculateRefAmount({
       amount: Money.fromDecimal(originAmount!),
       userId,
+      definitionOwnerUserId: userId,
       baseCode: account.currencyCode,
       date: new Date(),
     });
   }
 
   // Calculate refAmount range (±10%)
-  const centerCents = refAmountCenter.toCents();
-  const refAmountGte = Money.fromCents(Math.max(0, Math.floor(centerCents * (1 - RECOMMENDATION_PERCENT_RANGE))));
-  const refAmountLte = Money.fromCents(Math.ceil(centerCents * (1 + RECOMMENDATION_PERCENT_RANGE)));
+  const lowerBound = refAmountCenter.multiply(1 - RECOMMENDATION_PERCENT_RANGE);
+  const refAmountGte = lowerBound.isNegative() ? Money.zero() : lowerBound;
+  const refAmountLte = refAmountCenter.multiply(1 + RECOMMENDATION_PERCENT_RANGE);
 
   // ±N days from the transaction date (symmetric window).
   // For form data (new transaction), sourceTime is already set to `new Date()` above

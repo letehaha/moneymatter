@@ -1,4 +1,9 @@
-import { SUBSCRIPTION_FREQUENCIES, SUBSCRIPTION_PERIOD_STATUSES, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  type RecordId,
+  SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_PERIOD_STATUSES,
+  TRANSACTION_TYPES,
+} from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
@@ -18,6 +23,42 @@ const payeeIdOfTransaction = async ({ transactionId }: { transactionId: string }
   const tx = await helpers.getTransactionById({ id: transactionId, raw: true });
   return tx?.payeeId ?? null;
 };
+
+const payeeRule = ({ payeeId }: { payeeId: RecordId }) => ({
+  field: 'payeeId' as const,
+  operator: 'equals' as const,
+  value: payeeId,
+});
+
+const linkedTxIds = async ({ subscriptionId }: { subscriptionId: RecordId }) =>
+  (await helpers.getSubscriptionById({ id: subscriptionId, raw: true })).transactions.map((t) => t.id);
+
+const createRow = async ({ accountId, payeeId }: { accountId: RecordId; payeeId?: RecordId }) => {
+  const [tx] = await helpers.createTransaction({
+    payload: helpers.buildTransactionPayload({
+      accountId,
+      amount: 20,
+      transactionType: TRANSACTION_TYPES.expense,
+      ...(payeeId ? { payeeId } : {}),
+    }),
+    raw: true,
+  });
+  return tx;
+};
+
+const createRuleSubscription = ({ name, rules }: { name: string; rules: Record<string, unknown>[] }) =>
+  helpers.createSubscription({
+    name,
+    expectedAmount: 10,
+    expectedCurrencyCode: global.BASE_CURRENCY.code,
+    frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+    startDate: '2025-01-01',
+    matchingRules: { rules },
+    raw: true,
+  });
+
+const rulesOf = async ({ id }: { id: RecordId }) =>
+  (await helpers.getSubscriptionById({ id, raw: true })).matchingRules.rules;
 
 function futureDate({ monthsAhead, day }: { monthsAhead: number; day: number }): string {
   const d = addMonths(new Date(), monthsAhead);
@@ -400,15 +441,63 @@ describe('Subscription payee & tags', () => {
     });
   });
 
-  describe('Payee merge', () => {
-    it('repoints the subscription rule at the merge target', async () => {
-      const [source, target] = await Promise.all([
-        createPayee({ name: 'Netflix Old' }),
-        createPayee({ name: 'Netflix' }),
-      ]);
+  describe('Payee matching rule', () => {
+    it('validates, suggests, matches, re-matches on edit and follows payee merge and delete', async () => {
+      const [account, gym, shop, source, target, deleted, bulkDeleted, bulkDeletedUnused, untouched] =
+        await Promise.all([
+          helpers.createAccount({ raw: true }),
+          createPayee({ name: 'Gym Ltd' }),
+          createPayee({ name: 'Corner Shop' }),
+          createPayee({ name: 'Netflix Old' }),
+          createPayee({ name: 'Netflix' }),
+          createPayee({ name: 'Gone Shop' }),
+          createPayee({ name: 'Bulk Gone Shop' }),
+          createPayee({ name: 'Bulk Gone Unused' }),
+          createPayee({ name: 'Kept Shop' }),
+        ]);
 
-      const sub = await helpers.createSubscription({
-        name: 'Netflix',
+      const foreignRules = { rules: [payeeRule({ payeeId: generateRandomRecordId() })] };
+      const foreignCreate = await helpers.createSubscription({
+        name: 'Gym',
+        expectedAmount: 20,
+        expectedCurrencyCode: global.BASE_CURRENCY.code,
+        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+        startDate: '2025-01-01',
+        matchingRules: foreignRules,
+      });
+      expect(foreignCreate.statusCode).toBe(404);
+
+      const pastGymRow = await createRow({ accountId: account.id, payeeId: gym.id });
+      const pastShopRow = await createRow({ accountId: account.id, payeeId: shop.id });
+
+      const sub = await createRuleSubscription({ name: 'Gym', rules: [payeeRule({ payeeId: gym.id })] });
+
+      const foreignUpdate = await helpers.updateSubscription({ id: sub.id, matchingRules: foreignRules });
+      expect(foreignUpdate.statusCode).toBe(404);
+
+      const suggested = (await helpers.getSuggestedMatches({ id: sub.id, raw: true })).map((s) => s.id);
+      expect(suggested).toContain(pastGymRow.id);
+      expect(suggested).not.toContain(pastShopRow.id);
+
+      const gymRow = await createRow({ accountId: account.id, payeeId: gym.id });
+      const shopRow = await createRow({ accountId: account.id, payeeId: shop.id });
+      const noPayeeRow = await createRow({ accountId: account.id });
+
+      let linked = await linkedTxIds({ subscriptionId: sub.id });
+      expect(linked).toContain(gymRow.id);
+      expect(linked).not.toContain(shopRow.id);
+      expect(linked).not.toContain(noPayeeRow.id);
+
+      await helpers.updateTransaction({ id: shopRow.id, payload: { payeeId: gym.id }, raw: true });
+      await helpers.updateTransaction({ id: noPayeeRow.id, payload: { payeeId: gym.id }, raw: true });
+
+      linked = await linkedTxIds({ subscriptionId: sub.id });
+      expect(linked).toContain(shopRow.id);
+      expect(linked).toContain(noPayeeRow.id);
+
+      const noteRule = { field: 'note', operator: 'contains_any', value: ['netflix'] };
+      const mergedByColumn = await helpers.createSubscription({
+        name: 'Netflix column',
         expectedAmount: 15.99,
         expectedCurrencyCode: global.BASE_CURRENCY.code,
         frequency: SUBSCRIPTION_FREQUENCIES.monthly,
@@ -416,11 +505,36 @@ describe('Subscription payee & tags', () => {
         payeeId: source.id,
         raw: true,
       });
+      const merged = await createRuleSubscription({
+        name: 'Merged',
+        rules: [noteRule, payeeRule({ payeeId: source.id })],
+      });
+      const singleDelete = await createRuleSubscription({
+        name: 'Single delete',
+        rules: [noteRule, payeeRule({ payeeId: deleted.id })],
+      });
+      const bulkDelete = await createRuleSubscription({
+        name: 'Bulk delete',
+        rules: [payeeRule({ payeeId: bulkDeleted.id })],
+      });
+      const unrelated = await createRuleSubscription({
+        name: 'Unrelated',
+        rules: [noteRule, payeeRule({ payeeId: untouched.id })],
+      });
+      // Inactive subscriptions keep their rules valid too.
+      await helpers.updateSubscription({ id: bulkDelete.id, isActive: false, raw: true });
 
       await helpers.mergePayees({ sourceId: source.id, targetId: target.id, raw: true });
+      await helpers.deletePayee({ id: deleted.id, raw: true });
+      await helpers.bulkDeletePayees({ ids: [bulkDeleted.id, bulkDeletedUnused.id], raw: true });
 
-      const detail = await helpers.getSubscriptionById({ id: sub.id, raw: true });
-      expect(detail.payeeId).toBe(target.id);
+      expect((await helpers.getSubscriptionById({ id: mergedByColumn.id, raw: true })).payeeId).toBe(target.id);
+      expect(await rulesOf({ id: merged.id })).toEqual([noteRule, payeeRule({ payeeId: target.id })]);
+      // Rules are ANDed, so a deleted payee turns matching off instead of widening the rest.
+      expect(await rulesOf({ id: singleDelete.id })).toEqual([]);
+      expect(await rulesOf({ id: bulkDelete.id })).toEqual([]);
+      expect(await rulesOf({ id: unrelated.id })).toEqual([noteRule, payeeRule({ payeeId: untouched.id })]);
+      expect(await rulesOf({ id: sub.id })).toEqual([payeeRule({ payeeId: gym.id })]);
     });
   });
 

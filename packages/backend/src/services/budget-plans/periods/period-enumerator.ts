@@ -94,16 +94,3 @@ export const countPeriodsBetween = ({
   from: string;
   to: string;
 }): number => indexAtOrBefore({ plan, date: to }) - indexAtOrBefore({ plan, date: from });
-
-/** The wrap-around period is at least 10 days; a clamped month-end day can still shorten the in-month one. */
-export const validateSemiMonthlyDays = ({
-  anchorDay,
-  secondAnchorDay,
-}: {
-  anchorDay: number;
-  secondAnchorDay: number;
-}): boolean => {
-  const smaller = Math.min(anchorDay, secondAnchorDay);
-  const larger = Math.max(anchorDay, secondAnchorDay);
-  return larger - smaller >= 10 && smaller + 28 - Math.min(larger, 28) >= 10;
-};

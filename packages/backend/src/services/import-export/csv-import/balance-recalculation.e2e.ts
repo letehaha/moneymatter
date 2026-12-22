@@ -5,6 +5,7 @@ import type {
   ColumnMappingConfig,
 } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   AccountOptionValue,
   CategoryOptionValue,
@@ -12,6 +13,7 @@ import {
   TransactionTypeOptionValue,
   VEHICLE_CLASS,
 } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
@@ -373,15 +375,13 @@ describe('CSV import balance recalculation', () => {
       });
     });
 
-    it('recalc ON: a row that fails at the database layer is excluded from the balance and reported in errors', async () => {
+    it('recalc ON: a row that fails on write is excluded from the balance and reported in errors', async () => {
       const { account, balanceBefore } = await createAccountWithBoundaryTx({ boundaryTime: '2024-01-10T12:00:00Z' });
 
       // The middle row's amount parses fine (`parseAmount` has no magnitude
-      // bound and 1e19 is an exact integer float, so `Money.fromCents` accepts
-      // it too) but overflows the BIGINT cents column
-      // (100,000,000,000,000,000.00 → 1e19 cents > the BIGINT max of
-      // 9,223,372,036,854,775,807), so its insert fails at the database layer
-      // and rolls back only itself — the surrounding rows still commit.
+      // bound) but is past the largest amount the currency allows, so its
+      // write is rejected and rolls back only itself — the surrounding rows
+      // still commit.
       const rows: CsvRow[] = [
         {
           date: '2024-01-15',
@@ -393,7 +393,7 @@ describe('CSV import balance recalculation', () => {
         },
         {
           date: '2024-01-16',
-          amount: '100000000000000000.00',
+          amount: '1000000000000000000.00',
           description: 'Overflow row',
           account: 'CSV Acc',
           currency: account.currencyCode,
@@ -464,7 +464,7 @@ describe('CSV import balance recalculation', () => {
     it('recalc ON: a captured account whose only row fails to write still gets a zero-delta summary entry with no balance write', async () => {
       // Account A takes a good row; account B is captured too (its row is not
       // skipped, so it lands in the resolved set) but its only row overflows the
-      // BIGINT cents column and rolls back, leaving B's tally empty. `finalize`
+      // DECIMAL(36,18) money column and rolls back, leaving B's tally empty. `finalize`
       // must still emit B's summary entry off its empty tally — movedCount 0,
       // delta 0, no absorb write — while B's stored balance stays put.
       const accountA = await createAccountWithBoundaryTx({ boundaryTime: '2024-01-10T12:00:00Z' });
@@ -480,10 +480,10 @@ describe('CSV import balance recalculation', () => {
           type: 'income',
         },
         {
-          // 1e17 currency units → 1e19 cents, past the BIGINT max: the insert
-          // fails at the database layer and rolls back only itself.
+          // Past the largest amount the currency allows: the write is rejected
+          // and rolls back only itself.
           date: '2024-01-16',
-          amount: '100000000000000000.00',
+          amount: '1000000000000000000.00',
           description: 'B overflow',
           account: 'B Acc',
           currency: accountB.account.currencyCode,
@@ -636,14 +636,13 @@ describe('CSV import balance recalculation', () => {
       ]);
     });
 
-    it('rejects a create-new currentBalance beyond the integer-cents cap with 422', async () => {
-      // Balances persist as INTEGER cents, so a create-new target past the
-      // ±20,000,000 bound must fail Zod validation synchronously (422) instead of
-      // surfacing as a raw integer-overflow deep inside the async job. The bound
-      // is symmetric, so both signs must be rejected the same way.
+    it('rejects a create-new currentBalance beyond the balance cap with 422', async () => {
+      // A create-new target past the ±1e13 bound must fail Zod validation
+      // synchronously (422) instead of failing deep inside the async job. The
+      // bound is symmetric, so both signs must be rejected the same way.
       for (const [accountName, currentBalance] of [
-        ['Big USD', 20_000_001],
-        ['Big Negative USD', -20_000_001],
+        ['Big USD', 1e13 + 1],
+        ['Big Negative USD', -1e13 - 1],
       ] as const) {
         const response = await helpers.executeImport({
           payload: {
@@ -661,13 +660,13 @@ describe('CSV import balance recalculation', () => {
       }
     });
 
-    it('accepts a create-new currentBalance exactly on the integer-cents cap', async () => {
-      // The cap is inclusive: ±20,000,000 is the last accepted value, so the
+    it('accepts a create-new currentBalance exactly on the balance cap', async () => {
+      // The cap is inclusive: ±1e13 is the last accepted value, so the
       // import must run to completion and leave the account on that exact
       // boundary balance. The account is created in the base currency so the
       // forced `refCurrentBalance` equals the entered value (no FX
       // multiplication that could push the ref side past the cap).
-      for (const currentBalance of [20_000_000, -20_000_000]) {
+      for (const currentBalance of [1e13, -1e13]) {
         const accountName = `Boundary ${currentBalance}`;
         const progress = await runImport({
           fileContent: buildCsv(threeRows({ account: accountName, currency: global.BASE_CURRENCY_CODE })),
@@ -758,6 +757,54 @@ describe('CSV import balance recalculation', () => {
       expect(Number(after.currentBalance)).toBe(balanceBefore);
     }, 60_000);
   });
+
+  it('fails the import for every way of resolving an asset account as the target and creates nothing', async () => {
+    const currency = global.BASE_CURRENCY_CODE;
+    const asset = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+      raw: true,
+    });
+    const rowsBefore = await helpers.getTransactions({ raw: true });
+
+    const linkExistingProgress = await runImport({
+      fileContent: buildCsv([
+        ...threeRows({ account: 'New CSV', currency }),
+        ...threeRows({ account: 'Flat CSV', currency }),
+      ]),
+      accountMapping: {
+        'New CSV': { action: 'create-new', currentBalance: 0 },
+        'Flat CSV': { action: 'link-existing', accountId: asset.id },
+      },
+      recalculateBalance: true,
+    });
+
+    const { jobId } = await helpers.executeImport({
+      payload: {
+        fileContent: buildCsv([{ date: '2024-01-15', amount: '100.50', description: 'Groceries', type: 'expense' }]),
+        delimiter: ',',
+        columnMapping: {
+          ...buildColumnMapping(),
+          account: { option: AccountOptionValue.existingAccount, accountId: asset.id },
+          currency: { option: CurrencyOptionValue.existingCurrency, currencyCode: currency },
+        },
+        accountMapping: {},
+        categoryMapping: {},
+        skipDuplicateIndices: [],
+        recalculateBalance: true,
+      },
+      raw: true,
+    });
+    const defaultAccountProgress = await waitForCsvImportCompletion({ jobId });
+
+    for (const progress of [linkExistingProgress, defaultAccountProgress]) {
+      expect(progress.status).toBe('failed');
+      if (progress.status !== 'failed') throw new Error('unreachable');
+      expect(progress.error).toContain(t({ key: 'transactions.assetAccountReadonly' }));
+    }
+    expect((await helpers.getAccounts()).map(({ id }) => id)).toEqual([asset.id]);
+    expect(await helpers.getTransactions({ raw: true })).toHaveLength(rowsBefore.length);
+    expect((await helpers.getAccount({ id: asset.id, raw: true })).currentBalance).toBe(500);
+  }, 60_000);
 
   describe('non-base currency (FX)', () => {
     it('recalc OFF: a non-base-currency linked account keeps its base-currency balance exactly', async () => {
@@ -862,7 +909,7 @@ describe('CSV import balance recalculation', () => {
   });
 
   describe('non-system (bank-connected) linked account', () => {
-    it('rejects the import and writes no row', async () => {
+    it('imports every row onto a bank account without a seam and moves neither its balance nor its history, recalculate on and off, and refuses one whose first sync is pending', async () => {
       // POST /accounts permits a non-system `type` outside production.
       const account = await helpers.createAccount({
         payload: helpers.buildAccountPayload({
@@ -873,29 +920,46 @@ describe('CSV import balance recalculation', () => {
         }),
         raw: true,
       });
-
-      const progress = await runImport({
-        fileContent: buildCsv(threeRows({ account: 'Bank Acc', currency: account.currencyCode })),
-        accountMapping: { 'Bank Acc': { action: 'link-existing', accountId: account.id } },
-        recalculateBalance: true,
-      });
-      expect(progress.status).toBe('failed');
-      if (progress.status === 'failed') {
-        expect(progress.error).toContain(account.name);
-      }
-
-      const after = await helpers.getAccount({ id: account.id, raw: true });
-      expect(Number(after.currentBalance)).toBe(Number(account.currentBalance));
-      expect(Number(after.initialBalance)).toBe(Number(account.initialBalance));
-      expect(await helpers.getTransactions({ raw: true })).toHaveLength(0);
-    });
-
-    it('creates no account when another source account of the same import links to a bank-connected one', async () => {
-      const bankAccount = await helpers.createAccount({
-        payload: helpers.buildAccountPayload({ type: ACCOUNT_TYPES.monobank }),
+      // A manual row on Jan 16 is the boundary: the Jan 15 row counts as historical, the others as new.
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 10,
+          time: '2024-01-16T12:00:00.000Z',
+        }),
         raw: true,
       });
+      const before = await helpers.snapshotSeamAccount({ accountId: account.id });
+
+      for (const recalculateBalance of [true, false]) {
+        const progress = await runImport({
+          fileContent: buildCsv(threeRows({ account: 'Bank Acc', currency: account.currencyCode })),
+          accountMapping: { 'Bank Acc': { action: 'link-existing', accountId: account.id } },
+          recalculateBalance,
+        });
+        expectCsvImportCompleted(progress);
+        expect({ recalculateBalance, imported: progress.summary.imported }).toEqual({
+          recalculateBalance,
+          imported: 3,
+        });
+        expect(progress.summary.accountBalanceChanges).toEqual([
+          expect.objectContaining({ accountId: account.id, delta: 0, balanceBefore: 1000, balanceAfter: 1000 }),
+        ]);
+        expect({ recalculateBalance, ...(await helpers.snapshotSeamAccount({ accountId: account.id })) }).toEqual({
+          recalculateBalance,
+          ...before,
+        });
+      }
+
+      const rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+      expect(rows).toHaveLength(7);
+      expect(rows.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
+
+      const bankAccount = await helpers.createAccount({ raw: true });
+      await helpers.linkToLunchFlow({ accountId: bankAccount.id, currency: bankAccount.currencyCode });
+      await helpers.markFirstSyncPending({ accountId: bankAccount.id });
       const currency = bankAccount.currencyCode;
+      const pendingBefore = await helpers.snapshotSeamAccount({ accountId: bankAccount.id });
 
       const progress = await runImport({
         fileContent: buildCsv([
@@ -908,9 +972,74 @@ describe('CSV import balance recalculation', () => {
         },
       });
       expect(progress.status).toBe('failed');
+      if (progress.status === 'failed') {
+        expect(progress.error).toBe(
+          t({ key: 'importExport.importTargetFirstSyncPending', variables: { accountName: bankAccount.name } }),
+        );
+        expect(progress.error).toContain(bankAccount.name);
+        expect(progress.failure).toEqual({
+          code: 'target-first-sync-pending',
+          params: { account: bankAccount.name },
+        });
+      }
 
       const accounts = await helpers.getAccounts();
       expect(accounts.find((a) => a.name === 'Fresh Acc')).toBeUndefined();
+      expect(await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true })).toHaveLength(0);
+      expect(await helpers.snapshotSeamAccount({ accountId: bankAccount.id })).toEqual(pendingBefore);
+    });
+  });
+
+  describe('amounts at the account currency decimals', () => {
+    // The reconciler tallies what each row wrote and `finalize` undoes that tally when recalc is off,
+    // so a tally of the unrounded CSV amount (12.345) instead of the stored one (12.35) would leave
+    // the balance off by the rounding difference.
+    const expectBalanceKept = async ({
+      currencyCode,
+      amount,
+      storedAmount,
+    }: {
+      currencyCode: string | null;
+      amount: string;
+      storedAmount: number;
+    }) => {
+      if (currencyCode) await helpers.addUserCurrencies({ currencyCodes: [currencyCode], raw: true });
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ ...(currencyCode && { currencyCode }), initialBalance: 100 }),
+        raw: true,
+      });
+
+      const progress = await runImport({
+        fileContent: buildCsv(
+          ['2024-01-15', '2024-01-16'].map((date, index) => ({
+            date,
+            amount,
+            description: `Income ${index}`,
+            account: 'CSV Acc',
+            currency: account.currencyCode,
+            type: 'income' as const,
+          })),
+        ),
+        accountMapping: { 'CSV Acc': { action: 'link-existing', accountId: account.id } },
+        recalculateBalance: false,
+      });
+      expectCsvImportCompleted(progress);
+      expect(progress.summary.imported).toBe(2);
+      expect(progress.summary.errors).toHaveLength(0);
+
+      const after = await helpers.getAccount({ id: account.id, raw: true });
+      expect(Number(after.currentBalance)).toBe(100);
+
+      const stored = (await helpers.getTransactions({ raw: true })).filter((tx) => tx.accountId === account.id);
+      expect(stored.map((tx) => tx.amount)).toEqual([storedAmount, storedAmount]);
+    };
+
+    it.each([
+      { currencyCode: null, amount: '12.345', storedAmount: 12.35 },
+      { currencyCode: 'KWD', amount: '1.2345', storedAmount: 1.235 },
+      { currencyCode: 'JPY', amount: '1500.6', storedAmount: 1501 },
+    ])('keeps the balance when two $amount rows are stored as $storedAmount', async (row) => {
+      await expectBalanceKept(row);
     });
   });
 });

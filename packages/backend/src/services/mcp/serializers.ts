@@ -49,7 +49,12 @@ export function slimAccountDetailForMcp(account: AccountApiResponse) {
     refInitialBalance: account.refInitialBalance,
     bankDataProviderConnectionId: account.bankDataProviderConnectionId,
     bankProviderType: account.bankProviderType,
+    bankSeamAt: account.bankSeamAt,
     needsRelink: account.needsRelink,
+    externalUrl: account.externalUrl,
+    purchasePrice: account.purchasePrice,
+    otherPurchaseCosts: account.otherPurchaseCosts,
+    purchaseDate: account.purchaseDate,
     logoDomain: account.logoDomain,
     logoInitials: account.logoInitials,
     logoColor: account.logoColor,
@@ -117,15 +122,26 @@ export function slimTransactionsForMcp({
       categoryId: tx.categoryId,
       isPlanned: tx.isPlanned,
       excludeFromStats: tx.excludeFromStats,
+      linkedAssetId: tx.linkedAssetId,
+      excludeFromAssetTotals: tx.excludeFromAssetTotals,
+      countPrincipalAsSpending: tx.countPrincipalAsSpending,
+      interestAmount: tx.interestAmount,
       payeeId: tx.payeeId,
       payee: tx.payeeId && payeeName !== undefined ? { id: tx.payeeId, name: payeeName } : null,
+      ...(tx.matchedAmount != null && { matchedAmount: tx.matchedAmount, matchedRefAmount: tx.matchedRefAmount }),
       ...(tx.tags && { tags: tx.tags.map((t) => ({ id: t.id, name: t.name })) }),
       ...(tx.splits && {
-        splits: tx.splits.map((s) => ({ categoryId: s.categoryId, amount: s.amount, note: s.note })),
+        splits: tx.splits.map((s) => ({
+          categoryId: s.categoryId,
+          amount: s.amount,
+          note: s.note,
+          ...(s.tags && { tags: s.tags.map((t) => ({ id: t.id, name: t.name })) }),
+        })),
       }),
       ...(tx.transactionGroups && { transactionGroups: tx.transactionGroups }),
       ...(tx.paymentParts && { paymentParts: tx.paymentParts }),
       ...(tx.paymentTotal !== undefined && { paymentTotal: tx.paymentTotal }),
+      ...(tx.valueSetTo !== null && { valueSetTo: tx.valueSetTo, valueDate: tx.valueDate }),
     };
   });
 }
@@ -146,6 +162,9 @@ export type SubscriptionDetailForMcp = Pick<
   | 'frequency'
   | 'intervalUnit'
   | 'intervalCount'
+  | 'anchorDay'
+  | 'secondAnchorDay'
+  | 'weekendShift'
   | 'startDate'
   | 'endDate'
   | 'isActive'
@@ -180,6 +199,9 @@ export function slimSubscriptionDetailForMcp(sub: SubscriptionDetailForMcp) {
     frequency: sub.frequency,
     intervalUnit: sub.intervalUnit,
     intervalCount: sub.intervalCount,
+    anchorDay: sub.anchorDay,
+    secondAnchorDay: sub.secondAnchorDay,
+    weekendShift: sub.weekendShift,
     startDate: sub.startDate,
     endDate: sub.endDate,
     isActive: sub.isActive,
@@ -206,7 +228,8 @@ export function slimSubscriptionDetailForMcp(sub: SubscriptionDetailForMcp) {
 }
 
 const goalProgressForMcp = ({ goal, insights }: { goal: GoalModel; insights: GoalInsights }) => {
-  const inGoalCurrency = (amount: number | null) => toGoalCurrency({ amount, rateToBase: insights.rateToBase });
+  const inGoalCurrency = (amount: number | null) =>
+    toGoalCurrency({ amount, rateToBase: insights.rateToBase, decimals: insights.goalDecimals });
 
   return {
     status: goalDisplayStatus(goal),

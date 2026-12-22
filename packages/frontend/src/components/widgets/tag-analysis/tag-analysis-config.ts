@@ -1,15 +1,17 @@
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 
-export type TagAnalysisPercentBase = 'tags' | 'income';
+type TagAnalysisPercentBase = 'tags' | 'income';
 
-export interface TagAnalysisConfig {
+interface TagAnalysisConfig {
+  /** Empty when the user kept the default title. */
+  title: string;
   tagIds: string[];
   targets: Record<string, number>;
   includeTransfers: boolean;
   percentBase: TagAnalysisPercentBase;
 }
 
-export interface TagShare {
+interface TagShare {
   tagId: string;
   amount: number;
   percent: number | null;
@@ -17,7 +19,7 @@ export interface TagShare {
   isOverTarget: boolean;
 }
 
-export interface TagSharesSummary {
+interface TagSharesSummary {
   rows: TagShare[];
   total: number;
   /** Selected tags' total as a share of income; `null` on the tags base or when income is zero. */
@@ -39,6 +41,7 @@ export const readTagAnalysisConfig = ({
   const rawTargets = config?.targets;
 
   return {
+    title: typeof config?.title === 'string' ? config.title.trim() : '',
     tagIds: Array.isArray(rawTagIds) ? rawTagIds.filter((id): id is string => typeof id === 'string') : [],
     targets:
       rawTargets && typeof rawTargets === 'object'

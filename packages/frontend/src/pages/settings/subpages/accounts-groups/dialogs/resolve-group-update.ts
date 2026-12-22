@@ -1,9 +1,9 @@
 import { type LogoSelection, toLogoPatch } from '@/components/common/logo-selection';
-import type { EntityLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 
 import type { RenameResolution } from './resolve-rename';
 
-type GroupUpdatePayload = { name?: string } & EntityLogoPayload;
+type GroupUpdatePayload = { name?: string } & EntityLogoWritePayload;
 
 interface GroupUpdatePlan {
   /** The payload to submit, or null when there is nothing to save. */

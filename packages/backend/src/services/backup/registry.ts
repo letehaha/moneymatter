@@ -1,4 +1,4 @@
-import type { BackupReferenceFileName } from '@bt/shared/types';
+import { ATTACHMENT_MIME_TYPES, type BackupReferenceFileName } from '@bt/shared/types';
 import { connection } from '@models/index';
 import { isRestorablePlanRow } from '@services/budget-plans/validate-cadence';
 import { Model, type ModelStatic } from 'sequelize';
@@ -18,8 +18,10 @@ export type BackupParentScope =
   | 'accounts'
   | 'categories'
   | 'payees'
+  | 'loanDetails'
   | 'portfolios'
   | 'transactions'
+  | 'transactionSplits'
   | 'transactionGroups'
   | 'transactionTemplates'
   | 'trackers'
@@ -30,7 +32,8 @@ export type BackupParentScope =
   | 'budgetPlans'
   | 'budgetLines'
   | 'trackerLines'
-  | 'goals';
+  | 'goals'
+  | 'watchlistItems';
 
 /**
  * How a table's rows are selected for the current user.
@@ -72,8 +75,6 @@ export interface BackupTableDef<Name extends string = BackupFileName> {
   selfRefOrphanValues?: Record<string, Record<string, unknown>>;
   /** Encrypted blob to blank before writing (undecryptable on another instance). */
   stripSecret?: 'bankCredentials' | 'aiKeys';
-  /** Drop a row on restore whose `currencyCode` isn't seeded on the target instance. */
-  requireSeededCurrency?: boolean;
   /** Drop a row on restore that breaks an app-level rule the DB constraints don't cover. */
   isValidRow?: (params: { row: Record<string, unknown> }) => boolean;
 }
@@ -110,7 +111,6 @@ const TABLE_DEFS = [
     tier: 2,
     scope: { strategy: 'userColumn', column: 'userId' },
     restoreMode: 'insert',
-    requireSeededCurrency: true,
   },
   {
     fileName: 'categories',
@@ -314,6 +314,13 @@ const TABLE_DEFS = [
 
   // tier 4
   {
+    fileName: 'loan-payment-tags',
+    model: models.LoanPaymentTags,
+    tier: 4,
+    scope: { strategy: 'viaParent', fk: 'loanDetailsId', parent: 'loanDetails' },
+    restoreMode: 'insert',
+  },
+  {
     fileName: 'transactions',
     model: models.Transactions,
     tier: 4,
@@ -349,6 +356,27 @@ const TABLE_DEFS = [
     model: models.PortfolioBalances,
     tier: 4,
     scope: { strategy: 'viaParent', fk: 'portfolioId', parent: 'portfolios' },
+    restoreMode: 'insert',
+  },
+  {
+    fileName: 'watchlist-sections',
+    model: models.WatchlistSections,
+    tier: 4,
+    scope: { strategy: 'viaParent', fk: 'portfolioId', parent: 'portfolios' },
+    restoreMode: 'insert',
+  },
+  {
+    fileName: 'watchlist-items',
+    model: models.WatchlistItems,
+    tier: 5,
+    scope: { strategy: 'viaParent', fk: 'portfolioId', parent: 'portfolios' },
+    restoreMode: 'insert',
+  },
+  {
+    fileName: 'watchlist-alerts',
+    model: models.WatchlistAlerts,
+    tier: 6,
+    scope: { strategy: 'viaParent', fk: 'itemId', parent: 'watchlistItems' },
     restoreMode: 'insert',
   },
   {
@@ -422,6 +450,15 @@ const TABLE_DEFS = [
     tier: 5,
     scope: { strategy: 'userColumn', column: 'userId' },
     restoreMode: 'insert',
+  },
+  // Rows only: the files stay in attachment storage.
+  {
+    fileName: 'transaction-attachments',
+    model: models.TransactionAttachments,
+    tier: 5,
+    scope: { strategy: 'userColumn', column: 'userId' },
+    restoreMode: 'insert',
+    isValidRow: ({ row }) => (ATTACHMENT_MIME_TYPES as readonly unknown[]).includes(row.mimeType),
   },
   {
     fileName: 'transaction-tags',
@@ -531,6 +568,13 @@ const TABLE_DEFS = [
 
   // tier 6
   {
+    fileName: 'transaction-split-tags',
+    model: models.TransactionSplitTags,
+    tier: 6,
+    scope: { strategy: 'viaParent', fk: 'splitId', parent: 'transactionSplits' },
+    restoreMode: 'insert',
+  },
+  {
     fileName: 'subscription-period-notifications',
     model: models.SubscriptionPeriodNotifications,
     tier: 6,
@@ -554,6 +598,13 @@ const TABLE_DEFS = [
   {
     fileName: 'budget-assignments',
     model: models.BudgetAssignments,
+    tier: 6,
+    scope: { strategy: 'viaParent', fk: 'lineId', parent: 'budgetLines' },
+    restoreMode: 'insert',
+  },
+  {
+    fileName: 'budget-line-notes',
+    model: models.BudgetLineNotes,
     tier: 6,
     scope: { strategy: 'viaParent', fk: 'lineId', parent: 'budgetLines' },
     restoreMode: 'insert',
@@ -604,7 +655,11 @@ interface BackupExcludedDef {
  * a new model added without one fails that test.
  */
 export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
-  { model: models.Currencies, reason: 'Global ISO seed, referenced by natural code — stable across instances.' },
+  {
+    model: models.Currencies,
+    reason:
+      'Global ISO seed, referenced by natural code. A custom code is a bare stub: its definition travels in users-currencies and restore recreates the stub.',
+  },
   {
     model: models.ExchangeRates,
     reason: 'Global; self-heals via startup backfill (1999→today) plus the daily rate cron.',
@@ -625,15 +680,31 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
     model: models.BillingWebhookEvents,
     reason: 'Webhook dedupe markers for the Stripe and App Store accounts, meaningless outside them.',
   },
+  {
+    model: models.Gifts,
+    reason: 'Paid gift codes tied to a Stripe payment and a recipient email, not data the redeemer owns.',
+  },
+  {
+    model: models.DeviceTokens,
+    reason: 'APNs push tokens of the devices signed in to this server; a device registers again after sign-in.',
+  },
   { model: models.SignupLedger, reason: 'Global signup/trial ledger keyed by email hash, not per-user data.' },
   {
     model: models.FeatureUsages,
     reason: 'Feature-trial counters. Restoring them would hand back spent tries on every restore.',
   },
   {
-    model: models.TransactionAttachments,
+    model: models.UserActiveDays,
+    reason: "Server-side activity log for this server's own jobs, not data the user owns.",
+  },
+  {
+    model: models.UserFeedbackEmails,
+    reason: 'Record of feedback emails this server sent; restoring it elsewhere means nothing there.',
+  },
+  {
+    model: models.PushSubscriptions,
     reason:
-      'Rows point at files in attachment storage, which the backup archive does not carry — restoring rows alone would list attachments that cannot be opened. Attachments are not part of backup/restore.',
+      "Device-bound push endpoints and keys tied to one browser profile and this instance's VAPID key; restored elsewhere they would push to dead or foreign devices.",
   },
   {
     model: models.ChatThreads,

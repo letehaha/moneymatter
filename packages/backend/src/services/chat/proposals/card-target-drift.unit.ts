@@ -72,6 +72,7 @@ const ENTITY_MODELS: Partial<Record<ChatEntityKind, { getAttributes: () => Recor
   transactionGroup: TransactionGroups,
   transactionAutomation: TransactionAutomations,
   transactionTemplate: TransactionTemplates,
+  customCurrency: UsersCurrencies,
   userCurrency: UsersCurrencies,
   venturePlatform: VenturePlatforms,
   ventureDeal: VentureDeals,

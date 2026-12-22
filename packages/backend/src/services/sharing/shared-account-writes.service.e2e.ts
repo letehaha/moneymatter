@@ -4,6 +4,7 @@ import {
   RESOURCE_TYPES,
   SHARE_PERMISSIONS,
   TRANSACTIONS_WRITE_SCOPES,
+  TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
@@ -496,6 +497,19 @@ describe('Shared account writes — S4', () => {
       expect(updated).not.toBeNull();
       expect(updated!.amount).toBe(9.99);
 
+      const ownDestination = await helpers.createAccount({ raw: true });
+      const [convertedBase, convertedOpposite] = await helpers.updateTransaction({
+        id: recipientTx.id,
+        payload: {
+          excludeFromStats: true,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAccountId: ownDestination.id,
+          destinationAmount: 9.99,
+        },
+        raw: true,
+      });
+      expect([convertedBase.excludeFromStats, convertedOpposite!.excludeFromStats]).toEqual([true, true]);
+
       const deleteRes = await helpers.deleteTransaction({ id: recipientTx.id });
       expect(deleteRes.statusCode).toBe(200);
 
@@ -610,6 +624,129 @@ describe('Shared account writes — S4', () => {
       expect(txView).toBeDefined();
       expect(txView!.splits).toHaveLength(1);
       expect(txView!.splits![0]!.categoryId).toBe(ownerCategory2.id);
+    });
+
+    describe('split tags', () => {
+      const seedOwnerTaggedSplit = async () => {
+        const account = await helpers.createAccount({ raw: true });
+        const ownerCategory = await ownerCreatesCategory('Split-tags-cat');
+        const ownerCategory2 = await ownerCreatesCategory('Split-tags-cat-2');
+        const ownerTag = await helpers.createTag({ payload: { name: 'owner-tag', color: '#ff0000' }, raw: true });
+        const [ownerTx] = await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({
+            accountId: account.id,
+            amount: 1000,
+            categoryId: ownerCategory.id,
+            splits: [{ categoryId: ownerCategory2.id, amount: 300, tagIds: [ownerTag.id] }],
+          }),
+          raw: true,
+        });
+
+        const recipient = await helpers.provisionSecondUserWithBaseCurrency();
+        await shareAccount({
+          accountId: account.id,
+          recipient,
+          permission: SHARE_PERMISSIONS.write,
+          transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all,
+        });
+
+        const updateAsRecipient = ({ tagIds }: { tagIds: string[] }) =>
+          helpers.asUser({
+            cookies: recipient.cookies,
+            fn: () =>
+              helpers.updateTransaction({
+                id: ownerTx!.id,
+                payload: { note: 'recipient-edited', splits: [{ categoryId: ownerCategory2.id, amount: 300, tagIds }] },
+              }),
+          });
+        const splitTagIds = async () => {
+          const fetched = await helpers.getTransactionById({ id: ownerTx!.id, raw: true });
+          return fetched!.splits![0]!.tags!.map((tag) => tag.id).toSorted();
+        };
+
+        return { recipient, ownerTag, updateAsRecipient, splitTagIds };
+      };
+
+      it("keeps the owner's split tags when a recipient resends them unchanged", async () => {
+        const { ownerTag, updateAsRecipient, splitTagIds } = await seedOwnerTaggedSplit();
+
+        const res = await updateAsRecipient({ tagIds: [ownerTag.id] });
+
+        expect(res.statusCode).toBe(200);
+        expect(await splitTagIds()).toEqual([ownerTag.id]);
+      });
+
+      it('lets a recipient add their own tag next to the carried owner tag', async () => {
+        const { recipient, ownerTag, updateAsRecipient, splitTagIds } = await seedOwnerTaggedSplit();
+        const recipientTag = await helpers.asUser({
+          cookies: recipient.cookies,
+          fn: () => helpers.createTag({ payload: { name: 'recipient-tag', color: '#00ff00' }, raw: true }),
+        });
+
+        const res = await updateAsRecipient({ tagIds: [ownerTag.id, recipientTag.id] });
+
+        expect(res.statusCode).toBe(200);
+        expect(await splitTagIds()).toEqual([ownerTag.id, recipientTag.id].toSorted());
+      });
+
+      it("rejects a recipient attaching a third user's tag to a split", async () => {
+        const { ownerTag, updateAsRecipient, splitTagIds } = await seedOwnerTaggedSplit();
+        const outsider = await helpers.signUpSecondUser();
+        const outsiderTag = await helpers.asUser({
+          cookies: outsider.cookies,
+          fn: () => helpers.createTag({ payload: { name: 'outsider-tag', color: '#0000ff' }, raw: true }),
+        });
+
+        const res = await updateAsRecipient({ tagIds: [ownerTag.id, outsiderTag.id] });
+
+        expect(res.statusCode).toBe(422);
+        expect(helpers.extractResponse(res as helpers.CustomResponse<helpers.ErrorResponse>).details).toEqual({
+          field: 'splits.tagIds',
+        });
+        expect(await splitTagIds()).toEqual([ownerTag.id]);
+      });
+    });
+
+    // Shipped iOS builds resend the row's full tag list on every edit, even a note-only one.
+    it("accepts the owner's tags already on the row from a recipient, and no other tag of the owner", async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const [carriedTag, unusedTag] = await Promise.all(
+        ['carried', 'unused'].map((name) => helpers.createTag({ payload: { name, color: '#ff0000' }, raw: true })),
+      );
+      const [tx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 100, tagIds: [carriedTag!.id] }),
+        raw: true,
+      });
+      const recipient = await helpers.provisionSecondUserWithBaseCurrency();
+      await shareAccount({
+        accountId: account.id,
+        recipient,
+        permission: SHARE_PERMISSIONS.write,
+        transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all,
+      });
+      const recipientTag = await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: () => helpers.createTag({ payload: { name: 'own', color: '#00ff00' }, raw: true }),
+      });
+
+      const bothTagIds = [carriedTag!.id, recipientTag.id].toSorted();
+      const cases = [
+        { name: 'carried tag resent', tagIds: [carriedTag!.id], status: 200, stored: [carriedTag!.id] },
+        { name: 'own tag added', tagIds: bothTagIds, status: 200, stored: bothTagIds },
+        { name: 'unused owner tag', tagIds: [...bothTagIds, unusedTag!.id], status: 422, stored: bothTagIds },
+      ];
+      for (const { name, tagIds, status, stored } of cases) {
+        const res = await helpers.asUser({
+          cookies: recipient.cookies,
+          fn: () => helpers.updateTransaction({ id: tx.id, payload: { note: name, tagIds } }),
+        });
+        const fetched = await helpers.getTransactionById({ id: tx.id, raw: true });
+        expect({ name, status: res.statusCode, stored: fetched!.tags!.map((tag) => tag.id).toSorted() }).toEqual({
+          name,
+          status,
+          stored,
+        });
+      }
     });
 
     it('rejects a recipient supplying their own categoryId in a split row (must be owner-set)', async () => {

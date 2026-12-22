@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { toUtcDateString } from './date';
+import {
+  dateOnlyToInstant,
+  parseProviderDate,
+  toUtcDateString,
+  toZonedWallClock,
+  zonedDayEnd,
+  zonedDayStart,
+} from './date';
 
 describe('toUtcDateString', () => {
   describe('Date input', () => {
@@ -77,5 +84,76 @@ describe('toUtcDateString', () => {
       expect(toUtcDateString('')).toBe('');
       expect(toUtcDateString('2025-06')).toBe('2025-06');
     });
+  });
+});
+
+describe('zoned day helpers', () => {
+  const start = ({ day, timezone }: { day: string; timezone: string }) =>
+    zonedDayStart({ day, timezone }).toISOString();
+
+  it('starts a day at local midnight across DST changes', () => {
+    expect(start({ day: '2025-03-09', timezone: 'America/Chicago' })).toBe('2025-03-09T06:00:00.000Z');
+    expect(start({ day: '2025-03-10', timezone: 'America/Chicago' })).toBe('2025-03-10T05:00:00.000Z');
+    expect(start({ day: '2025-11-03', timezone: 'America/Chicago' })).toBe('2025-11-03T06:00:00.000Z');
+    expect(start({ day: '2025-04-06', timezone: 'Pacific/Auckland' })).toBe('2025-04-05T11:00:00.000Z');
+    expect(start({ day: '2025-09-07', timezone: 'America/Santiago' })).toBe('2025-09-07T04:00:00.000Z');
+  });
+
+  it('starts a day at the first of two repeated midnights', () => {
+    expect(start({ day: '2021-10-29', timezone: 'Asia/Amman' })).toBe('2021-10-28T21:00:00.000Z');
+  });
+
+  it('ends a day one millisecond before the next local midnight', () => {
+    expect(zonedDayEnd({ day: '2025-01-31', timezone: 'America/Chicago' }).toISOString()).toBe(
+      '2025-02-01T05:59:59.999Z',
+    );
+    expect(zonedDayEnd({ day: '2025-03-09', timezone: 'America/Chicago' }).toISOString()).toBe(
+      '2025-03-10T04:59:59.999Z',
+    );
+  });
+
+  it('keeps UTC bounds identical to the UTC helpers', () => {
+    expect(start({ day: '2025-01-31', timezone: 'UTC' })).toBe('2025-01-31T00:00:00.000Z');
+    expect(zonedDayEnd({ day: '2025-01-31', timezone: 'UTC' }).toISOString()).toBe('2025-01-31T23:59:59.999Z');
+  });
+
+  it('reads an instant as the wall clock of the zone', () => {
+    expect(
+      toZonedWallClock({ date: new Date('2025-02-01T02:22:00.123+03:00'), timezone: 'Europe/Istanbul' }).toISOString(),
+    ).toBe('2025-02-01T02:22:00.123Z');
+    expect(
+      toZonedWallClock({ date: new Date('2025-01-31T21:00:00-06:00'), timezone: 'America/Chicago' }).toISOString(),
+    ).toBe('2025-01-31T21:00:00.000Z');
+  });
+});
+
+describe('date-only values', () => {
+  const instant = ({ day, timezone }: { day: string; timezone: string }) => dateOnlyToInstant({ day, timezone });
+
+  it('lands on the date both locally and in UTC', () => {
+    for (const timezone of ['UTC', 'America/Los_Angeles', 'Pacific/Auckland', 'Pacific/Kiritimati', 'Etc/GMT+12']) {
+      for (const day of ['2025-01-31', '2025-07-15']) {
+        const result = instant({ day, timezone });
+        expect(toUtcDateString(result)).toBe(day);
+        expect(toZonedWallClock({ date: result, timezone }).toISOString().slice(0, 10)).toBe(day);
+      }
+    }
+  });
+
+  it('sits midway between the two days', () => {
+    expect(instant({ day: '2025-01-31', timezone: 'UTC' }).toISOString()).toBe('2025-01-31T12:00:00.000Z');
+    expect(instant({ day: '2025-01-31', timezone: 'America/Los_Angeles' }).toISOString()).toBe(
+      '2025-01-31T16:00:00.000Z',
+    );
+    expect(instant({ day: '2025-01-31', timezone: 'Pacific/Auckland' }).toISOString()).toBe('2025-01-31T05:30:00.000Z');
+  });
+
+  it('parses only date-only provider values through the zone', () => {
+    expect(parseProviderDate({ value: '2025-01-31', timezone: 'Pacific/Auckland' }).toISOString()).toBe(
+      '2025-01-31T05:30:00.000Z',
+    );
+    expect(parseProviderDate({ value: '2025-01-31T09:15:00+13:00', timezone: 'Pacific/Auckland' }).toISOString()).toBe(
+      '2025-01-30T20:15:00.000Z',
+    );
   });
 });

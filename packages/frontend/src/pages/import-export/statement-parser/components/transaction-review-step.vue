@@ -76,7 +76,7 @@
                 item.type === 'duplicate' && item.isOverridden && 'bg-success/10',
                 item.type === 'existing' && 'bg-muted/50',
                 item.isExcluded && 'opacity-50',
-                item.type !== 'existing' && 'hover:bg-muted/30 cursor-pointer',
+                item.type !== 'existing' && 'hover:bg-hover cursor-pointer',
               ]"
               @click="handleRowClick(item)"
             >
@@ -153,7 +153,11 @@
                   class="ml-auto w-24 shrink-0 text-right font-mono text-xs font-medium"
                   :class="item.txType === 'expense' ? 'text-app-expense-color' : 'text-app-income-color'"
                 >
-                  {{ item.txType === 'expense' ? '-' : '+' }}{{ item.amount.toFixed(2) }}
+                  {{
+                    maskAmountText({
+                      text: `${item.txType === 'expense' ? '-' : '+'}${toLocalCurrencyNumber(item.amount, { currency: amountCurrencyCode })}`,
+                    })
+                  }}
                   <span v-if="item.originalAmount" class="text-muted-foreground block text-[10px] font-normal">
                     {{ item.originalAmount }}
                   </span>
@@ -182,6 +186,13 @@
         </p>
       </div>
 
+      <p
+        v-if="store.selectedAccount && isBankAccount({ account: store.selectedAccount })"
+        class="text-muted-foreground text-sm"
+      >
+        {{ $t('importShared.bankBalanceHint') }}
+      </p>
+
       <!-- Navigation Buttons -->
       <div class="flex gap-3">
         <Button variant="outline" @click="handleBack">
@@ -202,10 +213,12 @@
 </template>
 
 <script setup lang="ts">
+import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import { maskAmountText, toLocalCurrencyNumber } from '@/js/helpers/formatters';
 import { useStatementParserStore } from '@/stores/statement-parser';
 import { ArrowLeftIcon, Loader2Icon } from '@lucide/vue';
 import { computed } from 'vue';
@@ -213,6 +226,8 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 const store = useStatementParserStore();
+
+const amountCurrencyCode = computed(() => store.selectedAccount?.currencyCode ?? store.effectiveCurrency ?? undefined);
 
 // Count existing transactions that are not duplicates
 const existingTransactionsCount = computed(() => {
@@ -260,7 +275,7 @@ const timelineItems = computed((): TimelineItem[] => {
     const sourceFile = showSources.value ? store.transactionSources[index] : undefined;
     const originalAmount =
       tx.originalAmount !== undefined && tx.originalCurrencyCode
-        ? `${tx.originalAmount.toFixed(2)} ${tx.originalCurrencyCode}`
+        ? `${toLocalCurrencyNumber(tx.originalAmount, { currency: tx.originalCurrencyCode })} ${tx.originalCurrencyCode}`
         : undefined;
 
     if (duplicate) {

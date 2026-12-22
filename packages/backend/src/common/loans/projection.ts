@@ -1,25 +1,28 @@
 import type { LoanProjection } from '@bt/shared/types';
-import { centsToApiDecimal, centsToApiDecimalOrNull } from '@common/types/money';
+import { minorUnitsToApiDecimal, minorUnitsToApiDecimalOrNull } from '@common/types/money';
 import { roundHalfToEven } from '@common/utils/round-half-to-even';
 
 /**
  * Pure payoff projection for a loan — `today` is injected so tests can fix the
- * clock. Math runs in integer cents (banker's rounding for monthly interest);
- * outputs are decimals ready for `res.json()`. The ACTIVE payoff trajectory
- * must stay in lockstep with the frontend's `computePayoffScenario`
- * (pages/loans/utils/payoff-schedule.ts) so the Projection card and the payoff
- * chart agree to the cent; the paid-off interest estimate has no frontend
- * counterpart — paid-off surfaces read `estimatedInterestPaid` from the API.
+ * clock. Math runs in integer minor units at the loan currency's `decimals` (banker's
+ * rounding for monthly interest); outputs are decimals ready for `res.json()`. The ACTIVE
+ * payoff trajectory must stay in lockstep with the frontend's `computePayoffScenario`
+ * (common/utils/loan-payoff-schedule.ts) so the Projection card and the payoff chart agree
+ * to the minor unit, for both the annuity and the fixed-principal (straight-line) loop; the
+ * paid-off interest estimate has no frontend counterpart — paid-off surfaces read
+ * `estimatedInterestPaid` from the API.
  */
 interface LoanProjectionInput {
-  /** Outstanding balance in cents, non-negative. Zero projects as `isPaidOff: true`. */
-  currentBalanceCents: number;
-  /** Lender-issued principal at origination, in cents. */
-  originalPrincipalCents: number;
+  /** Outstanding balance in minor units, non-negative. Zero projects as `isPaidOff: true`. */
+  currentBalanceMinorUnits: number;
+  /** Lender-issued principal at origination, in minor units. */
+  originalPrincipalMinorUnits: number;
   /** APR as percent, e.g. 3.75 for 3.75%. Must be in [0, 100). */
   interestRate: number;
-  /** Planned monthly payment, in cents. `null` when the user hasn't set one. */
-  plannedPaymentCents: number | null;
+  /** Planned monthly payment, in minor units. `null` when the user hasn't set one. */
+  plannedPaymentMinorUnits: number | null;
+  /** Straight-line amortization: principal repaid every month, in minor units. Wins over `plannedPaymentMinorUnits`. */
+  fixedPrincipalMinorUnits?: number | null;
   /**
    * Contractual term in months, used only to derive `estimatedInterestPaid`
    * from the original amortization schedule. Omitted/`null` means the term is
@@ -41,6 +44,8 @@ interface LoanProjectionInput {
   settleDate?: string | null;
   /** Reference "now" anchoring `payoffDate`. */
   today: Date | string;
+  /** Decimals of the loan currency: the scale of every minor-units figure in and out of this module. */
+  decimals: number;
 }
 
 const MONTHS_PER_YEAR = 12;
@@ -49,24 +54,28 @@ const MONTHS_PER_YEAR = 12;
 const MAX_PROJECTION_MONTHS = 1200;
 
 export function computeLoanProjection(input: LoanProjectionInput): LoanProjection {
-  const { currentBalanceCents, originalPrincipalCents, interestRate } = input;
+  const { currentBalanceMinorUnits, originalPrincipalMinorUnits, interestRate, decimals } = input;
   // A planned payment of 0 means "no plan", not underfunded — normalize to null
   // so it yields `no_planned_payment`, not `payment_below_interest`.
-  const plannedPaymentCents = input.plannedPaymentCents === 0 ? null : input.plannedPaymentCents;
+  const plannedPaymentMinorUnits = input.plannedPaymentMinorUnits === 0 ? null : input.plannedPaymentMinorUnits;
+  const fixedPrincipalMinorUnits =
+    input.fixedPrincipalMinorUnits && input.fixedPrincipalMinorUnits > 0 ? input.fixedPrincipalMinorUnits : null;
   const today = input.today instanceof Date ? input.today : new Date(input.today);
 
   // A balance above the original principal (negative amortization) would make
   // principal-paid negative; floor at zero so the UI reads "0 paid".
-  const paidToDateCents = Math.max(0, originalPrincipalCents - currentBalanceCents);
-  const paidToDate = centsToApiDecimal(paidToDateCents);
-  const paidToDatePercent = computePaidToDatePercent({ paidToDateCents, originalPrincipalCents });
+  const paidToDateMinorUnits = Math.max(0, originalPrincipalMinorUnits - currentBalanceMinorUnits);
+  const paidToDate = minorUnitsToApiDecimal({ value: paidToDateMinorUnits, decimals });
+  const paidToDatePercent = computePaidToDatePercent({ paidToDateMinorUnits, originalPrincipalMinorUnits });
 
-  const isPaidOff = currentBalanceCents <= 0;
+  const isPaidOff = currentBalanceMinorUnits <= 0;
 
-  const scheduledLifetimeInterestCents = computeScheduledInterestCents({
-    originalPrincipalCents,
+  const straightLine = fixedPrincipalMinorUnits !== null;
+  const scheduledLifetimeInterestMinorUnits = computeScheduledInterestMinorUnits({
+    originalPrincipalMinorUnits,
     interestRate,
     termMonths: input.termMonths ?? null,
+    straightLine,
   });
 
   if (isPaidOff) {
@@ -79,21 +88,22 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
       startDate: input.startDate ?? null,
       settleDate: input.settleDate ?? null,
     });
-    const estimatedInterestPaidCents =
+    const estimatedInterestPaidMinorUnits =
       openMonths === null
-        ? scheduledLifetimeInterestCents
-        : computeScheduledInterestCents({
-            originalPrincipalCents,
+        ? scheduledLifetimeInterestMinorUnits
+        : computeScheduledInterestMinorUnits({
+            originalPrincipalMinorUnits,
             interestRate,
             termMonths: input.termMonths ?? null,
             accrueMonths: openMonths,
+            straightLine,
           });
 
     return {
       payoffDate: null,
       monthsRemaining: 0,
       totalInterestRemaining: 0,
-      estimatedInterestPaid: centsToApiDecimalOrNull(estimatedInterestPaidCents),
+      estimatedInterestPaid: minorUnitsToApiDecimalOrNull({ value: estimatedInterestPaidMinorUnits, decimals }),
       paidToDate,
       paidToDatePercent,
       monthlyInterest: 0,
@@ -103,24 +113,7 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
     };
   }
 
-  const monthlyInterestCents = roundHalfToEven((currentBalanceCents * interestRate) / 100 / MONTHS_PER_YEAR);
-
-  if (plannedPaymentCents === null) {
-    return {
-      payoffDate: null,
-      monthsRemaining: null,
-      totalInterestRemaining: null,
-      // Mirrors totalInterestRemaining: with no payoff trajectory there is no
-      // remaining-interest figure to subtract from the schedule.
-      estimatedInterestPaid: null,
-      paidToDate,
-      paidToDatePercent,
-      monthlyInterest: centsToApiDecimal(monthlyInterestCents),
-      monthlyPrincipal: null,
-      isPaidOff: false,
-      warning: 'no_planned_payment',
-    };
-  }
+  const monthlyInterestMinorUnits = roundHalfToEven((currentBalanceMinorUnits * interestRate) / 100 / MONTHS_PER_YEAR);
 
   // A payment ≤ monthly interest never reduces principal (equality counts as
   // below), so `monthlyPrincipal` is null — there is nothing to display.
@@ -131,19 +124,89 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
     estimatedInterestPaid: null,
     paidToDate,
     paidToDatePercent,
-    monthlyInterest: centsToApiDecimal(monthlyInterestCents),
+    monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
     monthlyPrincipal: null,
     isPaidOff: false,
     warning: 'payment_below_interest',
   } as const;
 
-  if (plannedPaymentCents <= monthlyInterestCents) {
+  const projectTrajectory = ({
+    monthsRemaining,
+    totalInterestRemainingMinorUnits,
+    monthlyPrincipalMinorUnits,
+  }: {
+    monthsRemaining: number;
+    totalInterestRemainingMinorUnits: number;
+    monthlyPrincipalMinorUnits: number;
+  }): LoanProjection => {
+    // Beyond safe-integer minor units the total can't convert to a decimal.
+    if (!Number.isSafeInteger(totalInterestRemainingMinorUnits)) {
+      return paymentBelowInterest;
+    }
+
+    return {
+      payoffDate: addMonthsIso({ from: today, months: monthsRemaining }),
+      monthsRemaining,
+      totalInterestRemaining: minorUnitsToApiDecimal({ value: totalInterestRemainingMinorUnits, decimals }),
+      // Clamped at 0: a payoff trajectory faster than the contractual schedule
+      // makes remaining interest exceed the scheduled share "used up" so far.
+      estimatedInterestPaid:
+        scheduledLifetimeInterestMinorUnits === null
+          ? null
+          : minorUnitsToApiDecimal({
+              value: Math.max(0, scheduledLifetimeInterestMinorUnits - totalInterestRemainingMinorUnits),
+              decimals,
+            }),
+      paidToDate,
+      paidToDatePercent,
+      monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
+      monthlyPrincipal: minorUnitsToApiDecimal({ value: monthlyPrincipalMinorUnits, decimals }),
+      isPaidOff: false,
+      warning: null,
+    };
+  };
+
+  if (fixedPrincipalMinorUnits !== null) {
+    const monthsRemaining = Math.ceil(currentBalanceMinorUnits / fixedPrincipalMinorUnits);
+    if (monthsRemaining > MAX_PROJECTION_MONTHS) {
+      return paymentBelowInterest;
+    }
+    return projectTrajectory({
+      monthsRemaining,
+      totalInterestRemainingMinorUnits: computeStraightLineInterestMinorUnits({
+        balanceMinorUnits: currentBalanceMinorUnits,
+        principalMinorUnits: fixedPrincipalMinorUnits,
+        interestRate,
+        months: monthsRemaining,
+      }),
+      monthlyPrincipalMinorUnits: Math.min(fixedPrincipalMinorUnits, currentBalanceMinorUnits),
+    });
+  }
+
+  if (plannedPaymentMinorUnits === null) {
+    return {
+      payoffDate: null,
+      monthsRemaining: null,
+      totalInterestRemaining: null,
+      // Mirrors totalInterestRemaining: with no payoff trajectory there is no
+      // remaining-interest figure to subtract from the schedule.
+      estimatedInterestPaid: null,
+      paidToDate,
+      paidToDatePercent,
+      monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
+      monthlyPrincipal: null,
+      isPaidOff: false,
+      warning: 'no_planned_payment',
+    };
+  }
+
+  if (plannedPaymentMinorUnits <= monthlyInterestMinorUnits) {
     return paymentBelowInterest;
   }
 
   const monthsRemaining = computeMonthsRemaining({
-    currentBalanceCents,
-    plannedPaymentCents,
+    currentBalanceMinorUnits,
+    plannedPaymentMinorUnits,
     interestRate,
   });
 
@@ -153,120 +216,145 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
     return paymentBelowInterest;
   }
 
-  const totalInterestRemainingCents = computeTotalInterestCents({
-    balanceCents: currentBalanceCents,
-    paymentCents: plannedPaymentCents,
-    interestRate,
-    months: monthsRemaining,
-  });
-
-  return {
-    payoffDate: addMonthsIso({ from: today, months: monthsRemaining }),
+  return projectTrajectory({
     monthsRemaining,
-    totalInterestRemaining: centsToApiDecimal(totalInterestRemainingCents),
-    // Clamped at 0: a payoff trajectory faster than the contractual schedule
-    // makes remaining interest exceed the scheduled share "used up" so far.
-    estimatedInterestPaid:
-      scheduledLifetimeInterestCents === null
-        ? null
-        : centsToApiDecimal(Math.max(0, scheduledLifetimeInterestCents - totalInterestRemainingCents)),
-    paidToDate,
-    paidToDatePercent,
-    monthlyInterest: centsToApiDecimal(monthlyInterestCents),
-    monthlyPrincipal: centsToApiDecimal(plannedPaymentCents - monthlyInterestCents),
-    isPaidOff: false,
-    warning: null,
-  };
+    totalInterestRemainingMinorUnits: computeTotalInterestMinorUnits({
+      balanceMinorUnits: currentBalanceMinorUnits,
+      paymentMinorUnits: plannedPaymentMinorUnits,
+      interestRate,
+      months: monthsRemaining,
+    }),
+    monthlyPrincipalMinorUnits: plannedPaymentMinorUnits - monthlyInterestMinorUnits,
+  });
 }
 
 function computeMonthsRemaining({
-  currentBalanceCents,
-  plannedPaymentCents,
+  currentBalanceMinorUnits,
+  plannedPaymentMinorUnits,
   interestRate,
 }: {
-  currentBalanceCents: number;
-  plannedPaymentCents: number;
+  currentBalanceMinorUnits: number;
+  plannedPaymentMinorUnits: number;
   interestRate: number;
 }): number {
   if (interestRate === 0) {
-    return Math.ceil(currentBalanceCents / plannedPaymentCents);
+    return Math.ceil(currentBalanceMinorUnits / plannedPaymentMinorUnits);
   }
   const monthlyRate = interestRate / 100 / MONTHS_PER_YEAR;
-  const numerator = Math.log(plannedPaymentCents / (plannedPaymentCents - currentBalanceCents * monthlyRate));
+  const numerator = Math.log(
+    plannedPaymentMinorUnits / (plannedPaymentMinorUnits - currentBalanceMinorUnits * monthlyRate),
+  );
   const denominator = Math.log(1 + monthlyRate);
   return Math.ceil(numerator / denominator);
 }
 
 /**
- * Month-by-month interest accrual in integer cents. Closed-form
+ * Month-by-month interest accrual in integer minor units. Closed-form
  * `payment × months − balance` would overstate: the final month pays only the
  * leftover balance plus its interest. Mirrors the frontend's
  * `computePayoffScenario` accrual (same per-month banker's rounding).
  */
-function computeTotalInterestCents({
-  balanceCents,
-  paymentCents,
+function computeTotalInterestMinorUnits({
+  balanceMinorUnits,
+  paymentMinorUnits,
   interestRate,
   months,
 }: {
-  balanceCents: number;
-  paymentCents: number;
+  balanceMinorUnits: number;
+  paymentMinorUnits: number;
   interestRate: number;
   months: number;
 }): number {
   const monthlyRate = interestRate / 100 / MONTHS_PER_YEAR;
-  let remainingCents = balanceCents;
-  let totalInterestCents = 0;
-  for (let month = 1; month <= months && remainingCents > 0; month += 1) {
-    const interestCents = roundHalfToEven(remainingCents * monthlyRate);
-    totalInterestCents += interestCents;
+  let remainingMinorUnits = balanceMinorUnits;
+  let totalInterestMinorUnits = 0;
+  for (let month = 1; month <= months && remainingMinorUnits > 0; month += 1) {
+    const interestMinorUnits = roundHalfToEven(remainingMinorUnits * monthlyRate);
+    totalInterestMinorUnits += interestMinorUnits;
     // The last payment clears whatever is left instead of a full planned payment.
-    remainingCents = Math.max(0, remainingCents + interestCents - paymentCents);
+    remainingMinorUnits = Math.max(0, remainingMinorUnits + interestMinorUnits - paymentMinorUnits);
   }
-  return totalInterestCents;
+  return totalInterestMinorUnits;
+}
+
+/** Month-by-month interest when the same principal is repaid every month. */
+function computeStraightLineInterestMinorUnits({
+  balanceMinorUnits,
+  principalMinorUnits,
+  interestRate,
+  months,
+}: {
+  balanceMinorUnits: number;
+  principalMinorUnits: number;
+  interestRate: number;
+  months: number;
+}): number {
+  let remainingMinorUnits = balanceMinorUnits;
+  let totalInterestMinorUnits = 0;
+  for (let month = 1; month <= months && remainingMinorUnits > 0; month += 1) {
+    totalInterestMinorUnits += roundHalfToEven((remainingMinorUnits * interestRate) / 100 / MONTHS_PER_YEAR);
+    remainingMinorUnits -= Math.min(principalMinorUnits, remainingMinorUnits);
+  }
+  return totalInterestMinorUnits;
 }
 
 /**
  * Interest a borrower pays when following the original amortization schedule:
  * `originalPrincipal` amortized over `termMonths` at `interestRate`, accrued
  * with the same month-by-month banker's rounding as
- * `computeTotalInterestCents`. `accrueMonths` limits the accrual to the first
+ * `computeTotalInterestMinorUnits`. `accrueMonths` limits the accrual to the first
  * N scheduled months (capped at the term; the scheduled payment is always
  * derived from the FULL term); omitted, the whole schedule accrues — the
  * lifetime figure. This is an ESTIMATE input for `estimatedInterestPaid` —
  * recorded payments carry no interest split, so the schedule is the only
  * interest model available. `null` when there is no usable schedule
- * (missing/degenerate term or principal); a zero-APR schedule costs 0.
+ * (missing/degenerate term or principal, or a total beyond safe-integer minor
+ * units); a zero-APR schedule costs 0. `straightLine` swaps the annuity for an
+ * equal-principal schedule (`originalPrincipal / termMonths` a month).
  */
-function computeScheduledInterestCents({
-  originalPrincipalCents,
+function computeScheduledInterestMinorUnits({
+  originalPrincipalMinorUnits,
   interestRate,
   termMonths,
   accrueMonths,
+  straightLine,
 }: {
-  originalPrincipalCents: number;
+  originalPrincipalMinorUnits: number;
   interestRate: number;
   termMonths: number | null;
   accrueMonths?: number;
+  straightLine: boolean;
 }): number | null {
   if (termMonths === null || termMonths <= 0 || termMonths > MAX_PROJECTION_MONTHS) return null;
-  if (originalPrincipalCents <= 0) return null;
+  if (originalPrincipalMinorUnits <= 0) return null;
   if (interestRate === 0) return 0;
 
+  const months = Math.min(accrueMonths ?? termMonths, termMonths);
+  if (straightLine) {
+    const totalMinorUnits = computeStraightLineInterestMinorUnits({
+      balanceMinorUnits: originalPrincipalMinorUnits,
+      principalMinorUnits: roundHalfToEven(originalPrincipalMinorUnits / termMonths),
+      interestRate,
+      months,
+    });
+    return Number.isSafeInteger(totalMinorUnits) ? totalMinorUnits : null;
+  }
+
   const monthlyRate = interestRate / 100 / MONTHS_PER_YEAR;
-  // Standard amortized payment. Rounding it to a whole cent can leave a
-  // few-cent residual after the final scheduled month; that residual's
+  // Standard amortized payment. Rounding it to a whole minor unit can leave a
+  // few-minor-unit residual after the final scheduled month; that residual's
   // interest is ignored as noise.
-  const scheduledPaymentCents = roundHalfToEven(
-    (originalPrincipalCents * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -termMonths)),
+  const scheduledPaymentMinorUnits = roundHalfToEven(
+    (originalPrincipalMinorUnits * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -termMonths)),
   );
 
-  return computeTotalInterestCents({
-    balanceCents: originalPrincipalCents,
-    paymentCents: scheduledPaymentCents,
+  const totalMinorUnits = computeTotalInterestMinorUnits({
+    balanceMinorUnits: originalPrincipalMinorUnits,
+    paymentMinorUnits: scheduledPaymentMinorUnits,
     interestRate,
-    months: Math.min(accrueMonths ?? termMonths, termMonths),
+    months,
   });
+  return Number.isSafeInteger(totalMinorUnits) ? totalMinorUnits : null;
 }
 
 /**
@@ -298,14 +386,14 @@ function computeOpenMonths({
 }
 
 function computePaidToDatePercent({
-  paidToDateCents,
-  originalPrincipalCents,
+  paidToDateMinorUnits,
+  originalPrincipalMinorUnits,
 }: {
-  paidToDateCents: number;
-  originalPrincipalCents: number;
+  paidToDateMinorUnits: number;
+  originalPrincipalMinorUnits: number;
 }): number {
-  if (originalPrincipalCents <= 0) return 0;
-  const raw = (paidToDateCents / originalPrincipalCents) * 100;
+  if (originalPrincipalMinorUnits <= 0) return 0;
+  const raw = (paidToDateMinorUnits / originalPrincipalMinorUnits) * 100;
   const clamped = Math.max(0, Math.min(100, raw));
   return Math.round(clamped * 10) / 10;
 }

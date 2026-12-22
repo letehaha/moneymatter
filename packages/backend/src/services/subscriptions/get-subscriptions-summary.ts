@@ -6,6 +6,7 @@ import {
   SUBSCRIPTION_TYPES,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { getConversionDecimals, getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { CustomError, ValidationError } from '@js/errors';
@@ -38,6 +39,7 @@ const getAverageMonthlyIncome = async ({
     access: { creator: userId },
     planned: 'exclude',
     refunds: 'ignore',
+    loanPrincipal: 'gross',
     window: { from, to },
     where: { transactionType: TRANSACTION_TYPES.income },
     attributes: ['refAmount'],
@@ -54,6 +56,7 @@ const getAverageMonthlyIncome = async ({
 const MONTHLY_MULTIPLIERS: Record<PresetFrequency, number> = {
   [SUBSCRIPTION_FREQUENCIES.weekly]: 4.33,
   [SUBSCRIPTION_FREQUENCIES.biweekly]: 2.17,
+  [SUBSCRIPTION_FREQUENCIES.semiMonthly]: 2,
   [SUBSCRIPTION_FREQUENCIES.monthly]: 1,
   [SUBSCRIPTION_FREQUENCIES.quarterly]: 1 / 3,
   [SUBSCRIPTION_FREQUENCIES.semiAnnual]: 1 / 6,
@@ -148,7 +151,16 @@ const getSubscriptionsSummaryImpl = async ({
         }));
         baseRates.set(currencyCode, rate);
       }
-      const refAmount = calculateRefAmountFromParams({ amount: sub.expectedAmount!, rate });
+      const refAmount = calculateRefAmountFromParams({
+        amount: sub.expectedAmount!,
+        rate,
+        ...(await getConversionDecimals({
+          userId,
+          definitionOwnerUserId: userId,
+          baseCode: currencyCode,
+          quoteCode: baseCurrencyCode,
+        })),
+      });
 
       const multiplier = monthlyMultiplier(sub);
       const monthlyAmount = refAmount.multiply(multiplier);
@@ -185,11 +197,13 @@ const getSubscriptionsSummaryImpl = async ({
     });
   }
 
-  const monthlyCostMoney = totalMonthlyCost.round();
-  const yearlyCostMoney = monthlyCostMoney.multiply(12);
-  const monthlyIncomeMoney = totalMonthlyIncome.round();
+  // The totals are base-currency figures, shown at the base currency's decimals.
+  const baseDecimals = await getCurrencyDecimals({ userId, code: baseCurrencyCode });
+  const monthlyCostMoney = totalMonthlyCost.round(baseDecimals);
+  const yearlyCostMoney = totalMonthlyCost.multiply(12).round(baseDecimals);
+  const monthlyIncomeMoney = totalMonthlyIncome.round(baseDecimals);
 
-  const averageMonthlyIncomeMoney = await getAverageMonthlyIncome({ userId, lookbackMonths });
+  const averageMonthlyIncomeMoney = (await getAverageMonthlyIncome({ userId, lookbackMonths })).round(baseDecimals);
   const averageMonthlyIncome = averageMonthlyIncomeMoney.toNumber();
   const percentOfIncome =
     averageMonthlyIncome > 0 ? Math.round((monthlyCostMoney.toNumber() / averageMonthlyIncome) * 1000) / 10 : null;

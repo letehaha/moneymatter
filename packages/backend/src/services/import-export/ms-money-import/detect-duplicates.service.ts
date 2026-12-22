@@ -4,8 +4,7 @@ import type {
   MsMoneyParseAccount,
   ParsedTransactionRow,
 } from '@bt/shared/types';
-import { asCents, TRANSACTION_TYPES } from '@bt/shared/types';
-import { Money } from '@common/types/money';
+import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { findDuplicates } from '@services/import-export/core/duplicates/find-duplicates';
 
 import { readMsMoneyUpload } from './upload-cache';
@@ -19,7 +18,7 @@ interface DetectMsMoneyDuplicatesParams {
 
 /**
  * Duplicate detection for a Money import, reusing the generic CSV importer's
- * `findDuplicates` (3-tier exact/fuzzy matching by account + day + amount).
+ * `findDuplicates` (account + day + amount; on a bank account the bank's rows within a week).
  *
  * Only `link-existing` accounts can have duplicates — a freshly created account
  * has no prior transactions to match against, and a skipped account imports
@@ -68,7 +67,7 @@ export async function detectMsMoneyDuplicates({
     validRows.push({
       rowIndex: tx.rowIndex,
       date: tx.date,
-      amount: asCents(Money.fromDecimal(Math.abs(tx.amount)).toCents()),
+      amount: Math.abs(tx.amount),
       description: tx.note,
       accountName: tx.accountName,
       currencyCode: account.currency,
@@ -78,6 +77,7 @@ export async function detectMsMoneyDuplicates({
     });
   }
 
-  const duplicates = await findDuplicates({ userId, validRows, accountNameToId });
+  // Rows are anchored at UTC midnight, so they are matched on UTC days.
+  const duplicates = await findDuplicates({ userId, validRows, accountNameToId, timezone: 'UTC' });
   return { duplicates };
 }

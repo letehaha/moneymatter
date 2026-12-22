@@ -25,6 +25,8 @@ interface DetectDuplicatesParams {
    * Optional — absent/invalid values fall back to UTC anchoring.
    */
   timezone?: string;
+  /** Validated IANA zone duplicates are matched on. */
+  matchTimezone: string;
 }
 
 /**
@@ -38,6 +40,7 @@ export async function detectDuplicates({
   columnMapping,
   accountMapping,
   timezone,
+  matchTimezone,
 }: DetectDuplicatesParams): Promise<DetectDuplicatesResponse> {
   const { validRows, invalidRows } = await parseValidRows({
     userId,
@@ -57,6 +60,7 @@ export async function detectDuplicates({
     userId,
     validRows,
     accountNameToId,
+    timezone: matchTimezone,
   });
 
   // Identify rows whose currency has no stored exchange rate. The result is

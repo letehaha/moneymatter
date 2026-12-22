@@ -1,10 +1,12 @@
-import { isExternalTransaction } from '@/composable/use-bulk-transaction-actions';
+import { isOnBankAccount } from '@/common/utils/bank-row-permissions';
 import {
   RECONCILIATION_MERGE_MAX,
   RECONCILIATION_MERGE_MIN,
   RECONCILIATION_REMOVE_MAX,
+  ACCOUNT_TYPES,
   isLinkedTransfer,
   type AccountModel,
+  type RecordId,
   type TransactionModel,
   type ReconciliationHistoryEvent,
 } from '@bt/shared/types';
@@ -13,6 +15,7 @@ type ReconciliationAction = ReconciliationHistoryEvent['type'];
 
 type ReconciliationBlockReason =
   | 'notBankConnected'
+  | 'balanceAdjustment'
   | 'planned'
   | 'linkedTransfer'
   | 'refundLinked'
@@ -32,9 +35,10 @@ export const getReconciliationBlockReasons = ({
 }): ReconciliationBlockReason[] => {
   const reasons: ReconciliationBlockReason[] = [];
 
-  if (transactions.some((tx) => !isExternalTransaction({ tx, account: accountsRecord[tx.accountId] }))) {
+  if (transactions.some((tx) => !isOnBankAccount({ transaction: tx, account: accountsRecord[tx.accountId] }))) {
     reasons.push('notBankConnected');
   }
+  if (transactions.some((tx) => tx.isLockedBalanceAdjustment)) reasons.push('balanceAdjustment');
   if (transactions.some((tx) => tx.isPlanned)) reasons.push('planned');
   if (transactions.some((tx) => isLinkedTransfer({ tx }))) reasons.push('linkedTransfer');
   if (transactions.some((tx) => tx.refundLinked)) reasons.push('refundLinked');
@@ -48,4 +52,28 @@ export const getReconciliationBlockReasons = ({
   }
 
   return reasons;
+};
+
+const isBankRow = ({ tx }: { tx: TransactionModel }) => tx.accountType !== ACCOUNT_TYPES.system;
+
+/** A merge holding a bank row must keep one, or the bank's entry survives only as a row the sync doesn't know. */
+export const canKeepInMerge = ({ tx, transactions }: { tx: TransactionModel; transactions: TransactionModel[] }) =>
+  isBankRow({ tx }) || !transactions.some((row) => isBankRow({ tx: row }));
+
+/**
+ * Preselects only for a selection mixing bank and manual rows, where a manual row can't be kept.
+ * Booked first: the server refuses a pending survivor when a booked row is merged into it.
+ */
+export const getDefaultMergeSurvivorId = ({
+  transactions,
+  preferredId,
+}: {
+  transactions: TransactionModel[];
+  preferredId?: RecordId;
+}): RecordId | null => {
+  const preferred = transactions.find((tx) => tx.id === preferredId);
+  if (preferred && canKeepInMerge({ tx: preferred, transactions })) return preferred.id;
+  const bankRows = transactions.filter((tx) => isBankRow({ tx }));
+  if (bankRows.length === 0 || bankRows.length === transactions.length) return null;
+  return (bankRows.find((tx) => !tx.isPending) ?? bankRows[0])?.id ?? null;
 };

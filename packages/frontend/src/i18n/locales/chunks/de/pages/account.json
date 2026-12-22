@@ -8,29 +8,50 @@
       "logo": {
         "change": "Logo ändern",
         "dialogTitle": "Konto-Logo",
-        "dialogDescription": "Suche nach einem Marken-Logo oder wähle eigene Buchstaben.",
+        "dialogDescription": "Wähle ein Markenlogo aus, lege eigene Buchstaben fest oder lade ein eigenes Bild hoch.",
         "updatedToast": "Konto-Logo aktualisiert",
         "resetToast": "Logo entfernt",
         "error": "Konto-Logo konnte nicht aktualisiert werden"
+      },
+      "rebuildBalanceHistory": {
+        "title": "Kontostandsverlauf neu aufbauen",
+        "description": "Frühere Kontostände aus den Buchungen dieses Kontos neu berechnen, damit deine Diagramme für Kontostand und Nettovermögen den Verlauf enthalten, den du selbst hinzufügst.",
+        "confirmTitle": "Kontostandsverlauf neu aufbauen?",
+        "confirmText": "Kontostände vor dem ersten von deiner Bank gemeldeten Kontostand werden aus den Buchungen dieses Kontos neu berechnet. Von deiner Bank gemeldete Kontostände, einschließlich des heutigen, ändern sich nicht. Du kannst das nicht rückgängig machen.",
+        "success": "Kontostandsverlauf neu aufgebaut",
+        "error": "Der Kontostandsverlauf konnte nicht neu aufgebaut werden. Bitte versuche es erneut."
+      },
+      "valueChart": {
+        "title": "Wertverlauf",
+        "ariaLabel": "Diagramm des Kontowerts im Zeitverlauf",
+        "tooltipValue": "Wert",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1J",
+          "5y": "5J",
+          "all": "Alle"
+        }
       },
       "header": {
         "updateSuccess": "Kontodaten erfolgreich geändert",
         "updateError": "Beim Aktualisieren des Kontos ist ein Fehler aufgetreten",
         "nameLabel": "Kontoname",
         "namePlaceholder": "Kontoname",
+        "openExternalUrl": "Externen Link öffnen",
         "transferToPortfolio": "In Portfolio umbuchen",
         "editAccountName": "Kontonamen bearbeiten",
-        "save": "Save",
+        "save": "Speichern",
         "accountActions": "Kontoaktionen",
         "renameAccount": "Konto umbenennen",
         "adjustBalance": "Kontostand anpassen",
+        "setValue": "Wert festlegen",
         "adjustBalanceTooltip": "Nur verfügbar für manuell verwaltete Konten",
         "share": "Konto teilen",
         "shareBadge": {
           "read": "Nur anzeigen",
           "writeOwn": "Kann eigene Transaktionen bearbeiten",
           "writeAll": "Kann Transaktionen bearbeiten",
-          "manage": "Verwalter"
+          "manage": "Kann verwalten"
         },
         "projectedBalance": "Prognostizierter Saldo {amount} · {count} geplanter Eintrag bis {date} | Prognostizierter Saldo {amount} · {count} geplante Einträge bis {date}"
       },
@@ -51,11 +72,37 @@
         "transactionNote": "Transaktionsnotizen",
         "optionalNote": "Optionale Notiz",
         "effectiveDate": "Wertstellungsdatum",
-        "cancel": "Cancel",
+        "cancel": "Abbrechen",
         "confirm": "Bestätigen",
         "saving": "Wird gespeichert …",
         "successNotification": "Kontostand erfolgreich angepasst",
         "errorNotification": "Kontostand konnte nicht angepasst werden"
+      },
+      "setValueDialog": {
+        "title": "Wert festlegen",
+        "newBalance": "Wert",
+        "enterTargetBalance": "Gib den Wert ein",
+        "effectiveDate": "Zum Stichtag",
+        "valueHint": "Dies ist der Wert am Ende des ausgewählten Tags. Die Veränderung zum vorherigen Wert wird für dich berechnet.",
+        "successNotification": "Wert gespeichert",
+        "errorNotification": "Wert konnte nicht gespeichert werden"
+      },
+      "valueCard": {
+        "title": "Aktueller Wert",
+        "setValue": "Wert festlegen"
+      },
+      "valuationHistory": {
+        "title": "Wertverlauf",
+        "firstValue": "Erster Wert",
+        "singleValueHint": "Lege einen neuen Wert fest, wenn er sich ändert – die Differenz wird dann hier angezeigt.",
+        "empty": "Noch keine Werte festgelegt",
+        "delete": "Wert löschen",
+        "deleteTitle": "Diesen Wert löschen?",
+        "deleteDescription": "Der Kontowert wird aus den verbleibenden Werten neu berechnet.",
+        "deleteConfirm": "Löschen",
+        "deleteSuccess": "Wert gelöscht",
+        "deleteError": "Wert konnte nicht gelöscht werden",
+        "loadError": "Der Wertverlauf konnte nicht geladen werden."
       },
       "unlink": {
         "success": "Verknüpfung von Konto {accountName} erfolgreich aufgehoben",
@@ -78,7 +125,20 @@
         "connectionHistorySaved": "Verlauf der Verbindung wird für eine eventuelle spätere Wiederherstellung gespeichert",
         "confirmAccountName": "Gib zur Bestätigung den Kontonamen ein:",
         "collapsedDescription": "Wandelt in ein Systemkonto um — Auto-Sync stoppt, alle Daten bleiben erhalten.",
-        "collapsedNote": "Du kannst die Verbindung später über diesen Tab wiederherstellen."
+        "collapsedNote": "Du kannst die Verbindung später über diesen Tab wiederherstellen.",
+        "residual": {
+          "loadFailed": "Der Kontostand konnte nicht geprüft werden.",
+          "differenceLine": "Deine Buchungen ergeben nicht den Kontostand der Bank. Differenz: {amount}.",
+          "manualRowsTitle": "Buchungen, die du hinzugefügt hast, während die Bank verbunden war",
+          "manualRowsSummary": "Du hast {count} Buchung hinzugefügt oder importiert, während die Bank verbunden war. | Du hast {count} Buchungen hinzugefügt oder importiert, während die Bank verbunden war.",
+          "viewManualRows": "Alle anzeigen",
+          "andMore": "und {count} weitere",
+          "question": "Wie sollen wir das beheben?",
+          "adjustmentLabel": "Saldokorrektur hinzufügen",
+          "adjustmentHint": "Wir fügen eine Saldokorrektur-Buchung hinzu, damit der heutige Kontostand mit dem tatsächlichen übereinstimmt. Buchungen, die du hinzugefügt hast, während die Bank verbunden war, haben den Kontostand nicht verändert, weil die Bank dafür zuständig war.",
+          "openingLabel": "Anfangskontostand ändern",
+          "openingHint": "Wir ändern den Anfangskontostand. Alle früheren Kontostände verschieben sich, damit der heutige Kontostand mit dem tatsächlichen übereinstimmt."
+        }
       },
       "deletion": {
         "success": "Konto {accountName} erfolgreich entfernt",
@@ -86,9 +146,7 @@
         "confirmPlaceholder": "Kontonamen zur Bestätigung eingeben",
         "dangerZone": "Gefahrenbereich",
         "title": "Dieses Konto löschen",
-        "description": "Sobald du das Konto löschst, kann dies nicht rückgängig gemacht werden.",
-        "transactionsWarning": "Alle Transaktionen werden gelöscht.",
-        "certaintyWarning": "Bitte sei dir ganz sicher.",
+        "description": "Löscht das Konto und alle zugehörigen Transaktionen. Dies kann nicht rückgängig gemacht werden.",
         "confirmTitle": "Bist du dir absolut sicher?",
         "deleteButton": "Dieses Konto löschen",
         "cannotUndo": "Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -96,18 +154,121 @@
         "deleteConfirm": "Möchtest du dieses Konto wirklich löschen?",
         "noTransactions": "Du hast keine verknüpften Transaktionen.",
         "accountNameLabel": "Kontoname (zum Kopieren klicken)",
-        "removePortfolioTransfers": "Auch mit diesem Konto verknüpfte Portfolio-Einzahlungsdatensätze löschen"
+        "removePortfolioTransfers": "Auch mit diesem Konto verknüpfte Portfolio-Einzahlungsdatensätze löschen",
+        "securedLoans": "{count} Kredit ist hierdurch besichert. Er bleibt ohne die Verknüpfung bestehen. | {count} Kredite sind hierdurch besichert. Sie bleiben ohne die Verknüpfung bestehen.",
+        "securedLoansLoadError": "Es konnte nicht geprüft werden, ob Kredite hierdurch besichert sind. Bestehende Kredite bleiben ohne die Verknüpfung erhalten."
+      },
+      "asset": {
+        "gain": {
+          "title": "Gewinn",
+          "since": "Gewinn seit {date}",
+          "vsTotalCost": "im Vergleich zu den Gesamtkosten",
+          "vsPurchasePrice": "im Vergleich zum Kaufpreis"
+        },
+        "equity": {
+          "yoursShare": "{pct} gehört dir",
+          "owed": "{amount} offen"
+        },
+        "worth": {
+          "title": "Wert",
+          "asOf": "Zum Stand {date}"
+        },
+        "purchase": {
+          "title": "Kauf",
+          "detailsTitle": "Kaufdetails",
+          "edit": "Bearbeiten",
+          "price": "Kaufpreis",
+          "otherCosts": "Weitere Kaufnebenkosten",
+          "add": "Hinzufügen",
+          "totalCost": "Gesamtkosten",
+          "bought": "Gekauft",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Trage ein, was du bezahlt hast, um den Gewinn zu sehen. Bei einem früheren Kaufdatum beginnt der Wertverlauf beim Kaufpreis.",
+          "addDetails": "Kaufdetails hinzufügen",
+          "dialogTitle": "Kauf bearbeiten",
+          "saveSuccess": "Kaufdetails gespeichert",
+          "saveError": "Kaufdetails konnten nicht gespeichert werden"
+        },
+        "menu": {
+          "editPurchase": "Kauf bearbeiten",
+          "editLink": "Verknüpfung bearbeiten",
+          "settings": "Einstellungen"
+        }
+      },
+      "linkedLoans": {
+        "title": "Kredite",
+        "equity": "Eigenkapital",
+        "owed": "Offener Betrag",
+        "loanToValue": "Beleihungsauslauf",
+        "terms": {
+          "rate": "Zinssatz",
+          "monthly": "Monatlich",
+          "payoff": "Tilgung"
+        },
+        "loadError": "Verknüpfte Kredite konnten nicht geladen werden",
+        "linkLoan": "Kredit verknüpfen",
+        "empty": "Keine Kredite verknüpft. Verknüpfe einen, um zu sehen, wie viel davon dir gehört.",
+        "manage": "Verwalten",
+        "unlink": "Verknüpfung lösen",
+        "unlinkLoan": "Verknüpfung mit {loan} lösen",
+        "unlinkTitle": "Verknüpfung mit {loan} lösen?",
+        "unlinkDescription": "Der Kredit bleibt wie er ist. Er besichert nur nicht mehr {asset}.",
+        "unlinkSuccess": "Verknüpfung des Kredits gelöst",
+        "unlinkError": "Verknüpfung des Kredits konnte nicht gelöst werden",
+        "linkDialog": {
+          "title": "Kredit mit {asset} verknüpfen",
+          "description": "Ein Kredit besichert einen Vermögenswert. Ein Vermögenswert kann mehrere Kredite haben.",
+          "notLinked": "Nicht verknüpft",
+          "linkedHere": "Bereits hier verknüpft",
+          "securesOther": "Besichert {asset}",
+          "moveNote": "{loan} besichert {asset}. Durch das Verknüpfen hier wird die Verknüpfung zu {asset} entfernt.",
+          "moveAndLink": "Verschieben und verknüpfen",
+          "link": "Verknüpfen",
+          "createLoan": "Neuen Kredit erstellen",
+          "noLoans": "Du hast noch keine Kredite.",
+          "success": "Kredit verknüpft",
+          "error": "Kredit konnte nicht verknüpft werden"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Ein- und Auszahlungen",
+        "empty": "Verknüpfe Einnahmen oder Ausgaben zu diesem Vermögenswert über das Transaktionsformular. Die Summen werden dann hier angezeigt.",
+        "emptyTitle": "Keine verknüpften Transaktionen in diesem Zeitraum",
+        "loadError": "Verknüpfte Transaktionen konnten nicht geladen werden",
+        "loadingMore": "Weitere Transaktionen werden geladen",
+        "periods": {
+          "currentMonth": "Aktueller Monat",
+          "last12Months": "Letzte 12 Monate",
+          "thisYear": "Dieses Jahr",
+          "previousYear": "Vorheriges Jahr",
+          "last5Years": "Letzte 5 Jahre",
+          "allTime": "Gesamter Zeitraum"
+        },
+        "in": "Einnahmen",
+        "out": "Ausgaben",
+        "net": "Netto",
+        "note": "In {currency}, umgerechnet zum jeweiligen Transaktionsdatum. Kreditrückzahlungen laufen über den Kredit.",
+        "notCounted": "{count} nicht gezählt: {amount} | {count} nicht gezählt: {amount}",
+        "plannedTag": "Geplant",
+        "notCountedTag": "Nicht gezählt",
+        "rowActions": "Transaktionsaktionen",
+        "openTransaction": "Transaktion öffnen",
+        "countIn": "In Ein- und Auszahlungen einrechnen",
+        "countInHint": "Nur für die Summen dieses Vermögenswerts",
+        "unlinkFrom": "Verknüpfung mit {asset} lösen",
+        "countedUpdated": "Transaktion aktualisiert",
+        "unlinked": "Verknüpfung der Transaktion gelöst",
+        "updateError": "Transaktion konnte nicht aktualisiert werden"
       },
       "archive": {
         "title": "Konto archivieren",
-        "description": "Durch das Archivieren bleiben alle Transaktionen erhalten, aber das Konto wird aus deiner aktiven Liste entfernt. Bankverbindungen und Gruppenmitgliedschaften werden getrennt.",
+        "description": "Entfernt das Konto aus deiner aktiven Liste und behält alle Transaktionen. Bankverbindungen und Gruppenzugehörigkeiten werden getrennt. Du kannst es jederzeit wiederherstellen.",
         "compareOptionsLink": "Archivieren, ausschließen oder löschen?",
         "archiveButton": "Konto archivieren",
-        "confirmTitle": "Konto archivieren",
-        "confirmDescription": "Bist du sicher, dass du \"{name}\" archivieren möchtest? Dies bewirkt Folgendes:",
+        "confirmTitle": "\"{name}\" archivieren?",
+        "confirmDescription": "Es verschwindet aus der Seitenleiste und der Kontoauswahl. Die Transaktionen bleiben erhalten und du kannst es jederzeit wiederherstellen.",
         "effect": {
-          "sidebar": "Entfernt das Konto aus der Seitenleiste und Dropdown-Menüs",
-          "bankSync": "Trennt die Bank-Synchronisierung"
+          "bankSync": "Die Bank-Synchronisierung wird getrennt."
         },
         "alsoExcludeFromStats": "Auch aus der Statistik ausschließen",
         "success": "Konto archiviert",
@@ -120,7 +281,7 @@
       "link": {
         "selectConnection": "Bankverbindung auswählen",
         "selectExternalAccount": "Externes Konto auswählen",
-        "loading": "Loading...",
+        "loading": "Laden...",
         "title": "Konto mit Bankverbindung verknüpfen",
         "description": "Verknüpfe dieses Systemkonto mit einer Bankverbindung für die automatische Synchronisierung von Transaktionen.",
         "whatWillHappen": "Was passieren wird:",
@@ -137,7 +298,7 @@
         "loadingConnections": "Verbindungen werden geladen...",
         "noConnections": "Keine Verbindungen verfügbar",
         "accountLabel": "Externes Konto",
-        "loadingAccounts": "Loading accounts...",
+        "loadingAccounts": "Konten werden geladen...",
         "noExternalAccounts": "Keine externen Konten verfügbar",
         "mismatchWarning": "⚠️ Konto kann nicht verknüpft werden",
         "balanceComparison": "Vergleich der aktuellen Kontostände:",
@@ -147,9 +308,11 @@
         "residualTitle": "Wie sollen wir mit der Differenz umgehen?",
         "residualAdjustmentLabel": "Saldokorrektur hinzufügen",
         "residualAdjustmentDescription": "Fügt eine Saldokorrektur-Transaktion mit heutigem Datum hinzu. Deine vergangenen Salden bleiben unverändert.",
-        "residualOpeningLabel": "Anfangssaldo ändern",
-        "residualOpeningDescription": "Verschiebt den Anfangssaldo des Kontos um die Differenz, sodass sich auch jeder vergangene Saldo verschiebt. Wähle dies, wenn am Anfang des Verlaufs Transaktionen fehlen.",
-        "residualHint": "Der endgültige Betrag wird nach der ersten Synchronisierung festgelegt, daher kann er leicht von dieser Vorschau abweichen."
+        "residualOpeningLabel": "Anfangskontostand ändern",
+        "residualOpeningDescription": "Verschiebt den Anfangskontostand des Kontos um die Differenz, sodass sich auch jeder frühere Kontostand verschiebt. Wähle diese Option, wenn Buchungen am Anfang des Verlaufs fehlen.",
+        "residualHint": "Der endgültige Betrag wird nach der ersten Synchronisierung festgelegt, daher kann er leicht von dieser Vorschau abweichen.",
+        "linkFailed": "Beim Verknüpfen des Kontos ist ein Fehler aufgetreten",
+        "refreshFailed": "Konto verknüpft, aber das Aktualisieren deiner Konten ist fehlgeschlagen. Lade die Seite neu, falls etwas veraltet aussieht."
       },
       "tabs": {
         "details": "Details",
@@ -163,7 +326,7 @@
         "editCreditLimit": "Kreditrahmen bearbeiten",
         "creditLimitUpdateSuccess": "Kreditrahmen aktualisiert",
         "creditLimitUpdateError": "Kreditrahmen konnte nicht aktualisiert werden",
-        "save": "Save",
+        "save": "Speichern",
         "initialBalance": "Startsaldo:",
         "editInitialBalance": "Startsaldo bearbeiten",
         "initialBalancePlaceholder": "Startsaldo eingeben",
@@ -177,8 +340,14 @@
         "accountCategoryUpdateError": "Fehler beim Aktualisieren der Kontokategorie",
         "defaultPaymentType": "Standard-Zahlungsart:",
         "editDefaultPaymentType": "Standard-Zahlungsart bearbeiten",
-        "defaultPaymentTypeUpdateSuccess": "Default payment type updated",
-        "defaultPaymentTypeUpdateError": "Failed to update default payment type",
+        "defaultPaymentTypeUpdateSuccess": "Standard-Zahlungsart aktualisiert",
+        "defaultPaymentTypeUpdateError": "Aktualisierung der Standard-Zahlungsart fehlgeschlagen",
+        "externalUrl": "Externe URL:",
+        "externalUrlPlaceholder": "https://bank.example.com",
+        "externalUrlNotSet": "Nicht festgelegt",
+        "editExternalUrl": "Externe URL bearbeiten",
+        "externalUrlUpdateSuccess": "Externe URL aktualisiert",
+        "externalUrlUpdateError": "Externe URL konnte nicht aktualisiert werden",
         "currency": "Währung:",
         "main": "(Hauptwährung)",
         "exchangeRate": "Wechselkurs:",
@@ -204,7 +373,21 @@
         "title": "Transaktionen für ausgewählten Zeitraum laden",
         "notLinked": "Dieses Konto ist nicht mit einer Bankverbindung verknüpft",
         "dateRangeExceeds": "Der Datumsbereich darf 1 Jahr nicht überschreiten",
-        "loading": "Loading...",
+        "allAvailable": "Alle verfügbaren",
+        "longPeriodConfirm": {
+          "title": "Mehr als 1 Jahr an Daten laden?",
+          "allHistoryTitle": "Gesamten Monobank-Verlauf laden?",
+          "estimateUpTo": "Dauert bis zu {minutes} Min., oft deutlich kürzer",
+          "estimateAbout": "Dauert etwa {minutes} Min.",
+          "points": {
+            "rateLimit": "Monobank erlaubt 1 Anfrage pro Minute, die jeweils bis zu 1 Monat abdeckt.",
+            "backwards": "Geht ab deiner ältesten Buchung Monat für Monat zurück.",
+            "stops": "Stoppt nach {emptyMonths} Monaten in Folge ohne Buchungen, da sich nicht feststellen lässt, wann die erste stattgefunden hat.",
+            "background": "Läuft im Hintergrund, sodass du die App weiter nutzen kannst."
+          },
+          "confirm": "Laden starten"
+        },
+        "loading": "Laden...",
         "selectPeriod": "Zeitraum auswählen",
         "loadButton": "Transaktionen laden",
         "failed": "Transaktionen konnten nicht geladen werden",
@@ -212,8 +395,8 @@
       },
       "syncTransactions": {
         "title": "Neueste Transaktionen synchronisieren",
-        "autoSyncInfo": "Transaktionen werden alle 12 Stunden automatisch synchronisiert",
-        "syncing": "Syncing...",
+        "autoSyncInfo": "Transaktionen werden automatisch gemäß deinem Bank-Sync-Zeitplan (Einstellungen → Allgemein) synchronisiert und beim Öffnen der App, wenn seit der letzten Synchronisierung 12 Stunden vergangen sind.",
+        "syncing": "Synchronisierung läuft...",
         "syncButton": "Sync",
         "notLinked": "Dieses Konto ist nicht mit einer Bankverbindung verknüpft",
         "syncStarted": "Synchronisierung gestartet...",
@@ -229,7 +412,7 @@
         "confirm": "Zusammenführen",
         "confirmTitle": "Doppelte Transaktionen zusammenführen?",
         "confirmDescription": "Ausstehende Einträge, die zu einer gebuchten Transaktion auf diesem Konto passen, werden gelöscht. Notizen und Kategorien, die du festgelegt hast, werden auf die gebuchte Transaktion übertragen. Dies kann nicht rückgängig gemacht werden.",
-        "result": "{merged} Duplikat(e) zusammengeführt, {skipped} übersprungen.",
+        "result": "Duplikate zusammengeführt: {merged}, übersprungen: {skipped}.",
         "failed": "Duplikate konnten nicht zusammengeführt werden."
       },
       "relinkWarning": {
@@ -245,7 +428,7 @@
       },
       "rightPanel": {
         "transactions": "Transaktionen",
-        "viewAll": "View all",
+        "viewAll": "Alle anzeigen",
         "analyticsSoon": "Analysen (demnächst)"
       },
       "integrations": {
@@ -261,12 +444,12 @@
         "description": "Verwalte, wer dieses Konto sehen und bearbeiten kann.",
         "inviteAnother": "Weitere Person einladen",
         "membersHeading": "Mitglieder",
-        "pendingHeading": "Pending invitations",
+        "pendingHeading": "Ausstehende Einladungen",
         "loadError": "Freigabedetails konnten nicht geladen werden.",
         "permissions": {
-          "read": "Read",
-          "write": "Write",
-          "manage": "Manage"
+          "read": "Nur anzeigen",
+          "write": "Kann bearbeiten",
+          "manage": "Kann verwalten"
         },
         "writeScope": {
           "all": "Alle Transaktionen",
@@ -279,8 +462,8 @@
           "ownerHint": "Vollzugriff",
           "revoke": "Zugriff entfernen",
           "revokeTitle": "Zugriff entfernen?",
-          "revokeDescription": "{user} verliert den Zugriff auf {account}. Die Person wird nicht benachrichtigt.",
-          "revokeConfirm": "Remove",
+          "revokeDescription": "{user} verliert den Zugriff auf {account}. Wir informieren sie in der App und per E-Mail.",
+          "revokeConfirm": "Entfernen",
           "updateSuccess": "Mitglied aktualisiert.",
           "updateError": "Mitglied konnte nicht aktualisiert werden.",
           "revokeSuccess": "Zugriff entfernt.",
@@ -347,17 +530,18 @@
         "errorNotification": "Fahrzeugwert konnte nicht aktualisiert werden",
         "confirm": "Wert speichern",
         "saving": "Wird gespeichert …",
-        "cancel": "Cancel"
+        "cancel": "Abbrechen"
       },
       "overrideHistory": {
         "title": "Verlauf der Anpassungen",
         "empty": "Noch keine manuellen Anpassungen. Passe den Wert an, um eine Anpassung zu erfassen.",
-        "delete": "Delete",
+        "delete": "Löschen",
         "deleteTitle": "Diese Anpassung löschen?",
-        "deleteDescription": "Das Entfernen dieser Anpassung verankert den Wertverlust wieder an der vorherigen Anpassung (oder dem ursprünglichen Kauf, falls keine vorhanden ist). Die zugehörige Transaktion wird gelöscht.",
-        "deleteConfirm": "Delete",
-        "deleteSuccess": "Anpassung entfernt",
-        "deleteError": "Anpassung konnte nicht entfernt werden"
+        "deleteDescription": "Das Entfernen dieser Anpassung verankert die Abschreibung neu beim vorherigen Wert (oder beim Originalkauf, falls keiner vorhanden ist). Die zugehörige Transaktion wird in den Papierkorb verschoben, wo du sie 30 Tage lang wiederherstellen kannst.",
+        "deleteConfirm": "Löschen",
+        "deleteSuccess": "Anpassung entfernt und zugehörige Transaktion in den Papierkorb verschoben",
+        "deleteError": "Anpassung konnte nicht entfernt werden",
+        "loadError": "Der Verlauf der manuellen Änderungen konnte nicht geladen werden."
       },
       "sections": {
         "vehicle": "Fahrzeug",

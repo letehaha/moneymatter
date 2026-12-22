@@ -5,45 +5,30 @@ import * as Popover from '@/components/lib/ui/popover';
 import {
   useDismissNotification,
   useMarkAllNotificationsAsRead,
-  useMarkNotificationAsRead,
   useNotifications,
   useUnreadNotificationsCount,
 } from '@/composable/data-queries/notifications';
-import { NOTIFICATION_STATUSES } from '@bt/shared/types';
+import { isNotificationsPopoverOpen as isOpen } from '@/composable/global-state/notifications-popover';
+import { useOpenNotification } from '@/composable/use-open-notification';
 import { BellIcon, BellOffIcon, Loader2Icon } from '@lucide/vue';
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 
-import { buildNotificationRoute } from './build-notification-route';
 import NotificationItem from './notification-item.vue';
 
 withDefaults(defineProps<{ sidebar?: boolean }>(), { sidebar: false });
 
 const { t } = useI18n();
-const router = useRouter();
-const isOpen = ref(false);
+const { openNotification } = useOpenNotification();
 
 const { data: notifications, isLoading } = useNotifications();
 const { data: unreadCount } = useUnreadNotificationsCount();
 
-const markAsReadMutation = useMarkNotificationAsRead();
 const markAllAsReadMutation = useMarkAllNotificationsAsRead();
 const dismissMutation = useDismissNotification();
 
 const handleNotificationClick = (notification: NotificationStruct) => {
-  if (notification.status === NOTIFICATION_STATUSES.unread) {
-    markAsReadMutation.mutate({ id: notification.id });
-  }
-
-  const route = buildNotificationRoute(notification);
-  if (!route) return;
-
-  isOpen.value = false;
-  if (route.kind === 'spa') {
-    router.push(route.to);
-  } else {
-    window.open(route.href, '_blank', 'noopener');
+  if (openNotification({ notification })) {
+    isOpen.value = false;
   }
 };
 
@@ -62,7 +47,7 @@ const handleDismiss = (id: string) => {
       <!-- Sidebar mode: full-width button with label -->
       <template v-if="sidebar">
         <button
-          class="hover:bg-accent hover:text-accent-foreground text-muted-foreground relative inline-flex h-10 w-full items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors"
+          class="hover:bg-hover hover:text-accent-foreground text-muted-foreground relative inline-flex h-10 w-full items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors"
         >
           <BellIcon class="size-4 shrink-0" />
           <span>{{ t('notifications.title') }}</span>
@@ -76,7 +61,7 @@ const handleDismiss = (id: string) => {
       </template>
       <!-- Header mode: icon-only button -->
       <template v-else>
-        <Button variant="secondary" size="icon" class="relative">
+        <Button variant="secondary" size="icon" class="relative" :aria-label="t('notifications.title')">
           <BellIcon class="size-5" />
           <span
             v-if="unreadCount && unreadCount > 0"

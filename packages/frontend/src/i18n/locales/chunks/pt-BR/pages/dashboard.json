@@ -1,17 +1,41 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Personalizar",
       "addWidgets": "Adicionar widgets",
       "emptyState": "Clique em “Personalizar” para adicionar widgets",
-      "removeWidget": "Remover widget"
+      "removeWidget": "Remover widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
         "includePlanned": "Incluir transações agendadas",
         "includePlannedTooltip": "Considerar as transações agendadas pendentes nos números deste widget.",
-        "includePlannedSaveError": "Não foi possível salvar a configuração de transações agendadas. Tente de novo."
+        "includePlannedSaveError": "Não foi possível salvar a configuração de transações agendadas. Tente de novo.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
+      "estimatedPrices": "Some holdings have no market price for some of these days, so those days count them at what you paid.",
       "balanceTrend": {
         "title": "Evolução do saldo",
         "balanceTypes": {
@@ -20,7 +44,8 @@
           "portfolios": "Carteiras",
           "ventures": "Participações",
           "vehicles": "Veículos",
-          "loans": "Empréstimos"
+          "loans": "Empréstimos",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Contas:",
@@ -28,15 +53,18 @@
           "total": "Total:",
           "ventures": "Participações:",
           "vehicles": "Veículos:",
-          "loans": "Empréstimos:"
+          "loans": "Empréstimos:",
+          "realAssets": "Real assets:"
         },
         "today": "Hoje",
         "vsPreviousPeriod": "vs. período anterior",
         "spikePanel": {
           "accounts": "Contas",
           "portfolios": "Carteiras",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Variação causada por preços — detalhes das transações em breve",
           "noSignificantTransactions": "Nenhuma transação relevante nesta data.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "Ver todas as transações"
         },
         "spikeSettings": {
@@ -70,13 +98,17 @@
           "description": "Escolha quais componentes entram na linha do saldo total.",
           "vehicles": "Veículos",
           "ventures": "Participações",
+          "realAssets": "Real assets",
           "loans": "Empréstimos",
           "loansTooltip": "Quando ativado, os saldos devedores dos seus empréstimos são subtraídos do total (patrimônio líquido real). Quando desativado, os empréstimos são ignorados e o total mostra só os bens.",
           "allIncluded": "Todos os componentes",
           "excluding": "Exceto {items}"
         },
         "projection": {
-          "summary": "{amount} projetado · {count} lançamento agendado até {date} | {amount} projetado · {count} lançamentos agendados até {date}"
+          "summary": "{amount} projetado · {count} lançamento agendado até {date} | {amount} projetado · {count} lançamentos agendados até {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -98,7 +130,6 @@
         "showAll": "Ver todas"
       },
       "subscriptions": {
-        "title": "Assinaturas e contas a pagar",
         "titleSubscriptions": "Assinaturas",
         "titleBills": "Contas a pagar",
         "titleAll": "Pagamentos recorrentes",
@@ -165,6 +196,7 @@
         "loadFailed": "Não foi possível carregar os dados do patrimônio líquido.",
         "components": {
           "ventures": "Participações",
+          "realAssets": "Real assets",
           "vehicles": "Veículos",
           "loans": "Empréstimos"
         },
@@ -172,7 +204,8 @@
           "title": "Incluir no patrimônio líquido",
           "loans": "Empréstimos",
           "vehicles": "Veículos",
-          "ventures": "Participações"
+          "ventures": "Participações",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Variação",
@@ -196,6 +229,10 @@
           "critical": "Menos de 1 mês: pouquíssima margem",
           "low": "1–3 meses: abaixo do recomendado",
           "good": "3+ meses: faixa recomendada"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {
@@ -211,6 +248,7 @@
           "ventures": "Participações",
           "vehicles": "Veículos",
           "loans": "Empréstimos",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Crédito e cheque especial"
         }
       },
@@ -256,6 +294,9 @@
             "summary": "Dias com ≥{percent}% dos gastos do mês",
             "inputLabel": "Marcar um dia quando ele chegar a",
             "hint": "Percentual do total de gastos do mês passado, 1–100%. As marcas aparecem no modo “vs. mês passado”."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Configuração atualizada"
         }
@@ -331,6 +372,7 @@
         "remaining": "Unallocated",
         "targetTooltip": "Target: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Select tags",
           "targetsLabel": "Targets, %",
@@ -452,6 +494,8 @@
       "payAction": "Marcar como pago",
       "listTitle": "Próximos",
       "dueCount": "A vencer: {count}",
+      "daysLate": "{count}d late",
+      "overdueCount": "{count} overdue",
       "nothingDue": "Nada vence nos próximos 3 dias",
       "overdueHint": "Vencido desde {date}",
       "dueSoonHint": "Vence nos próximos 3 dias",
@@ -465,15 +509,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Excluir transações",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Ocultar transferências entre suas próprias contas",
         "excludeOutOfWalletDescription": "Ocultar transferências de e para contas que você não acompanha",
         "balanceAdjustmentsTitle": "Ajustes de saldo",
         "excludeBalanceAdjustmentsDescription": "Ocultar transações de ajuste de saldo",
-        "plannedTitle": "Transações agendadas",
-        "excludePlannedDescription": "Ocultar da lista as transações agendadas pendentes",
-        "scheduledTitle": "Pagamentos agendados",
-        "excludeScheduledDescription": "Ocultar da lista os pagamentos recorrentes próximos e em atraso",
-        "scheduledSaveError": "Não foi possível atualizar a configuração de pagamentos agendados",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Nada excluído",
         "tagsStyleTitle": "Tags",
         "tagsStyleNames": "Nomes",

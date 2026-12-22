@@ -1,10 +1,17 @@
-import { type ReconciliationActionResponse, RecordId, SUBSCRIPTION_LINK_STATUS } from '@bt/shared/types';
+import {
+  ACCOUNT_TYPES,
+  type ReconciliationActionResponse,
+  RecordId,
+  SUBSCRIPTION_LINK_STATUS,
+  TRANSACTION_TRANSFER_NATURE,
+} from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import SubscriptionTransactions from '@models/subscription-transactions.model';
 import TrackerTransactions from '@models/tracker-transactions.model';
 import TransactionGroupItems from '@models/transaction-group-items.model';
+import { updateTransactions } from '@models/transactions-query';
 import {
   hasSettledStatus,
   isPreBookingRow,
@@ -12,7 +19,7 @@ import {
 import { withTransaction } from '@services/common/with-transaction';
 import { Op } from 'sequelize';
 
-import { detachLinks, loadReconcilableRows, softDeleteTransactions } from './helpers';
+import { detachLinks, loadReconcilableRows, scheduleRevalueOfAccounts, softDeleteTransactions } from './helpers';
 
 /**
  * Targets the removed rows' links move onto the survivor. Rejects with `key` when the survivor
@@ -61,8 +68,12 @@ export const mergeTransactions = withTransaction(
       throw new ValidationError({ message: t({ key: 'transactions.reconciliation.differentAccounts' }) });
     }
 
-    // Sync never upgrades a pending survivor while its soft-deleted booked twin holds the bank entry.
     const survivor = rows.find((row) => row.id === survivorId)!;
+    // Otherwise the only live copy of a bank entry would be a row the sync no longer knows.
+    if (survivor.accountType === ACCOUNT_TYPES.system && rows.some((row) => row.accountType !== ACCOUNT_TYPES.system)) {
+      throw new ValidationError({ message: t({ key: 'transactions.reconciliation.survivorMustBeBankRow' }) });
+    }
+    // Sync never upgrades a pending survivor while its soft-deleted booked twin holds the bank entry.
     if (
       isPreBookingRow({ tx: survivor }) &&
       rows.some((row) => row.id !== survivorId && hasSettledStatus({ tx: row }))
@@ -103,6 +114,23 @@ export const mergeTransactions = withTransaction(
       key: 'transactions.reconciliation.subscriptionConflict',
     });
 
+    const assetsToMove = planOrReject({
+      links: rows.flatMap((row) => (row.linkedAssetId ? [{ transactionId: row.id, target: row.linkedAssetId }] : [])),
+      survivorId,
+      single: true,
+      key: 'transactions.reconciliation.assetConflict',
+    });
+
+    if (assetsToMove.length) {
+      if (survivor.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || survivor.paymentParentId) {
+        throw new ValidationError({ message: t({ key: 'transactions.reconciliation.assetSurvivorNotAllowed' }) });
+      }
+      const linkedAssetId = assetsToMove[0]!;
+      await survivor.update({
+        linkedAssetId,
+        excludeFromAssetTotals: rows.some((row) => row.linkedAssetId === linkedAssetId && row.excludeFromAssetTotals),
+      });
+    }
     if (trackersToMove.length) {
       await TrackerTransactions.bulkCreate(
         trackersToMove.map((trackerId) => ({
@@ -137,7 +165,15 @@ export const mergeTransactions = withTransaction(
 
     const removedIds = transactionIds.filter((id) => id !== survivorId);
     await detachLinks({ transactionIds: removedIds });
+    await updateTransactions({
+      values: { linkedAssetId: null, excludeFromAssetTotals: false },
+      where: { id: { [Op.in]: removedIds } },
+      planned: 'exclude',
+      access: { creator: userId },
+      balanceAdjustments: 'include',
+    });
     await softDeleteTransactions({ userId, transactionIds: removedIds, mergedIntoId: survivorId });
+    await scheduleRevalueOfAccounts({ rows });
 
     return { removedIds };
   },

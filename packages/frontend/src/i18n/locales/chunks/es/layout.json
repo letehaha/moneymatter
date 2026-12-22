@@ -8,7 +8,7 @@
     "allTransactions": "Todas las transacciones",
     "transactions": "Transacciones",
     "transactionGroups": "Grupos",
-    "trash": "Trash",
+    "trash": "Papelera",
     "analytics": "Análisis",
     "optimizations": "Optimizaciones",
     "automations": "Automatizaciones",
@@ -17,14 +17,14 @@
     "community": "Comunidad",
     "logout": "Cerrar sesión",
     "appVersion": "Versión de app {version}",
-    "updateAvailable": "Update available",
+    "updateAvailable": "Actualización disponible",
     "updateToVersion": "Actualizar «{version}»",
     "settings": "Ajustes",
     "planned": {
       "planned": "Planificado",
       "subscriptions": "Cargos recurrentes",
       "budgets": "Rastreadores",
-      "goals": "Goals"
+      "goals": "Objetivos"
     },
     "venture": "Venture",
     "budget": "Presupuestos"
@@ -32,6 +32,8 @@
   "sidebar": {
     "collapse": "Contraer barra lateral",
     "expand": "Expandir barra lateral",
+    "hideAmounts": "Hide amounts",
+    "resize": "Redimensionar barra lateral",
     "settings": {
       "title": "Ajustes",
       "sections": {
@@ -42,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Ocultar saldos cero",
         "description": "Oculte cuentas y grupos con saldo cero"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -54,6 +60,7 @@
       "noPortfolios": "Todavía no hay carteras",
       "ventures": "Ventures",
       "cars": "Coches",
+      "assets": "Assets",
       "loans": "Préstamos",
       "collapseNavigation": "Contraer navegación",
       "viaHousehold": "Compartido a través del hogar de {handle}",
@@ -93,6 +100,11 @@
       "allSkipped": "La IA no pudo categorizar la transacción con confianza | La IA no pudo categorizar ninguna de las {count} transacciones con confianza",
       "queued": "Esperando para comenzar...",
       "transactions": "transacciones"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

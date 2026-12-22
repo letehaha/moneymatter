@@ -12,6 +12,10 @@ export type AIModelNeed = 'textOnly' | 'runsOften' | 'longAnswers' | 'readsFiles
  */
 export type ConfigurableAIFeature = Exclude<AI_FEATURE, AI_FEATURE.chat>;
 
+export const CONFIGURABLE_AI_FEATURES = Object.values(AI_FEATURE).filter(
+  (feature): feature is ConfigurableAIFeature => feature !== AI_FEATURE.chat,
+);
+
 export type ConfigurableAIFeatureStatus = AIFeatureStatus & { feature: ConfigurableAIFeature };
 
 export const pickConfigurableFeatureStatuses = ({

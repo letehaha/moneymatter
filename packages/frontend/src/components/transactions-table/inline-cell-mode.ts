@@ -1,6 +1,7 @@
+import { isBankLockedLeg } from '@/common/utils/bank-row-permissions';
+import { isValuation } from '@/common/utils/valuation-dates';
 import {
   ACCOUNT_CATEGORIES,
-  ACCOUNT_TYPES,
   type AccountModel,
   isTwoLegTransfer,
   TRANSACTION_TRANSFER_NATURE,
@@ -14,7 +15,7 @@ import { TABLE_COLUMN } from './columns';
  * - `edit`: the cell opens its inline editor
  * - `bank`: the value comes from the bank connection
  * - `details`: the change spans more than this cell (transfer legs, splits), so the full editor opens
- * - `managed`: the row is owned by another feature (portfolio, venture, vehicle, loan)
+ * - `managed`: the row is owned by another feature (portfolio, venture, vehicle, loan, valuation)
  * - `na`: not inline-editable, the click falls through to the row
  */
 export type InlineCellMode = 'edit' | 'bank' | 'details' | 'managed' | 'na';
@@ -44,10 +45,9 @@ export const isInlineEditableColumn = (column: TABLE_COLUMN): column is InlineEd
 
 const BANK_OWNED_COLUMNS: TABLE_COLUMN[] = [TABLE_COLUMN.date, TABLE_COLUMN.account, TABLE_COLUMN.amount];
 
-const isExternal = ({ account }: { account: AccountModel | undefined }) =>
-  !!account && account.type !== ACCOUNT_TYPES.system;
-
 const isManagedElsewhere = ({ tx, account }: { tx: TransactionModel; account: AccountModel }) => {
+  // A valuation's amount is derived from its value; the account page sets and removes it.
+  if (isValuation({ transaction: tx })) return true;
   switch (tx.transferNature) {
     case TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio:
     case TRANSACTION_TRANSFER_NATURE.transfer_to_venture:
@@ -66,12 +66,14 @@ export const getInlineCellMode = ({
   tx,
   column,
   account,
+  oppositeTx,
   oppositeAccount,
   canEdit,
 }: {
   tx: TransactionModel;
   column: TABLE_COLUMN;
   account: AccountModel | undefined;
+  oppositeTx: TransactionModel | undefined;
   oppositeAccount: AccountModel | undefined;
   canEdit: boolean;
 }): InlineCellMode => {
@@ -85,9 +87,14 @@ export const getInlineCellMode = ({
   if (column === TABLE_COLUMN.account && account.share && !account.share.isOwner) return 'na';
 
   if (BANK_OWNED_COLUMNS.includes(column)) {
-    // The server checks only the edited leg's account, then writes date and amount onto the other leg too.
-    if (isTwoLeg) return isExternal({ account }) || isExternal({ account: oppositeAccount }) ? 'bank' : 'details';
-    if (isExternal({ account }) && !tx.isPlanned) return 'bank';
+    // Date and amount are written onto both legs, so a transfer opens the full editor.
+    if (isTwoLeg) {
+      const isEitherLegBankOwned =
+        isBankLockedLeg({ transaction: tx, account }) ||
+        isBankLockedLeg({ transaction: oppositeTx, account: oppositeAccount });
+      return isEitherLegBankOwned ? 'bank' : 'details';
+    }
+    if (isBankLockedLeg({ transaction: tx, account })) return 'bank';
     // The server re-checks split sums and recalculates split ref amounts only when splits are sent along.
     if (tx.splits?.length) return 'details';
     // A payment row shows the whole payment, but an inline edit would change only this row's part.

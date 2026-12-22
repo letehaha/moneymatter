@@ -1,4 +1,4 @@
-import type { NonImageLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 import { VENTURE_DEAL_STATUS } from '@bt/shared/types/venture';
 import { removeUndefinedKeys } from '@js/helpers';
 import { createVentureDeal as _createVentureDeal } from '@services/venture/deals/create.service';
@@ -91,7 +91,7 @@ export async function updateVentureDeal<R extends boolean | undefined = false>({
 }: {
   dealId: string;
   payload: Partial<ReturnType<typeof buildVentureDealPayload>> &
-    NonImageLogoPayload & {
+    EntityLogoWritePayload & {
       status?: VENTURE_DEAL_STATUS;
     };
   raw?: R;
@@ -134,16 +134,18 @@ export async function getVentureDealMetrics<R extends boolean | undefined = fals
 export async function deleteVentureDeal<R extends boolean | undefined = false>({
   dealId,
   force,
+  deleteLinkedTransactions,
   raw,
 }: {
   dealId: string;
   force?: boolean;
+  deleteLinkedTransactions?: boolean;
   raw?: R;
 }) {
   return makeRequest<Awaited<ReturnType<typeof _deleteVentureDeal>>, R>({
     method: 'delete',
     url: `/venture/deals/${dealId}`,
-    payload: removeUndefinedKeys({ force }),
+    payload: removeUndefinedKeys({ force, deleteLinkedTransactions }),
     raw,
   });
 }

@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Família",
-      "description": "Convide pessoas de confiança para compartilhar o acesso a todas as contas que são suas. Os membros veem suas contas e (com permissão de edição) podem registrar transações nelas.",
       "myHousehold": {
         "title": "Minha família",
         "description": "As pessoas aqui têm acesso a todas as contas que são suas. O compartilhamento de uma conta específica sempre prevalece sobre o acesso da família."
@@ -71,6 +69,12 @@
         "resendError": "Não foi possível reenviar o convite.",
         "resendDeliveryFailed": "Convite atualizado, mas não foi possível enviar o e-mail. Tente de novo mais tarde."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

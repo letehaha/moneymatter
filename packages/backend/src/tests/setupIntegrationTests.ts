@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { RecordId } from '@bt/shared/types';
 import { until } from '@common/helpers';
-import { roundHalfToEven } from '@common/utils/round-half-to-even';
+import { invalidateCurrencyDecimalsCache } from '@common/lib/currency-decimals-cache';
+import { Money } from '@common/types/money';
 import { i18nextReady } from '@i18n/index';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, jest } from '@jest/globals';
 import Categories from '@models/categories.model';
@@ -37,8 +38,10 @@ import {
 } from '@services/subscriptions/reminder-email-queue';
 import { trackerScanQueue, trackerScanWorker } from '@services/trackers/smart-tracking/tracker-scan-queue';
 import { createAppUserWithUniqueUsername, seedUserDefaults } from '@services/user/create-user-with-defaults.service';
+import { webPushQueue, webPushWorker } from '@services/web-push/push-queue';
 import { STRIPE_TEST_WEBHOOK_SECRET, extractCookies, makeAuthRequest, makeRequest } from '@tests/helpers';
 import { startOfDay } from 'date-fns';
+import { generateVAPIDKeys } from 'web-push';
 
 import { resetSessionCounter } from './mocks/enablebanking/mock-api';
 import { setupMswServer } from './mocks/setup-mock-server';
@@ -152,6 +155,19 @@ if (missingEnvVars.length > 0) {
  * fail loud.
  */
 process.env.LOGO_DEV_SECRET_KEY = process.env.LOGO_DEV_SECRET_KEY || 'test';
+
+/**
+ * Web Push is on for the whole suite: a fresh VAPID pair per jest worker (`getWebPushConfig`
+ * validates that the two keys belong together), and an allowlist that admits the mocked push
+ * service hosts only, so a real push host is refused like any other.
+ */
+if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+  const vapidKeys = generateVAPIDKeys();
+  process.env.VAPID_PUBLIC_KEY = vapidKeys.publicKey;
+  process.env.VAPID_PRIVATE_KEY = vapidKeys.privateKey;
+}
+process.env.VAPID_SUBJECT ||= 'mailto:push-test@example.com';
+process.env.WEB_PUSH_ALLOWED_HOSTS ||= '*.push.example.test';
 
 /** Price-id map the billing fixtures and webhook mapping are written against. */
 process.env.STRIPE_ENV = 'test';
@@ -278,6 +294,9 @@ async function waitForRedisConnection() {
   );
 }
 
+// One hundredth plus room for the float error of `received - expected`.
+const REF_VALUE_TOLERANCE = 0.01 + 1e-9;
+
 expect.extend({
   toBeAnythingOrNull(received) {
     if (received !== undefined) {
@@ -300,18 +319,20 @@ expect.extend({
   },
   /**
    * Custom matcher for ref values (refAmount, refInitialBalance, refCurrentBalance, etc.)
-   * Applies roundHalfToEven to the expected value and allows ±1 tolerance for floating point precision.
+   * Rounds the expected value half-even to 2 decimals and passes within one hundredth, which
+   * absorbs float error in the expected rate maths of the test.
    * Use this matcher exclusively for ref* field comparisons involving currency rate calculations.
    */
   toEqualRefValue(received: number, expected: number) {
-    const roundedExpected = roundHalfToEven(expected);
-    const pass = Math.abs(received - roundedExpected) <= 1;
+    const roundedExpected = Money.fromDecimal(expected).roundHalfEven(2).toNumber();
+    const difference = Math.abs(received - roundedExpected);
+    const pass = difference <= REF_VALUE_TOLERANCE;
     return {
       pass,
       message: () =>
         pass
-          ? `expected ${received} not to equal ref value ${roundedExpected} (±1)`
-          : `expected ${received} to equal ref value ${roundedExpected} (±1), difference: ${Math.abs(received - roundedExpected)}`,
+          ? `expected ${received} not to equal ref value ${roundedExpected} (±0.01)`
+          : `expected ${received} to equal ref value ${roundedExpected} (±0.01), difference: ${difference}`,
     };
   },
   toBeNumericEqual(received, expected) {
@@ -363,6 +384,11 @@ beforeEach(async () => {
     // Schema comes from template database (created in setup-e2e-tests.sh).
     // We just need to truncate data between tests.
     await truncateAllTables();
+
+    // Currencies is a seed table, so custom currencies created by a test outlive the truncation above.
+    // Every table that could reference them is empty by now, so they can go.
+    await connection.sequelize.query(`DELETE FROM "Currencies" WHERE "isCustom" = true`);
+    invalidateCurrencyDecimalsCache();
 
     // ExchangeRates is preserved across tests (it's in SEED_DATA_TABLES) so the
     // historical seed survives, but that also means today-dated rows written by
@@ -512,6 +538,8 @@ async function closeAllE2eResources() {
     await baseCurrencyChangeQueue.close();
     await trackerScanWorker.close();
     await trackerScanQueue.close();
+    await webPushWorker.close();
+    await webPushQueue.close();
 
     // The chat tail holds a connection of its own to Redis.
     await chatTailHub.close();

@@ -15,6 +15,11 @@ import {
   shouldCheckReminderToday,
 } from './check-reminders';
 
+const thresholdOf = (reminder: { settings: unknown }) =>
+  (reminder.settings as { amountThreshold?: number }).amountThreshold;
+
+const payloadWith = (amountThreshold: number) => helpers.buildTagReminderPayload({ settings: { amountThreshold } });
+
 describe('Tag Reminders API', () => {
   describe('POST /tags/:tagId/reminders (createTagReminder)', () => {
     it('creates every reminder shape and rejects an exact duplicate', async () => {
@@ -269,6 +274,88 @@ describe('Tag Reminders API', () => {
     });
   });
 
+  describe('amountThreshold in the base currency decimals', () => {
+    const runThresholdFlow = async ({
+      sent,
+      stored,
+      duplicateOf,
+      roundsToZero,
+      updateSent,
+      updateStored,
+    }: {
+      sent: number;
+      stored: number;
+      duplicateOf: number;
+      roundsToZero: number;
+      updateSent: number;
+      updateStored: number;
+    }) => {
+      const tag = await helpers.createTag({
+        payload: helpers.buildTagPayload({ name: 'Threshold Precision Tag' }),
+        raw: true,
+      });
+      const created = await helpers.createTagReminder({ tagId: tag.id, payload: payloadWith(sent), raw: true });
+      expect(thresholdOf(created)).toBe(stored);
+
+      // A threshold that rounds to the stored one is the same reminder.
+      const duplicate = await helpers.createTagReminder({
+        tagId: tag.id,
+        payload: payloadWith(duplicateOf),
+        raw: false,
+      });
+      expect(duplicate.statusCode).toBe(ERROR_CODES.ConflictError);
+
+      const tooSmall = await helpers.createTagReminder({
+        tagId: tag.id,
+        payload: payloadWith(roundsToZero),
+        raw: false,
+      });
+      expect(tooSmall.statusCode).toBe(ERROR_CODES.ValidationError);
+
+      const updateTooSmall = await helpers.updateTagReminder({
+        tagId: tag.id,
+        id: created.id,
+        payload: { settings: { amountThreshold: roundsToZero } },
+        raw: false,
+      });
+      expect(updateTooSmall.statusCode).toBe(ERROR_CODES.ValidationError);
+
+      const updated = await helpers.updateTagReminder({
+        tagId: tag.id,
+        id: created.id,
+        payload: { settings: { amountThreshold: updateSent } },
+        raw: true,
+      });
+      expect(thresholdOf(updated)).toBe(updateStored);
+    };
+
+    it('rounds half-up to 2 decimals for a 2-decimal base currency', async () => {
+      await runThresholdFlow({
+        sent: 100.125,
+        stored: 100.13,
+        duplicateOf: 100.129,
+        roundsToZero: 0.004,
+        updateSent: 250.555,
+        updateStored: 250.56,
+      });
+    });
+
+    it('rounds half-up to whole units for a JPY base currency', async () => {
+      await helpers.asNewUserWithBaseCurrency({
+        currencyCode: 'JPY',
+        fn: () =>
+          runThresholdFlow({
+            sent: 1500.5,
+            stored: 1501,
+            duplicateOf: 1500.7,
+            roundsToZero: 0.4,
+            updateSent: 0.5,
+            updateStored: 1,
+          }),
+      });
+    });
+  });
+
   describe('cross-user isolation', () => {
     it('shows another user no reminders and refuses every route on a foreign tag or reminder', async () => {
       const tag = await helpers.createTag({
@@ -406,6 +493,12 @@ describe('Tag Reminders API', () => {
 describe('Tag Reminders Check Service', () => {
   let testUserId: number;
 
+  // Scheduled reminders go out from 07:00 local; the test user has no stored zone, so UTC.
+  const middayToday = () => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
+  };
+
   beforeEach(async () => {
     const user = await Users.findOne({ where: { username: 'test1' } });
     testUserId = user!.id;
@@ -454,7 +547,7 @@ describe('Tag Reminders Check Service', () => {
 
       const verdictFor = async ({ id }: { id: string }) => {
         const dbReminder = await TagReminders.findByPk(id);
-        return shouldCheckReminderToday({ reminder: dbReminder! });
+        return shouldCheckReminderToday({ reminder: dbReminder!, localNow: new Date() });
       };
 
       // Real-time reminders fire when transactions get tagged, so the daily cron skips them.
@@ -492,21 +585,25 @@ describe('Tag Reminders Check Service', () => {
         Math.ceil((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
 
       const monthlyReminder = await TagReminders.findByPk(monthly.id);
-      const monthlyDays = daysBetween(getDateRangeForScheduledReminder({ reminder: monthlyReminder! }));
+      const monthlyDays = daysBetween(
+        getDateRangeForScheduledReminder({ reminder: monthlyReminder!, now: new Date(), timezone: 'UTC' }),
+      );
 
       expect(monthlyDays).toBeGreaterThanOrEqual(28);
       expect(monthlyDays).toBeLessThanOrEqual(31);
 
       const weeklyReminder = await TagReminders.findByPk(weekly.id);
-      const weeklyDays = daysBetween(getDateRangeForScheduledReminder({ reminder: weeklyReminder! }));
+      const weeklyDays = daysBetween(
+        getDateRangeForScheduledReminder({ reminder: weeklyReminder!, now: new Date(), timezone: 'UTC' }),
+      );
 
       expect(weeklyDays).toBeGreaterThanOrEqual(6);
       expect(weeklyDays).toBeLessThanOrEqual(7);
 
-      const realTimeRange = getDateRangeForRealTimeReminder();
+      const realTimeRange = getDateRangeForRealTimeReminder({ now: new Date(), timezone: 'UTC' });
 
-      expect(realTimeRange.from.getDate()).toBe(1);
-      expect(realTimeRange.to.getDate()).toBe(new Date().getDate());
+      expect(realTimeRange.from.getUTCDate()).toBe(1);
+      expect(realTimeRange.to.getUTCDate()).toBe(new Date().getUTCDate());
     });
   });
 
@@ -555,12 +652,48 @@ describe('Tag Reminders Check Service', () => {
         raw: true,
       });
 
-      const result = await checkScheduledReminders();
+      const result = await checkScheduledReminders({ now: middayToday() });
 
       const checkResult = result.results.find((r) => r.tagName === 'Pagination Sum Test');
 
       expect(checkResult?.transactionCount).toBe(25);
       expect(checkResult?.triggered).toBe(true);
+    });
+  });
+
+  describe("checkScheduledReminders - the owner's local day", () => {
+    const createDailyReminder = async ({ tagName }: { tagName: string }) => {
+      const tag = await helpers.createTag({ payload: helpers.buildTagPayload({ name: tagName }), raw: true });
+      await helpers.createTagReminder({
+        tagId: tag.id,
+        payload: helpers.buildTagReminderPayload({
+          type: TAG_REMINDER_TYPES.existenceCheck,
+          frequency: TAG_REMINDER_FREQUENCIES.daily,
+          settings: {},
+          isEnabled: true,
+        }),
+        raw: true,
+      });
+    };
+    const atUtcHour = ({ hour }: { hour: number }) => new Date(middayToday().getTime() + (hour - 12) * 60 * 60 * 1000);
+    const wasChecked = async ({ tagName, now }: { tagName: string; now: Date }) =>
+      (await checkScheduledReminders({ now })).results.some((r) => r.tagName === tagName);
+
+    it('checks from 07:00 local and once a day', async () => {
+      await createDailyReminder({ tagName: 'Local Day Tag' });
+
+      expect(await wasChecked({ tagName: 'Local Day Tag', now: atUtcHour({ hour: 6 }) })).toBe(false);
+      expect(await wasChecked({ tagName: 'Local Day Tag', now: atUtcHour({ hour: 7 }) })).toBe(true);
+      expect(await wasChecked({ tagName: 'Local Day Tag', now: atUtcHour({ hour: 13 }) })).toBe(false);
+    });
+
+    it("reads the hour in the owner's stored timezone", async () => {
+      await helpers.patchUserSettings({ raw: true, patch: { timezone: 'Etc/GMT+12' } });
+      await createDailyReminder({ tagName: 'Zoned Day Tag' });
+
+      // 12:00 UTC is midnight at UTC-12: too early there.
+      expect(await wasChecked({ tagName: 'Zoned Day Tag', now: atUtcHour({ hour: 12 }) })).toBe(false);
+      expect(await wasChecked({ tagName: 'Zoned Day Tag', now: atUtcHour({ hour: 19 }) })).toBe(true);
     });
   });
 
@@ -654,7 +787,7 @@ describe('Tag Reminders Check Service', () => {
         raw: true,
       });
 
-      const result = await checkScheduledReminders();
+      const result = await checkScheduledReminders({ now: middayToday() });
       const outcomeFor = ({ tagName }: { tagName: string }) => result.results.find((r) => r.tagName === tagName);
 
       expect(result.totalChecked).toBe(3);
@@ -713,6 +846,42 @@ describe('Tag Reminders Check Service', () => {
       const result = await checkRealTimeReminders({ reminders: [dbReminder!] });
 
       expect(result.triggered).toBe(1);
+    });
+
+    it('sums only the split parts carrying the tag', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const [groceries, household] = await Promise.all([
+        helpers.addCustomCategory({ name: 'Groceries', color: '#00AA00', raw: true }),
+        helpers.addCustomCategory({ name: 'Household', color: '#0000AA', raw: true }),
+      ]);
+      const tag = await helpers.createTag({ payload: helpers.buildTagPayload({ name: 'sh' }), raw: true });
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 26.88,
+          categoryId: groceries.id,
+          time: new Date().toISOString(),
+          splits: [
+            { categoryId: groceries.id, amount: 7.5, tagIds: [tag.id] },
+            { categoryId: household.id, amount: 2.5, tagIds: [tag.id] },
+          ],
+        }),
+        raw: true,
+      });
+      const reminder = await helpers.createTagReminder({
+        tagId: tag.id,
+        payload: helpers.buildRealTimeReminderPayload({
+          type: TAG_REMINDER_TYPES.amountThreshold,
+          settings: { amountThreshold: 12 },
+          isEnabled: true,
+        }),
+        raw: true,
+      });
+
+      const result = await checkRealTimeReminders({ reminders: [(await TagReminders.findByPk(reminder.id))!] });
+
+      expect(result.results[0]!.totalAmount!.toNumber()).toBe(10);
+      expect(result.triggered).toBe(0);
     });
 
     it('respects 24h cooldown', async () => {

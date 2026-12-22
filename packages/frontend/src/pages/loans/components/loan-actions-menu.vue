@@ -59,6 +59,17 @@ const isPaidOff = computed(() => props.loan.projection.isPaidOff);
 const isEditDialogOpen = ref(false);
 const isRecordPaymentOpen = ref(false);
 const isLinkPaymentsOpen = ref(false);
+
+defineExpose({
+  openLinkPayments: () => (isLinkPaymentsOpen.value = true),
+  openEdit: () => (isEditDialogOpen.value = true),
+});
+
+const openEditFromLinkDialog = () => {
+  isLinkPaymentsOpen.value = false;
+  isEditDialogOpen.value = true;
+};
+
 const isArchiveDialogOpen = ref(false);
 const isDeleteDialogOpen = ref(false);
 const archiveAlsoExclude = ref(true);
@@ -214,7 +225,7 @@ const handleDelete = async () => {
 
   <LoanPaymentDialog v-if="loanAccount" v-model:open="isRecordPaymentOpen" :loan-account="loanAccount" />
 
-  <LinkPaymentsDialog v-model:open="isLinkPaymentsOpen" :loan="loan" />
+  <LinkPaymentsDialog v-model:open="isLinkPaymentsOpen" :loan="loan" @edit-loan="openEditFromLinkDialog" />
 
   <ResponsiveAlertDialog
     v-model:open="isArchiveDialogOpen"

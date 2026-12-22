@@ -40,6 +40,7 @@ jest.mock('../visuals/resolve-entity-labels', () => ({ resolveEntityLabels: jest
 
 import { buildMcpAuthInfo } from '../../mcp/auth';
 import { CHAT_CORE_TOOLS, CHAT_WRITE_PRELOAD_TOOLS, shouldPreloadWrites } from '../policies/core-tools';
+import { CHAT_EXCLUDED_TOOLS } from '../policies/excluded';
 import { EGRESS_TOOLS } from '../policies/explicit';
 import type { ChatEgress } from '../policies/rules';
 import { isSafeForApproveAll } from '../policies/safe-cards';
@@ -206,7 +207,7 @@ describe('buildChatToolkit', () => {
       ]) {
         expect([native, names.has(native)]).toEqual([native, true]);
       }
-      expect(toolkit.tools.length).toBe(catalog.length - 1 + 8);
+      expect(toolkit.tools.length).toBe(catalog.length - Object.keys(CHAT_EXCLUDED_TOOLS).length + 8);
     });
 
     it('classifies a tool as a read, a write or a chat-native tool, with the model schema of the catalog', () => {

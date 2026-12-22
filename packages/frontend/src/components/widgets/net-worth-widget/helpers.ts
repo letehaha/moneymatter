@@ -8,7 +8,7 @@ import { type NetWorthIncludeSettings, composeNetWorth } from '../net-worth-comp
 
 export type { NetWorthIncludeSettings };
 
-export type NetWorthComponentKey = 'ventures' | 'vehicles' | 'loans';
+export type NetWorthComponentKey = 'ventures' | 'vehicles' | 'realAssets' | 'loans';
 
 type NetWorthTrendBar = { label: string; shortLabel: string } & (
   | { hasData: false }
@@ -112,6 +112,7 @@ export function readNetWorthSettings({
   return {
     includeVentures: read(config?.includeVentures),
     includeVehicles: read(config?.includeVehicles),
+    includeRealAssets: read(config?.includeRealAssets),
     includeLoans: read(config?.includeLoans),
   };
 }
@@ -270,6 +271,7 @@ export function excludedComponents({ settings }: { settings: NetWorthIncludeSett
   const excluded: NetWorthComponentKey[] = [];
   if (!settings.includeVentures) excluded.push('ventures');
   if (!settings.includeVehicles) excluded.push('vehicles');
+  if (!settings.includeRealAssets) excluded.push('realAssets');
   if (!settings.includeLoans) excluded.push('loans');
   return excluded;
 }

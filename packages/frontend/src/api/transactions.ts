@@ -1,6 +1,7 @@
 import { api } from '@/api/_api';
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   FILTER_OPERATION,
   SORT_DIRECTIONS,
   TRANSACTION_SORT_FIELD,
@@ -14,6 +15,9 @@ import {
   type GetPlannedSummaryResponse,
   type LinkTransactionsBody,
   type UnlinkTransferTransactionsBody,
+  type UnmatchTransactionResponse,
+  type BulkTransferPreviewBody,
+  type BulkTransferPreviewResponse,
   type BulkUpdateTransactionsBody,
   type BulkUpdateTransactionsResponse,
   type BulkDeleteTransactionsBody,
@@ -34,6 +38,9 @@ import {
   type BulkTransferScanBody,
   type BulkTransferScanResponse,
   type DismissTransferSuggestionBody,
+  type ListTransferSuggestionDismissalsQuery,
+  type ListTransferSuggestionDismissalsResponse,
+  type RestoreTransferSuggestionBody,
   type GetTrashResponse,
   type TrashActionBody,
   type RestoreTrashResponse,
@@ -69,6 +76,7 @@ export const loadTransactions = async ({
   transactionType?: TRANSACTION_TYPES;
   accountIds?: string[];
   categoryIds?: string[];
+  excludedCategoryIds?: string[];
   tagIds?: string[];
   excludedTagIds?: string[];
   payeeIds?: string[];
@@ -77,6 +85,8 @@ export const loadTransactions = async ({
   categorizedAt?: string;
   /** Exact `externalData.importDetails.batchId` stamp — filters to one import batch. */
   batchId?: string;
+  /** Only rows linked to this asset or vehicle account. Empty for anyone but its owner. */
+  linkedAssetId?: string;
   order?: SORT_DIRECTIONS;
   sortBy?: TRANSACTION_SORT_FIELD;
   excludeTransfer?: boolean;
@@ -106,12 +116,15 @@ export const loadTransactions = async ({
   to?: string;
   amountLte?: number;
   amountGte?: number;
-  /** Free text matched against note, payee name and tag names. Words are AND-ed. */
+  amountCurrency?: AMOUNT_FILTER_CURRENCY;
+  /** Free text matched against note, payee name, tag names and the exact amount. Words are AND-ed. */
   search?: string;
   /** Case-insensitive substring match on the note field. Comma-separated terms are OR-ed. */
   noteSearch?: string;
   /** Adds `refundedAmount` (same-currency refunds) to each row and its splits. */
   includeRefundedAmount?: boolean;
+  /** Adds `transferTarget`: the portfolio or venture deal a transfer row moves money to or from. */
+  includeTransferTarget?: boolean;
   /** true = only planned rows, false = exclude them, absent = both. */
   isPlanned?: boolean;
   /** true = only rows with attachments, false = only rows without, absent = both. */
@@ -128,7 +141,7 @@ export const loadTransactions = async ({
 
 export type TransactionFilterParams = Omit<
   Parameters<typeof loadTransactions>[0],
-  'offset' | 'limit' | 'order' | 'sortBy' | 'includeRefundedAmount'
+  'offset' | 'limit' | 'order' | 'sortBy' | 'includeRefundedAmount' | 'includeTransferTarget'
 >;
 
 export const loadTransactionsSummary = async (
@@ -181,6 +194,9 @@ export const deleteTransaction = async (txId: string): Promise<void> => {
   await api.delete(`/transactions/${txId}`);
 };
 
+export const unmatchTransaction = async ({ id }: { id: string }): Promise<UnmatchTransactionResponse> =>
+  api.post(`/transactions/${id}/unmatch`);
+
 export const linkTransactions = async (payload: LinkTransactionsBody): Promise<void> => {
   await api.put('/transactions/link', payload);
 };
@@ -194,6 +210,9 @@ export const bulkUpdateTransactions = async (
 ): Promise<BulkUpdateTransactionsResponse> => {
   return api.put('/transactions/bulk', payload);
 };
+
+export const previewBulkTransfer = async (payload: BulkTransferPreviewBody): Promise<BulkTransferPreviewResponse> =>
+  api.post('/transactions/bulk/transfer-preview', payload);
 
 export const bulkDeleteTransactions = async (
   payload: BulkDeleteTransactionsBody,
@@ -273,4 +292,13 @@ export const bulkScanTransferRecommendations = async (
 
 export const dismissTransferSuggestion = async (params: DismissTransferSuggestionBody): Promise<void> => {
   await api.post('/transactions/transfer-recommendations/dismiss', params);
+};
+
+export const listTransferSuggestionDismissals = (
+  params: ListTransferSuggestionDismissalsQuery,
+): Promise<ListTransferSuggestionDismissalsResponse> =>
+  api.get('/transactions/transfer-recommendations/dismissals', params);
+
+export const restoreTransferSuggestion = async (payload: RestoreTransferSuggestionBody): Promise<void> => {
+  await api.delete('/transactions/transfer-recommendations/dismissals', { data: payload });
 };

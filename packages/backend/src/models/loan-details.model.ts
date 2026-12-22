@@ -3,8 +3,12 @@ import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
 import Accounts from '@models/accounts.model';
+import Categories from '@models/categories.model';
+import Tags from '@models/tags.model';
 import Users from '@models/users.model';
-import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+import { BelongsTo, BelongsToMany, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+
+import LoanPaymentTags from './loan-payment-tags.model';
 
 @Table({
   tableName: 'LoanDetails',
@@ -37,10 +41,10 @@ export default class LoanDetails extends Model {
   })
   loanType!: LOAN_TYPE;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare originalPrincipal: Money;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare refOriginalPrincipal: Money;
 
   // Postgres returns DECIMAL columns as strings; parse at the model boundary
@@ -69,24 +73,27 @@ export default class LoanDetails extends Model {
   startDate!: string;
 
   // Date the outstanding balance (Account.initialBalance) is asserted as-of;
-  // distinct from startDate, the contractual origination date, which never moves.
+  // distinct from startDate, the contractual origination date.
   @Column({
     type: DataType.DATEONLY,
     allowNull: false,
   })
   balanceAnchorDate!: string;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare minPayment: Money | null;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare refMinPayment: Money | null;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare plannedPayment: Money | null;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare refPlannedPayment: Money | null;
+
+  @MoneyField({ allowNull: true })
+  declare fixedPrincipal: Money | null;
 
   @Column({
     type: DataType.SMALLINT,
@@ -106,6 +113,22 @@ export default class LoanDetails extends Model {
   })
   accountNumber!: string | null;
 
+  @ForeignKey(() => Accounts)
+  @Column({
+    type: DataType.UUID,
+    allowNull: true,
+  })
+  securedByAccountId!: RecordId | null;
+
+  /** Seeds `Transactions.countPrincipalAsSpending` on new payments to this loan. */
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
+  declare countPrincipalAsSpending: boolean;
+
+  /** Category of new payments to this loan saved without one; the owner's default category when null. */
+  @ForeignKey(() => Categories)
+  @Column({ type: DataType.UUID, allowNull: true })
+  declare defaultCategoryId: RecordId | null;
+
   @Column({
     type: DataType.JSONB,
     allowNull: false,
@@ -116,9 +139,24 @@ export default class LoanDetails extends Model {
   declare createdAt: Date;
   declare updatedAt: Date;
 
-  @BelongsTo(() => Accounts, { foreignKey: 'accountId' })
+  @BelongsTo(() => Accounts, { as: 'account', foreignKey: 'accountId' })
   account!: Accounts;
+
+  @BelongsTo(() => Accounts, { as: 'securedByAccount', foreignKey: 'securedByAccountId', onDelete: 'SET NULL' })
+  securedByAccount!: Accounts | null;
 
   @BelongsTo(() => Users)
   user!: Users;
+
+  @BelongsTo(() => Categories, { as: 'defaultCategory', foreignKey: 'defaultCategoryId', onDelete: 'SET NULL' })
+  defaultCategory?: Categories | null;
+
+  /** Added to a transaction when it becomes a payment on this loan. */
+  @BelongsToMany(() => Tags, {
+    through: () => LoanPaymentTags,
+    foreignKey: 'loanDetailsId',
+    otherKey: 'tagId',
+    as: 'paymentTags',
+  })
+  paymentTags?: Tags[];
 }

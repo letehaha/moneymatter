@@ -1,11 +1,16 @@
-import { DEACTIVATION_REASON, type RecordId } from '@bt/shared/types';
+import { API_ERROR_CODES, DEACTIVATION_REASON, type RecordId } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
-import { ForbiddenError, ServiceUnavailableError } from '@js/errors';
+import { ForbiddenError, NotFoundError, ServiceUnavailableError } from '@js/errors';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
+import { connection as dbConnection, runOutsideTransaction } from '@models/connection';
+import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
+import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
+import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { isDeadlockError } from '@services/common/retry-on-deadlock';
+import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 
 import { SyncStatus, setAccountSyncStatus } from './sync/sync-status-tracker';
@@ -31,6 +36,9 @@ class BaseCurrencyChangeLockedError extends Error {
     this.name = 'BaseCurrencyChangeLockedError';
   }
 }
+
+/** An unlink committed while the sync fetched: its rows roll back and the account counts as synced. */
+export class AccountUnlinkedDuringSyncError extends NotFoundError {}
 
 /**
  * Abstract base class for all bank data providers.
@@ -146,19 +154,13 @@ export abstract class BaseBankDataProvider {
    * save: the caller's single save() must persist credentials and this state together.
    */
   protected reactivateConnection({ connection }: { connection: BankDataProviderConnections }): void {
-    this.writeAuthMetadata({ connection, patch: { consecutiveAuthFailures: 0, deactivationReason: null } });
+    // Always a new object: Sequelize only flags a JSONB column changed when its reference changes.
+    connection.metadata = {
+      ...(connection.metadata as AuthTrackingMetadata | null),
+      consecutiveAuthFailures: 0,
+      deactivationReason: null,
+    } satisfies AuthTrackingMetadata;
     connection.isActive = true;
-  }
-
-  // Always a new object: Sequelize only flags a JSONB column changed when its reference changes.
-  private writeAuthMetadata({
-    connection,
-    patch,
-  }: {
-    connection: BankDataProviderConnections;
-    patch: AuthTrackingMetadata;
-  }): void {
-    connection.metadata = { ...(connection.metadata as AuthTrackingMetadata | null), ...patch };
   }
 
   /**
@@ -169,26 +171,36 @@ export abstract class BaseBankDataProvider {
     if (!this.isAuthError(error)) return;
 
     try {
-      const connection = await this.getConnection(connectionId);
-      const failures = ((connection.metadata as AuthTrackingMetadata | null)?.consecutiveAuthFailures || 0) + 1;
-      const patch: AuthTrackingMetadata = { consecutiveAuthFailures: failures };
-
-      if (failures >= AUTH_FAILURE_DEACTIVATION_THRESHOLD) {
-        connection.isActive = false;
-        patch.deactivationReason = DEACTIVATION_REASON.AUTH_FAILURE;
-        // Designed response to a user's credentials going stale, surfaced by
-        // the connection-status badge — not a fault worth a Sentry event.
+      const [rows] = await dbConnection.sequelize.query(
+        `UPDATE "BankDataProviderConnections"
+            SET "metadata" = jsonb_set(
+                  jsonb_set(COALESCE("metadata", '{}'::jsonb), '{consecutiveAuthFailures}',
+                    to_jsonb(COALESCE(("metadata"->>'consecutiveAuthFailures')::integer, 0) + 1), true),
+                  '{deactivationReason}',
+                  CASE WHEN COALESCE(("metadata"->>'consecutiveAuthFailures')::integer, 0) + 1 >= :threshold
+                    THEN to_jsonb(CAST(:reason AS text))
+                    ELSE COALESCE("metadata"->'deactivationReason', 'null'::jsonb) END, true),
+                "isActive" = CASE
+                  WHEN COALESCE(("metadata"->>'consecutiveAuthFailures')::integer, 0) + 1 >= :threshold
+                    THEN false ELSE "isActive" END,
+                "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = :connectionId
+          RETURNING ("metadata"->>'consecutiveAuthFailures')::integer AS failures`,
+        {
+          replacements: {
+            connectionId,
+            threshold: AUTH_FAILURE_DEACTIVATION_THRESHOLD,
+            reason: DEACTIVATION_REASON.AUTH_FAILURE,
+          },
+          transaction: null,
+        },
+      );
+      const failures = (rows as Array<{ failures: number }>)[0]?.failures;
+      if (failures && failures >= AUTH_FAILURE_DEACTIVATION_THRESHOLD) {
         logger.info(
           `[${this.metadata.name}] Connection ${connectionId} deactivated after ${failures} consecutive auth failures`,
         );
       }
-
-      this.writeAuthMetadata({ connection, patch });
-      // `{ transaction: null }` bypasses the ambient CLS transaction: an auth
-      // failure surfaces while a sync is being rolled back, so this write must
-      // commit independently or the failure count (and deactivation) would be
-      // undone by that rollback.
-      await connection.save({ transaction: null });
     } catch (metaError) {
       logger.error({
         message: `[${this.metadata.name}] Failed to update auth failure metadata:`,
@@ -204,16 +216,19 @@ export abstract class BaseBankDataProvider {
    */
   private async resetAuthFailures(connectionId: string): Promise<void> {
     try {
-      const connection = await this.getConnection(connectionId);
-      const consecutiveAuthFailures = (connection.metadata as AuthTrackingMetadata | null)?.consecutiveAuthFailures;
-
-      if (consecutiveAuthFailures) {
-        this.writeAuthMetadata({ connection, patch: { consecutiveAuthFailures: 0 } });
-        // Commit outside any ambient sync transaction.
-        await connection.save({ transaction: null });
-      }
-    } catch {
-      // Non-critical, ignore
+      await dbConnection.sequelize.query(
+        `UPDATE "BankDataProviderConnections"
+            SET "metadata" = jsonb_set(COALESCE("metadata", '{}'::jsonb), '{consecutiveAuthFailures}', '0'::jsonb, true),
+                "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = :connectionId
+            AND COALESCE(("metadata"->>'consecutiveAuthFailures')::integer, 0) <> 0`,
+        { replacements: { connectionId }, transaction: null },
+      );
+    } catch (error) {
+      logger.warn(`[${this.metadata.name}] Failed to reset auth failure count`, {
+        connectionId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
@@ -303,9 +318,19 @@ export abstract class BaseBankDataProvider {
     await setAccountSyncStatus({ accountId: systemAccountId, status: SyncStatus.SYNCING, userId });
 
     try {
-      const result = await work();
-
-      await this.updateLastSync(connectionId);
+      // The link is re-checked under the row lock only after every fetch: an unlink that
+      // committed meanwhile rolls back all rows this sync wrote.
+      const result = await withTransaction(async () => {
+        const synced = await work();
+        if (!(await lockLinkedBankAccount({ accountId: systemAccountId, connectionId }))) {
+          throw new AccountUnlinkedDuringSyncError({
+            message: t({ key: 'bankDataProviders.accountNotLinkedToConnection' }),
+            code: API_ERROR_CODES.notFound,
+          });
+        }
+        await this.updateLastSync(connectionId);
+        return synced;
+      })();
 
       await linkAndEmitSyncedTransactions({
         userId,
@@ -314,10 +339,32 @@ export abstract class BaseBankDataProvider {
         extraAutoLinkCandidateIds: result.extraAutoLinkCandidateIds,
       });
 
+      await runPendingLinkAbsorb({ accountId: systemAccountId, userId });
+      await stampBankHistorySeam({ accountId: systemAccountId });
+
       await setAccountSyncStatus({ accountId: systemAccountId, status: SyncStatus.COMPLETED, userId });
 
       return result;
     } catch (error) {
+      if (error instanceof AccountUnlinkedDuringSyncError) {
+        logger.info('[Bank Sync] Account unlinked during sync, its rows rolled back', {
+          accountId: systemAccountId,
+          connectionId,
+        });
+        // Outside the ambient transaction: it rolls back, so a COMPLETED deferred to its commit never lands.
+        try {
+          await runOutsideTransaction(() =>
+            setAccountSyncStatus({ accountId: systemAccountId, status: SyncStatus.COMPLETED, userId }),
+          );
+        } catch (statusError) {
+          logger.warn('[Bank Sync] Failed to mark the unlinked account COMPLETED', {
+            accountId: systemAccountId,
+            connectionId,
+            error: statusError instanceof Error ? statusError.message : String(statusError),
+          });
+        }
+        throw error;
+      }
       if (error instanceof ServiceUnavailableError) {
         // An unreachable bank provider is an expected outage, so it stays out of Sentry.
         logger.info('[Bank Sync] Bank provider unavailable, sync skipped', {
@@ -451,6 +498,8 @@ export abstract class BaseBankDataProvider {
     userId: number;
     from: Date;
     to: Date;
+    /** "All available": `from` is only a floor, so the provider may stop once the account's history ends. */
+    allHistory?: boolean;
   }): Promise<LoadTransactionsForPeriodResult>;
 
   /**

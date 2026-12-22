@@ -1,0 +1,140 @@
+{
+  "calendar": {
+    "title": "Calendar",
+    "nav": {
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "today": "Today"
+    },
+    "scope": {
+      "allAccounts": "All accounts",
+      "accounts": "{count} account | {count} accounts"
+    },
+    "attention": {
+      "trigger": "{count} needs attention | {count} need attention",
+      "lowBalanceTitle": "Low balance",
+      "lowBalance": "{account} may go below 0 on {date} · after {name} {amount}"
+    },
+    "groups": {
+      "overdue": "Overdue"
+    },
+    "item": {
+      "overdueSince": "Overdue since {date}",
+      "recurring": "Recurring",
+      "transferTargetPayment": "{name} payment",
+      "transferTargetIncome": "From {name}"
+    },
+    "grid": {
+      "more": "+{count} more",
+      "itemsCount": "No items | {count} item | {count} items",
+      "hasOverdue": "Overdue",
+      "showWeek": "Show week",
+      "showMonth": "Show month",
+      "balance": "Balance",
+      "expectedBalance": "Expected balance"
+    },
+    "summary": {
+      "income": "In",
+      "expense": "Out",
+      "toCome": "To come",
+      "net": "Net so far",
+      "planned": "Still planned",
+      "monthEnd": "Balance at month end"
+    },
+    "feed": {
+      "loadMore": "Show later days",
+      "loadEarlier": "Show earlier days",
+      "loadEarlierError": "Earlier days couldn't load"
+    },
+    "panel": {
+      "today": "Today",
+      "inDays": "in {count} day | in {count} days",
+      "daysAgo": "{count} day ago | {count} days ago",
+      "balanceAtEndOfDay": "Balance at end of day · {scope}",
+      "expectedBalance": "Expected balance after this day · {scope}",
+      "dayTotal": "Day total",
+      "empty": "Nothing on this day",
+      "addTransaction": "Add transaction on this day",
+      "toggle": "Day details",
+      "open": "Open day details",
+      "collapse": "Collapse day details",
+      "resize": "Resize day details"
+    },
+    "actions": {
+      "markPaid": "Mark as paid",
+      "skip": "Skip",
+      "link": "Link transaction",
+      "openDetails": "Open details",
+      "openRecurring": "Open recurring payment"
+    },
+    "notifications": {
+      "periodSkipped": "Payment skipped",
+      "skipFailed": "Couldn't skip the payment",
+      "transactionLinked": "Transaction linked",
+      "linkFailed": "Couldn't link the transaction",
+      "transferLoadFailed": "Couldn't load the other side of this transfer"
+    },
+    "empty": {
+      "title": "No accounts to show",
+      "description": "The calendar works with your regular cash accounts. Add one to see your spending, upcoming payments and balance forecast.",
+      "action": "Go to accounts"
+    },
+    "loadError": "Couldn't load the calendar",
+    "truncatedHint": "Some months have too many transactions to load, so totals and the list may be incomplete.",
+    "excludedAccountsHint": "{count} account left out of the total: no exchange rate | {count} accounts left out of the total: no exchange rate",
+    "secondaryLoadError": "Some upcoming items or warnings couldn't load",
+    "settings": {
+      "title": "Calendar settings",
+      "money": "Money",
+      "events": "Events",
+      "layers": {
+        "pastTransactions": {
+          "label": "Past transactions"
+        },
+        "recurringPayments": {
+          "label": "Recurring payments"
+        },
+        "plannedPayments": {
+          "label": "Planned payments"
+        },
+        "expectedBalance": {
+          "label": "Expected balance",
+          "hint": "Shown when accounts are picked"
+        },
+        "lowBalanceWarnings": {
+          "label": "Low-balance warnings"
+        },
+        "goalDeadlines": {
+          "label": "Goal deadlines"
+        },
+        "trackers": {
+          "label": "Trackers",
+          "hint": "Drawn across their date range"
+        },
+        "reminders": {
+          "label": "Reminders",
+          "hint": "Weekly, monthly, quarterly and yearly tag reminders"
+        }
+      },
+      "dividends": {
+        "label": "Dividends",
+        "hint": "Coming with dividend tracking",
+        "soon": "Soon"
+      },
+      "savedNote": "Saved to your account, so it applies on every device."
+    },
+    "events": {
+      "goalDeadline": "Goal deadline",
+      "goalDeadlineProgress": "Goal deadline · {percent}% saved",
+      "tracker": "Tracker · {range}",
+      "reminder": {
+        "weekly": "Weekly tag reminder",
+        "monthly": "Monthly tag reminder",
+        "quarterly": "Quarterly tag reminder",
+        "yearly": "Yearly tag reminder"
+      }
+    }
+  }
+}

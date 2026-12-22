@@ -10,7 +10,7 @@ export const getAccountTool = defineTool({
   toolset: 'core',
   access: 'read',
   description:
-    'Read one account: balances (original and base currency), opening balance, credit limit, category, status, bank link and logo, plus transactionCount, the number of transactions the account holds (null for an account shared with the user). Use it before update_account or delete_account.',
+    'Read one account: balances (original and base currency), opening balance, credit limit, category, status, externalUrl, bank link (bankSeamAt: on a bank-connected account, the start of the day from which the bank owns the balance; hand-entered transactions there never change the current balance, and those before it move the opening balance) and logo, plus transactionCount, the number of transactions the account holds (null for an account shared with the user). Use it before update_account or delete_account.',
   input: {
     accountId: recordId().describe('ID of the account to read.'),
   },

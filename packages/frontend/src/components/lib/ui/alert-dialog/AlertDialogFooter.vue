@@ -10,7 +10,7 @@ const props = defineProps({
 </script>
 
 <template>
-  <div :class="cn('mt-3.5 flex flex-col space-y-2 sm:flex-row sm:justify-end sm:space-y-0 sm:space-x-2', props.class)">
+  <div :class="cn('flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end', props.class)">
     <slot />
   </div>
 </template>

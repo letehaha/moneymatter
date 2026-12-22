@@ -1,6 +1,9 @@
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 
 import { validateFileBuffer } from './file-validator';
+
+const HEIC_REFUSAL = t({ key: 'statementParser.heicNotSupported' });
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]);
@@ -29,7 +32,7 @@ describe('validateFileBuffer', () => {
     const result = validateFileBuffer({ buffer: heif({ brand }), allowImages: true });
 
     expect(result).toMatchObject({ valid: false, error: { code: 'UNSUPPORTED_TYPE' } });
-    expect(!result.valid && result.error.message).toBe('statementParser.heicNotSupported');
+    expect(!result.valid && result.error.message).toBe(HEIC_REFUSAL);
   });
 
   it('gives the generic refusal for another binary type', () => {
@@ -38,6 +41,6 @@ describe('validateFileBuffer', () => {
       allowImages: true,
     });
 
-    expect(!result.valid && result.error.message).not.toBe('statementParser.heicNotSupported');
+    expect(!result.valid && result.error.message).not.toBe(HEIC_REFUSAL);
   });
 });

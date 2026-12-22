@@ -32,6 +32,8 @@
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
+    "hideAmounts": "Hide amounts",
+    "resize": "Resize sidebar",
     "settings": {
       "title": "Pengaturan",
       "sections": {
@@ -42,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Sembunyikan saldo nol",
         "description": "Sembunyikan akun dan grup dengan saldo nol"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -54,6 +60,7 @@
       "noPortfolios": "Belum ada portofolio",
       "ventures": "Ventura",
       "cars": "Mobil",
+      "assets": "Assets",
       "loans": "Pinjaman",
       "collapseNavigation": "Ciutkan navigasi",
       "viaHousehold": "Dibagikan melalui rumah tangga {handle}",
@@ -93,6 +100,11 @@
       "allSkipped": "AI tidak dapat mengategorikan {count} transaksi dengan yakin",
       "queued": "Menunggu untuk mulai...",
       "transactions": "transaksi"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

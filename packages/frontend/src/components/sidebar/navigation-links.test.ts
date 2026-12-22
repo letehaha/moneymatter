@@ -69,11 +69,11 @@ describe('NavigationLinks (bottom nav)', () => {
     const { wrapper, router } = await mountNav({ path: '/chat' });
     const chatLink = () => wrapper.find('a[aria-label="AI chat"]');
 
-    expect(chatLink().find('span').classes()).toContain('bg-primary/10');
+    expect(chatLink().find('span').classes()).toContain('nav-item-active');
 
     await router.push('/analytics');
     await flushPromises();
 
-    expect(chatLink().find('span').classes()).not.toContain('bg-primary/10');
+    expect(chatLink().find('span').classes()).not.toContain('nav-item-active');
   });
 });

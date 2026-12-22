@@ -73,7 +73,7 @@ export async function proposeToolCall({
       await assertNoTwinLegUpdate({ userId: ctx.run.user.id, threadId: ctx.run.threadId, args });
     }
     // An amount without its currency (or the reverse) fails at approval, so the model passes the other half now.
-    if (entry.name === 'update_subscription') {
+    if (entry.name === 'update_recurring_payment') {
       await assertSubscriptionAmountHasCurrency({ userId: ctx.run.user.id, args });
     }
 

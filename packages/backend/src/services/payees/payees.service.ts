@@ -1,6 +1,6 @@
 import {
   CATEGORIZATION_MODE,
-  type EntityLogoPayload,
+  type EntityLogoWritePayload,
   type PayeeLookupItem,
   type PayeeSortBy,
   type PayeeSortDir,
@@ -11,7 +11,6 @@ import {
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
-import Categories from '@models/categories.model';
 import { connection } from '@models/connection';
 import PayeeAliases from '@models/payee-aliases.model';
 import PayeeTags from '@models/payee-tags.model';
@@ -26,10 +25,13 @@ import {
   clearManualLogoFields,
   enqueueLogoResolution,
   enqueueLogoResolutionAfterCommit,
-  resolveManualLogoFields,
+  applyManualLogoWrite,
 } from '@services/brand-logos';
+import { assertCategoryOwnedByUser } from '@services/categories/owned-category';
+import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { excludeFromStatsSql } from '@services/stats/stats-transactions';
+import { rewriteSubscriptionPayeeRules } from '@services/subscriptions/rewrite-payee-rules';
 import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 import { pauseAutomationsReferencing, rewriteAutomationRef } from '@services/transaction-automations/references';
 import { Op, QueryTypes } from 'sequelize';
@@ -42,22 +44,6 @@ import { getPayeeStatsMap, PayeeStatsRow } from './payee-stats';
 const MAX_LIST_LIMIT = 200;
 const DEFAULT_LIST_LIMIT = 50;
 const AUTOCOMPLETE_LIMIT = 20;
-
-async function assertCategoryOwnedByUser({
-  userId,
-  categoryId,
-}: {
-  userId: number;
-  categoryId: string;
-}): Promise<void> {
-  const category = await Categories.findOne({
-    where: { id: categoryId, userId },
-    attributes: ['id'],
-  });
-  if (!category) {
-    throw new ValidationError({ message: t({ key: 'payees.defaultCategoryNotOwned' }) });
-  }
-}
 
 /**
  * Lazy-on-read logo backfill for Payees with `logoSource IS NULL`.
@@ -114,7 +100,7 @@ const SORT_COLUMN_BY_KEY: Record<PayeeSortBy, string> = {
   // expect when they pick "Name" from the sort menu.
   name: 'LOWER(p."name")',
   transactionCount: 's."transactionCount"',
-  netFlow: 's."netFlowRefCents"',
+  netFlow: 's."netFlowRef"',
   lastSeen: 's."lastSeenAt"',
   // Scalar subquery rather than a join so it cannot multiply the rows the
   // LIMIT/OFFSET pagination counts.
@@ -207,7 +193,7 @@ export const listPayees = withTransaction(
                         THEN -t."refAmount"
                         ELSE t."refAmount"
                    END
-                 ) AS "netFlowRefCents",
+                 ) AS "netFlowRef",
                  MAX(t."time") AS "lastSeenAt"
             FROM real_transactions t
             JOIN "Accounts" a ON a.id = t."accountId"
@@ -300,7 +286,7 @@ const addPayeeTags = async ({ payeeId, tagIds }: { payeeId: string; tagIds: stri
   );
 };
 
-interface CreatePayeeParams extends EntityLogoPayload {
+interface CreatePayeeParams extends EntityLogoWritePayload {
   userId: number;
   name: string;
   defaultCategoryId?: string | null;
@@ -321,6 +307,7 @@ export const createPayee = withTransaction(
     logoInitials,
     logoColor,
     logoIcon,
+    logoImage,
   }: CreatePayeeParams): Promise<Payees> => {
     const { display, normalized } = parsePayeeName({ raw: name, emptyMessageKey: 'payees.nameRequired' });
 
@@ -356,7 +343,7 @@ export const createPayee = withTransaction(
       // A supplied logo value is a manual override (`logoSource: 'manual'` makes
       // the resolver treat it as authoritative); null keys on create change
       // nothing, so they resolve to no writes and the resolver stays in charge.
-      ...resolveManualLogoFields({ input: { logoDomain, logoInitials, logoColor, logoIcon } }),
+      ...(await applyManualLogoWrite({ write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage } })),
     });
     await addPayeeTags({ payeeId: created.id, tagIds: defaultTagIds ?? [] });
     // Covers both the manual POST /payees route and the YNAB import loop.
@@ -385,7 +372,7 @@ export const getPayee = withTransaction(
   },
 );
 
-interface UpdatePayeeParams extends EntityLogoPayload {
+interface UpdatePayeeParams extends EntityLogoWritePayload {
   userId: number;
   id: string;
   name?: string;
@@ -416,6 +403,7 @@ export const updatePayee = withTransaction(
     logoInitials,
     logoColor,
     logoIcon,
+    logoImage,
   }: UpdatePayeeParams): Promise<Payees> => {
     const payee = await loadPayeeOrThrow({ userId, id });
 
@@ -477,8 +465,8 @@ export const updatePayee = withTransaction(
     // or a payload that just re-states the stored values → no writes, so the
     // background resolver keeps ownership of the logo.
     payee.set(
-      resolveManualLogoFields({
-        input: { logoDomain, logoInitials, logoColor, logoIcon },
+      await applyManualLogoWrite({
+        write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage },
         stored: payee,
       }),
     );
@@ -506,7 +494,7 @@ interface ResetPayeeLogoParams {
  */
 export const resetPayeeLogo = withTransaction(async ({ userId, id }: ResetPayeeLogoParams): Promise<Payees> => {
   const payee = await loadPayeeOrThrow({ userId, id });
-  clearManualLogoFields({ instance: payee });
+  await clearManualLogoFields({ instance: payee });
   await payee.save();
   enqueueLogoResolutionAfterCommit({ entity: 'payee', id });
   return loadPayeeOrThrow({ userId, id });
@@ -520,6 +508,8 @@ interface DeletePayeeParams {
 export const deletePayee = withTransaction(async ({ userId, id }: DeletePayeeParams): Promise<void> => {
   const payee = await loadPayeeOrThrow({ userId, id });
   await pauseAutomationsReferencing({ userId, refType: 'payee', refId: payee.id, label: payee.name });
+  await rewriteSubscriptionPayeeRules({ userId, payeeIds: [payee.id], replacementId: null });
+  await deleteLogoImage({ id: payee.logoImageId });
   // FK `SET NULL` on `Transactions.payeeId` unlinks transactions automatically.
   // Aliases cascade-delete via FK.
   await Payees.destroy({ where: { id, userId } });
@@ -561,6 +551,7 @@ export const mergePayees = withTransaction(
     // the FK SET NULL would otherwise silently drop the reference.
     await Subscriptions.update({ payeeId: target.id }, { where: { userId, payeeId: source.id } });
     await TransactionTemplates.update({ payeeId: target.id }, { where: { userId, payeeId: source.id } });
+    await rewriteSubscriptionPayeeRules({ userId, payeeIds: [source.id], replacementId: target.id });
 
     await rewriteAutomationRef({ userId, refType: 'payee', from: source.id, to: target.id });
 
@@ -596,6 +587,7 @@ export const mergePayees = withTransaction(
     // rule survives the merge.
     await addPayeeTags({ payeeId: target.id, tagIds: (source.defaultTags ?? []).map((tag) => tag.id) });
 
+    await deleteLogoImage({ id: source.logoImageId });
     await Payees.destroy({ where: { id: source.id, userId } });
     return loadPayeeOrThrow({ userId, id: target.id });
   },

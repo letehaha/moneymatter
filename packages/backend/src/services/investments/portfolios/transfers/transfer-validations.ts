@@ -1,4 +1,3 @@
-import { ACCOUNT_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -58,18 +57,20 @@ export async function findAccountOrThrow({
   });
 }
 
-/** A cash transfer writes a real row on the account, which a bank-linked account takes only from its sync. */
-export function assertAccountNotBankLinked({ account }: { account: { type: ACCOUNT_TYPES } }): void {
-  if (account.type !== ACCOUNT_TYPES.system) {
-    throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
-  }
-}
-
+/** The currency of a portfolio cash movement. Portfolios are ISO-only, so a custom currency is rejected with 422. */
 export async function findCurrencyOrThrow({ currencyCode }: { currencyCode: string }): Promise<Currencies> {
-  return findOrThrowNotFound({
+  const currency = await findOrThrowNotFound({
     query: Currencies.findByPk(currencyCode),
     message: t({ key: 'investments.currencyNotFound' }),
   });
+
+  if (currency.isCustom) {
+    throw new ValidationError({
+      message: t({ key: 'investments.customCurrencyNotSupported', variables: { code: currencyCode } }),
+    });
+  }
+
+  return currency;
 }
 
 export function negateAmount({ amount }: { amount: string }): string {
@@ -166,6 +167,7 @@ export async function computeRefAmount({
     baseCode: currencyCode,
     quoteCode: baseCurrencyCode,
     userId,
+    definitionOwnerUserId: userId,
     date: new Date(date),
   });
 }

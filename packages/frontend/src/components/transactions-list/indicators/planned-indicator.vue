@@ -1,6 +1,6 @@
 <template>
-  <TooltipProvider v-if="marker" :delay-duration="0">
-    <Tooltip>
+  <TooltipProvider v-if="markers.length" :delay-duration="0">
+    <Tooltip v-for="marker in markers" :key="marker.label">
       <TooltipTrigger as-child>
         <div
           :class="
@@ -26,7 +26,7 @@ import { isPlanMatchWindowExpired, planExpiredDays } from '@/common/utils/planne
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
 import { TransactionModel } from '@bt/shared/types';
-import { CalendarClockIcon, CalendarX2Icon, CircleCheckIcon, HourglassIcon } from '@lucide/vue';
+import { CalendarClockIcon, CalendarX2Icon, CircleCheckIcon, HourglassIcon, MergeIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -89,4 +89,18 @@ const marker = computed(() => {
 
   return null;
 });
+
+// A pending bank row can carry a merge, so this marker sits beside the pending one.
+const matchMarker = computed(() =>
+  props.transaction.manualMatch
+    ? {
+        icon: MergeIcon,
+        className: 'border-border text-muted-foreground',
+        label: t('transactions.manualMatch.tooltip'),
+        tooltip: t('transactions.manualMatch.tooltip'),
+      }
+    : null,
+);
+
+const markers = computed(() => [marker.value, matchMarker.value].filter((item) => item !== null));
 </script>

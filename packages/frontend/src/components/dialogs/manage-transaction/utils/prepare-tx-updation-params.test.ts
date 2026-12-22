@@ -15,11 +15,13 @@ import {
   buildSystemExpenseTransaction,
   buildSystemIncomeTransaction,
   buildSystemTransferExpenseTransaction,
+  buildSystemTransferOppositeTransaction,
   getUah2Account,
   getUahAccount,
+  getUsdAccount,
 } from '@tests/mocks';
 
-import { FORM_TYPES, UI_FORM_STRUCT } from '../types';
+import { FORM_TYPES, type FormLoanPayment, UI_FORM_STRUCT } from '../types';
 import { prepareTxUpdationParams } from './prepare-tx-updation-params';
 
 const buildBaseFormMock = (
@@ -64,7 +66,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: transactionMock,
           linkedTransaction: null,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: true,
           isOriginalRefundsOverriden: false,
         }),
@@ -96,7 +98,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: transactionMock,
           linkedTransaction: null,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: true,
           isOriginalRefundsOverriden: false,
         }),
@@ -134,7 +136,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: transactionMock,
           linkedTransaction: null,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: true,
           isOriginalRefundsOverriden: false,
         }),
@@ -157,6 +159,17 @@ describe('prepareTxUpdationParams', () => {
   });
 
   describe('loan transfer nature handling', () => {
+    const transferLoanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const buildTransferLoan = (
+      overrides: Partial<Extract<FormLoanPayment, { kind: 'same-currency' }>> = {},
+    ): FormLoanPayment => ({
+      kind: 'same-currency',
+      account: transferLoanAccount,
+      principal: 1800,
+      interest: null,
+      ...overrides,
+    });
+
     beforeEach(() => {
       sourceAccount = getUahAccount();
     });
@@ -178,7 +191,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: transferTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -206,13 +219,239 @@ describe('prepareTxUpdationParams', () => {
         transaction: loanPaymentTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
 
       expect(result.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
       expect(result.destinationAccountId).toBe(loanAccount.id);
+    });
+
+    it('sends the category of a loan payment and none for a plain transfer', () => {
+      const category = USER_CATEGORIES[0]!;
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const buildForm = ({ toAccount }: { toAccount: AccountModel }): UI_FORM_STRUCT => ({
+        ...buildBaseFormMock(loanPaymentTx),
+        category,
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2000,
+        targetAmount: 2000,
+        toAccount,
+      });
+      const update = ({ form, transaction }: { form: UI_FORM_STRUCT; transaction: TransactionModel }) =>
+        prepareTxUpdationParams({
+          form,
+          transaction,
+          linkedTransaction: null,
+          isTransferTx: true,
+          isRecordBankLocked: false,
+          isCurrenciesDifferent: false,
+          isOriginalRefundsOverriden: false,
+        });
+
+      const loanResult = update({
+        form: buildForm({ toAccount: getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel }),
+        transaction: loanPaymentTx,
+      });
+      expect(loanResult.categoryId).toBe(category.id);
+
+      const plainResult = update({
+        form: buildForm({ toAccount: getUah2Account() as AccountModel }),
+        transaction: buildSystemTransferExpenseTransaction(),
+      });
+      expect(plainResult).not.toHaveProperty('categoryId');
+    });
+
+    it('omits destinationAmount on a same-currency loan payment so the backend keeps its principal', () => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan });
+      const loanLeg = buildSystemTransferOppositeTransaction({
+        transferId: loanPaymentTx.transferId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        currencyCode: loanAccount.currencyCode!,
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2000,
+        toAccount: loanAccount as AccountModel,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        oppositeTransaction: loanLeg,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.amount).toBe(2500);
+      expect(result.destinationAccountId).toBe(loanAccount.id);
+      expect(result).not.toHaveProperty('destinationAmount');
+    });
+
+    it('sends the amount as destinationAmount when the stored loan leg moves into another currency', () => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan });
+      const usdLoanLeg = buildSystemTransferOppositeTransaction({
+        transferId: loanPaymentTx.transferId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        currencyCode: 'USD',
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2000,
+        toAccount: loanAccount as AccountModel,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        oppositeTransaction: usdLoanLeg,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.destinationAccountId).toBe(loanAccount.id);
+      expect(result.destinationAmount).toBe(2500);
+    });
+
+    it('sends the loan principal on a same-currency loan payment when the form sets it', () => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2500,
+        toAccount: loanAccount as AccountModel,
+        loan: buildTransferLoan({ account: loanAccount as AccountModel }),
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.destinationAmount).toBe(1800);
+    });
+
+    it.each([
+      { stored: true, form: false, sent: false },
+      { stored: false, form: true, sent: true },
+      { stored: true, form: true, sent: undefined },
+      { stored: false, form: undefined, sent: undefined },
+    ])('sends countPrincipalAsSpending only when it changes (stored $stored, form $form)', ({ stored, form, sent }) => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        countPrincipalAsSpending: stored,
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2500,
+        toAccount: transferLoanAccount,
+        loan: buildTransferLoan({ countPrincipalAsSpending: form }),
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.countPrincipalAsSpending).toBe(sent);
+    });
+
+    it.each([
+      { loan: buildTransferLoan({ interest: 40 }), sent: 40 },
+      { loan: buildTransferLoan({ interest: null }), sent: null },
+      { loan: undefined, sent: undefined },
+    ])('sends loanInterest as $sent on a loan payment edit', ({ loan, sent }) => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2500,
+        toAccount: transferLoanAccount,
+        loan,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.loanInterest).toBe(sent);
+    });
+
+    it('sends the converted destinationAmount on a cross-currency loan payment', () => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan, currencyCode: 'EUR' });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 60,
+        toAccount: loanAccount as AccountModel,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: true,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.destinationAmount).toBe(60);
     });
 
     it('promotes a non-transfer transaction to transfer_to_loan when the destination is a loan account', () => {
@@ -232,7 +471,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -259,7 +498,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -287,7 +526,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: true,
+          isRecordBankLocked: true,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -317,7 +556,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: true,
+        isRecordBankLocked: true,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -350,7 +589,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: true,
+        isRecordBankLocked: true,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -390,7 +629,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: plannedTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: true,
+        isRecordBankLocked: true,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -424,7 +663,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -448,7 +687,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: plannedTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -473,7 +712,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: plannedTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -499,7 +738,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: true,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -530,7 +769,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: incomeTx,
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -563,7 +802,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -604,7 +843,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: incomeTx,
           linkedTransaction: null,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -619,6 +858,65 @@ describe('prepareTxUpdationParams', () => {
         transactionType: TRANSACTION_TYPES.expense,
         paymentType: incomeTx.paymentType,
         transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      });
+    });
+
+    it('income -> transfer from out of wallet keeps the row as income', () => {
+      const incomeTx = buildSystemIncomeTransaction({ accountId: destinationAccount.id });
+      const form: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(incomeTx),
+        type: FORM_TYPES.transfer,
+        account: OUT_OF_WALLET_ACCOUNT_MOCK,
+        amount: null,
+        targetAmount: 700,
+        toAccount: destinationAccount as AccountModel,
+      };
+
+      expect(
+        prepareTxUpdationParams({
+          form,
+          transaction: incomeTx,
+          linkedTransaction: null,
+          isTransferTx: true,
+          isRecordBankLocked: false,
+          isCurrenciesDifferent: true,
+          isOriginalRefundsOverriden: false,
+        }),
+      ).toMatchObject({
+        accountId: incomeTx.accountId,
+        amount: 700,
+        transactionType: TRANSACTION_TYPES.income,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+      });
+    });
+
+    it('expense -> transfer in one currency mirrors the edited amount onto the destination', () => {
+      const expenseTx = buildSystemExpenseTransaction({ accountId: sourceAccount.id });
+      const form: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(expenseTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2000,
+        toAccount: destinationAccount as AccountModel,
+      };
+
+      expect(
+        prepareTxUpdationParams({
+          form,
+          transaction: expenseTx,
+          linkedTransaction: null,
+          isTransferTx: true,
+          isRecordBankLocked: false,
+          isCurrenciesDifferent: false,
+          isOriginalRefundsOverriden: false,
+        }),
+      ).toMatchObject({
+        accountId: sourceAccount.id,
+        amount: 2500,
+        transactionType: TRANSACTION_TYPES.expense,
+        destinationAccountId: destinationAccount.id,
+        destinationAmount: 2500,
       });
     });
 
@@ -639,7 +937,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: null,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -676,7 +974,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: transferTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -706,7 +1004,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: outOfWalletTx,
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -748,7 +1046,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: true,
         }),
@@ -785,7 +1083,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: true,
         }),
@@ -829,7 +1127,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: true,
       });
@@ -856,7 +1154,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: true,
       });
@@ -882,7 +1180,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: buildSystemExpenseTransaction(),
           linkedTransaction: null,
           isTransferTx: false,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: true,
         });
@@ -969,7 +1267,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: true,
       });
@@ -995,7 +1293,7 @@ describe('prepareTxUpdationParams', () => {
         transaction: expenseTx,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: true,
       });
@@ -1028,7 +1326,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: linkedTx,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -1064,7 +1362,7 @@ describe('prepareTxUpdationParams', () => {
           transaction: expenseTx,
           linkedTransaction: linkedTx,
           isTransferTx: true,
-          isRecordExternal: false,
+          isRecordBankLocked: false,
           isCurrenciesDifferent: false,
           isOriginalRefundsOverriden: false,
         }),
@@ -1104,7 +1402,7 @@ describe('prepareTxUpdationParams', () => {
         transaction,
         linkedTransaction: null,
         isTransferTx: form.type === FORM_TYPES.transfer,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -1174,7 +1472,7 @@ describe('prepareTxUpdationParams', () => {
         transaction,
         linkedTransaction: null,
         isTransferTx: form.type === FORM_TYPES.transfer,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -1237,6 +1535,61 @@ describe('prepareTxUpdationParams', () => {
     });
   });
 
+  describe('linkedAssetId', () => {
+    const FLAT = 'flat' as RecordId;
+    const CAR = 'car' as RecordId;
+
+    const update = ({
+      saved,
+      picked,
+      type = FORM_TYPES.expense,
+      isRecordBankLocked = false,
+    }: {
+      saved: RecordId | null;
+      picked: RecordId | null;
+      type?: FORM_TYPES;
+      isRecordBankLocked?: boolean;
+    }) => {
+      const transaction = buildSystemExpenseTransaction({ linkedAssetId: saved });
+      const isTransferTx = type === FORM_TYPES.transfer;
+      return prepareTxUpdationParams({
+        form: {
+          ...buildBaseFormMock(transaction),
+          type,
+          account: getUahAccount() as AccountModel,
+          amount: transaction.amount,
+          toAccount: isTransferTx ? (getUah2Account() as AccountModel) : null,
+          targetAmount: isTransferTx ? transaction.amount : null,
+          linkedAssetId: picked,
+        },
+        transaction,
+        linkedTransaction: null,
+        isTransferTx,
+        isRecordBankLocked,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+    };
+
+    it.each([null, FLAT])('omits an unchanged link (%s)', (value) => {
+      expect(update({ saved: value, picked: value })).not.toHaveProperty('linkedAssetId');
+    });
+
+    it('sends a new, a replaced and a removed link', () => {
+      expect(update({ saved: null, picked: FLAT }).linkedAssetId).toBe(FLAT);
+      expect(update({ saved: FLAT, picked: CAR }).linkedAssetId).toBe(CAR);
+      expect(update({ saved: FLAT, picked: null }).linkedAssetId).toBeNull();
+    });
+
+    it('sends the link of a bank-locked row', () => {
+      expect(update({ saved: null, picked: FLAT, isRecordBankLocked: true }).linkedAssetId).toBe(FLAT);
+    });
+
+    it('omits a changed link from a transfer', () => {
+      expect(update({ saved: null, picked: FLAT, type: FORM_TYPES.transfer })).not.toHaveProperty('linkedAssetId');
+    });
+  });
+
   describe('external fields', () => {
     const update = ({ transaction, ...overrides }: { transaction: TransactionModel } & Partial<UI_FORM_STRUCT>) =>
       prepareTxUpdationParams({
@@ -1252,7 +1605,7 @@ describe('prepareTxUpdationParams', () => {
         transaction,
         linkedTransaction: null,
         isTransferTx: false,
-        isRecordExternal: false,
+        isRecordBankLocked: false,
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
       });
@@ -1295,6 +1648,242 @@ describe('prepareTxUpdationParams', () => {
 
       expect(result.externalUrl).toBe('https://x.example/1');
       expect(result.externalReference).toBe('REF-1');
+    });
+  });
+
+  describe('loan payment from an expense', () => {
+    const cashAccount = getUahAccount() as AccountModel;
+    const uahLoan = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const usdLoan = getUsdAccount({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const category = USER_CATEGORIES[1]!;
+
+    const buildLoanForm = ({
+      transaction,
+      ...overrides
+    }: Partial<UI_FORM_STRUCT> & { transaction: TransactionModel }): UI_FORM_STRUCT => ({
+      ...buildBaseFormMock(transaction),
+      category,
+      type: FORM_TYPES.expense,
+      account: cashAccount,
+      amount: transaction.amount,
+      tagIds: [],
+      payeeId: null,
+      ...overrides,
+    });
+
+    const sameCurrencyLoan = (
+      overrides: Partial<Extract<FormLoanPayment, { kind: 'same-currency' }>> = {},
+    ): FormLoanPayment => ({ kind: 'same-currency', account: uahLoan, principal: 800, interest: null, ...overrides });
+
+    const buildPair = ({ loan = uahLoan }: { loan?: AccountModel } = {}) => {
+      const cashLeg = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        accountId: cashAccount.id,
+        amount: 1000,
+        countPrincipalAsSpending: false,
+      });
+      const loanLeg = buildSystemTransferOppositeTransaction({
+        transferId: cashLeg.transferId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        accountId: loan.id,
+        currencyCode: loan.currencyCode,
+        amount: loan.currencyCode === cashAccount.currencyCode ? 800 : 25,
+        interestAmount: loan.currencyCode === cashAccount.currencyCode ? 100 : null,
+      });
+      return { cashLeg, loanLeg };
+    };
+
+    const update = ({
+      form,
+      transaction,
+      oppositeTransaction,
+      isRecordBankLocked = false,
+    }: {
+      form: UI_FORM_STRUCT;
+      transaction: TransactionModel;
+      oppositeTransaction?: TransactionModel;
+      isRecordBankLocked?: boolean;
+    }) =>
+      prepareTxUpdationParams({
+        form,
+        transaction,
+        oppositeTransaction,
+        linkedTransaction: null,
+        isTransferTx: false,
+        isRecordBankLocked,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: true,
+      });
+
+    it('promotes a plain expense, keeping its category, tags and payee', () => {
+      const transaction = buildSystemExpenseTransaction({ accountId: cashAccount.id, amount: 1000 });
+      const form = buildLoanForm({
+        transaction,
+        loan: sameCurrencyLoan({ interest: 100, countPrincipalAsSpending: false }),
+        tagIds: ['tag-1'],
+        payeeId: 'payee-1',
+        refundsTx: null,
+        refundedByTxs: null,
+        linkedAssetId: 'asset-1' as RecordId,
+      });
+
+      const result = update({ form, transaction });
+
+      expect(result).toMatchObject({
+        amount: 1000,
+        accountId: cashAccount.id,
+        transactionType: TRANSACTION_TYPES.expense,
+        categoryId: category.id,
+        tagIds: ['tag-1'],
+        payeeId: 'payee-1',
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: uahLoan.id,
+        destinationAmount: 800,
+        loanInterest: 100,
+        countPrincipalAsSpending: false,
+      });
+      for (const key of ['splits', 'linkedAssetId', 'refundsTargets', 'refundedByTxIds', 'originalAmount']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('promotes a bank-synced expense without sending its bank-owned fields', () => {
+      const transaction = buildExternalExpenseTransaction({ accountId: cashAccount.id, amount: 1000 });
+      const form = buildLoanForm({ transaction, loan: sameCurrencyLoan() });
+
+      const result = update({ form, transaction, isRecordBankLocked: true });
+
+      expect(result).toMatchObject({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: uahLoan.id,
+        destinationAmount: 800,
+        categoryId: category.id,
+      });
+      for (const key of ['amount', 'time', 'accountId', 'transactionType']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('does not resend an unchanged loan leg, interest or spending choice', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({
+        transaction: cashLeg,
+        loan: sameCurrencyLoan({ interest: 100, countPrincipalAsSpending: false }),
+      });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result).toMatchObject({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: uahLoan.id,
+      });
+      for (const key of ['destinationAmount', 'loanInterest', 'countPrincipalAsSpending']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('sends the kept principal with an edited amount so equal legs do not follow it', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, amount: 1200, loan: sameCurrencyLoan() });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.amount).toBe(1200);
+      expect(result.destinationAmount).toBe(800);
+    });
+
+    it.each([
+      { interest: 60, sent: 60 },
+      { interest: null, sent: null },
+    ])('sends a changed interest $interest as $sent', ({ interest, sent }) => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, loan: sameCurrencyLoan({ interest }) });
+
+      expect(update({ form, transaction: cashLeg, oppositeTransaction: loanLeg }).loanInterest).toBe(sent);
+    });
+
+    it('sends the principal when the payment moves to another loan', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const otherLoan = { ...uahLoan, id: 'other-loan' as RecordId };
+      const form = buildLoanForm({
+        transaction: cashLeg,
+        loan: sameCurrencyLoan({ account: otherLoan, interest: 100 }),
+      });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.destinationAccountId).toBe('other-loan');
+      expect(result.destinationAmount).toBe(800);
+    });
+
+    it('always sends the loan-side amount of a cross-currency payment with the amount', () => {
+      const { cashLeg, loanLeg } = buildPair({ loan: usdLoan });
+      const form = buildLoanForm({
+        transaction: cashLeg,
+        loan: { kind: 'cross-currency', account: usdLoan, amountApplied: 25 },
+      });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.destinationAmount).toBe(25);
+    });
+
+    it('sends no category for a payment saved without one', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, category: null, loan: sameCurrencyLoan() });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
+      expect(result).not.toHaveProperty('categoryId');
+    });
+
+    it('saves a plain expense without transfer fields once the loan link is removed', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, loan: { kind: 'removed' } });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+      expect(result.categoryId).toBe(category.id);
+      for (const key of ['destinationAccountId', 'destinationAmount', 'loanInterest', 'countPrincipalAsSpending']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+  });
+
+  describe('splits', () => {
+    it('sends every split with its tags, an emptied tag list as [], an unknown one as undefined', () => {
+      const transaction = buildSystemExpenseTransaction();
+      const form: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(transaction),
+        type: FORM_TYPES.expense,
+        account: getUahAccount() as AccountModel,
+        category: USER_CATEGORIES[0]!,
+        amount: transaction.amount,
+        splits: [
+          { id: 's1', category: USER_CATEGORIES[1]!, amount: 10, note: null, tagIds: ['t1'] },
+          { id: 's2', category: USER_CATEGORIES[0]!, amount: 5, tagIds: [] },
+          { id: 's3', category: USER_CATEGORIES[2]!, amount: 3 },
+        ],
+      };
+
+      const result = prepareTxUpdationParams({
+        form,
+        transaction,
+        linkedTransaction: null,
+        isTransferTx: false,
+        isRecordBankLocked: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.splits).toEqual([
+        { categoryId: USER_CATEGORIES[1]!.id, amount: 10, note: undefined, tagIds: ['t1'] },
+        { categoryId: USER_CATEGORIES[0]!.id, amount: 5, note: undefined, tagIds: [] },
+        { categoryId: USER_CATEGORIES[2]!.id, amount: 3, note: undefined },
+      ]);
+      expect(result.splits![2]!.tagIds).toBeUndefined();
     });
   });
 });

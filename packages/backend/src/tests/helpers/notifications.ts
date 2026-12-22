@@ -2,6 +2,7 @@ import {
   BroadcastSystemNotificationRequest,
   BroadcastSystemNotificationResponse,
   NotificationModel,
+  NotificationType,
 } from '@bt/shared/types';
 import * as helpers from '@tests/helpers';
 import { Response } from 'express';
@@ -136,4 +137,46 @@ export function adminBroadcastNotification<R extends boolean | undefined = false
     payload,
     raw,
   });
+}
+
+export async function createNotification<R extends boolean | undefined = undefined>({
+  payload,
+  raw,
+}: {
+  payload: {
+    type: NotificationType;
+    title: string;
+    message?: string;
+    payload?: Record<string, unknown>;
+    priority?: string;
+    expiresAt?: string;
+  };
+  raw?: R;
+}) {
+  return helpers.makeRequest<Omit<NotificationModel, 'userId'>, R>({
+    method: 'post',
+    url: '/notifications',
+    payload,
+    raw,
+  });
+}
+
+export async function registerDeviceToken<R extends boolean | undefined = false>({
+  payload,
+  raw,
+}: {
+  payload: Record<string, unknown>;
+  raw?: R;
+}) {
+  return helpers.makeRequest<void, R>({ method: 'post', url: '/notifications/device-tokens', payload, raw });
+}
+
+export async function unregisterDeviceToken<R extends boolean | undefined = false>({
+  token,
+  raw,
+}: {
+  token: string;
+  raw?: R;
+}) {
+  return helpers.makeRequest<void, R>({ method: 'delete', url: `/notifications/device-tokens/${token}`, raw });
 }

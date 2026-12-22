@@ -12,8 +12,16 @@
 /**
  * On-disk backup shape version. Restore hard-fails a manifest whose
  * `formatVersion` is greater than this (app too old for the backup).
+ *
+ * - 1: money columns are integer cents (BIGINT storage); trackers carry the older "budget" names.
+ * - 2: trackers use their current names; money is still integer cents.
+ * - 3: category trackers are rules trackers; money is still integer cents.
+ * - 4: money columns are exact decimal strings (DECIMAL storage) and the money
+ *   fields inside JSON columns are decimals. A version 1, 2 or 3 archive is
+ *   converted to this shape on restore.
+ * - 5: budget assignments carry `autoCover`, and a row may hold nothing else.
  */
-export const BACKUP_FORMAT_VERSION = 3;
+export const BACKUP_FORMAT_VERSION = 5;
 
 /**
  * Global-catalog subset embedded under `reference/`. Only the security
@@ -77,7 +85,13 @@ export type BackupRestoreWarningCode =
   | 'invalid_row_dropped'
   // A nullable foreign-key column pointed at data outside this backup; the column
   // was reset to null and the row kept.
-  | 'foreign_reference_nulled';
+  | 'foreign_reference_nulled'
+  // An HTTP rate source restored without its request headers; the user enters them again.
+  | 'rate_source_headers_dropped'
+  // An attachment row whose file is no longer stored under the restoring user (deleted
+  // since the backup, or the backup came from another account or server), or whose id
+  // another row already holds; the row was dropped.
+  | 'attachment_file_missing';
 
 /**
  * Built inside the restore worker, which has no request locale, so it carries
@@ -159,3 +173,32 @@ export interface BackupRestoreSseProgress {
   summary?: BackupRestoreSummary;
   error?: string;
 }
+
+/** `daily` comes from the nightly job; `pre-restore` is taken right before a restore from the list. */
+export type StoredBackupKind = 'daily' | 'pre-restore';
+
+/** How many stored backups of each kind are kept; the oldest beyond it are deleted. */
+export const STORED_BACKUP_RETENTION: Record<StoredBackupKind, number> = { daily: 7, 'pre-restore': 3 };
+
+/** A stored backup this old is deleted while its user's plan does not include backups. */
+export const STORED_BACKUP_MAX_AGE_DAYS = 30;
+
+export interface StoredBackup {
+  id: string;
+  kind: StoredBackupKind;
+  createdAt: string;
+  sizeBytes: number;
+}
+
+/** Tables the restore preview compares; the rest of the backup is restored without a preview. */
+export const BACKUP_PREVIEW_TABLES = ['transactions', 'accounts', 'payees', 'tags'] as const;
+export type BackupPreviewTable = (typeof BACKUP_PREVIEW_TABLES)[number];
+
+/** Current data measured against the backup, i.e. what a restore would undo. */
+export interface BackupPreviewTableDiff {
+  addedSinceBackup: number;
+  removedSinceBackup: number;
+  changedSinceBackup: number;
+}
+
+export type StoredBackupRestorePreview = Record<BackupPreviewTable, BackupPreviewTableDiff>;

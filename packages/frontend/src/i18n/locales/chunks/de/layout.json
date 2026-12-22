@@ -1,37 +1,39 @@
 {
   "navigation": {
     "dashboard": "Dashboard",
-    "accounts": "Accounts",
+    "accounts": "Konten",
     "accountsList": "Alle Konten",
     "investments": "Investments",
     "loans": "Kredite",
     "allTransactions": "Alle Transaktionen",
     "transactions": "Transaktionen",
     "transactionGroups": "Gruppen",
-    "trash": "Trash",
+    "trash": "Papierkorb",
     "analytics": "Analysen",
     "optimizations": "Optimierungen",
     "automations": "Automatisierungen",
     "accountDetails": "Kontodetails",
     "helpAndDocs": "Hilfe & Dokumentation",
     "community": "Community",
-    "logout": "Logout",
+    "logout": "Abmelden",
     "appVersion": "App-Version {version}",
-    "updateAvailable": "Update available",
+    "updateAvailable": "Update verfügbar",
     "updateToVersion": "Update · {version}",
     "settings": "Einstellungen",
     "planned": {
       "planned": "Geplant",
       "subscriptions": "Wiederkehrende Zahlungen",
       "budgets": "Tracker",
-      "goals": "Goals"
+      "goals": "Ziele"
     },
     "venture": "Beteiligungen",
     "budget": "Budget"
   },
   "sidebar": {
     "collapse": "Seitenleiste einklappen",
-    "expand": "Seitenleiste ausklappen",
+    "expand": "Seitenleiste aufklappen",
+    "hideAmounts": "Beträge ausblenden",
+    "resize": "Seitenleiste anpassen",
     "settings": {
       "title": "Einstellungen",
       "sections": {
@@ -42,10 +44,14 @@
       "hideZeroBalances": {
         "label": "Null-Salden ausblenden",
         "description": "Konten und Gruppen mit einem Saldo von null ausblenden"
+      },
+      "includeSharedInTotal": {
+        "label": "Geteilte Konten in Summe einbeziehen",
+        "description": "Zählt Konten, die mit dir geteilt wurden, zur Summe der Bankkonten"
       }
     },
     "accountsView": {
-      "title": "Accounts",
+      "title": "Konten",
       "bankAccounts": "Bankkonten",
       "newAccount": "Neues Konto",
       "newAccountsGroup": "Neue Kontengruppe",
@@ -54,10 +60,11 @@
       "noPortfolios": "Noch keine Portfolios",
       "ventures": "Beteiligungen",
       "cars": "Fahrzeuge",
+      "assets": "Vermögenswerte",
       "loans": "Kredite",
       "collapseNavigation": "Navigation einklappen",
-      "viaHousehold": "Shared via {handle}'s household",
-      "sharedBy": "Shared by {handle}",
+      "viaHousehold": "Geteilt über den Haushalt von {handle}",
+      "sharedBy": "Geteilt von {handle}",
       "needsReauthTooltip": "Verbindung abgelaufen. Verbinde dich erneut, um die Synchronisierung fortzusetzen."
     }
   },
@@ -78,7 +85,7 @@
       "synchronizing": "Wird synchronisiert...",
       "syncedTime": "Synchronisiert {time}",
       "connectBank": "Bank verbinden",
-      "syncingAccounts": "{count} Konten werden synchronisiert",
+      "syncingAccounts": "{count} Konto wird synchronisiert | {count} Konten werden synchronisiert",
       "stuck": "Synchronisierung hängt",
       "failed": "Synchronisierung fehlgeschlagen, einige Konten erfordern Aufmerksamkeit"
     },
@@ -93,6 +100,11 @@
       "allSkipped": "Die KI konnte die Transaktion nicht sicher kategorisieren | Die KI konnte keine der {count} Transaktionen sicher kategorisieren",
       "queued": "Wartet auf Start...",
       "transactions": "Transaktionen"
+    },
+    "holidayMode": {
+      "toggle": "Feiertagsmodus",
+      "playMusic": "Musik abspielen",
+      "pauseMusic": "Musik pausieren"
     }
   },
   "themeSelector": {
@@ -139,7 +151,7 @@
     "progress": "{current} von {total} synchronisiert",
     "progressPercentage": "{percentage}%",
     "statuses": {
-      "syncing": "Syncing",
+      "syncing": "Synchronisieren",
       "queued": "In Warteschlange",
       "synced": "Synchronisiert",
       "failed": "Fehlgeschlagen",
@@ -149,7 +161,7 @@
     "neverSynced": "Nie synchronisiert",
     "syncNowButton": "Jetzt synchronisieren",
     "noBankAccounts": "Keine Bankkonten verbunden",
-    "connectButton": "Connect",
+    "connectButton": "Verbinden",
     "retrySyncButton": "Synchronisierung wiederholen",
     "manageConnectionsButton": "Verbindungen verwalten",
     "needsReauthTitle": "Verbindungen müssen erneut hergestellt werden",
@@ -206,7 +218,7 @@
       "title": "Willkommen bei MoneyMatter",
       "subtitle": "Richte als Erstes dein erstes Konto ein",
       "createManualAccount": {
-        "title": "Create manual account",
+        "title": "Manuelles Konto erstellen",
         "description": "Verfolge Bargeld, Ersparnisse oder jedes andere Konto manuell"
       },
       "connectBank": {
@@ -236,7 +248,7 @@
             "title": "Analysen erkunden"
           },
           "ai-settings": {
-            "title": "AI features"
+            "title": "KI-Funktionen"
           },
           "sharing": {
             "title": "Freigabe & Haushalt"
@@ -325,7 +337,7 @@
           },
           "share-account": {
             "title": "Konto teilen",
-            "description": "Öffne ein beliebiges Konto und nutze die Teilen-Funktion, um einem einzelnen Benutzer Lese- oder Schreibzugriff zu gewähren."
+            "description": "Öffne ein beliebiges Konto und nutze die Aktion \"Teilen\", um einer einzelnen Person Lese- oder Bearbeitungszugriff zu gewähren."
           }
         },
         "ui": {
