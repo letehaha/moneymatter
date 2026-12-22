@@ -1,5 +1,6 @@
 import { FEATURES, PLAN_FEATURES, SEATS_BY_PLAN, STRIPE_PRICE_IDS, SUBSCRIPTION_STATUSES } from '@bt/shared/types';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import * as posthog from '@js/utils/posthog';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
 import * as sendEmailModule from '@services/email/send-email';
 import * as helpers from '@tests/helpers';
@@ -82,7 +83,7 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
     });
   });
 
-  it('mirrors Premium and shows it to iOS builds as Plus', async () => {
+  it('mirrors Premium, shows it to iOS builds as Plus and tracks how its trial ends', async () => {
     const userId = await getCurrentUserId();
     await helpers.sendBillingWebhook({ payload: helpers.buildStripeSubscriptionEvent({ userId }) });
     const res = await helpers.sendBillingWebhook({
@@ -117,6 +118,48 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       expect((await helpers.getUserInfo({ raw: true })).premiumOnSale).toBe(true);
     } finally {
       delete process.env.PREMIUM_ENABLED;
+    }
+
+    const trackSpy = jest.spyOn(posthog, 'trackEvent').mockReturnValue(undefined);
+    const report = async ({ subscriptionId, statuses }: { subscriptionId: string; statuses: string[] }) => {
+      trackSpy.mockClear();
+      for (const status of statuses) {
+        const { body } = await helpers.sendBillingWebhook({
+          payload: helpers.buildStripeSubscriptionEvent({
+            userId,
+            subscriptionId,
+            status,
+            priceId: STRIPE_PRICE_IDS.test.premium.month,
+            eventType: `customer.subscription.${status === 'canceled' ? 'deleted' : 'updated'}`,
+          }),
+        });
+        expect(body.outcome).toBe('processed');
+      }
+      return trackSpy.mock.calls.map(([{ event, properties }]) => [event, properties?.is_trial ?? properties?.outcome]);
+    };
+    try {
+      // A repeated status is not a second end or a second failure.
+      expect(
+        await report({
+          subscriptionId: 'sub_trial_unpaid',
+          statuses: ['trialing', 'trialing', 'active', 'past_due', 'past_due', 'canceled'],
+        }),
+      ).toEqual([
+        ['subscription_started', true],
+        ['subscription_trial_ended', 'active'],
+        ['subscription_payment_failed', undefined],
+      ]);
+      expect(trackSpy).toHaveBeenLastCalledWith({
+        userId,
+        event: 'subscription_payment_failed',
+        properties: { provider: 'stripe', tier: 'premium', billing_cycle: 'month' },
+      });
+      expect(await report({ subscriptionId: 'sub_trial_left', statuses: ['trialing', 'canceled'] })).toEqual([
+        ['subscription_started', true],
+        ['subscription_trial_ended', 'canceled'],
+      ]);
+    } finally {
+      trackSpy.mockRestore();
     }
   });
 

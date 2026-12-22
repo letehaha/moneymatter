@@ -4,10 +4,15 @@ import {
   MANAGED_SYNC_TRIAL_DAYS,
   PLANS,
   SUBSCRIPTION_STATUSES,
+  type SubscriptionStatus,
   TERMINAL_SUBSCRIPTION_STATUSES,
 } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
-import { trackSubscriptionStarted } from '@js/utils/posthog/events';
+import {
+  trackSubscriptionPaymentFailed,
+  trackSubscriptionStarted,
+  trackSubscriptionTrialEnded,
+} from '@js/utils/posthog/events';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
 import BillingWebhookEvents from '@models/billing-webhook-events.model';
 import FeatureUsages from '@models/feature-usages.model';
@@ -53,6 +58,7 @@ const findUserId = async ({ event }: { event: ParsedSubscriptionEvent }): Promis
 interface WebhookResult {
   outcome: WebhookOutcome;
   startedForUserId?: number;
+  statusChange?: { userId: number; from: SubscriptionStatus };
 }
 
 const handleBillingWebhookImpl = async ({ event }: { event: ParsedSubscriptionEvent }): Promise<WebhookResult> => {
@@ -103,9 +109,10 @@ const handleBillingWebhookImpl = async ({ event }: { event: ParsedSubscriptionEv
     providerUpdatedAt: event.providerUpdatedAt,
   };
   if (existing) {
+    const from = existing.status;
     await existing.update(fields);
     await requeueGifts({ userId });
-    return { outcome: 'processed' };
+    return { outcome: 'processed', ...(from !== event.status && { statusChange: { userId, from } }) };
   }
 
   if (event.provider === BILLING_PROVIDERS.stripe && event.status !== SUBSCRIPTION_STATUSES.canceled) {
@@ -156,8 +163,16 @@ const runInTransaction = async ({ event }: { event: ParsedSubscriptionEvent }): 
 };
 
 export const handleBillingWebhook = async ({ event }: { event: ParsedSubscriptionEvent }): Promise<WebhookOutcome> => {
-  const { outcome, startedForUserId } = await runInTransaction({ event });
+  const { outcome, startedForUserId, statusChange } = await runInTransaction({ event });
   // Tracked after commit so a rolled-back webhook never reports a conversion.
+  if (statusChange) {
+    const { provider, tier, billingCycle, status } = event;
+    const subscription = { userId: statusChange.userId, provider, tier, billingCycle };
+    if (statusChange.from === SUBSCRIPTION_STATUSES.trialing) {
+      trackSubscriptionTrialEnded({ ...subscription, outcome: status });
+    }
+    if (status === SUBSCRIPTION_STATUSES.past_due) trackSubscriptionPaymentFailed(subscription);
+  }
   if (startedForUserId) {
     trackSubscriptionStarted({
       userId: startedForUserId,

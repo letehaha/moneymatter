@@ -1,4 +1,4 @@
-import type { BillingCycle, BillingProvider, BillingTier } from '@bt/shared/types';
+import type { BillingCycle, BillingProvider, BillingTier, SubscriptionStatus } from '@bt/shared/types';
 
 import { trackEvent } from '../index';
 
@@ -27,5 +27,50 @@ export function trackSubscriptionStarted({
       billing_cycle: billingCycle,
       is_trial: isTrial,
     },
+  });
+}
+
+/**
+ * Track the end of a free trial. An `active` outcome comes about an hour before Stripe charges the card:
+ * a trial paid only if no `subscription_payment_failed` follows.
+ */
+export function trackSubscriptionTrialEnded({
+  userId,
+  provider,
+  tier,
+  billingCycle,
+  outcome,
+}: {
+  userId: string | number;
+  provider: BillingProvider;
+  tier: BillingTier;
+  billingCycle: BillingCycle;
+  outcome: SubscriptionStatus;
+}): void {
+  trackEvent({
+    userId,
+    event: 'subscription_trial_ended',
+    properties: { provider, tier, billing_cycle: billingCycle, outcome },
+  });
+}
+
+/**
+ * Track a charge that failed: the first one after a trial, or a renewal.
+ */
+export function trackSubscriptionPaymentFailed({
+  userId,
+  provider,
+  tier,
+  billingCycle,
+}: {
+  userId: string | number;
+  provider: BillingProvider;
+  tier: BillingTier;
+  billingCycle: BillingCycle;
+}): void {
+  trackEvent({
+    userId,
+    event: 'subscription_payment_failed',
+    properties: { provider, tier, billing_cycle: billingCycle },
   });
 }
