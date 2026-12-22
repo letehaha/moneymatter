@@ -139,7 +139,7 @@ const COMPARISON = [
     icon: 'wallet',
     competitor: 'A Budget Planner with a budget for each category and a cash-flow forecast',
     moneymatter:
-      'A budget with a line per category that resets monthly, weekly or on a schedule you pick, with rollover and goals. No balance forecast. Budgets in a .mny file are not imported',
+      'A budget with a line per category that resets monthly, weekly or on a schedule you pick, with rollover and goals. A cash forecast shows the closing balance of the current period only. Budgets in a .mny file are not imported',
   },
   {
     feature: 'Bills and recurring payments',
@@ -154,7 +154,7 @@ const COMPARISON = [
     competitor:
       'A Portfolio Manager for stocks, funds, bonds and employee stock options, with cost-basis lots and capital-gains reports. Online quotes ended in January 2011, so prices in Money Plus Sunset are typed in by hand',
     moneymatter:
-      'Stocks, ETFs and crypto, with stock and ETF prices updated once a day and crypto hourly. The cost basis of a holding is its average cost. Open lots are shown first in, first out, and you cannot choose which lot a sale uses. Realized and unrealized return is shown per holding. No capital-gains report. No bonds, mutual funds or options. Investment accounts in a .mny file are not imported',
+      'Stocks, ETFs and crypto, with stock and ETF prices updated once a day and crypto hourly. The cost basis of a holding is its average cost. Open lots are shown first in, first out, and you cannot choose which lot a sale uses. Realized and unrealized return is shown per holding. No capital-gains report. No options. Bonds and mutual funds have no market prices: on the Plus plan you add them as custom investments and enter the prices yourself. Investment accounts in a .mny file are not imported',
   },
   {
     feature: 'Loans',
@@ -162,7 +162,7 @@ const COMPARISON = [
     competitor:
       'Loan and mortgage accounts with an amortization schedule that splits each payment into principal and interest, plus a Debt Reduction Planner',
     moneymatter:
-      'Mortgage, auto, student and personal loans with a projected payoff date, the interest still to pay, and what an overpayment changes. A month-by-month balance projection on a chart. No amortization table, and no principal and interest split per payment. Interest paid so far is an estimate. No planner across several debts. Loan accounts in a .mny file are not imported',
+      'Mortgage, auto, student and personal loans with a projected payoff date, the interest still to pay, and what an overpayment changes. A month-by-month balance projection on a chart. Each payment can be split into principal, interest and other charges, with the interest filled in as an estimate until you type the real figure. No amortization table. No planner across several debts. Loan accounts in a .mny file are not imported',
   },
   {
     feature: 'Currencies',
@@ -249,11 +249,11 @@ const STAY_ON_MONEY = [
   'You want a Windows desktop program that works with no internet connection. MoneyMatter has no desktop app and no offline mode.',
   'You do not want an online account or a server to look after. MoneyMatter is either a cloud account or a Docker install you run.',
   'Most of your history is in investment or loan accounts. The import skips them, so you would re-enter that part by hand.',
-  'You hold bonds, mutual funds or employee stock options, or you rely on cost-basis lots, capital-gains reports or tax reports. MoneyMatter tracks stocks, ETFs and crypto, shows the cost basis of a holding as its average cost, cannot match a sale to a lot you choose, and has no capital-gains or tax reports.',
-  'You use the loan amortization schedule or the Lifetime Planner. MoneyMatter projects a loan balance on a chart but has no amortization table and no principal and interest split per payment, and its only long-term planner is the FIRE planner on the Plus plan.',
+  'You hold employee stock options, want market prices for bonds or mutual funds, or rely on cost-basis lots, capital-gains reports or tax reports. MoneyMatter has market prices for stocks, ETFs and crypto only, shows the cost basis of a holding as its average cost, cannot match a sale to a lot you choose, and has no capital-gains or tax reports.',
+  'You use the loan amortization schedule or the Lifetime Planner. MoneyMatter projects a loan balance on a chart and can split each payment into principal and interest, but it has no amortization table, and its only long-term planner is the FIRE planner on the Plus plan.',
   'Money Plus Sunset still does everything you need, and typing in or importing statements yourself is fine by you.',
   'You want another Windows desktop program that reads your Money data. Quicken says Quicken for Windows imports data from Microsoft Money 2008 and 2009, Deluxe and higher.',
-  'You want to pay once instead of every year. Moneyspire sells its licence as a one-time purchase and calls it perpetual. Its bank sync, cloud sync and quote downloads are included for one year.',
+  'You want to pay once for a desktop program. Moneyspire sells its licence as a one-time purchase and calls it perpetual. Its bank sync, cloud sync and quote downloads are included for one year.',
 ];
 
 const FAQ = [

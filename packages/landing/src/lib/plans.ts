@@ -45,6 +45,7 @@ export const PLANS: Plan[] = [
       'Bank sync: LunchFlow, SimpleFIN, Monobank, Akahu',
       'AI features on our key, no setup',
       'FIRE planner',
+      'Custom currencies and investments',
       '5 household seats',
     ],
   },

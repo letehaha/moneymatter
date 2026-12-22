@@ -4,7 +4,7 @@ import FeatureLayout from '@/layouts/feature-layout.astro';
 const SECTIONS = [
   {
     heading: 'Track your assets and debts on one net worth chart',
-    text: 'Net Worth History draws your assets, your liabilities and the difference between them over time, by week, month, quarter or year. Assets are split into cash and accounts, investments, vehicles and ventures. Liabilities are split into credit cards, loans and overdrafts. Hover a point to see every part of that total for that date, added up in your base currency.',
+    text: 'Net Worth History draws your assets, your liabilities and the difference between them over time, by week, month, quarter or year. Assets are split into cash and accounts, investments, vehicles, real assets and ventures. Liabilities are split into credit cards, loans and overdrafts. Hover a point to see every part of that total for that date, added up in your base currency.',
     screenshot: {
       name: 'net-worth',
       alt: 'The Net Worth History report with current net worth, period change and liabilities cards above monthly bars stacked by cash and accounts and investments, and a tooltip breaking down one month',
@@ -51,7 +51,7 @@ const SECTIONS = [
 ];
 
 const GOOD_TO_KNOW = [
-  'Portfolios cannot connect to a broker or crypto exchange. You enter holdings by hand or import them from a file. Bonds, options and mutual funds are not supported as holdings, so track those as a manual account.',
+  'Portfolios cannot connect to a broker or crypto exchange. You enter holdings by hand or import them from a file. Bonds and mutual funds have no market prices, so add them as custom investments on the Plus plan and enter the prices yourself, or track them as a manual account. Options are not supported.',
   'Automatic account balances need bank sync, which is on the Plus plan and in the trial, and included when you self-host. LunchFlow and SimpleFIN also charge their own subscription. On Essential you enter or import transactions yourself.',
   'Net worth is personal. An account someone shares with you does not count toward your figure, and there is no combined household total.',
 ];
@@ -65,12 +65,12 @@ const FAQ = [
   {
     question: 'What counts toward my net worth in MoneyMatter?',
     answer:
-      'Everything you track counts: accounts, portfolios, vehicles and venture deals, minus credit card debt, loans and overdrafts. An overdrawn account counts as debt. To leave out an account, such as one you track for someone else, turn on Exclude from statistics.',
+      'Everything you track counts: accounts, portfolios, vehicles, real estate and valuables, and venture deals, minus credit card debt, loans and overdrafts. An overdrawn account counts as debt. To leave out an account, such as one you track for someone else, turn on Exclude from statistics.',
   },
   {
     question: 'Can I include my house in my net worth?',
     answer:
-      'Yes, as a manual account whose balance you update yourself. MoneyMatter has no property type or automatic home valuation, and the account shows under cash and accounts. A mortgage added as a loan counts as debt.',
+      'Yes. Add it as an asset and set what it is worth on any date. It shows as real assets in your net worth, and the value stays the same until you set a new one, because there is no automatic home valuation. A mortgage added as a loan counts as debt, and once you link it to the home you also see your equity.',
   },
   {
     question: 'Why did my net worth change when I added no transactions?',

@@ -1,6 +1,6 @@
 {
   "How many currencies does MoneyMatter support?": "Скільки валют підтримує MoneyMatter?",
-  "More than 150 traditional currencies, and you can use as many of them as you like at once. Crypto is tracked separately, as an investment holding.": "Понад 150 звичайних валют, і ви можете використовувати скільки завгодно з них одночасно. Криптовалюта обліковується окремо, як інвестиційний актив.",
+  "More than 150 traditional currencies, and you can use as many of them as you like at once. Track crypto as an investment holding or, on the Plus plan, add it as a custom currency.": "Понад 150 звичайних валют, і ви можете використовувати скільки завгодно з них одночасно. Криптовалюту можна обліковувати як інвестиційний актив або, у плані Plus, додати як кастомну валюту.",
   "Which exchange rate is used for my transactions?": "Який курс обміну застосовується до моїх транзакцій?",
   "The market rate for the date of the transaction, unless you set a custom rate for that currency. If there is no market rate for that exact day, such as a date in the future, the most recent available rate is used.": "Ринковий курс на дату транзакції, якщо ви не встановили власний курс для цієї валюти. Якщо ринкового курсу саме на цей день немає, наприклад для дати в майбутньому, використовується останній доступний курс.",
   "Do my old reports change when exchange rates move?": "Чи змінюються мої старі звіти, коли змінюються курси обміну?",

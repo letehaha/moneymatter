@@ -34,7 +34,7 @@ const SECTIONS = [
 ];
 
 const GOOD_TO_KNOW = [
-  "MoneyMatter does not add interest to the balance or split recorded payments into principal and interest, and there is no amortization table. A payment lowers the balance by its full amount, so the balance falls faster than your lender's. Correct it from your statement from time to time.",
+  'MoneyMatter does not add interest to the balance each month, and there is no amortization table. Each payment can be split into principal, interest and other charges, and only the principal lowers the balance. A payment you do not split lowers it by the full amount, so correct the balance from your statement from time to time.',
   'Payments do not record themselves. The planned payment and payment day do not create transactions or send reminders, and an expense from a bank sync stays an expense until you link it.',
   'The payoff date, debt-free date and interest figures need a planned payment. They assume the current rate stays the same and do not include fees.',
   'Credit lines you borrow from repeatedly, such as HELOCs, are not supported, and there is no snowball or avalanche planner across several debts.',
@@ -54,7 +54,7 @@ const FAQ = [
   {
     question: 'Do loan payments count as spending?',
     answer:
-      'Yes. Money paid into a loan you track counts as an expense, even though other transfers between your own accounts do not. The whole payment counts, principal and interest alike, because MoneyMatter does not split it.',
+      'Yes. Money paid into a loan you track counts as an expense, even though other transfers between your own accounts do not. By default the whole payment counts. Turn off Count principal as spending, and only the interest and other charges do.',
   },
   {
     question: 'Is my mortgage included in my net worth?',
