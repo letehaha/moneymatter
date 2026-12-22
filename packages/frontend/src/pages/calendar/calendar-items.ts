@@ -1,4 +1,5 @@
 import type { SubscriptionListCurrentPeriod, SubscriptionListItem } from '@/api/subscriptions';
+import { toDayKey } from '@/common/utils/date';
 import { isPlanMatchWindowExpired } from '@/common/utils/planned-transactions';
 import { getCurrencyDecimals, trimAmountNoise } from '@/js/helpers/currency-decimals';
 import {
@@ -12,7 +13,7 @@ import {
   isInternalTransfer,
   isLowBalanceAccountCategory,
 } from '@bt/shared/types';
-import { type Day, eachDayOfInterval, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from 'date-fns';
+import { type Day, eachDayOfInterval, endOfMonth, endOfWeek, startOfMonth, startOfWeek } from 'date-fns';
 
 interface CalendarItemBase {
   key: string;
@@ -42,8 +43,6 @@ export type CalendarItem =
 type CalendarItemKind = CalendarItem['kind'];
 
 export type CalendarItemAction = 'mark-paid' | 'skip' | 'link';
-
-export const toDayKey = ({ date }: { date: Date | string }): string => format(new Date(date), 'yyyy-MM-dd');
 
 const signAmount = ({ amount, transactionType }: { amount: number; transactionType: TRANSACTION_TYPES }) =>
   transactionType === TRANSACTION_TYPES.expense ? -Math.abs(amount) : Math.abs(amount);

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { localDayStart, utcDayKey } from '@/common/utils/date';
+import { formatSecurityPrice } from '@/common/utils/format-security-price';
 import { formatShare } from '@/common/utils/percentage';
+import { isCustomSecurity } from '@/common/utils/security-logo-url';
 import PrecisionNumber from '@/components/common/precision-number.vue';
 import SecurityLogo from '@/components/common/security-logo.vue';
 import { Button } from '@/components/lib/ui/button';
@@ -28,7 +31,14 @@ import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
 import AddHoldingTransactionDialog from './add-holding-transaction-dialog.vue';
-import { type HoldingSortKey, getPrice, groupHoldings, isPriceStale, sortHoldings } from './utils/holding-display';
+import {
+  type HoldingSortKey,
+  getPrice,
+  groupHoldings,
+  isPriceStale,
+  isValuedAtCost,
+  sortHoldings,
+} from './utils/holding-display';
 
 // Crypto trades in much smaller units than typical stock fractional shares, so
 // it needs more visible precision before falling back to a hover-reveal.
@@ -74,6 +84,14 @@ const formatCurrency = (amount: number, currencyCode: string) => {
     return toLocalCurrencyNumber(amount, { currency: currencyCode });
   }
   return formatAmountByCurrencyCode({ amount, currencyCode: userCurrency.currencyCode });
+};
+
+const formatPrice = ({ holding }: { holding: HoldingModel }) => {
+  const price = getPrice(holding);
+  if (price === null) return '—';
+  return holding.security && isCustomSecurity(holding.security)
+    ? formatSecurityPrice({ price, currencyCode: holding.currencyCode })
+    : formatCurrency(price, holding.currencyCode);
 };
 
 const toggleSort = (key: HoldingSortKey) => {
@@ -339,7 +357,16 @@ const theadLabelStyles = 'block max-w-32 truncate';
                   />
                 </td>
                 <td :class="[cellStyles, 'px-3 text-right tabular-nums']">
-                  {{ formatCurrency(getPrice(row.holding), row.holding.currencyCode) }}
+                  {{ formatPrice({ holding: row.holding }) }}
+                  <DesktopOnlyTooltip
+                    v-if="isValuedAtCost({ holding: row.holding })"
+                    content-class-name="max-w-60"
+                    :content="$t('portfolioDetail.holdingsTable.valuedAtCostHint')"
+                  >
+                    <div class="text-muted-foreground text-xs">
+                      {{ $t('portfolioDetail.holdingsTable.valuedAtCost') }}
+                    </div>
+                  </DesktopOnlyTooltip>
                   <DesktopOnlyTooltip
                     v-if="isPriceStale({ holding: row.holding })"
                     content-class-name="max-w-60"
@@ -347,7 +374,7 @@ const theadLabelStyles = 'block max-w-32 truncate';
                   >
                     <div class="text-warning-text flex items-center justify-end gap-1 text-xs">
                       <ClockAlertIcon class="size-3" />
-                      {{ formatDate(row.holding.priceDate!, 'd MMM') }}
+                      {{ formatDate(localDayStart({ day: utcDayKey({ date: row.holding.priceDate! }) }), 'd MMM') }}
                     </div>
                   </DesktopOnlyTooltip>
                 </td>
@@ -373,7 +400,9 @@ const theadLabelStyles = 'block max-w-32 truncate';
                   </div>
                 </td>
                 <td :class="[cellStyles, 'px-3 text-right']">
+                  <span v-if="isValuedAtCost({ holding: row.holding })">—</span>
                   <div
+                    v-else
                     :class="getGainColorClass({ gainValue: Number(row.holding.unrealizedGainValue || 0) })"
                     class="tabular-nums"
                   >

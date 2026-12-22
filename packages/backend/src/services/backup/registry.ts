@@ -1,4 +1,10 @@
-import { ATTACHMENT_MIME_TYPES, type BackupReferenceFileName } from '@bt/shared/types';
+import {
+  ATTACHMENT_MIME_TYPES,
+  type BackupReferenceFileName,
+  CUSTOM_SECURITY_TYPES,
+  SECURITY_PROVIDER,
+} from '@bt/shared/types';
+import { latestDateString } from '@common/utils/date';
 import { connection } from '@models/index';
 import { isRestorablePlanRow } from '@services/budget-plans/validate-cadence';
 import { Model, type ModelStatic } from 'sequelize';
@@ -33,7 +39,8 @@ export type BackupParentScope =
   | 'budgetLines'
   | 'trackerLines'
   | 'goals'
-  | 'watchlistItems';
+  | 'watchlistItems'
+  | 'customSecurities';
 
 /**
  * How a table's rows are selected for the current user.
@@ -104,6 +111,18 @@ const TABLE_DEFS = [
     scope: { strategy: 'userColumn', column: 'userId' },
     restoreMode: 'zodSettings',
     stripSecret: 'aiKeys',
+  },
+  // The user's own rows of the securities catalog; the shared rows travel in `reference/`.
+  {
+    fileName: 'custom-securities',
+    model: models.Securities,
+    tier: 2,
+    scope: { strategy: 'userColumn', column: 'ownerUserId' },
+    restoreMode: 'insert',
+    isValidRow: ({ row }) =>
+      row.providerName === SECURITY_PROVIDER.custom &&
+      [row.symbol, row.name].every((value) => typeof value === 'string' && value.trim() !== '') &&
+      (CUSTOM_SECURITY_TYPES as readonly unknown[]).includes(row.securityType),
   },
   {
     fileName: 'users-currencies',
@@ -188,6 +207,18 @@ const TABLE_DEFS = [
   },
 
   // tier 3
+  // Catalog prices stay out: they are refetched from the market-data provider, and writing them from
+  // an archive would let a crafted backup poison prices for securities other users hold.
+  {
+    fileName: 'custom-security-prices',
+    model: models.SecurityPricing,
+    tier: 3,
+    scope: { strategy: 'viaParent', fk: 'securityId', parent: 'customSecurities' },
+    restoreMode: 'insert',
+    isValidRow: ({ row }) =>
+      /^\d+(\.\d+)?$/.test(String(row.priceClose)) &&
+      String(row.date).slice(0, 10) <= latestDateString({ date: new Date() }),
+  },
   {
     fileName: 'accounts',
     model: models.Accounts,
@@ -638,9 +669,9 @@ interface BackupReferenceDef {
 
 /**
  * Global catalog subset embedded under `reference/`. Not owner-scoped: dumped
- * as the exact Securities rows the user's holdings and investment transactions
- * reference (identity only), then resolve-or-create on restore. Prices are NOT
- * dumped — see SecurityPricing in BACKUP_EXCLUDED.
+ * as the exact catalog Securities rows the user's holdings and investment transactions
+ * reference (identity only), then resolve-or-create on restore. Their prices are NOT
+ * dumped — see `custom-security-prices`.
  */
 export const REFERENCE_TABLES: readonly BackupReferenceDef[] = [{ fileName: 'securities', model: models.Securities }];
 
@@ -666,11 +697,6 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
   },
   { model: models.BrandLogos, reason: 'Global logo cache, re-resolved by domain string.' },
   { model: models.SecurityCurrencyCache, reason: 'Global symbol→currency cache, re-resolved on demand.' },
-  {
-    model: models.SecurityPricing,
-    reason:
-      'Global derived price history, refetched from the market-data provider. Never trusted from an uploaded backup — writing it from an archive would let a crafted backup poison prices for securities other users hold.',
-  },
   {
     model: models.BillingSubscriptions,
     reason:

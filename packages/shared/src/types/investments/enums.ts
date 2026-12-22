@@ -7,6 +7,8 @@ export enum SECURITY_PROVIDER {
   // custom provider that uses others for different operations because each provider
   // has limitations on a free plan
   composite = 'composite',
+  // defined by a user, who also enters its prices; never fetched from anywhere
+  custom = 'custom',
 }
 
 export enum ASSET_CLASS {

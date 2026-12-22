@@ -36,7 +36,7 @@
     "createPortfolio": {
       "title": "Create portfolio",
       "description": "Create a new investment portfolio to track your holdings and transactions.",
-      "assetSupportNotice": "Currently supports stocks, ETFs and crypto. Bonds, options & other securities are on the {roadmapLink} – share what you need via {feedbackLink}.",
+      "assetSupportNotice": "Prices update automatically for stocks, ETFs and crypto. For bonds, options and anything else, add a custom investment and enter its prices yourself. Need automatic prices for more? You can {roadmapLink} or {feedbackLink}.",
       "assetSupportRoadmapLink": "vote for what's next",
       "assetSupportFeedbackLink": "request a feature",
       "form": {
@@ -571,7 +571,13 @@
         "success": "Holding added.",
         "error": "Failed to add holding."
       },
-      "cryptoProviderNotConfigured": "Crypto search is unavailable. Set COINGECKO_API_KEY in your environment to enable it."
+      "cryptoProviderNotConfigured": "Crypto search is unavailable. Set COINGECKO_API_KEY in your environment to enable it.",
+      "custom": {
+        "heading": "Your custom investments",
+        "add": "Add custom investment",
+        "hint": "Not listed anywhere?",
+        "loadError": "Couldn't load your custom investments"
+      }
     },
     "deleteInvestmentTransaction": {
       "title": "Delete transaction",
@@ -926,6 +932,51 @@
         "manualOnly": "This picker lists only your manually-managed accounts.",
         "whySynced": "Transactions on bank-synced accounts are imported directly from your bank. Recording a loan payment from one here would create a duplicate of the transaction your bank will send.",
         "howToLink": "Instead, once the bank transaction appears, open this loan, choose More → Link previous payments and select it. That keeps a single source of truth and updates the loan balance correctly."
+      }
+    },
+    "customInvestment": {
+      "form": {
+        "createTitle": "Add custom investment",
+        "editTitle": "Edit custom investment",
+        "description": "For investments no market data provider lists. You enter the prices yourself.",
+        "symbolLabel": "Ticker",
+        "symbolPlaceholder": "e.g. MYFUND",
+        "nameLabel": "Name",
+        "namePlaceholder": "e.g. Private growth fund",
+        "typeLabel": "Type",
+        "typePlaceholder": "Select a type",
+        "currencyLabel": "Currency",
+        "currencyPlaceholder": "Select a currency",
+        "currencyFixedHint": "The currency can't be changed after creation.",
+        "exchangeLabel": "Exchange or platform (optional)",
+        "exchangePlaceholder": "e.g. Company stock plan",
+        "priceOptionalHint": "You can add a price later. Until then, holdings are valued at what you paid for them.",
+        "createButton": "Add investment"
+      },
+      "price": {
+        "addTitle": "Update price",
+        "editTitle": "Edit price",
+        "label": "Price per unit ({currency})",
+        "labelNoCurrency": "Price per unit",
+        "placeholder": "Enter the price of one unit",
+        "dateLabel": "Price date",
+        "replaceNote": "This date already has a price of {price}. Saving replaces it.",
+        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+      },
+      "errors": {
+        "price": "Enter a price from 0 to 9,999,999,999",
+        "date": "Pick a date from January 1, 1970 to today"
+      },
+      "notifications": {
+        "created": "Custom investment added",
+        "updated": "Custom investment updated",
+        "deleted": "Custom investment deleted",
+        "saveFailed": "Couldn't save the custom investment",
+        "deleteFailed": "Couldn't delete the custom investment",
+        "pricesSaved": "Prices saved",
+        "pricesSaveFailed": "Couldn't save the prices",
+        "priceDeleted": "Price deleted",
+        "priceDeleteFailed": "Couldn't delete the price"
       }
     }
   }

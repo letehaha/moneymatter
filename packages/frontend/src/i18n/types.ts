@@ -54,6 +54,7 @@ const I18N_CHUNKS = [
   'settings/categories',
   'settings/tags',
   'settings/currencies',
+  'settings/custom-investments',
   'settings/accounts-groups',
   'settings/data-management',
   'settings/appearance',

@@ -235,7 +235,8 @@ const getHoldingValuesImpl = async ({ portfolioId, userId }: GetHoldingValuesPar
     const price = pricesBySecurityId[holding.securityId];
     const quantity = holding.quantity.toBig();
 
-    let marketValue = '0';
+    // A holding without a price is valued at cost, like in the value history and net worth.
+    let marketValue = holding.costBasis.toDecimalString(INVESTMENT_DECIMAL_SCALE);
     let refMarketValue = '0';
     let latestPrice: string | undefined;
     let priceDate: Date | undefined;
@@ -246,16 +247,16 @@ const getHoldingValuesImpl = async ({ portfolioId, userId }: GetHoldingValuesPar
       priceDate = price.date;
       const priceClose = price.priceClose.toBig();
       marketValue = quantity.times(priceClose).toFixed(10);
+    }
 
-      if (parseFloat(marketValue) > 0) {
-        baseRate = await getBaseRate(holding.currencyCode);
-        if (baseRate !== null) {
-          refMarketValue = calculateRefAmountFromParams({
-            amount: Money.fromDecimal(marketValue),
-            rate: baseRate,
-            ...INVESTMENT_CONVERSION_DECIMALS,
-          }).toDecimalString(INVESTMENT_DECIMAL_SCALE);
-        }
+    if (parseFloat(marketValue) > 0) {
+      baseRate = await getBaseRate(holding.currencyCode);
+      if (baseRate !== null) {
+        refMarketValue = calculateRefAmountFromParams({
+          amount: Money.fromDecimal(marketValue),
+          rate: baseRate,
+          ...INVESTMENT_CONVERSION_DECIMALS,
+        }).toDecimalString(INVESTMENT_DECIMAL_SCALE);
       }
     }
 

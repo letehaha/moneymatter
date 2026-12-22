@@ -201,6 +201,16 @@ describe('Securities Daily Sync Service (via API Endpoint)', () => {
         quotes: [{ date: new Date(yesterday), close: 185.92, adjclose: 185.92 }],
       });
 
+      // Added after the mock, so a price fetch on adding the holding would store a bar too.
+      const custom = await helpers.createCustomSecurity({
+        payload: helpers.buildCustomSecurityPayload({ symbol: 'TSLA', securityType: SECURITY_TYPE.stock }),
+        raw: true,
+      });
+      await helpers.createHolding({
+        payload: { portfolioId: investmentPortfolio.id, securityId: custom.id },
+        raw: true,
+      });
+
       // Trigger sync via API endpoint
       const response = await helpers.triggerSecuritiesSync();
 
@@ -241,6 +251,9 @@ describe('Securities Daily Sync Service (via API Endpoint)', () => {
       expect(isToday(securities.find((i) => i.id === usSecurity.id)!.pricingLastSyncedAt!)).toBe(true);
       expect(isToday(securities.find((i) => i.id === nonUsSecurity.id)!.pricingLastSyncedAt!)).toBe(true);
       expect(isToday(securities.find((i) => i.id === securityWithStaleData.id)!.pricingLastSyncedAt!)).toBe(true);
+
+      expect(securities.find((i) => i.id === custom.id)!.pricingLastSyncedAt).toBe(null);
+      expect(securitiesPrices.filter((i) => i.securityId === custom.id).map((i) => i.source)).toEqual(['manual']);
     });
 
     it('backfills securityType from the chart instrument type on untyped securities only', async () => {

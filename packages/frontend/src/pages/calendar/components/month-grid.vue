@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toDayKey } from '@/common/utils/date';
 import { Button } from '@/components/lib/ui/button';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
@@ -17,7 +18,7 @@ import {
   eventsOnDay,
   layoutWeekEvents,
 } from '../calendar-events';
-import { type CalendarItem, toDayKey } from '../calendar-items';
+import type { CalendarItem } from '../calendar-items';
 import DayCell from './day-cell.vue';
 import EventGlyph from './event-glyph.vue';
 

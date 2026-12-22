@@ -200,14 +200,18 @@ describe('Unrealized loss alerts check', () => {
     expect(await lossNotifications()).toHaveLength(1);
   });
 
-  it('skips holdings without a price', async () => {
+  it('keeps the latch while a holding has no price', async () => {
     const { security } = await seedHolding({ symbol: 'NOPRICE', price: '50' });
+    await enableAlerts();
+    expect((await checkUnrealizedLossAlerts()).notified).toBe(1);
+
     await SecurityPricing.destroy({ where: { securityId: security.id } });
     await helpers.sleep(DEDUP_CACHE_MS);
-    await enableAlerts();
-
     expect((await checkUnrealizedLossAlerts()).notified).toBe(0);
-    expect(await lossNotifications()).toHaveLength(0);
+
+    await setPrice({ securityId: security.id, price: '50' });
+    expect((await checkUnrealizedLossAlerts()).notified).toBe(0);
+    expect(await lossNotifications()).toHaveLength(1);
   });
 
   it('keeps stored thresholds when alerts are disabled', async () => {

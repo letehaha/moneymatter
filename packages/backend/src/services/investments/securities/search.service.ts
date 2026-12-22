@@ -81,6 +81,8 @@ export const searchSecurities = async ({
           {
             model: Securities,
             as: 'security',
+            // A held custom security must not mark a provider's same-ticker listing as added.
+            where: { ownerUserId: null },
             attributes: ['providerName', 'providerSymbol', 'symbol', 'currencyCode', 'assetClass'],
           },
           {

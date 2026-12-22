@@ -18,6 +18,7 @@ import BudgetPlans from '@models/budget-plans.model';
 import Categories from '@models/categories.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Portfolios from '@models/investments/portfolios.model';
+import Securities from '@models/investments/securities.model';
 import WatchlistAlerts from '@models/investments/watchlist-alerts.model';
 import WatchlistItems from '@models/investments/watchlist-items.model';
 import Notifications from '@models/notifications.model';
@@ -132,12 +133,10 @@ async function rewriteColumn({
 export async function remapEmbeddedReferences({
   archive,
   insertedIds,
-  securitiesRemap,
   transaction,
 }: {
   archive: ParsedArchive;
   insertedIds: InsertedIds;
-  securitiesRemap: Map<string, string>;
   transaction: Transaction;
 }): Promise<void> {
   // DB table names read live so they can't drift from the models.
@@ -153,6 +152,7 @@ export async function remapEmbeddedReferences({
     bankConnections: String(BankDataProviderConnections.getTableName()),
     transactionAutomations: String(TransactionAutomations.getTableName()),
     portfolios: String(Portfolios.getTableName()),
+    securities: String(Securities.getTableName()),
     watchlistItems: String(WatchlistItems.getTableName()),
     watchlistAlerts: String(WatchlistAlerts.getTableName()),
   };
@@ -306,7 +306,7 @@ export async function remapEmbeddedReferences({
   });
 
   // 6. Notifications.payload → trackerId (Trackers), tagId (Tags), transactionIds[] (Transactions),
-  //    and a watchlist alert's portfolioId, itemId, alertId and securityId (resolved catalog id).
+  //    and a watchlist alert's portfolioId, itemId, alertId and securityId.
   //    Share payloads' invitationId/shareId/resourceId reference cross-user data
   //    that isn't restored, so they're left verbatim.
   await rewriteColumn({
@@ -329,7 +329,8 @@ export async function remapEmbeddedReferences({
         p.itemId = remapId({ insertedIds, targetTable: tables.watchlistItems, oldId: p.itemId });
       if (typeof p.alertId === 'string')
         p.alertId = remapId({ insertedIds, targetTable: tables.watchlistAlerts, oldId: p.alertId });
-      if (typeof p.securityId === 'string') p.securityId = securitiesRemap.get(p.securityId) ?? p.securityId;
+      if (typeof p.securityId === 'string')
+        p.securityId = remapId({ insertedIds, targetTable: tables.securities, oldId: p.securityId });
     },
   });
 

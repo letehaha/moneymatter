@@ -19,6 +19,9 @@ export function localDayStart({ day }: { day: string }): Date {
   return parseISO(day);
 }
 
+/** Browser-local calendar day of `date` as `yyyy-MM-dd`. */
+export const toDayKey = ({ date }: { date: Date | string }): string => format(new Date(date), 'yyyy-MM-dd');
+
 /**
  * Format an ISO date string for compact UI display (e.g. "29 May 2026").
  * Falls back to the raw input if the value can't be parsed, so callers can

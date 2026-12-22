@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { toDayKey } from '@/common/utils/date';
+import { formatSecurityPrice } from '@/common/utils/format-security-price';
+import { isCustomSecurity } from '@/common/utils/security-logo-url';
+import { isValuedAtCost } from '@/components/holdings/utils/holding-display';
 import { Button } from '@/components/lib/ui/button';
 import { Card } from '@/components/lib/ui/card';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
@@ -16,6 +20,7 @@ import {
   type HoldingChartPeriod,
   type PricePoint,
   type Trade,
+  getManualPricePoints,
   slicePricePoints,
 } from './holding-derivations';
 import HoldingPriceChart from './holding-price-chart.vue';
@@ -49,9 +54,13 @@ const series = reactive({ buys: true, sells: true, averageCost: true });
 const periodLabels = usePeriodLabels();
 const periodItems = computed(() => HOLDING_CHART_PERIODS.map((value) => ({ value, label: periodLabels.value[value] })));
 
+const isCustom = computed(() => !!props.holding.security && isCustomSecurity(props.holding.security));
+const today = new Date();
 const visiblePoints = computed(() =>
-  slicePricePoints({ points: props.points, period: period.value, today: new Date() }),
+  (isCustom.value ? getManualPricePoints : slicePricePoints)({ points: props.points, period: period.value, today }),
 );
+const formatUnitPrice = ({ amount }: { amount: number }) =>
+  formatSecurityPrice({ price: amount, currencyCode: props.holding.currencyCode });
 
 const unrealized = computed(() => toOptionalNumber({ value: props.holding.unrealizedGainValue }));
 const unrealizedPct = computed(() => toOptionalNumber({ value: props.holding.unrealizedGainPercent }));
@@ -81,7 +90,10 @@ const legend = computed(() => [
         <p class="text-2xl font-bold tracking-tight tabular-nums">
           {{ formatMoney({ amount: toOptionalNumber({ value: holding.marketValue }) }) }}
         </p>
-        <p class="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
+        <p v-if="isValuedAtCost({ holding })" class="text-muted-foreground text-sm">
+          {{ $t('portfolioDetail.holdingsTable.valuedAtCostHint') }}
+        </p>
+        <p v-else class="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
           <span :class="cn('font-semibold', getGainColorClass({ gainValue: unrealized ?? 0 }))">
             {{ formatSignedMoney({ amount: unrealized }) }} ({{
               formatPercent({ fraction: unrealizedPct === null ? null : unrealizedPct / 100 })
@@ -122,6 +134,8 @@ const legend = computed(() => [
       :currency-code="holding.currencyCode"
       :series="series"
       :height="CHART_HEIGHT_PX"
+      :held-until="isCustom ? toDayKey({ date: today }) : undefined"
+      :format-close="isCustom ? formatUnitPrice : undefined"
     />
     <p v-if="isTradesError && !isLoading" class="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
       {{ $t('portfolioHolding.chart.tradesError') }}

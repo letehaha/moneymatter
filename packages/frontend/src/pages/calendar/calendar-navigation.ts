@@ -1,6 +1,5 @@
+import { toDayKey } from '@/common/utils/date';
 import { addMonths, addWeeks, endOfMonth, parseISO } from 'date-fns';
-
-import { toDayKey } from './calendar-items';
 
 const MONTHS_AHEAD_LIMIT = 12;
 

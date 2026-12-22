@@ -1,5 +1,6 @@
 export * from './enums';
 export * from './security.model';
+export * from './custom-security';
 export * from './holding.model';
 export * from './investment-transaction.model';
 export * from './security-pricing.model';

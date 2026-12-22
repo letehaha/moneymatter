@@ -46,17 +46,22 @@ export interface BuyTiming {
   firstBuyDate: string;
 }
 
-/** One point per UTC day, the day's latest price, oldest first; rows with an invalid date are skipped. */
+/**
+ * One point per UTC day, the day's latest price, oldest first; rows with an invalid date are skipped.
+ * `keepZeros` is for hand-entered prices: a listed close of 0 is bad data, a custom one is a write-down.
+ */
 export const toPricePoints = ({
   prices,
+  keepZeros = false,
 }: {
   prices: { date: string | Date; priceClose: string | number }[];
+  keepZeros?: boolean;
 }): PricePoint[] => {
   const latestByDay = new Map<string, { time: Date; close: number }>();
   for (const price of prices) {
     const close = Number(price.priceClose);
     const time = new Date(price.date);
-    if (!(close > 0) || !isValid(time)) continue;
+    if (!(close > 0 || (keepZeros && close === 0)) || !isValid(time)) continue;
     const day = utcDayKey({ date: time });
     const latest = latestByDay.get(day);
     if (!latest || compareAsc(latest.time, time) <= 0) latestByDay.set(day, { time, close });
@@ -75,6 +80,25 @@ export const slicePricePoints = ({
 }): PricePoint[] => {
   const start = getPeriodStartDate({ period, today });
   return start ? points.filter((point) => point.date >= start) : points;
+};
+
+/**
+ * Hand-entered prices can be months apart, and each stays in use until the next one. The price in
+ * use when the period starts is added on its first day, so a period without new prices isn't empty.
+ */
+export const getManualPricePoints = ({
+  points,
+  period,
+  today,
+}: {
+  points: PricePoint[];
+  period: HoldingChartPeriod;
+  today: Date;
+}): PricePoint[] => {
+  const visible = slicePricePoints({ points, period, today });
+  const start = getPeriodStartDate({ period, today });
+  const inUse = start && visible[0]?.date !== start && points.findLast(({ date }) => date < start);
+  return inUse ? [{ date: start, close: inUse.close }, ...visible] : visible;
 };
 
 /** Buys and sells in FIFO order: oldest first, creation order breaking same-instant ties; invalid dates are skipped. */
@@ -199,7 +223,7 @@ const FIRST_CLOSE_TOLERANCE_DAYS = 7;
 
 /**
  * Quantity-weighted average buy price against the mean daily close from the first buy to the
- * latest close. Null when the price history does not cover that span.
+ * latest close. Null when the price history does not cover that span, or every close in it is 0.
  */
 export const getBuyTiming = ({ trades, points }: { trades: Trade[]; points: PricePoint[] }): BuyTiming | null => {
   const buys = trades.filter((trade) => trade.category === INVESTMENT_TRANSACTION_CATEGORY.buy);
@@ -216,6 +240,7 @@ export const getBuyTiming = ({ trades, points }: { trades: Trade[]; points: Pric
   const quantity = buys.reduce((sum, buy) => sum + buy.quantity, 0);
   const averageBuyPrice = buys.reduce((sum, buy) => sum + buy.quantity * buy.price, 0) / quantity;
   const averageClose = span.reduce((sum, point) => sum + point.close, 0) / span.length;
+  if (averageClose === 0) return null;
 
   return {
     averageBuyPrice,

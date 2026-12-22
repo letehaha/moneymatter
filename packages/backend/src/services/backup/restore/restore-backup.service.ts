@@ -192,7 +192,7 @@ export async function restoreUserBackup({
         archive,
         analysis,
         targetUserId: user.id,
-        securitiesRemap: securities.remap,
+        catalogSecurityIds: securities.catalogIds,
         currencyCodes,
         customDefinitions,
         transaction,
@@ -224,7 +224,7 @@ export async function restoreUserBackup({
 
   // Runs in the background, and only after the restore has committed: each price sync needs its own
   // transaction, and the check for missing history reads the restored trades.
-  backfillMissingPriceHistory({ securityIds: securities.resolvedSecurityIds }).catch((error) =>
+  backfillMissingPriceHistory({ securityIds: [...new Set(securities.catalogIds.values())] }).catch((error) =>
     logger.error({ message: 'Price history backfill failed after restore', error: error as Error }),
   );
 

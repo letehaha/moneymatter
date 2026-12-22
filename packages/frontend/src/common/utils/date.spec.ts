@@ -1,13 +1,23 @@
 import { format } from 'date-fns';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localDayStart } from './date';
+import { localDayStart, toDayKey } from './date';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('toDayKey', () => {
+  it.each([
+    { timezone: 'America/New_York', expected: '2026-11-30' },
+    { timezone: 'Asia/Tokyo', expected: '2026-12-01' },
+  ])('gives the local calendar day in $timezone', ({ timezone, expected }) => {
+    vi.stubEnv('TZ', timezone);
+    expect(toDayKey({ date: '2026-12-01T02:00:00.000Z' })).toBe(expected);
+  });
+});
 
 describe('localDayStart', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it.each([
     { timezone: 'America/New_York', offsetMinutes: 300 },
     { timezone: 'UTC', offsetMinutes: 0 },

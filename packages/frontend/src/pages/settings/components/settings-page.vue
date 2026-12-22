@@ -2,7 +2,7 @@
   <div :class="cn('flex max-w-3xl flex-col gap-6', attrs.class as string)">
     <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div class="min-w-0 flex-1 basis-64">
-        <div class="flex items-center gap-1">
+        <div :class="cn('flex items-center', $slots.icon ? 'gap-2' : 'gap-1')">
           <DesktopOnlyTooltip v-if="back" :content="back.label">
             <Button as-child variant="ghost" size="icon-sm" class="-ml-2 shrink-0">
               <RouterLink :to="back.to" :aria-label="back.label">
@@ -10,7 +10,9 @@
               </RouterLink>
             </Button>
           </DesktopOnlyTooltip>
-          <h2 class="text-xl font-semibold">{{ title }}</h2>
+          <slot name="icon" />
+          <h2 class="min-w-0 text-xl font-semibold wrap-break-word">{{ title }}</h2>
+          <slot name="title-suffix" />
         </div>
         <p v-if="description || $slots.description" class="text-muted-foreground mt-1 text-sm">
           <slot name="description">{{ description }}</slot>

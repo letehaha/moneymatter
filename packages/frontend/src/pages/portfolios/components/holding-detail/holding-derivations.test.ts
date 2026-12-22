@@ -6,6 +6,7 @@ import {
   type Trade,
   buildOpenLots,
   getBuyTiming,
+  getManualPricePoints,
   getTrades,
   groupTradesByDay,
   slicePricePoints,
@@ -71,6 +72,22 @@ describe('toPricePoints', () => {
     ]);
   });
 
+  it('keeps zeros, but not negative closes, when asked to', () => {
+    expect(
+      toPricePoints({
+        prices: [
+          { date: '2026-11-20T00:00:00.000Z', priceClose: '0.0000000000' },
+          { date: '2026-11-19T00:00:00.000Z', priceClose: -1 },
+          { date: '2026-11-18T00:00:00.000Z', priceClose: 10 },
+        ],
+        keepZeros: true,
+      }),
+    ).toEqual([
+      { date: '2026-11-18', close: 10 },
+      { date: '2026-11-20', close: 0 },
+    ]);
+  });
+
   it("keeps one point per UTC day, the day's latest price", () => {
     expect(
       toPricePoints({
@@ -116,6 +133,26 @@ describe('slicePricePoints', () => {
     expect(slicePricePoints({ points, period: '1M', today }).map((p) => p.close)).toEqual([3, 4]);
     expect(slicePricePoints({ points, period: 'YTD', today }).map((p) => p.close)).toEqual([2, 3, 4]);
     expect(slicePricePoints({ points, period: '1Y', today }).map((p) => p.close)).toEqual([2, 3, 4]);
+  });
+});
+
+describe('getManualPricePoints', () => {
+  const points = [
+    { date: '2025-01-01', close: 5 },
+    { date: '2025-06-01', close: 7 },
+    { date: '2026-12-10', close: 9 },
+  ];
+  const slice = ({ period, from = points }: { period: '3M' | 'ALL'; from?: typeof points }) =>
+    getManualPricePoints({ points: from, period, today: new Date(2026, 11, 22, 12) });
+
+  it('starts a period at the price in use on its first day', () => {
+    expect(slice({ period: '3M' })).toEqual([{ date: '2026-09-22', close: 7 }, points[2]]);
+    expect(slice({ period: '3M', from: points.slice(0, 2) })).toEqual([{ date: '2026-09-22', close: 7 }]);
+  });
+
+  it('adds nothing when no earlier price exists or the whole history shows', () => {
+    expect(slice({ period: '3M', from: points.slice(2) })).toEqual([points[2]]);
+    expect(slice({ period: 'ALL' })).toEqual(points);
   });
 });
 
@@ -315,6 +352,14 @@ describe('getBuyTiming', () => {
     expect(
       getBuyTiming({ trades: [trade({ id: 'a', date: '2025-12-24', quantity: 1, price: 90 })], points: history }),
     ).toBeNull();
+  });
+
+  it('counts zero closes in the average, and is null when every close is 0', () => {
+    const trades = [trade({ id: 'a', date: '2026-01-01', quantity: 1, price: 90 })];
+    const writtenDown = [...history.slice(0, 5), { date: '2026-01-08', close: 0 }];
+
+    expect(getBuyTiming({ trades, points: writtenDown })!.averageClose).toBeCloseTo(520 / 6);
+    expect(getBuyTiming({ trades, points: history.map(({ date }) => ({ date, close: 0 })) })).toBeNull();
   });
 
   it('needs at least five closes since the first buy', () => {

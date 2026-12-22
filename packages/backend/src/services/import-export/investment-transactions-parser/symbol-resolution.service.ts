@@ -15,6 +15,7 @@ import Holdings from '@models/investments/holdings.model';
 import Portfolios from '@models/investments/portfolios.model';
 import Securities from '@models/investments/securities.model';
 import { dataProviderFactory } from '@services/investments/data-providers';
+import { Op } from 'sequelize';
 
 /**
  * USD-pegged stablecoins. Trades quoted in any of these are accounted as USD
@@ -140,7 +141,7 @@ function buildResolvedRefFromProvider({ hit }: { hit: SecuritySearchResult }): R
 /**
  * Lookup priority for each parsed symbol:
  *
- *   1. The user already has a Security with this ticker in their portfolios.
+ *   1. The user already has a Security with this ticker in their portfolios, or defined a custom one.
  *      Use it — covers the most common "incremental import" case where the
  *      user has been tracking BTC for months and just dropped in a new CSV.
  *
@@ -169,7 +170,7 @@ export async function resolveSymbols({
   }
   const uniqUpper = Array.from(hintBySymbol.keys());
 
-  // Step 1: securities the user already holds anywhere — keyed by ticker.
+  // Step 1: securities the user already holds anywhere or defined themselves — keyed by ticker.
   //
   // Two queries instead of one big nested include: easier to keep the
   // sequelize-typescript association aliases correct, and the working set is
@@ -179,42 +180,39 @@ export async function resolveSymbols({
 
   const userByTicker = new Map<string, { security: Securities; hasExistingHolding: boolean }>();
 
-  if (userPortfolioIds.length > 0) {
-    const userHoldings = await Holdings.findAll({
-      where: { portfolioId: userPortfolioIds },
-      attributes: ['portfolioId', 'securityId'],
-    });
-    if (userHoldings.length > 0) {
-      const securityIds = Array.from(new Set(userHoldings.map((h) => h.securityId)));
-      // No assetClass filter here — when the user has been tracking AAPL the
-      // stocks lookup should hit it even if the AI tagged the row as crypto.
-      const securities = await Securities.findAll({
-        where: { id: securityIds, symbol: uniqUpper },
-      });
-      const portfoliosBySecurityId = new Map<string, Set<string>>();
-      for (const h of userHoldings) {
-        const set = portfoliosBySecurityId.get(h.securityId);
-        if (set) set.add(h.portfolioId);
-        else portfoliosBySecurityId.set(h.securityId, new Set([h.portfolioId]));
-      }
-      for (const sec of securities) {
-        const ticker = sec.symbol?.toUpperCase();
-        if (!ticker) continue;
-        // Only auto-attach when the user's existing security matches the AI's
-        // class hint — otherwise the user's AAPL stock would silently absorb a
-        // crypto row tagged AAPL (and vice versa). When the hint disagrees we
-        // fall through to the provider lookup, where the right asset class
-        // wins.
-        if (sec.assetClass !== hintToAssetClass({ hint: hintBySymbol.get(ticker)! })) continue;
-        const portfolios = portfoliosBySecurityId.get(sec.id) ?? new Set<string>();
-        const inDefault = portfolios.has(defaultPortfolioId);
-        const existing = userByTicker.get(ticker);
-        if (!existing) {
-          userByTicker.set(ticker, { security: sec, hasExistingHolding: inDefault });
-        } else if (!existing.hasExistingHolding && inDefault) {
-          userByTicker.set(ticker, { security: sec, hasExistingHolding: true });
-        }
-      }
+  const userHoldings = userPortfolioIds.length
+    ? await Holdings.findAll({
+        where: { portfolioId: userPortfolioIds },
+        attributes: ['portfolioId', 'securityId'],
+      })
+    : [];
+  // The user's own custom security wins over a listed one, unless the default portfolio holds the listed one.
+  const securities = await Securities.findAll({
+    where: {
+      symbol: uniqUpper,
+      [Op.or]: [{ id: userHoldings.map((h) => h.securityId) }, { ownerUserId: userId }],
+    },
+    order: [['ownerUserId', 'ASC NULLS LAST']],
+  });
+  const portfoliosBySecurityId = new Map<string, Set<string>>();
+  for (const h of userHoldings) {
+    const set = portfoliosBySecurityId.get(h.securityId);
+    if (set) set.add(h.portfolioId);
+    else portfoliosBySecurityId.set(h.securityId, new Set([h.portfolioId]));
+  }
+  for (const sec of securities) {
+    const ticker = sec.symbol?.toUpperCase();
+    if (!ticker) continue;
+    // A held AAPL stock must not absorb a crypto row tagged AAPL: the provider lookup finds the right class.
+    // A custom security is what the user defined under that ticker, so a wrong hint must not hide it.
+    if (sec.ownerUserId === null && sec.assetClass !== hintToAssetClass({ hint: hintBySymbol.get(ticker)! })) continue;
+    const portfolios = portfoliosBySecurityId.get(sec.id) ?? new Set<string>();
+    const inDefault = portfolios.has(defaultPortfolioId);
+    const existing = userByTicker.get(ticker);
+    if (!existing) {
+      userByTicker.set(ticker, { security: sec, hasExistingHolding: inDefault });
+    } else if (!existing.hasExistingHolding && inDefault) {
+      userByTicker.set(ticker, { security: sec, hasExistingHolding: true });
     }
   }
 

@@ -368,6 +368,13 @@
       "emailCta": "Open watchlist",
       "emailFooter": "You get this email because you turned on email for these watchlist alerts.",
       "digestSubject": "{{count}} watchlist alerts fired"
+    },
+    "customSecurity": {
+      "symbolTaken": "You already have a custom investment with the ticker {{symbol}}.",
+      "tooMany": "You can have at most {{max}} custom investments.",
+      "inUse": "This investment is used in: {{portfolios}}. Remove it from these portfolios first, including the ones in the trash.",
+      "priceNotFound": "There is no price for this date.",
+      "importCurrencyMismatch": "This custom investment is in {{securityCurrency}}, but the imported trades are in {{holdingCurrency}}."
     }
   },
   "landingFaq": {

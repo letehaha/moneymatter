@@ -3,6 +3,7 @@ import AccountGroups from '@models/accounts-groups/account-groups.model';
 import Accounts from '@models/accounts.model';
 import Goals from '@models/goals.model';
 import Portfolios from '@models/investments/portfolios.model';
+import Securities from '@models/investments/securities.model';
 import Payees from '@models/payees.model';
 import Subscriptions from '@models/subscriptions.model';
 import Trackers from '@models/trackers.model';
@@ -35,6 +36,7 @@ const LOGO_OWNER_MODELS: ModelStatic<Model>[] = [
   UsersCurrencies,
   Portfolios,
   VentureDeals,
+  Securities,
 ];
 
 const findOrphanAttachmentKeys = async ({ keys }: { keys: string[] }): Promise<string[]> => {

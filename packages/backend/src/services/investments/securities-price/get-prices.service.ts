@@ -1,9 +1,13 @@
 import { connection } from '@models/connection';
+import Securities from '@models/investments/securities.model';
 import SecurityPricing from '@models/investments/security-pricing.model';
 import { withTransaction } from '@services/common/with-transaction';
+import { visibleSecurityWhere } from '@services/investments/securities/visible-security';
 import { Op, WhereOptions } from 'sequelize';
 
 interface PriceQueryOptions {
+  /** Prices of other users' custom securities are left out. */
+  userId: number;
   securityId?: string;
   from?: Date;
   to?: Date;
@@ -11,18 +15,21 @@ interface PriceQueryOptions {
 }
 
 /** Raw SQL for `DISTINCT ON`: the last price row of each UTC day, which Sequelize's query builder can't express. */
-const getDailyPrices = ({ securityId, from, to }: PriceQueryOptions): Promise<SecurityPricing[]> =>
+const getDailyPrices = ({ userId, securityId, from, to }: PriceQueryOptions): Promise<SecurityPricing[]> =>
   connection.sequelize.query(
     `SELECT DISTINCT ON ("securityId", ("date" AT TIME ZONE 'UTC')::date) *
      FROM "SecurityPricings"
      WHERE (:securityId IS NULL OR "securityId" = :securityId)
+       AND "securityId" NOT IN (
+         SELECT "id" FROM "Securities" WHERE "ownerUserId" IS NOT NULL AND "ownerUserId" <> :userId
+       )
        AND (:from IS NULL OR "date" >= :from)
        AND (:to IS NULL OR "date" <= :to)
      ORDER BY "securityId", ("date" AT TIME ZONE 'UTC')::date, "date" DESC`,
     {
       model: SecurityPricing,
       mapToModel: true,
-      replacements: { securityId: securityId ?? null, from: from ?? null, to: to ?? null },
+      replacements: { userId, securityId: securityId ?? null, from: from ?? null, to: to ?? null },
     },
   );
 
@@ -49,7 +56,12 @@ const getPricesImpl = async (options: PriceQueryOptions): Promise<SecurityPricin
     }
   }
 
-  return SecurityPricing.findAll({ where });
+  return SecurityPricing.findAll({
+    where,
+    include: [
+      { model: Securities, attributes: [], where: visibleSecurityWhere({ userId: options.userId }), required: true },
+    ],
+  });
 };
 
 export const getPrices = withTransaction(getPricesImpl);
