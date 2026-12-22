@@ -8,11 +8,17 @@ import { z } from 'zod';
 
 const schema = z.object({
   params: z.object({ planId: recordId(), periodId: recordId() }),
-  query: z.object({
-    scope: z.enum(['spent', 'overspent', 'received', 'incoming', 'paid', 'outgoing']),
-    limit: z.coerce.number().int().min(1).max(MAX_IDS).default(50),
-    offset: paginationFields.offset,
-  }),
+  query: z
+    .object({
+      scope: z.enum(['spent', 'overspent', 'unbudgeted', 'received', 'incoming', 'paid', 'outgoing']),
+      categoryId: recordId().optional(),
+      limit: z.coerce.number().int().min(1).max(MAX_IDS).default(50),
+      offset: paginationFields.offset,
+    })
+    .refine(({ scope, categoryId }) => (scope === 'unbudgeted') === (categoryId !== undefined), {
+      message: 'categoryId is required for the "unbudgeted" scope and not allowed for any other',
+      path: ['categoryId'],
+    }),
 });
 
 export default createController(schema, async ({ user, params, query, req }) => ({

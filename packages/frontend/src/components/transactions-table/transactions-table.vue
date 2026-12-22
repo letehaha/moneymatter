@@ -41,14 +41,13 @@
             </Button>
           </DesktopOnlyTooltip>
 
-          <DropdownMenu>
-            <!-- Tooltip wraps the trigger (not nested inside) – reka-ui's as-child
-                 can't merge a click handler through the tooltip's fragment root. -->
-            <DesktopOnlyTooltip
-              :content="$t('transactions.transactionGroups.bulkActions.groupButton')"
-              :disabled="!isMobileMode"
-            >
-              <span class="inline-flex">
+          <!-- Keep the tooltip outside DropdownMenu: between the menu and its trigger it takes the menu's anchor. -->
+          <DesktopOnlyTooltip
+            :content="$t('transactions.transactionGroups.bulkActions.groupButton')"
+            :disabled="!isMobileMode"
+          >
+            <span class="inline-flex">
+              <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                   <Button
                     variant="outline"
@@ -64,19 +63,19 @@
                     </template>
                   </Button>
                 </DropdownMenuTrigger>
-              </span>
-            </DesktopOnlyTooltip>
-            <DropdownMenuContent align="end" class="min-w-48">
-              <DropdownMenuItem :disabled="selectedCount < 2" @select="isCreateGroupDialogOpen = true">
-                <PlusIcon class="mr-2 size-4" />
-                {{ $t('transactions.transactionGroups.bulkActions.createNewGroup') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem @select="isAddToGroupDialogOpen = true">
-                <ListPlusIcon class="mr-2 size-4" />
-                {{ $t('transactions.transactionGroups.bulkActions.addToExistingGroup') }}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuContent align="end" class="min-w-48">
+                  <DropdownMenuItem :disabled="selectedCount < 2" @select="isCreateGroupDialogOpen = true">
+                    <PlusIcon class="mr-2 size-4" />
+                    {{ $t('transactions.transactionGroups.bulkActions.createNewGroup') }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="isAddToGroupDialogOpen = true">
+                    <ListPlusIcon class="mr-2 size-4" />
+                    {{ $t('transactions.transactionGroups.bulkActions.addToExistingGroup') }}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </span>
+          </DesktopOnlyTooltip>
 
           <!-- Disabled-by-external-selection: ResponsiveTooltip so touch users can
                tap the disabled button and read the reason as a popover (a regular

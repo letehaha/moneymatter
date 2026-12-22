@@ -153,6 +153,27 @@ export const lineOwnerResolver = ({
   };
 };
 
+/**
+ * Maps a category no line holds to the root it shows under in `unbudgeted`, or `null` when it stays out.
+ * `activity` must be the category's whole period total: its income offsets its own spending only,
+ * never another category's under the same root.
+ */
+export const unbudgetedRootResolver = ({
+  ignoredCategoryIds,
+  categories,
+  byId,
+}: {
+  ignoredCategoryIds: readonly string[];
+  categories: FoldCategory[];
+  byId: Map<string, FoldCategory>;
+}): ((total: Pick<FoldActivityRow, 'categoryId' | 'activity'>) => string | null) => {
+  const rootOf = createRootCategoryResolver({ byId });
+  const ignored = new Set(expandCategoryIdsWithDescendants({ categoryIds: [...ignoredCategoryIds], categories, byId }));
+
+  return ({ categoryId, activity }) =>
+    categoryId === null || activity >= 0 || ignored.has(categoryId) ? null : rootOf(categoryId);
+};
+
 interface LineState {
   baseline: number;
   baselineSet: boolean;
@@ -189,10 +210,7 @@ export const foldPlan = ({
   explicitFutureOnly?: boolean;
 }): FoldedPeriodView[] => {
   const byId = new Map(categories.map((category) => [category.id, category]));
-  const rootOf = createRootCategoryResolver({ byId });
-  const ignored = new Set(
-    expandCategoryIdsWithDescendants({ categoryIds: [...plan.ignoredCategoryIds], categories, byId }),
-  );
+  const unbudgetedRootOf = unbudgetedRootResolver({ ignoredCategoryIds: plan.ignoredCategoryIds, categories, byId });
 
   const rowByKey = new Map(assignments.map((row) => [`${row.periodId}:${row.lineId}`, row]));
   const activityByPeriod = new Map<string, FoldActivityRow[]>();
@@ -223,11 +241,9 @@ export const foldPlan = ({
       if (row.activity >= 0) uncovered.income += row.activity;
       else uncovered.spending += row.activity;
 
-      // Negative leaves are filtered before the roll-up, so uncovered income
-      // cannot hide uncovered spending under the same root. Ignored categories still count in `uncovered`.
-      if (row.categoryId === null || row.activity >= 0 || ignored.has(row.categoryId)) continue;
-
-      const rootId = rootOf(row.categoryId);
+      // Ignored categories still count in `uncovered`.
+      const rootId = unbudgetedRootOf(row);
+      if (rootId === null) continue;
       unbudgetedByRoot.set(rootId, (unbudgetedByRoot.get(rootId) ?? 0) + row.activity);
     }
 

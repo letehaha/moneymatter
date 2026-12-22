@@ -429,6 +429,7 @@ export function getBudgetPeriodTransactions<R extends boolean | undefined = fals
   planId,
   periodId,
   scope,
+  categoryId,
   limit,
   offset,
   raw,
@@ -436,6 +437,7 @@ export function getBudgetPeriodTransactions<R extends boolean | undefined = fals
   planId: string;
   periodId: string;
   scope: string;
+  categoryId?: string;
   limit?: number;
   offset?: number;
   raw?: R;
@@ -445,6 +447,7 @@ export function getBudgetPeriodTransactions<R extends boolean | undefined = fals
     url: `/budget-plans/${planId}/periods/${periodId}/transactions`,
     payload: {
       scope,
+      ...(categoryId !== undefined && { categoryId }),
       ...(limit !== undefined && { limit: String(limit) }),
       ...(offset !== undefined && { offset: String(offset) }),
     },

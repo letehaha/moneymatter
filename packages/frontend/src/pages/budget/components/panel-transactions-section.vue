@@ -9,12 +9,10 @@ import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useCategoriesStore } from '@/stores';
 import type { BudgetPlanLineTransactions, BudgetPlanPeriodViewLine } from '@bt/shared/types';
-import { ArrowRightIcon } from '@lucide/vue';
-import { format, parseISO, subDays } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
-import { type PanelContext, amountToneClass } from '../helpers';
+import { type PanelContext, amountToneClass, periodTransactionsQuery } from '../helpers';
 import { expandCategoryIds } from '../line-categories';
 import BudgetTransactionsDialog from './budget-transactions-dialog.vue';
 
@@ -31,16 +29,13 @@ const props = defineProps<{
 const { formatBaseCurrency } = useFormatCurrency();
 const { formattedCategories } = storeToRefs(useCategoriesStore());
 
-// The records filters only approximate the fold: they miss its transfer and refund rules.
 const transactionsLink = computed(() => ({
   name: ROUTES_NAMES.transactions,
-  query: {
+  query: periodTransactionsQuery({
+    period: props.context.period,
     categoryIds: expandCategoryIds({ categoryIds: props.line.categoryIds, categories: formattedCategories.value }),
     accountIds: props.accountIds,
-    start: props.context.period.startDate,
-    // `endDate` is exclusive; the records filter reads `end` as an inclusive day.
-    end: format(subDays(parseISO(props.context.period.endDate), 1), 'yyyy-MM-dd'),
-  },
+  }),
 }));
 
 const isAllOpen = ref(false);
@@ -96,6 +91,7 @@ const loadPage = ({ limit, offset }: { limit: number; offset: number }) =>
         'all',
       ]"
       :load-page="loadPage"
+      :transactions-link="transactionsLink"
     >
       <template #trigger>
         <Button variant="outline" size="sm" class="w-full">
@@ -105,15 +101,6 @@ const loadPage = ({ limit, offset }: { limit: number; offset: number }) =>
 
       <template #title>{{ line.name }}</template>
       <template #description>{{ $t('budgetPlans.panel.transactionCount', { count: data?.total ?? 0 }) }}</template>
-
-      <template #footer>
-        <Button variant="outline" as-child>
-          <RouterLink :to="transactionsLink">
-            {{ $t('budgetPlans.panel.lineTransactions.openTransactions') }}
-            <ArrowRightIcon class="size-4" />
-          </RouterLink>
-        </Button>
-      </template>
     </BudgetTransactionsDialog>
   </div>
 </template>

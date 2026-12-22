@@ -2,7 +2,7 @@ import { type FormattedCategory } from '@/common/types';
 import { type BudgetPlanLineEntry, CATEGORY_TYPES, type RecordId } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import { buildTakenCategories, collapseCategoryIds, expandCategoryIds } from './line-categories';
+import { buildTakenCategories, collapseCategoryIds, expandCategoryIds, unbudgetedCategoryIds } from './line-categories';
 
 const makeCategory = ({
   id,
@@ -54,6 +54,20 @@ const makeLine = ({ name, categoryIds }: { name: string; categoryIds: string[] }
   activeFrom: '2026-01-01',
   activeUntil: null,
   categoryIds,
+});
+
+describe('unbudgetedCategoryIds', () => {
+  it('keeps the root subtree without the branches a line holds or the plan ignores', () => {
+    const args = { rootId: 'housing', lines: [], ignoredCategoryIds: [], categories };
+    expect(unbudgetedCategoryIds(args)).toEqual(['housing', 'rent', 'utilities', 'power', 'water']);
+    expect(
+      unbudgetedCategoryIds({
+        ...args,
+        lines: [makeLine({ name: 'Bills', categoryIds: ['utilities', 'food'] })],
+        ignoredCategoryIds: ['rent'],
+      }),
+    ).toEqual(['housing']);
+  });
 });
 
 describe('collapseCategoryIds', () => {

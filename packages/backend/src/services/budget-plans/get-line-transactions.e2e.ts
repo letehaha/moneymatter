@@ -341,8 +341,8 @@ describe('GET /budget-plans/:planId/periods/:periodId/lines/:lineId/transactions
 });
 
 describe('GET /budget-plans/:planId/periods/:periodId/transactions', () => {
-  it('returns the net activity on all lines or only overspent lines, with pagination', async () => {
-    const { planId, period, account, line, groceries, transport } = await setup();
+  it('returns the net activity on all lines, only overspent lines or one root category outside all lines, with pagination', async () => {
+    const { planId, period, periods, account, line, food, groceries, transport } = await setup();
     const args = { planId, periodId: period.id };
     expect(await helpers.getBudgetPeriodTransactions({ ...args, scope: 'spent', raw: true })).toEqual({
       total: 0,
@@ -412,5 +412,78 @@ describe('GET /budget-plans/:planId/periods/:periodId/transactions', () => {
       transactions: [],
       activity: {},
     });
+
+    const travel = await helpers.addCustomCategory({ name: 'Travel', color: '#444444', raw: true });
+    const [taxi, fines, parking, trains, ferries] = await Promise.all(
+      ['Taxi', 'Fines', 'Parking', 'Trains', 'Ferries'].map((name) =>
+        helpers.addCustomCategory({ name, color: '#444444', parentId: travel.id, raw: true }),
+      ),
+    );
+    const outside = { ...args, scope: 'unbudgeted' };
+    const listTravel = (page: { limit?: number; offset?: number } = {}) =>
+      helpers.getBudgetPeriodTransactions({ ...outside, categoryId: travel.id, ...page, raw: true });
+
+    expect(await listTravel()).toEqual({ total: 0, transactions: [], activity: {} });
+    expect((await helpers.getBudgetPeriodTransactions(outside)).statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(
+      (await helpers.getBudgetPeriodTransactions({ ...outside, scope: 'spent', categoryId: travel.id })).statusCode,
+    ).toBe(ERROR_CODES.ValidationError);
+    expect(
+      (await helpers.getBudgetPeriodTransactions({ ...outside, categoryId: generateRandomRecordId() })).statusCode,
+    ).toBe(ERROR_CODES.NotFoundError);
+
+    await helpers.createBudgetPlanLine({
+      planId,
+      payload: { name: 'Trains', categoryIds: [trains!.id], activeFrom: period.startDate },
+      raw: true,
+    });
+    // Starts a period later, so ferries are still outside all lines in the listed one.
+    await helpers.createBudgetPlanLine({
+      planId,
+      payload: { name: 'Ferries', categoryIds: [ferries!.id], activeFrom: periods[1]!.startDate },
+      raw: true,
+    });
+    await helpers.updateBudgetPlan({ planId, payload: { ignoredCategoryIds: [fines!.id] }, raw: true });
+
+    const spend = ({ day, ...rest }: { day: number } & Omit<Parameters<typeof expense>[0], 'accountId' | 'time'>) =>
+      expense({ accountId: account.id, time: at({ period, offsetMinutes: day * 1440 + 720 }), ...rest });
+    const direct = await spend({ categoryId: travel.id, amount: 40, day: 0 });
+    const taxiSplit = await spend({
+      categoryId: taxi!.id,
+      amount: 90,
+      day: 1,
+      splits: [
+        { categoryId: groceries.id, amount: 40 },
+        { categoryId: global.DEFAULT_CATEGORY_ID, amount: 20 },
+      ],
+    });
+    const taxiCredit = await spend({
+      categoryId: taxi!.id,
+      amount: 10,
+      day: 2,
+      transactionType: TRANSACTION_TYPES.income,
+    });
+    const ferry = await spend({ categoryId: ferries!.id, amount: 12, day: 3 });
+    await spend({ categoryId: parking!.id, amount: 5, day: 4 });
+    await spend({ categoryId: parking!.id, amount: 5, day: 4, transactionType: TRANSACTION_TYPES.income });
+    await spend({ categoryId: fines!.id, amount: 15, day: 4 });
+    await spend({ categoryId: trains!.id, amount: 20, day: 4 });
+
+    const all = await listTravel();
+    expect(all.total).toBe(4);
+    expect(all.transactions.map(({ id }) => id)).toEqual([ferry.id, taxiCredit.id, taxiSplit.id, direct.id]);
+    expect(all.activity).toEqual({ [ferry.id]: -12, [taxiCredit.id]: 10, [taxiSplit.id]: -30, [direct.id]: -40 });
+    const { unbudgeted } = await helpers.getBudgetPlanPeriodView({ ...args, raw: true });
+    expect(unbudgeted.toSorted((a, b) => a.activity - b.activity)).toEqual([
+      { categoryId: travel.id, activity: -72 },
+      { categoryId: global.DEFAULT_CATEGORY_ID, activity: -40 },
+    ]);
+
+    const secondPage = await listTravel({ limit: 1, offset: 1 });
+    expect(secondPage.total).toBe(4);
+    expect(secondPage.transactions.map(({ id }) => id)).toEqual([taxiCredit.id]);
+
+    await helpers.updateTransaction({ id: direct.id, payload: { categoryId: food.id }, raw: true });
+    expect((await listTravel()).transactions.map(({ id }) => id)).toEqual([ferry.id, taxiCredit.id, taxiSplit.id]);
   });
 });

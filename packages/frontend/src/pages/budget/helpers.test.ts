@@ -68,6 +68,7 @@ import {
   spentSummaryOf,
   setGoalFrequency,
   periodProgress,
+  periodTransactionsQuery,
   periodSpend,
   spendingPace,
   trashDaysLeft,
@@ -98,6 +99,18 @@ describe('formatPeriodLabel', () => {
     expect(formatPeriodLabel({ startDate: '2026-09-16', endDate: '2026-10-16', locale: uk })).toBe(
       '16 верес. – 15 жовт. 2026',
     );
+  });
+});
+
+describe('periodTransactionsQuery', () => {
+  it('ends on the last day inside the period', () => {
+    expect(
+      periodTransactionsQuery({
+        period: { startDate: '2026-02-01', endDate: '2026-03-01' },
+        categoryIds: ['food'],
+        accountIds: ['cash'],
+      }),
+    ).toEqual({ categoryIds: ['food'], accountIds: ['cash'], start: '2026-02-01', end: '2026-02-28' });
   });
 });
 

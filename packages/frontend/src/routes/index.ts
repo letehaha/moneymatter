@@ -202,7 +202,7 @@ const routes: RouteRecordRaw[] = [
         path: '/budget/:planId',
         name: ROUTES_NAMES.budgetPlan,
         component: () => import('@/pages/budget/budget-plan.vue'),
-        meta: { navSection: 'planned', i18nChunks: ['pages/budget-plans'] },
+        meta: { navSection: 'planned', i18nChunks: ['pages/budget-plans', 'pages/transactions'] },
       },
       {
         path: '/planned',

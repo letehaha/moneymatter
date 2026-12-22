@@ -4,7 +4,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
-import type { BudgetPlanPeriod, BudgetPlanPeriodView, BudgetPlanTransactionScope } from '@bt/shared/types';
+import type { BudgetPlanPeriod, BudgetPlanPeriodView } from '@bt/shared/types';
 import { CircleCheckIcon, InfoIcon, PlusIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
@@ -40,7 +40,7 @@ const previousPeriodLabel = computed(() =>
 
 const statusStats = computed(() =>
   props.stats.stats.map((stat) => {
-    const scope: BudgetPlanTransactionScope | null = stat.key === 'spent' || stat.key === 'overspent' ? stat.key : null;
+    const scope: 'spent' | 'overspent' | null = stat.key === 'spent' || stat.key === 'overspent' ? stat.key : null;
     return { ...stat, scope };
   }),
 );

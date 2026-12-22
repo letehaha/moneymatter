@@ -97,10 +97,12 @@ export const loadBudgetPeriodTransactions = async ({
 }: {
   planId: string;
   periodId: string;
-  scope: BudgetPlanTransactionScope;
   limit: number;
   offset: number;
-}): Promise<BudgetPlanPeriodTransactions> => api.get(`/budget-plans/${planId}/periods/${periodId}/transactions`, query);
+} & (
+  | { scope: Exclude<BudgetPlanTransactionScope, 'unbudgeted'>; categoryId?: never }
+  | { scope: 'unbudgeted'; categoryId: string }
+)): Promise<BudgetPlanPeriodTransactions> => api.get(`/budget-plans/${planId}/periods/${periodId}/transactions`, query);
 
 export const loadBudgetPeriodCashSummary = async ({
   planId,

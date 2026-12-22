@@ -18,7 +18,7 @@ const TITLE_KEYS = {
 const props = defineProps<{
   planId: string;
   period: BudgetPlanPeriod;
-  scope: BudgetPlanTransactionScope;
+  scope: Exclude<BudgetPlanTransactionScope, 'unbudgeted'>;
   amount: number;
   /** Screen-reader prefix for the amount. */
   label: string;

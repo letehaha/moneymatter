@@ -18,7 +18,7 @@ import { getTransactionsByIds } from '@services/transactions/get-by-ids';
 import { getPlanPeriodTransactionActivity } from './activity/get-plan-activity';
 import { addUtcDays } from './date-ranges';
 import { findPlan } from './find-plan';
-import { foldPlan, toPlanPeriod } from './fold/fold-plan';
+import { foldPlan, toPlanPeriod, unbudgetedRootResolver } from './fold/fold-plan';
 import { pageTransactionActivity } from './get-line-transactions';
 import { loadFoldInput } from './get-period-view';
 import { listRecordedRecurringPayments } from './get-recorded-recurring-payments';
@@ -130,6 +130,7 @@ export const getPeriodTransactions = async ({
   planId,
   periodId,
   scope,
+  categoryId: rootCategoryId,
   limit,
   offset,
   timezone,
@@ -138,6 +139,8 @@ export const getPeriodTransactions = async ({
   planId: RecordId;
   periodId: RecordId;
   scope: BudgetPlanTransactionScope;
+  /** `unbudgeted` only: the root category to list. */
+  categoryId?: RecordId;
   limit: number;
   offset: number;
   timezone: string;
@@ -151,7 +154,7 @@ export const getPeriodTransactions = async ({
   if (!period) throw new NotFoundError({ message: t({ key: 'budgetPlans.periodNotFound' }) });
 
   const decimals = foldInput?.decimals ?? (await getCurrencyDecimals({ userId, code: plan.currencyCode }));
-  if (scope !== 'spent' && scope !== 'overspent') {
+  if (scope !== 'spent' && scope !== 'overspent' && scope !== 'unbudgeted') {
     return scheduledPaymentPage({ plan, period, scope, today, timezone, decimals, limit, offset });
   }
 
@@ -161,17 +164,29 @@ export const getPeriodTransactions = async ({
     : null;
   if (overspent?.size === 0) return { total: 0, transactions: [], activity: {} };
 
-  const [{ ownerOf }, rows] = await Promise.all([
+  const [{ ownerOf, categories, byId }, rows] = await Promise.all([
     loadLineOwnerResolver({ plan, start: toUtcDateString(period.startDate) }),
     getPlanPeriodTransactionActivity({ plan, period, until: periods.at(-1)!.endDate, decimals, timezone }),
   ]);
 
+  let includesCategory = (categoryId: string | null) => {
+    const lineId = ownerOf(categoryId);
+    return lineId !== null && (overspent === null || overspent.has(lineId));
+  };
+  if (scope === 'unbudgeted') {
+    if (!rootCategoryId || !byId.has(rootCategoryId)) {
+      throw new NotFoundError({ message: t({ key: 'budgetPlans.categoryNotFound' }) });
+    }
+    const totals = new Map<string | null, number>();
+    for (const row of rows) totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.activity);
+    const rootOf = unbudgetedRootResolver({ ignoredCategoryIds: plan.ignoredCategoryIds, categories, byId });
+    includesCategory = (categoryId) =>
+      ownerOf(categoryId) === null && rootOf({ categoryId, activity: totals.get(categoryId)! }) === rootCategoryId;
+  }
+
   return pageTransactionActivity({
     rows,
-    includesCategory: (categoryId) => {
-      const lineId = ownerOf(categoryId);
-      return lineId !== null && (overspent === null || overspent.has(lineId));
-    },
+    includesCategory,
     userId,
     decimals,
     limit,

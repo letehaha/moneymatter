@@ -12,11 +12,12 @@ import type {
   BudgetPlanPaymentEstimate,
   BudgetPlanPeriodTransactions,
 } from '@bt/shared/types';
-import { Loader2Icon, RepeatIcon } from '@lucide/vue';
+import { ArrowRightIcon, Loader2Icon, RepeatIcon } from '@lucide/vue';
 import { type QueryKey, useInfiniteQuery } from '@tanstack/vue-query';
 import { createReusableTemplate, useIntersectionObserver } from '@vueuse/core';
 import { parseISO } from 'date-fns';
 import { computed, ref } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
 
 import { amountToneClass } from '../helpers';
 
@@ -29,6 +30,8 @@ type TransactionPage = BudgetPlanLineTransactions &
 const props = defineProps<{
   queryKey: QueryKey;
   loadPage: (page: { limit: number; offset: number }) => Promise<TransactionPage>;
+  /** Adds a footer button to the matching list on the Transactions page. */
+  transactionsLink?: RouteLocationRaw;
 }>();
 const open = defineModel<boolean>('open', { default: false });
 const { formatBaseCurrency } = useFormatCurrency();
@@ -118,6 +121,7 @@ const retry = () => (isFetchNextPageError.value ? fetchNextPage() : refetch());
           :paginate="false"
           raw-list
           disable-grouping
+          tags-variant="rails"
         >
           <template #before-transaction="{ tx }">
             <EstimateRows :items="estimates.beforeTransaction.get(tx.id)" />
@@ -149,6 +153,13 @@ const retry = () => (isFetchNextPageError.value ? fetchNextPage() : refetch());
       </div>
     </div>
 
-    <template v-if="$slots.footer" #footer><slot name="footer" /></template>
+    <template v-if="transactionsLink" #footer>
+      <Button variant="outline" as-child>
+        <RouterLink :to="transactionsLink">
+          {{ $t('budgetPlans.panel.lineTransactions.openTransactions') }}
+          <ArrowRightIcon class="size-4" />
+        </RouterLink>
+      </Button>
+    </template>
   </ResponsiveDialog>
 </template>

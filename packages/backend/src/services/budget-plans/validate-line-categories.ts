@@ -28,7 +28,7 @@ export const ownerCategories = async ({ userId }: { userId: number }) => {
 
 /** The plan's lines and the category-to-line resolver for the period starting at `start`. */
 export const loadLineOwnerResolver = async ({ plan, start }: { plan: BudgetPlans; start: string }) => {
-  const [lines, { byId }, lineCategories] = await Promise.all([
+  const [lines, { categories, byId }, lineCategories] = await Promise.all([
     loadLines({ planId: plan.id }),
     ownerCategories({ userId: plan.userId }),
     BudgetLineCategories.findAll({ include: [{ model: BudgetLines, attributes: [], where: { planId: plan.id } }] }),
@@ -38,7 +38,7 @@ export const loadLineOwnerResolver = async ({ plan, start }: { plan: BudgetPlans
     byId,
   });
 
-  return { lines, ownerOf };
+  return { lines, ownerOf, categories, byId };
 };
 
 /** The categories the plan's lines hold over any part of `range`; an archived line still owns the periods inside its lifetime. */

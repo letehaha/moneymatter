@@ -350,7 +350,8 @@ export interface BudgetPlanLineTransactions<TTransaction = TransactionModel> {
 }
 
 export type BudgetPlanPaymentScope = keyof BudgetPlanPeriodCashSummary['scheduledPayments'];
-export type BudgetPlanTransactionScope = 'spent' | 'overspent' | BudgetPlanPaymentScope;
+/** `unbudgeted` lists what one root of `BudgetPlanPeriodView.unbudgeted` adds up, so it needs that root's `categoryId`. */
+export type BudgetPlanTransactionScope = 'spent' | 'overspent' | 'unbudgeted' | BudgetPlanPaymentScope;
 
 export interface BudgetPlanPaymentEstimate {
   subscriptionId: string;
@@ -365,8 +366,8 @@ export interface BudgetPlanPeriodTransactions<
   TTransaction = TransactionModel,
 > extends BudgetPlanLineTransactions<TTransaction> {
   /**
-   * Signed amount in plan currency, by transaction ID. `spent`/`overspent`: every transaction's contribution
-   * to the budget total. Scheduled-payment scopes: only transactions in a currency other than the plan's.
+   * Signed amount in plan currency, by transaction ID. `spent`/`overspent`/`unbudgeted`: every transaction's
+   * contribution to the total. Scheduled-payment scopes: only transactions in a currency other than the plan's.
    */
   activity: Record<string, number>;
   /** Scheduled-payment results in display order, including estimates without a transaction. */
