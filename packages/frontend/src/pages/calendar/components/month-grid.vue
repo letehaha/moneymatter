@@ -276,7 +276,7 @@ const isPanelRaised = computed(() => !weekOnly.value || isDragging.value);
           </div>
           <div
             v-for="bar in bars"
-            :key="`${bar.row}:${bar.key}`"
+            :key="`${bar.row}:${bar.lane}:${bar.start}`"
             aria-hidden="true"
             :class="
               cn(
@@ -291,12 +291,23 @@ const isPanelRaised = computed(() => !weekOnly.value || isDragging.value);
               :class="
                 cn(
                   'flex h-full min-w-0 items-center gap-1 px-1.5 text-xs font-medium',
-                  EVENT_KIND_STYLE[bar.event.kind].tint,
+                  EVENT_KIND_STYLE[bar.events[0].kind].tint,
                 )
               "
             >
-              <EventGlyph :event="bar.event" class="size-3.5" />
-              <span class="truncate">{{ eventName({ event: bar.event }) }}</span>
+              <EventGlyph v-if="bar.events.length === 1" :event="bar.events[0]" class="size-3.5" />
+              <component
+                :is="EVENT_KIND_STYLE.tracker.glyph"
+                v-else
+                :class="cn('size-3.5 shrink-0', EVENT_KIND_STYLE.tracker.icon)"
+              />
+              <span class="truncate">
+                {{
+                  bar.events.length === 1
+                    ? eventName({ event: bar.events[0] })
+                    : $t('calendar.grid.trackersCount', { count: bar.events.length }, bar.events.length)
+                }}
+              </span>
             </span>
           </div>
         </div>

@@ -44,6 +44,11 @@ type CalendarItemKind = CalendarItem['kind'];
 
 export type CalendarItemAction = 'mark-paid' | 'skip' | 'link';
 
+export type CalendarConfirmation =
+  | { action: 'mark-paid'; item: Extract<CalendarItem, { transaction: TransactionModel }> }
+  | { action: 'skip'; item: CalendarItem; isInstallment: boolean }
+  | { action: 'link'; item: CalendarItem; transaction: TransactionModel };
+
 const signAmount = ({ amount, transactionType }: { amount: number; transactionType: TRANSACTION_TYPES }) =>
   transactionType === TRANSACTION_TYPES.expense ? -Math.abs(amount) : Math.abs(amount);
 
@@ -229,6 +234,9 @@ export const isNegativeBalanceAlarming = ({
   accounts.every(
     (account) => isLowBalanceAccountCategory({ category: account.accountCategory }) && account.creditLimit <= 0,
   );
+
+/** The day the item was due on; an overdue one is shown on today instead. */
+export const itemDueDay = ({ item }: { item: CalendarItem }) => item.overdueSince ?? item.dayKey;
 
 export const getItemActions = ({ item }: { item: CalendarItem }) => {
   const isOpenRecurring = item.kind === 'recurring' && item.periodId !== null;

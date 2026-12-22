@@ -857,7 +857,7 @@
     },
     "subscriptionMarkPaid": {
       "title": "Mark payment",
-      "description": "Record a payment for {name}",
+      "description": "Adds a transaction for {name} to the account below and marks this payment as paid.",
       "chooseDescription": "How do you want to record this payment for {name}?",
       "amountLabel": "Amount",
       "amountPlaceholder": "0.00",

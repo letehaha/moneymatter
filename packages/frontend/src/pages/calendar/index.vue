@@ -39,6 +39,7 @@ import {
   type CalendarLayer,
   type LowBalanceForecastEntry,
   type RecordId,
+  SUBSCRIPTION_TYPES,
   type SubscriptionOccurrence,
   TRANSACTION_TYPES,
   type TransactionModel,
@@ -84,6 +85,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import {
+  type CalendarConfirmation,
   type CalendarItem,
   type CalendarItemAction,
   buildCalendarItems,
@@ -92,9 +94,11 @@ import {
   buildOverdueSubscriptionItems,
   groupItemsByDay,
   isNegativeBalanceAlarming,
+  itemDueDay,
 } from './calendar-items';
 import { EVENT_LAYER, eventsOnDay, feedEventsForDay } from './calendar-events';
 import { isPastForwardLimit } from './calendar-navigation';
+import ActionConfirmDialog from './components/action-confirm-dialog.vue';
 import AttentionSection from './components/attention-section.vue';
 import CalendarSettings from './components/calendar-settings.vue';
 import DayPanel from './components/day-panel.vue';
@@ -115,7 +119,7 @@ const ManageTransactionDialogContent = defineAsyncComponent(
 
 const { t } = useI18n();
 const router = useRouter();
-const { format, locale } = useDateLocale();
+const { format, formatDay, locale } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const isMobile = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
 const frameRef = ref<HTMLElement | null>(null);
@@ -740,21 +744,44 @@ const selectItem = ({ item }: { item: CalendarItem }) => {
   openDetails({ item });
 };
 
+const pendingConfirmation = ref<CalendarConfirmation | null>(null);
+const isConfirmOpen = ref(false);
+
+const askToConfirm = (confirmation: CalendarConfirmation) => {
+  latestOpenId += 1;
+  pendingConfirmation.value = confirmation;
+  isConfirmOpen.value = true;
+};
+
+const runConfirmed = (confirmation: CalendarConfirmation) => {
+  const { item, action } = confirmation;
+  pendingAction.value = { key: item.key, action };
+  if (confirmation.action === 'mark-paid') {
+    confirmPlanMutation.mutate({ plan: confirmation.item.transaction });
+    return;
+  }
+  if (item.kind !== 'recurring' || !item.periodId) return;
+  const period = { id: item.subscriptionId, periodId: item.periodId };
+  if (confirmation.action === 'skip') skipMutation.mutate(period);
+  else linkMutation.mutate({ ...period, transactionId: confirmation.transaction.id });
+};
+
 const markPaid = ({ item }: { item: CalendarItem }) => {
-  pendingAction.value = { key: item.key, action: 'mark-paid' };
   if (item.kind === 'planned') {
-    confirmPlanMutation.mutate({ plan: item.transaction });
+    askToConfirm({ action: 'mark-paid', item });
     return;
   }
   const subscription = item.kind === 'recurring' ? subscriptionsById.value[item.subscriptionId] : undefined;
   if (item.kind !== 'recurring' || !item.periodId || !subscription) return;
-  markPaidDialogRef.value?.triggerPay({ subscription, periodId: item.periodId });
+  latestOpenId += 1;
+  pendingAction.value = { key: item.key, action: 'mark-paid' };
+  markPaidDialogRef.value?.triggerPay({ subscription, periodId: item.periodId, alwaysConfirm: true });
 };
 
 const skip = ({ item }: { item: CalendarItem }) => {
-  if (item.kind !== 'recurring' || !item.periodId) return;
-  pendingAction.value = { key: item.key, action: 'skip' };
-  skipMutation.mutate({ id: item.subscriptionId, periodId: item.periodId });
+  if (item.kind !== 'recurring') return;
+  const isInstallment = subscriptionsById.value[item.subscriptionId]?.type === SUBSCRIPTION_TYPES.installment;
+  askToConfirm({ action: 'skip', item, isInstallment });
 };
 
 const linkItem = ref<CalendarItem | null>(null);
@@ -765,16 +792,24 @@ const linkTransactionType = computed(() =>
     : undefined,
 );
 
+const linkDescription = computed(() => {
+  const item = linkItem.value;
+  if (!item) return undefined;
+  return t('calendar.confirm.link.pick', {
+    name: item.name,
+    date: formatDay({ day: itemDueDay({ item }) }),
+  });
+});
+
 const startLink = ({ item }: { item: CalendarItem }) => {
+  latestOpenId += 1;
   linkItem.value = item;
   isPickTransactionOpen.value = true;
 };
 
 const onPickTransaction = (transaction: TransactionModel) => {
   const item = linkItem.value;
-  if (item?.kind !== 'recurring' || !item.periodId) return;
-  pendingAction.value = { key: item.key, action: 'link' };
-  linkMutation.mutate({ id: item.subscriptionId, periodId: item.periodId, transactionId: transaction.id });
+  if (item) nextTick(() => askToConfirm({ action: 'link', item, transaction }));
 };
 
 const addTransactionOnDay = () => {
@@ -1298,7 +1333,7 @@ const addTransactionOnDay = () => {
         :item="actionsItem"
         :is-action-pending="isActionPending"
         @mark-paid="(item) => nextTick(() => markPaid({ item }))"
-        @skip="(item) => skip({ item })"
+        @skip="(item) => nextTick(() => skip({ item }))"
         @link="(item) => nextTick(() => startLink({ item }))"
         @open-details="(item) => nextTick(() => openDetails({ item }))"
       />
@@ -1308,8 +1343,11 @@ const addTransactionOnDay = () => {
       <PickTransactionDialog
         v-model:open="isPickTransactionOpen"
         :transaction-type="linkTransactionType"
+        :description="linkDescription"
         @select="onPickTransaction"
       />
+
+      <ActionConfirmDialog v-model:open="isConfirmOpen" :confirmation="pendingConfirmation" @confirm="runConfirmed" />
 
       <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile" :is-compact="isCompactDialog">
         <ManageTransactionDialogContent v-bind="dialogProps" @close-modal="closeDialog" />

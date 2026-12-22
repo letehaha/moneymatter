@@ -3,11 +3,11 @@ import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
-import { CheckIcon, ChevronRightIcon, LinkIcon } from '@lucide/vue';
+import { CheckIcon, ChevronRightIcon, LinkIcon, SkipForwardIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { computed } from 'vue';
 
-import { type CalendarItem, getItemActions } from '../calendar-items';
+import { type CalendarItem, getItemActions, itemDueDay } from '../calendar-items';
 
 const props = defineProps<{
   open: boolean;
@@ -31,7 +31,7 @@ const actions = computed(() => (props.item ? getItemActions({ item: props.item }
 const description = computed(() => {
   const { item } = props;
   if (!item) return '';
-  const parts = [format(parseISO(item.overdueSince ?? item.dayKey), 'EEEE, d MMMM')];
+  const parts = [format(parseISO(itemDueDay({ item })), 'EEEE, d MMMM')];
   if (item.amount !== null && item.currencyCode) {
     parts.push(formatAmountByCurrencyCode({ amount: item.amount, currencyCode: item.currencyCode }));
   }
@@ -68,7 +68,8 @@ const run = ({ event }: { event: 'mark-paid' | 'skip' | 'link' | 'open-details' 
         <LinkIcon class="size-4" />
         {{ $t('calendar.actions.link') }}
       </Button>
-      <Button v-if="actions.canSkip" variant="ghost" :disabled="isActionPending" @click="run({ event: 'skip' })">
+      <Button v-if="actions.canSkip" variant="outline" :disabled="isActionPending" @click="run({ event: 'skip' })">
+        <SkipForwardIcon class="size-4" />
         {{ $t('calendar.actions.skip') }}
       </Button>
       <Button variant="ghost" @click="run({ event: 'open-details' })">

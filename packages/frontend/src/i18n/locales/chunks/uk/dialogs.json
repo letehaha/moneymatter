@@ -857,7 +857,7 @@
     },
     "subscriptionMarkPaid": {
       "title": "Записати платіж",
-      "description": "Запишіть платіж для {name}",
+      "description": "Додає транзакцію для «{name}» на вказаний нижче рахунок і позначає цей платіж як сплачений.",
       "chooseDescription": "Як ви хочете записати цей платіж для {name}?",
       "amountLabel": "Сума",
       "amountPlaceholder": "0.00",

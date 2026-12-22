@@ -2,16 +2,17 @@
 import BrandLogo from '@/components/common/brand-logo.vue';
 import CategoryCircle from '@/components/common/category-circle.vue';
 import { Button } from '@/components/lib/ui/button';
-import { StatusBadge } from '@/components/lib/ui/status-badge';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import TransactionRecord from '@/components/transactions-list/transaction-record.vue';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
-import { CheckIcon, LinkIcon, Loader2Icon, RepeatIcon } from '@lucide/vue';
+import { CheckIcon, LinkIcon, Loader2Icon, RepeatIcon, SkipForwardIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { type CalendarItem, type CalendarItemAction, getItemActions } from '../calendar-items';
 import { useItemLogo } from '../use-item-logo';
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   link: [];
 }>();
 
+const { t } = useI18n();
 const { format } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { accountsRecord } = storeToRefs(useAccountsStore());
@@ -43,7 +45,12 @@ const rowPendingAction = computed(() =>
 );
 const hasActions = computed(() => props.showActions && Object.values(actions.value).some(Boolean));
 const hasFooter = computed(
-  () => !!props.item.overdueSince || props.item.kind === 'recurring' || hasActions.value || !!rowPendingAction.value,
+  () => (props.item.kind !== 'recurring' && !!props.item.overdueSince) || hasActions.value || !!rowPendingAction.value,
+);
+const overdueLabel = computed(() =>
+  props.item.overdueSince
+    ? t('calendar.item.overdueSince', { date: format(parseISO(props.item.overdueSince), 'd MMM') })
+    : null,
 );
 const logo = computed(() => (props.item.kind === 'recurring' ? getItemLogo({ item: props.item }) : null));
 
@@ -86,7 +93,8 @@ const formattedAmount = computed(() =>
       </span>
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="truncate text-sm tracking-wider">{{ item.name }}</span>
-        <span v-if="caption" class="text-muted-foreground truncate text-sm">{{ caption }}</span>
+        <span v-if="overdueLabel" class="text-destructive-text truncate text-sm">{{ overdueLabel }}</span>
+        <span v-else-if="caption" class="text-muted-foreground truncate text-sm">{{ caption }}</span>
       </span>
       <span
         v-if="formattedAmount"
@@ -98,24 +106,11 @@ const formattedAmount = computed(() =>
       </span>
     </Button>
 
-    <div v-if="hasFooter" class="flex flex-wrap items-center gap-1.5 pr-2 pb-1 pl-10">
-      <StatusBadge v-if="item.overdueSince" variant="destructive">
-        {{ $t('calendar.item.overdueSince', { date: format(parseISO(item.overdueSince), 'd MMM') }) }}
-      </StatusBadge>
-      <StatusBadge v-else-if="item.kind === 'recurring'" variant="info">
-        {{ $t('calendar.item.recurring') }}
-      </StatusBadge>
+    <div v-if="hasFooter" class="flex flex-wrap items-center gap-x-1 gap-y-0.5 pr-2 pb-1 pl-10">
+      <span v-if="item.kind !== 'recurring' && overdueLabel" class="text-destructive-text mr-1 text-sm">
+        {{ overdueLabel }}
+      </span>
       <template v-if="hasActions">
-        <span class="flex-1" />
-        <Button v-if="actions.canSkip" variant="ghost" size="xs" :disabled="isActionPending" @click="emit('skip')">
-          <Loader2Icon v-if="rowPendingAction === 'skip'" class="size-3.5 animate-spin" />
-          {{ $t('calendar.actions.skip') }}
-        </Button>
-        <Button v-if="actions.canLink" variant="outline" size="xs" :disabled="isActionPending" @click="emit('link')">
-          <Loader2Icon v-if="rowPendingAction === 'link'" class="size-3.5 animate-spin" />
-          <LinkIcon v-else class="size-3.5" />
-          {{ $t('calendar.actions.link') }}
-        </Button>
         <Button
           v-if="actions.canMarkPaid"
           variant="soft-success"
@@ -127,8 +122,32 @@ const formattedAmount = computed(() =>
           <CheckIcon v-else class="size-3.5" />
           {{ $t('calendar.actions.markPaid') }}
         </Button>
+        <DesktopOnlyTooltip v-if="actions.canLink" :content="$t('calendar.actions.link')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            :disabled="isActionPending"
+            :aria-label="$t('calendar.actions.link')"
+            @click="emit('link')"
+          >
+            <Loader2Icon v-if="rowPendingAction === 'link'" class="size-4 animate-spin" />
+            <LinkIcon v-else class="size-4" />
+          </Button>
+        </DesktopOnlyTooltip>
+        <DesktopOnlyTooltip v-if="actions.canSkip" :content="$t('calendar.actions.skip')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            :disabled="isActionPending"
+            :aria-label="$t('calendar.actions.skip')"
+            @click="emit('skip')"
+          >
+            <Loader2Icon v-if="rowPendingAction === 'skip'" class="size-4 animate-spin" />
+            <SkipForwardIcon v-else class="size-4" />
+          </Button>
+        </DesktopOnlyTooltip>
       </template>
-      <Loader2Icon v-else-if="rowPendingAction" class="text-muted-foreground ml-auto size-3.5 animate-spin" />
+      <Loader2Icon v-else-if="rowPendingAction" class="text-muted-foreground size-3.5 animate-spin" />
     </div>
   </div>
 </template>

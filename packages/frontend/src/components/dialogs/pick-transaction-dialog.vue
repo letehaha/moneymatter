@@ -15,11 +15,13 @@ const props = withDefaults(
   defineProps<{
     open: boolean;
     transactionType?: TRANSACTION_TYPES;
+    description?: string;
     /** IDs to hide from the list (e.g. already-selected txs in a multi-pick flow). */
     excludeIds?: TransactionModel['id'][];
   }>(),
   {
     transactionType: undefined,
+    description: undefined,
     excludeIds: () => [],
   },
 );
@@ -102,6 +104,7 @@ const isMobileView = useWindowBreakpoints(1024);
     <template #title>
       <span>{{ t('dialogs.pickTransaction.title') }}</span>
     </template>
+    <template v-if="description" #description>{{ description }}</template>
 
     <!-- The row tracks need a definite height to scroll each column on its own: under a bare
          max-height an auto track grows to its content and the whole dialog scrolls instead. -->

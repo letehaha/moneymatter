@@ -22,13 +22,13 @@
     },
     "item": {
       "overdueSince": "Overdue since {date}",
-      "recurring": "Recurring",
       "transferTargetPayment": "{name} payment",
       "transferTargetIncome": "From {name}"
     },
     "grid": {
       "more": "+{count} more",
       "itemsCount": "No items | {count} item | {count} items",
+      "trackersCount": "{count} tracker | {count} trackers",
       "hasOverdue": "Overdue",
       "showWeek": "Show week",
       "showMonth": "Show month",
@@ -68,6 +68,27 @@
       "link": "Link transaction",
       "openDetails": "Open details",
       "openRecurring": "Open recurring payment"
+    },
+    "confirm": {
+      "markPaid": {
+        "title": "Mark as paid?",
+        "description": "{name} ({amount}) becomes a regular transaction.",
+        "dateChange": "Its date changes to today.",
+        "balanceChange": "The account balance updates."
+      },
+      "skip": {
+        "title": "Skip this payment?",
+        "description": "{name}, due {date}, is marked as skipped. No transaction is recorded, and later payments stay on schedule.",
+        "installment": "It counts as one of the plan's payments. If it's the last one, the plan ends.",
+        "undo": "To undo this, open the recurring payment and revert it there.",
+        "action": "Skip payment"
+      },
+      "link": {
+        "title": "Link this transaction?",
+        "description": "The {amount} transaction from {transactionDate} is saved as the payment for {name}, due {date}.",
+        "effect": "The payment is marked as paid. No new transaction is created, but this one may get the recurring payment's payee and tags.",
+        "pick": "Choose the transaction that matches {name}, due {date}. You confirm before it's linked."
+      }
     },
     "notifications": {
       "periodSkipped": "Payment skipped",

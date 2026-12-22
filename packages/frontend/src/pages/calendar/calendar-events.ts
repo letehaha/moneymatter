@@ -1,5 +1,6 @@
 import { CALENDAR_EVENT_KINDS, type CalendarEvent, type CalendarLayer } from '@bt/shared/types';
 import { ActivityIcon, BellIcon, FlagIcon } from '@lucide/vue';
+import { isEqual, partition } from 'lodash-es';
 import type { Component } from 'vue';
 
 export const MAX_EVENT_LANES = 3;
@@ -69,8 +70,8 @@ export const feedEventsForDay = ({
   );
 
 export interface WeekEventBar {
-  event: CalendarEvent;
-  key: string;
+  /** Only a tracker bar holds more than one. */
+  events: [CalendarEvent, ...CalendarEvent[]];
   /** Column indexes within the week, inclusive. */
   start: number;
   end: number;
@@ -79,7 +80,27 @@ export interface WeekEventBar {
   continuesAfter: boolean;
 }
 
-/** One week row's bars, each clipped to the week and stacked into the first free lane; events past `MAX_EVENT_LANES` are only counted. */
+/** All trackers share the top lane: one bar per run of days covered by the same trackers. */
+const layoutWeekTrackers = ({ trackers, weekKeys }: { trackers: CalendarEvent[]; weekKeys: string[] }) => {
+  const bars: WeekEventBar[] = [];
+  weekKeys.forEach((dayKey, column) => {
+    const [first, ...rest] = eventsOnDay({ events: trackers, dayKey });
+    if (!first) return;
+    const events: WeekEventBar['events'] = [first, ...rest];
+    const continuesAfter = column === weekKeys.length - 1 && events.some((event) => event.endDate > dayKey);
+    const previous = bars.at(-1);
+    if (previous && isEqual(previous.events, events)) {
+      previous.end = column;
+      previous.continuesAfter = continuesAfter;
+      return;
+    }
+    const continuesBefore = column === 0 && events.some((event) => event.startDate < dayKey);
+    bars.push({ events, start: column, end: column, lane: 0, continuesBefore, continuesAfter });
+  });
+  return bars;
+};
+
+/** One week row's bars, each clipped to the week. Events other than trackers stack into the first free lane; past `MAX_EVENT_LANES` they are only counted. */
 export const layoutWeekEvents = ({
   events,
   weekKeys,
@@ -96,9 +117,10 @@ export const layoutWeekEvents = ({
   const last = weekKeys.at(-1);
   if (!first || !last) return { bars: [], hiddenCounts: [] };
 
-  const bars: WeekEventBar[] = [];
+  const [trackers, otherEvents] = partition(events, (event) => event.kind === CALENDAR_EVENT_KINDS.tracker);
+  const bars = layoutWeekTrackers({ trackers, weekKeys });
   const hiddenCounts = weekKeys.map(() => 0);
-  const inWeek = events
+  const inWeek = otherEvents
     .filter((event) => event.startDate <= last && event.endDate >= first)
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || b.endDate.localeCompare(a.endDate));
   for (const event of inWeek) {
@@ -112,7 +134,7 @@ export const layoutWeekEvents = ({
       for (let column = start; column <= end; column += 1) hiddenCounts[column]! += 1;
       continue;
     }
-    bars.push({ event, key: eventKey({ event }), start, end, lane, continuesBefore, continuesAfter });
+    bars.push({ events: [event], start, end, lane, continuesBefore, continuesAfter });
   }
   return { bars, hiddenCounts };
 };
