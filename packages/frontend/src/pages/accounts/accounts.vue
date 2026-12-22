@@ -214,7 +214,8 @@
       <AddIntegrationDialog
         v-if="!config.isBankLinkingDisabled"
         v-model:open="isDialogOpen"
-        :providers="providers || []"
+        :providers="bankProviders?.providers ?? []"
+        :managed-sync="bankProviders?.managedSync ?? null"
         @integration-added="handleIntegrationAdded"
       />
     </div>
@@ -222,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { type BankConnection, type BankProvider, listConnections, listProviders } from '@/api/bank-data-providers';
+import { type BankConnection, listConnections, listProviders } from '@/api/bank-data-providers';
 import { getVehicles } from '@/api/vehicles';
 import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
@@ -278,12 +279,10 @@ const { data: vehicles } = useQuery({
   queryFn: getVehicles,
 });
 
-const { data: providers } = useQuery({
+const { data: bankProviders } = useQuery({
   queryKey: VUE_QUERY_CACHE_KEYS.bankProviders,
   queryFn: listProviders,
   enabled: !config.isBankLinkingDisabled,
-  staleTime: Infinity,
-  placeholderData: [] as BankProvider[],
 });
 
 const { data: bankConnections, isFetched: isConnectionsFetched } = useQuery({

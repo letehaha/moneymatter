@@ -8,6 +8,7 @@ import { EnableBankingProvider } from '../enablebanking';
 import { PlaidProvider } from '../plaid';
 import { isProviderAvailableForUser } from '../provider-availability';
 import { bankProviderRegistry } from '../registry';
+import { connectManagedSynci, wantsManagedConnect } from '../synci/managed-connection.service';
 
 const connectProviderInTransaction = withTransaction(
   async ({
@@ -58,6 +59,7 @@ export const connectProvider = async (params: Parameters<typeof connectProviderI
   if (!(await isProviderAvailableForUser({ userId: params.userId, providerType: params.providerType }))) {
     throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
   }
+  if (wantsManagedConnect(params)) return connectManagedSynci(params);
   if (params.providerType !== BANK_PROVIDER_TYPE.PLAID) return connectProviderInTransaction(params);
   const provider = bankProviderRegistry.get(params.providerType) as PlaidProvider;
   const connectionId = await provider.connectWithDetails(params);

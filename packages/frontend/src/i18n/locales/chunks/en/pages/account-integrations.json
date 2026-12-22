@@ -278,6 +278,22 @@
         "renewConsentButton": "Renew in Synci",
         "consentExpired": "A bank's consent has expired. Renew it in Synci to resume syncing."
       },
+      "managed": {
+        "title": "Connect your bank",
+        "description": "We set up the connection for you. Only banks in the EU and UK are supported.",
+        "tabManaged": "Quick connect",
+        "tabOwn": "Set it up yourself",
+        "otherBanksHint": "Bank in another country, or already using a service like Lunch Flow or SimpleFIN?",
+        "premiumBadge": "Premium",
+        "trialBadge": "Free for {days} days, {count} bank | Free for {days} days, {count} banks",
+        "openFailed": "Couldn't open the bank page. Try again.",
+        "connectFailed": "Your bank wasn't connected. Try again.",
+        "manageBanks": "Add or manage banks",
+        "trialEnds": "Your bank sync trial ends on {date}. After that, syncing stops and the bank connection is removed. Your accounts and transactions stay.",
+        "planEnded": "Syncing stopped because your plan no longer includes bank sync. Upgrade before {date} to keep your banks connected. Your accounts and transactions stay either way.",
+        "planEndedSoon": "Syncing stopped because your access to bank sync ended. The bank connection will be removed soon. Your accounts and transactions stay.",
+        "restored": "This bank sync needs to be set up again. Reconnect your banks to continue syncing."
+      },
       "walutomat": {
         "help": {
           "trigger": "How do I set up Walutomat API access?"

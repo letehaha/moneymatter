@@ -96,6 +96,7 @@ export const FEATURES = {
   custom_investments: 'custom_investments',
   portfolio_analytics: 'portfolio_analytics',
   watchlist: 'watchlist',
+  managed_bank_sync: 'managed_bank_sync',
 } as const;
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
 
@@ -115,6 +116,27 @@ export const FEATURE_TRIAL_DAYS = {
 } as const satisfies Partial<Record<Feature, number>>;
 export type DayTrialableFeature = keyof typeof FEATURE_TRIAL_DAYS;
 export const DAY_TRIALABLE_FEATURES = Object.keys(FEATURE_TRIAL_DAYS) as DayTrialableFeature[];
+
+/**
+ * Trial of `managed_bank_sync`, counted from the first connect. Kept out of `FEATURE_TRIAL_DAYS`:
+ * every bank costs money, so only users on the MoneyMatter trial get it, and only by connecting.
+ */
+export const MANAGED_SYNC_TRIAL_DAYS = 14;
+/** Banks a user may keep connected through managed bank sync. */
+export const MANAGED_SYNC_BANK_LIMIT = { plan: 2, trial: 1 } as const;
+
+export type ManagedSyncAccess = 'plan' | 'trial' | 'trial_available' | 'denied';
+
+export interface ManagedSync {
+  access: ManagedSyncAccess;
+  /** End of the managed sync trial, past or future; null until it starts. */
+  trialEndsAt: string | null;
+}
+
+export interface ConnectionManagedSync extends ManagedSync {
+  /** When the bank connection is deleted; null while the user has access. */
+  removesAt: string | null;
+}
 
 export interface FeatureTrial {
   startedAt: string;
@@ -141,6 +163,7 @@ const PLUS_FEATURES: readonly Feature[] = [
   FEATURES.portfolio_analytics,
   FEATURES.watchlist,
 ];
+const PREMIUM_FEATURES: readonly Feature[] = [...PLUS_FEATURES, FEATURES.managed_bank_sync];
 /** Plus as of launch (2026-09-15), inlined: a feature added to ESSENTIAL_FEATURES later is paid for early adopters. */
 const EARLY_ADOPTER_FEATURES: readonly Feature[] = [
   FEATURES.backup_export,
@@ -158,7 +181,7 @@ const EARLY_ADOPTER_FEATURES: readonly Feature[] = [
 export const PLAN_FEATURES: Record<Plan, readonly Feature[]> = {
   essential: ESSENTIAL_FEATURES,
   plus: PLUS_FEATURES,
-  premium: PLUS_FEATURES,
+  premium: PREMIUM_FEATURES,
   early_adopter: EARLY_ADOPTER_FEATURES,
 };
 

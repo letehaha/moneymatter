@@ -7,6 +7,7 @@ import { Button } from '@/components/lib/ui/button';
 import SettingRow from '@/pages/settings/components/setting-row.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import { useNotificationCenter } from '@/components/notification-center';
+import { extractApiErrorMessage } from '@/js/errors';
 import { ROUTES_NAMES } from '@/routes';
 import { useAuthStore, useUserStore } from '@/stores';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
@@ -43,8 +44,8 @@ const handleDeleteAccount = async () => {
   isDeleting.value = true;
   try {
     await deleteUserAccount();
-  } catch {
-    addErrorNotification(t('settings.security.deleteAccount.notifications.failed'));
+  } catch (error) {
+    addErrorNotification(extractApiErrorMessage(error) || t('settings.security.deleteAccount.notifications.failed'));
     return;
   } finally {
     isDeleting.value = false;

@@ -1,5 +1,12 @@
 import { api } from '@/api/_api';
-import { BANK_PROVIDER_TYPE, type ConnectionNeedingReauth, type ConnectionStatusSummary } from '@bt/shared/types';
+import {
+  BANK_PROVIDER_TYPE,
+  type ConnectionManagedSync,
+  type ConnectionNeedingReauth,
+  type ConnectionStatusSummary,
+  type DeactivationReason,
+  type ManagedSync,
+} from '@bt/shared/types';
 
 export type { ConnectionNeedingReauth, ConnectionStatusSummary };
 
@@ -77,7 +84,8 @@ interface BankConnectionDetails {
     isExpired: boolean;
     isExpiringSoon: boolean;
   };
-  deactivationReason?: string | null;
+  deactivationReason?: DeactivationReason | null;
+  managedSync: ConnectionManagedSync | null;
 }
 
 /**
@@ -105,10 +113,9 @@ interface SyncedAccount {
   currency: string;
 }
 
-export const listProviders = async (): Promise<BankProvider[]> => {
-  const response = await api.get<{ providers: BankProvider[] }>('/bank-data-providers');
-  return response.providers;
-};
+/** `managedSync` is null while managed bank sync takes no new connections. */
+export const listProviders = (): Promise<{ providers: BankProvider[]; managedSync: ManagedSync | null }> =>
+  api.get('/bank-data-providers');
 
 export const listConnections = async (): Promise<BankConnection[]> => {
   const response = await api.get<{ connections: BankConnection[] }>('/bank-data-providers/connections');

@@ -182,6 +182,24 @@ const createAccountsForConnection = withTransaction(
         });
       }
 
+      // Managed Synci deletes the user's data when it removes a connection, so the same bank account
+      // comes back with a new id. Skipped when the IBAN is ambiguous: a wrong relink mixes two accounts.
+      if (!existingAccount && connection.providerType === BANK_PROVIDER_TYPE.SYNCI && providerAccount.metadata?.iban) {
+        const sameIban = await Accounts.findAll({
+          where: {
+            userId,
+            bankDataProviderConnectionId: null,
+            currencyCode: providerAccount.currency,
+            externalData: {
+              iban: providerAccount.metadata.iban,
+              connectionHistory: { previousConnection: { providerType: connection.providerType } },
+            },
+          },
+          limit: 2,
+        });
+        if (sameIban.length === 1) existingAccount = sameIban[0]!;
+      }
+
       // An account found only through its connection history was unlinked and is being linked again.
       const isRelink = !alreadyLinked && !!existingAccount;
 

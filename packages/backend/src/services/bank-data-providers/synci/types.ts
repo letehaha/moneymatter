@@ -11,6 +11,12 @@ export interface SynciCredentials {
 export interface SynciMetadata extends AuthTrackingMetadata {
   accountCount?: number;
   consentValidUntil?: string;
+  /** Connected through MoneyMatter's own Synci app instead of the user's Synci account. */
+  managed?: true;
+  /** Connected on a trial, and the user has not had the plan since. */
+  managedTrial?: true;
+  /** When the plan or trial behind a managed connection ended. */
+  managedLapsedAt?: string;
 }
 
 export interface SynciPage<T> {
@@ -34,6 +40,9 @@ export interface SynciApiAccount {
   iban: string | null;
   mask: string | null;
   live: boolean;
+  /** Set while Synci still loads older history, one window of up to 90 days at a time. */
+  transactions_backfill_cursor?: string | null;
+  transactions_last_synced_at?: string | null;
   account_category: string | null;
   cash_account_type: string | null;
   product_name?: string | null;

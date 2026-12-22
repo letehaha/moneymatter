@@ -1,4 +1,4 @@
-import type { RecordId } from '@bt/shared/types';
+import type { ManagedSync, RecordId } from '@bt/shared/types';
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { ListExternalAccountsResponseData } from '@controllers/bank-data-providers/connections/list-external-accounts';
 import * as connectProviderService from '@services/bank-data-providers/connection/connect-provider';
@@ -12,7 +12,10 @@ import type { queueConnectionSync } from '@services/bank-data-providers/sync/syn
 import { MakeRequestReturn, UtilizeReturnType, makeRequest } from './common';
 
 export function getSupportedBankProviders<R extends boolean | undefined = false>({ raw }: { raw?: R } = {}) {
-  return makeRequest<{ providers: Awaited<ReturnType<typeof listSupportedProviders>> }, R>({
+  return makeRequest<
+    { providers: Awaited<ReturnType<typeof listSupportedProviders>>; managedSync: ManagedSync | null },
+    R
+  >({
     method: 'get',
     url: '/bank-data-providers',
     raw,
@@ -355,6 +358,20 @@ export function updateConnectionDetails<R extends boolean | undefined = false>({
   });
 }
 
+export function reauthorizeConnection<R extends boolean | undefined = false>({
+  connectionId,
+  raw,
+}: {
+  connectionId: string;
+  raw?: R;
+}) {
+  return makeRequest<{ authUrl: string; message: string }, R>({
+    method: 'post',
+    url: `/bank-data-providers/connections/${connectionId}/reauthorize`,
+    raw,
+  });
+}
+
 export function disconnectProvider<R extends boolean | undefined = false>({
   connectionId,
   removeAssociatedAccounts = false,
@@ -372,6 +389,7 @@ export function disconnectProvider<R extends boolean | undefined = false>({
 }
 
 export default {
+  reauthorizeConnection,
   getSupportedBankProviders,
   connectProvider,
   disconnectProvider,

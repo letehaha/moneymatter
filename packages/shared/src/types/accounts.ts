@@ -87,10 +87,14 @@ export interface PlaidLinkTokenResponse {
  * its encrypted credentials were undecryptable on this instance and were
  * replaced with an empty stub, so the connection is honestly broken and the
  * user must reconnect before it can sync again.
+ *
+ * `PLAN_ENDED` marks a managed bank connection whose plan or trial ended: it stops
+ * syncing and is removed after a grace period unless the user gets access back.
  */
 export const DEACTIVATION_REASON = {
   AUTH_FAILURE: 'auth_failure',
   RESTORED: 'restored',
+  PLAN_ENDED: 'plan_ended',
 } as const;
 
 export type DeactivationReason = (typeof DEACTIVATION_REASON)[keyof typeof DEACTIVATION_REASON];

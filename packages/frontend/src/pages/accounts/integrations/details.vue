@@ -92,7 +92,10 @@
                 <PencilIcon class="size-4" />
                 {{ $t('pages.integrations.details.actions.renameButton') }}
               </DropdownMenuItem>
-              <DropdownMenuItem v-if="!isPlaidConnection" @select="isUpdateCredentialsDialogOpen = true">
+              <DropdownMenuItem
+                v-if="!isPlaidConnection && !managedSync"
+                @select="isUpdateCredentialsDialogOpen = true"
+              >
                 <KeyRoundIcon class="size-4" />
                 {{ $t('pages.integrations.authFailure.updateButton') }}
               </DropdownMenuItem>
@@ -215,7 +218,17 @@
             }}
           </p>
           <UiButton
-            v-if="isSynciConnection"
+            v-if="canOpenPortal"
+            variant="outline"
+            size="sm"
+            class="w-full @sm/connection:w-auto"
+            :disabled="isOpeningPortal"
+            @click="openPortal()"
+          >
+            {{ $t('pages.integrations.synci.renewConsentButton') }}
+          </UiButton>
+          <UiButton
+            v-else-if="isSynciConnection && !managedSync"
             as="a"
             :href="SYNCI_DASHBOARD_URL"
             target="_blank"
@@ -228,7 +241,7 @@
             <ExternalLinkIcon class="size-4" />
           </UiButton>
           <UiButton
-            v-else
+            v-else-if="!managedSync"
             variant="outline"
             size="sm"
             class="w-full @sm/connection:w-auto"
@@ -237,6 +250,14 @@
             {{ $t('pages.integrations.details.connectionValidity.reconnectButton') }}
           </UiButton>
         </div>
+
+        <ManagedSyncNotice
+          v-if="managedSync"
+          :managed-sync="managedSync"
+          :needs-reconnect="!!needsReconnect"
+          :is-opening-portal="isOpeningPortal"
+          @open-portal="openPortal()"
+        />
 
         <div
           v-if="isPlaidConnection && (needsReconnect || isConnectionNeedingReauth(connectionId))"
@@ -251,7 +272,10 @@
         <!-- Plaid reconnects only via Plaid Link. Enable Banking recovers via the consent strip's Reconnect: new keys don't reactivate it. -->
         <div
           v-if="
-            needsReconnect && !isPlaidConnection && connectionDetails.providerType !== BANK_PROVIDER_TYPE.ENABLE_BANKING
+            needsReconnect &&
+            !isPlaidConnection &&
+            !managedSync &&
+            connectionDetails.providerType !== BANK_PROVIDER_TYPE.ENABLE_BANKING
           "
           class="border-destructive/25 bg-destructive/5 text-destructive-text mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-sm"
         >
@@ -278,16 +302,28 @@
             </span>
           </div>
 
-          <UiButton
-            v-if="canSyncNow"
-            variant="ghost-primary"
-            size="sm"
-            :disabled="isSyncNowBusy"
-            @click="handleSyncNow"
-          >
-            <RefreshCwIcon :class="cn('size-4', isSyncNowBusy && 'animate-spin')" />
-            {{ $t('pages.integrations.details.connectedAccounts.syncNow') }}
-          </UiButton>
+          <div class="flex flex-wrap items-center gap-1">
+            <UiButton
+              v-if="canOpenPortal && connectionDetails.isActive"
+              variant="ghost-primary"
+              size="sm"
+              :disabled="isOpeningPortal"
+              @click="openPortal()"
+            >
+              <LandmarkIcon class="size-4" />
+              {{ $t('pages.integrations.managed.manageBanks') }}
+            </UiButton>
+            <UiButton
+              v-if="canSyncNow"
+              variant="ghost-primary"
+              size="sm"
+              :disabled="isSyncNowBusy"
+              @click="handleSyncNow"
+            >
+              <RefreshCwIcon :class="cn('size-4', isSyncNowBusy && 'animate-spin')" />
+              {{ $t('pages.integrations.details.connectedAccounts.syncNow') }}
+            </UiButton>
+          </div>
         </div>
 
         <ConnectionAccountsTable
@@ -441,13 +477,14 @@ import { useFormatCurrency } from '@/composable/formatters';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useSyncStatus } from '@/composable/use-sync-status';
-import { ApiErrorResponseError, isNotFoundError } from '@/js/errors';
+import { ApiErrorResponseError, extractApiErrorMessage, isHandledByApiClient, isNotFoundError } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
 import { useAccountsStore } from '@/stores';
 import { BANK_PROVIDER_TYPE, DEACTIVATION_REASON, DEFAULT_BANK_SYNC_HOURS_UTC } from '@bt/shared/types';
 import { API_ERROR_CODES } from '@bt/shared/types/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useEventListener } from '@vueuse/core';
 import { parseISO } from 'date-fns';
 import {
   ArrowLeftIcon,
@@ -455,6 +492,7 @@ import {
   EllipsisIcon,
   ExternalLinkIcon,
   KeyRoundIcon,
+  LandmarkIcon,
   PencilIcon,
   RefreshCwIcon,
   SearchXIcon,
@@ -471,6 +509,7 @@ import ConnectionAccountsTable from './components/connection-accounts-table.vue'
 import DisconnectIntegrationDialog from './components/disconnect-integration-dialog.vue';
 import EditConnectionNameDialog from './components/edit-connection-name-dialog.vue';
 import IntegrationDetailsSkeleton from './components/integration-details-skeleton.vue';
+import ManagedSyncNotice from './components/managed-sync-notice.vue';
 import ReconnectConfirmationDialog from './components/reconnect-confirmation-dialog.vue';
 import { buildProviderCredentials } from './utils/build-provider-credentials';
 
@@ -510,13 +549,41 @@ watch(
   [() => route.query.connect, () => connectionDetails.value?.id],
   ([intent, id]) => {
     if (intent !== 'accounts' || !id) return;
-    isFetchAccountsDialogOpen.value = true;
+    // The managed portal reports a bank that was not connected on its way back.
+    if (route.query.status === 'failed' || route.query.status === 'expired') {
+      addErrorNotification(t('pages.integrations.managed.connectFailed'));
+    } else {
+      isFetchAccountsDialogOpen.value = true;
+    }
     const query = { ...route.query };
-    delete query.connect;
+    for (const key of ['connect', 'status', 'reason', 'connection']) delete query[key];
     void router.replace({ query });
   },
   { immediate: true },
 );
+
+const managedSync = computed(() => connectionDetails.value?.managedSync ?? null);
+const canOpenPortal = computed(() => !!managedSync.value && managedSync.value.access !== 'denied');
+
+const {
+  mutate: openPortal,
+  isPending: isPortalPending,
+  isSuccess: isPortalOpened,
+  reset: resetPortal,
+} = useMutation({
+  mutationFn: async () => {
+    window.location.href = (await reauthorizeConnection(connectionId.value)).authUrl;
+  },
+  onError: (err) => {
+    if (isHandledByApiClient({ error: err })) return;
+    addErrorNotification(err.message || t('pages.integrations.managed.openFailed'));
+  },
+});
+// The browser's back button can restore this page as it was left, with the buttons still disabled.
+useEventListener(window, 'pageshow', (event) => {
+  if (event.persisted) resetPortal();
+});
+const isOpeningPortal = computed(() => isPortalPending.value || isPortalOpened.value);
 
 const isConnectionNotFound = computed(() => isNotFoundError(error.value));
 
@@ -688,7 +755,7 @@ const isPlaidConnection = computed(() => connectionDetails.value?.providerType =
 const isSynciConnection = computed(() => connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.SYNCI);
 
 const consentExpiredMessageKey = computed(() => {
-  if (isSynciConnection.value) return 'pages.integrations.synci.consentExpired';
+  if (isSynciConnection.value && !managedSync.value) return 'pages.integrations.synci.consentExpired';
   return 'pages.integrations.details.consentStrip.expired';
 });
 
@@ -799,8 +866,8 @@ const { mutate: disconnectMutation, isPending: isDisconnecting } = useMutation({
     });
     router.push({ name: ROUTES_NAMES.accounts });
   },
-  onError: () => {
-    addErrorNotification(t('pages.integrations.notifications.disconnectFailed'));
+  onError: (err) => {
+    addErrorNotification(extractApiErrorMessage(err) || t('pages.integrations.notifications.disconnectFailed'));
   },
 });
 
