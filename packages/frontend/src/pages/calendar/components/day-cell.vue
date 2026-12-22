@@ -233,7 +233,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
         :class="
           cn(
             'mt-auto truncate text-right text-xs font-semibold tabular-nums',
-            isBalanceNegative ? 'text-destructive-text' : isFuture ? 'text-primary-text' : 'text-muted-foreground',
+            isBalanceNegative ? 'text-destructive-text' : 'text-muted-foreground',
           )
         "
       >
