@@ -5,7 +5,8 @@
   @apply grid gap-4;
 }
 .calendar .vc-title {
-  @apply pointer-events-none text-sm font-medium;
+  /* Keeps the header's height; the month and year selects sit on top of it. */
+  @apply invisible;
 }
 .calendar .vc-pane-header-wrapper {
   @apply hidden;

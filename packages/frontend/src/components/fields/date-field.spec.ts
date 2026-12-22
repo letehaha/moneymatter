@@ -1,4 +1,5 @@
-import { mount } from '@vue/test-utils';
+import { i18n } from '@/i18n';
+import { flushPromises, mount } from '@vue/test-utils';
 
 import DateField from './date-field.vue';
 
@@ -181,6 +182,68 @@ describe('DateField component', () => {
       await wrapper.find('input[type="date"]').setValue('2026-03-01');
 
       expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([new Date(2026, 2, 1)]);
+    });
+  });
+
+  describe('on a mobile screen', () => {
+    const desktopWidth = window.innerWidth;
+
+    beforeEach(() => {
+      window.innerWidth = 390;
+      Element.prototype.scrollIntoView = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+    });
+
+    afterEach(() => {
+      window.innerWidth = desktopWidth;
+      vi.unstubAllGlobals();
+      document.body.innerHTML = '';
+    });
+
+    const click = async ({ element }: { element: Element | null | undefined }) => {
+      expect(element).toBeTruthy();
+      (element as HTMLElement).click();
+      await flushPromises();
+    };
+    const openDrawers = () => [...document.querySelectorAll('[data-vaul-drawer][data-state="open"]')];
+    const findOption = ({ label }: { label: string }) =>
+      [...document.querySelectorAll('[role="option"]')].find((option) => option.textContent?.trim() === label);
+
+    it('picks the month and year in drawers over the calendar drawer, then the day', async () => {
+      const wrapper = mount(DateField, {
+        props: { modelValue: new Date(2026, 8, 15), mode: 'date', label: 'Purchase date' },
+        global: { plugins: [i18n] },
+        attachTo: document.body,
+      });
+      await click({ element: wrapper.findAll('button').at(-1)!.element });
+
+      const dateDrawer = document.querySelector('[data-vaul-drawer]')!;
+      expect(dateDrawer.textContent).toContain('Purchase date');
+      const [monthTrigger, yearTrigger] = dateDrawer.querySelectorAll('[aria-haspopup="dialog"]');
+
+      await click({ element: yearTrigger });
+      await click({ element: findOption({ label: '2022' }) });
+      expect(openDrawers()).toEqual([dateDrawer]);
+      await click({ element: monthTrigger });
+      await click({ element: findOption({ label: 'March' }) });
+      expect(openDrawers()).toEqual([dateDrawer]);
+
+      expect(yearTrigger!.textContent).toContain('2022');
+      expect(monthTrigger!.textContent).toContain('March');
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+      await click({ element: dateDrawer.querySelector('.id-2022-03-10 .vc-day-content') });
+
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([new Date(2022, 2, 10)]);
+      expect(dateDrawer.getAttribute('data-state')).toBe('closed');
+      wrapper.unmount();
     });
   });
 });

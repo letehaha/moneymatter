@@ -13,6 +13,8 @@ const props = withDefaults(
     open?: boolean;
     /** Drawer heading and the popover's accessible name. */
     title: string;
+    /** Keeps the drawer heading for screen readers only, for content that needs no visible one. */
+    srOnlyTitle?: boolean;
     /** Popover variant only; the drawer always spans the screen width. */
     contentClass?: HTMLAttributes['class'];
     align?: 'start' | 'center' | 'end';
@@ -35,7 +37,9 @@ const isOpen = useVModel(props, 'open', emit, { passive: true });
       <slot name="trigger" />
     </Drawer.DrawerTrigger>
     <Drawer.DrawerContent class="px-4 pb-4">
-      <Drawer.DrawerTitle class="pt-4 pb-2 text-base font-medium">{{ title }}</Drawer.DrawerTitle>
+      <Drawer.DrawerTitle :class="srOnlyTitle ? 'sr-only' : 'pt-4 pb-2 text-base font-medium'">{{
+        title
+      }}</Drawer.DrawerTitle>
       <SlotContent />
     </Drawer.DrawerContent>
   </Drawer.Drawer>

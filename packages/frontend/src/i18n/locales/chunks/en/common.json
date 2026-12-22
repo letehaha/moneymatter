@@ -215,6 +215,7 @@
     "outOfWallet": "Out of wallet",
     "dateSelector": {
       "dialogTitle": "Date range",
+      "pickDate": "Pick a date",
       "dueDate": "Due date",
       "quickSelect": "Quick select",
       "apply": "Apply",

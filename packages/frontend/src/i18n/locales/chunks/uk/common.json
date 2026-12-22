@@ -215,6 +215,7 @@
     "outOfWallet": "Поза гаманцем",
     "dateSelector": {
       "dialogTitle": "Діапазон дат",
+      "pickDate": "Виберіть дату",
       "dueDate": "Дата",
       "quickSelect": "Швидкий вибір",
       "apply": "Застосувати",
