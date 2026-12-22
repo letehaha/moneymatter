@@ -1,8 +1,8 @@
-import { PLANNED_MATCH_WINDOW_DAYS } from '@bt/shared/types';
+import { PLANNED_MATCH_WINDOW_DAYS, type RecordId } from '@bt/shared/types';
 import { addDays, subDays } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { isPlanMatchWindowExpired, planExpiredDays } from './planned-transactions';
+import { getPlanTitle, isPlanMatchWindowExpired, planExpiredDays } from './planned-transactions';
 
 const NOW = new Date(2026, 7, 12, 10, 30);
 
@@ -59,5 +59,20 @@ describe('planned transaction match window', () => {
     it('accepts an ISO string', () => {
       expect(planExpiredDays({ time: subDays(NOW, 4).toISOString() })).toBe(4);
     });
+  });
+});
+
+describe('getPlanTitle', () => {
+  it('prefers the note, then the category name, then the fallback', () => {
+    const categoryId = 'c1' as RecordId;
+    const categoriesMap = { c1: { name: 'Groceries' } };
+    const title = ({ note }: { note: string }) =>
+      getPlanTitle({ plan: { note, categoryId }, categoriesMap, fallback: 'Other' });
+
+    expect(title({ note: ' Rent ' })).toBe('Rent');
+    expect(title({ note: '  ' })).toBe('Groceries');
+    expect(getPlanTitle({ plan: { note: '', categoryId: 'x' as RecordId }, categoriesMap, fallback: 'Other' })).toBe(
+      'Other',
+    );
   });
 });

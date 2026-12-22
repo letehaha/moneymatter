@@ -2,6 +2,7 @@ import { SUPPORTED_LOCALES } from '@bt/shared/i18n/locales';
 import {
   AIConnectionInfo,
   AI_CUSTOM_INSTRUCTIONS_MAX_LENGTH,
+  CALENDAR_LAYERS,
   AI_FEATURE,
   AI_PROVIDER,
   CATEGORY_ORDER_ROOT_KEY,
@@ -10,6 +11,7 @@ import {
   COLOR_THEME_IDS,
   COLOR_THEME_STRENGTHS,
   CURRENCY_DISPLAY_PREFERENCES,
+  type CalendarLayersConfig,
   type CategoryMappingPreset,
   type ColorThemeSettings,
   DASHBOARD_DENSITIES,
@@ -278,6 +280,9 @@ const ZodSidebarSectionsSchema = z.object({
   assets: z.boolean().default(true),
 });
 
+// Unset layers are shown, so a stored row only carries the ones a user switched.
+const ZodCalendarLayersSchema = z.partialRecord(z.enum(CALENDAR_LAYERS), z.boolean());
+
 const ZodColorThemeHexSchema = z.string().regex(COLOR_THEME_HEX_PATTERN);
 
 const ZodCustomColorThemeSchema = z.object({
@@ -498,6 +503,7 @@ export const ZodSettingsSchema = z.object({
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: ZodSidebarSectionsSchema.optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
+  calendarLayers: ZodCalendarLayersSchema.optional(),
   ui: ZodUiSettingsSchema.optional(),
   import: ZodImportSettingsSchema.optional(),
   accounts: ZodAccountsSettingsSchema.optional(),
@@ -592,6 +598,7 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
+  calendarLayers: ZodCalendarLayersSchema.optional(),
   ui: z
     .object({
       transactionsTable: z
@@ -738,6 +745,11 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
  */
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
+>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type CalendarLayersSchemaIsInSync = Expect<
+  Equals<z.infer<typeof ZodCalendarLayersSchema>, CalendarLayersConfig>
 >;
 
 /** @public exported only so the assertion isn't flagged as unused. */

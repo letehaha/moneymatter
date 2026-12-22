@@ -251,6 +251,8 @@ export interface SubscriptionOccurrence {
   name: string;
   /** `yyyy-MM-dd`, a calendar day in the user's timezone. */
   date: string;
+  /** `yyyy-MM-dd` the schedule has this payment due: `date`, unless an overdue payment moved to today. */
+  dueDate: string;
   transactionType: TRANSACTION_TYPES;
   accountId: RecordId | null;
   categoryId: RecordId | null;

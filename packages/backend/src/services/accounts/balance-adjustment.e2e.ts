@@ -80,6 +80,15 @@ describe('Balance Adjustment', () => {
 
     const updatedAccount = await helpers.getAccount({ id: account.id, raw: true });
     expect(updatedAccount.currentBalance).toBe(1500);
+
+    const ordinary = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 5 }),
+      raw: true,
+    });
+    const listed = await helpers.getTransactionsByIds({ ids: [result.transaction!.id, ordinary[0].id], raw: true });
+    const flagOf = ({ id }: { id: string }) => listed.find((row) => row.id === id)!.isBalanceAdjustment;
+    expect(flagOf({ id: result.transaction!.id })).toBe(true);
+    expect(flagOf({ id: ordinary[0].id })).toBeUndefined();
   });
 
   it('creates expense transaction when target < current balance', async () => {

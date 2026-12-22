@@ -2,7 +2,14 @@
 import { SIDEBAR_NAV_CHILDREN } from '@/components/sidebar/nav-items';
 import { TOGGLEABLE_SIDEBAR_SECTIONS } from '@/composable/use-sidebar-sections';
 import { cn } from '@/lib/utils';
-import { CalendarClockIcon, ChartColumnIcon, CreditCardIcon, LayersIcon, LayoutDashboardIcon } from '@lucide/vue';
+import {
+  CalendarClockIcon,
+  CalendarDaysIcon,
+  ChartColumnIcon,
+  CreditCardIcon,
+  LayersIcon,
+  LayoutDashboardIcon,
+} from '@lucide/vue';
 import { type Component, computed } from 'vue';
 
 import type { PreviewNavLink, PreviewSection, PreviewState } from './build-preview';
@@ -43,6 +50,7 @@ const navRows = computed(() => {
       link: 'settingKey' in child ? child.settingKey : undefined,
     })),
     { labelKey: 'navigation.transactions', icon: CreditCardIcon },
+    { labelKey: 'navigation.calendar', icon: CalendarDaysIcon },
     { labelKey: 'navigation.planned.planned', icon: CalendarClockIcon },
     { labelKey: 'navigation.analytics', icon: ChartColumnIcon },
   ];

@@ -83,6 +83,7 @@ describe('GET /subscriptions/occurrences', () => {
       subscriptionId: weekly.id,
       name: 'Box',
       date: day({ days: 2 }),
+      dueDate: day({ days: 2 }),
       transactionType: TRANSACTION_TYPES.expense,
       accountId: null,
       categoryId: null,
@@ -144,6 +145,12 @@ describe('GET /subscriptions/occurrences', () => {
     const longer = await helpers.getSubscriptionOccurrences({ ...twoMonths, raw: true });
 
     expect(datesOf({ occurrences: longer, name: 'Rent' }).slice(0, 2)).toEqual([day({ days: 0 }), day({ days: 4 })]);
+    expect(
+      longer
+        .filter((occurrence) => occurrence.name === 'Rent')
+        .slice(0, 2)
+        .map((occurrence) => occurrence.dueDate),
+    ).toEqual([day({ days: -3 }), day({ days: 4 })]);
     expect(datesOf({ occurrences: longer, name: 'Course' })).toEqual([1, 8, 15].map((days) => day({ days })));
 
     await helpers.payOpenSubscriptionPeriod({ id: capped.id });
@@ -196,6 +203,22 @@ describe('GET /subscriptions/occurrences', () => {
       [2, 9, 16, 23].map((days) => day({ days })),
     );
     expect(datesOf({ occurrences: withoutPlans, name: 'At tolerance' })).toEqual([day({ days: 2 })]);
+
+    // This plan's match window closed, so only `ignoreExpiredPlans` brings the overdue payment back.
+    const stale = await subscription({
+      name: 'Stale plan',
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      startDate: day({ days: -8 }),
+      dueDate: day({ days: -8 }),
+    });
+    await linkPlanned({ subscriptionId: stale.id, days: -9 });
+    const covered = await helpers.getSubscriptionOccurrences({ ...range, raw: true });
+    expect(covered.filter((occurrence) => occurrence.dueDate === day({ days: -8 }))).toEqual([]);
+    const ignoringExpired = await helpers.getSubscriptionOccurrences({ ...range, ignoreExpiredPlans: true, raw: true });
+    expect(ignoringExpired.filter((occurrence) => occurrence.dueDate === day({ days: -8 }))).toEqual([
+      expect.objectContaining({ name: 'Stale plan', date: day({ days: 0 }) }),
+    ]);
+    expect(datesOf({ occurrences: ignoringExpired, name: 'At tolerance' })).toEqual([]);
 
     // No dueDate, so no open period: the first date is estimated from UTC today.
     await subscription({ name: 'Estimated', frequency: SUBSCRIPTION_FREQUENCIES.weekly, startDate: day({ days: 0 }) });

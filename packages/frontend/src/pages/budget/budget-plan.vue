@@ -68,7 +68,7 @@ import LineActionsMenu, { type LineAction } from './components/line-actions-menu
 import PlanSettingsSheet from './components/plan-settings-sheet.vue';
 import { ROW_BAR_MODES, type RowBarMode, useGridDisplayOptions } from './composables/use-grid-display-options';
 import { useLineSelection } from './composables/use-line-selection';
-import { useFrameLayout } from './composables/use-panel-layout';
+import { useFrameLayout } from '@/composable/use-frame-panel-layout';
 import { useSetCarryReset } from './composables/use-set-carry-reset';
 import {
   amountToneClass,
@@ -109,6 +109,7 @@ const { rowBars, paceHint } = useGridDisplayOptions();
 const { panelWidth, panelOpen, startResize, resetPanelWidth, isNarrow, isPanelAttached, isPanelFloating, isPanelTab } =
   useFrameLayout({
     frameRef,
+    storageKey: 'budget-plan',
   });
 
 // Sits right under the sticky page title row, which is h-11.

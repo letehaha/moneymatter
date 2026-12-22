@@ -43,6 +43,7 @@ const I18N_CHUNKS = [
   'pages/investments-import',
   'pages/planned',
   'pages/goals',
+  'pages/calendar',
   'pages/optimizations',
   'pages/automations',
   'pages/shared-with-me',

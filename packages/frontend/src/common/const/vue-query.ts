@@ -101,6 +101,14 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   plannedSummary: [transactionChange, 'planned-summary'] as const,
   pendingPlannedTransactions: [transactionChange, 'pending-planned-transactions'] as const,
 
+  // calendar
+  calendarTransactions: [transactionChange, 'calendar-transactions'] as const,
+  calendarOverduePlans: [transactionChange, 'calendar-overdue-plans'] as const,
+  calendarOccurrences: [transactionChange, subscriptionChange, 'calendar-occurrences'] as const,
+  calendarBalanceForecast: [transactionChange, subscriptionChange, 'calendar-balance-forecast'] as const,
+  lowBalanceForecast: [transactionChange, subscriptionChange, 'low-balance-forecast'] as const,
+  calendarEvents: [transactionChange, 'calendar-events'] as const,
+
   // widget category spending tracker
   widgetCategorySpendingTracker: [transactionChange, subscriptionChange, 'widget-category-spending-tracker'] as const,
   widgetCategorySpendingTrend: [transactionChange, subscriptionChange, 'widget-category-spending-trend'] as const,

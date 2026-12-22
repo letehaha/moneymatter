@@ -47,6 +47,26 @@ export function toGoalCurrency({
   return amount === null ? null : fromMinor({ minor: (amount * 10 ** decimals) / rateToBase, decimals });
 }
 
+/** Saved amount in the goal currency and its floored share of the target. */
+export const getGoalProgress = ({
+  targetAmount,
+  insights,
+}: {
+  targetAmount: number;
+  insights: Pick<GoalInsights, 'currentValue' | 'rateToBase' | 'goalDecimals' | 'status'> | null;
+}): { saved: number; percent: number } | null => {
+  if (!insights) return null;
+
+  const saved = toGoalCurrency({
+    amount: insights.currentValue,
+    rateToBase: insights.rateToBase,
+    decimals: insights.goalDecimals,
+  });
+  const percent = targetAmount > 0 ? Math.floor((saved / targetAmount) * 100) : 0;
+  // Keeps the bar off 100% until the server calls it reached, and on it once it has.
+  return { saved, percent: insights.status === 'reached' ? Math.max(100, percent) : Math.min(99, percent) };
+};
+
 export const median = ({ values }: { values: number[] }): number | null => {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);

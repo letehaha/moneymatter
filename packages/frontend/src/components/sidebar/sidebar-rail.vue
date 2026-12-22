@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import {
   CalendarClockIcon,
+  CalendarDaysIcon,
   CarIcon,
   ChartColumnIcon,
   CreditCardIcon,
@@ -121,6 +122,7 @@ const navItems = computed<RailNavItem[]>(() => [
     active: isTransactionsRoute.value,
     children: SIDEBAR_NAV_CHILDREN.transactions,
   },
+  { routeName: ROUTES_NAMES.calendar, icon: CalendarDaysIcon, label: t('navigation.calendar') },
   {
     routeName: ROUTES_NAMES.budget,
     icon: CalendarClockIcon,

@@ -5,7 +5,13 @@ import { getSubscriptionOccurrences } from '@services/subscriptions/recurring-oc
 import { z } from 'zod';
 
 const schema = z.object({
-  query: withDateOrder(z.object({ ...dateRange({ required: true }), excludePlanned: booleanQuery().optional() })),
+  query: withDateOrder(
+    z.object({
+      ...dateRange({ required: true }),
+      excludePlanned: booleanQuery().optional(),
+      ignoreExpiredPlans: booleanQuery().optional(),
+    }),
+  ),
 });
 
 export default createController(schema, async ({ user, query, req }) => ({

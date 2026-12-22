@@ -123,6 +123,8 @@ export const loadTransactions = async ({
   noteSearch?: string;
   /** Adds `refundedAmount` (same-currency refunds) to each row and its splits. */
   includeRefundedAmount?: boolean;
+  /** Adds `transferTarget`: the portfolio or venture deal a transfer row moves money to or from. */
+  includeTransferTarget?: boolean;
   /** true = only planned rows, false = exclude them, absent = both. */
   isPlanned?: boolean;
   /** true = only rows with attachments, false = only rows without, absent = both. */
@@ -139,7 +141,7 @@ export const loadTransactions = async ({
 
 export type TransactionFilterParams = Omit<
   Parameters<typeof loadTransactions>[0],
-  'offset' | 'limit' | 'order' | 'sortBy' | 'includeRefundedAmount'
+  'offset' | 'limit' | 'order' | 'sortBy' | 'includeRefundedAmount' | 'includeTransferTarget'
 >;
 
 export const loadTransactionsSummary = async (

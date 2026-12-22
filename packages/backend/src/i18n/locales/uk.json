@@ -1095,6 +1095,9 @@
   "onboardingSetup": {
     "alreadyCompleted": "Налаштування вже завершено."
   },
+  "calendar": {
+    "accountNotSupported": "Архівовані рахунки, рахунки кредитів, транспортних засобів та активів не підтримуються в прогнозі балансу"
+  },
   "emails": {
     "footer": {
       "notificationSettings": "Налаштування сповіщень",
