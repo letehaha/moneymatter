@@ -3,11 +3,15 @@ title: Custom investments
 description: Track a private fund, employer stock or anything else no market lists. Define the investment yourself, enter its prices by hand or from a CSV file, and hold it in a portfolio like any other security.
 sidebar:
   order: 7
+  badge:
+    text: Plus
+    variant: tip
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Aside, Badge, Steps } from '@astrojs/starlight/components';
+import Screenshot from '~/components/screenshot.astro';
 
-A **custom investment** is a security you define yourself, for things **Add symbol** can't find: a private fund, unlisted employer stock, a local bond or a pension fund. MoneyMatter has no market prices for it, so you enter the prices, and your portfolio uses them everywhere it would use a market price.
+<Badge text="Plus" variant="tip" /> A **custom investment** is a security you define yourself, for things **Add symbol** can't find: a private fund, unlisted employer stock, a local bond or a pension fund. MoneyMatter has no market prices for it, so you enter the prices, and your portfolio uses them everywhere it would use a market price.
 
 Custom investments are private to your account. Other people never see them or their prices, even if they use the same ticker.
 
@@ -32,9 +36,23 @@ From a portfolio:
 
 </Steps>
 
+<Screenshot
+  src="/screenshots/investments/custom-investment-form.png"
+  alt="The Add custom investment dialog filled in for a private fund, with the logo square, Name, Ticker, Type, Currency, Exchange or platform, Price per unit and Price date fields."
+  hint="As the docs test user, open /settings/custom-investments and click Add custom investment. Name 'Lakeside Private Credit Fund', ticker LAKE, type Funds, exchange 'Lakeside Capital', price 1025.5. Don't submit. Crop to the dialog."
+/>
+
 The investment is created and added to the portfolio. Record your buys, sells and dividends as you would for any holding.
 
 To define one without adding it to a portfolio, open **Settings**, then **Custom investments** under **Money setup**, and click **Add custom investment**. Later, search for its ticker or name in **Add symbol**: your own investments are listed above the market results.
+
+<Screenshot
+  src="/screenshots/investments/add-symbol-custom-investment.png"
+  alt="The Add symbols dialog with a search for north: one custom investment under Your custom investments, market results below it, and the Add custom investment button at the bottom."
+  hint="Seeded custom investments. Open the seeded Brokerage portfolio, click Add symbol and search 'north' so Northgate Growth Fund shows above the market results. Crop to the dialog."
+/>
+
+When you fill in the form:
 
 - The ticker can be anything up to 20 characters, but you can use each ticker only once. It can be the same as a real one: the two stay separate.
 - The currency can't be changed later, because the prices and trades are in it. You can change everything else.
@@ -48,7 +66,19 @@ To define one without adding it to a portfolio, open **Settings**, then **Custom
 - **In use**: held or traded in a portfolio, including portfolios in **Trash**.
 - **Not used**: in no portfolio, so you can delete it.
 
+<Screenshot
+  src="/screenshots/investments/custom-investments-list.png"
+  alt="The Custom investments settings page with the search box, type and sort filters, the All, Needs a price, In use and Not used tabs, and four investments, one with a warning that its price is two months old and one without a price."
+  hint="Seeded custom investments (CUSTOM_INVESTMENTS in seed-showcase.mjs; their price ages count from the day of seeding). Open /settings/custom-investments. Crop to the page content."
+/>
+
 Open an investment to see its price chart, its details and the portfolios that use it. Click **Edit** next to **Details** to change its logo, name, ticker, type or exchange. From a holding's page, the **⋯** menu takes you to the same place.
+
+<Screenshot
+  src="/screenshots/investments/custom-investment-page.png"
+  alt="A custom investment's page with its name and ticker, the Update price and More buttons, the price chart ending in a dashed line, the Details card with ticker, type, currency and exchange, the Used in card with one portfolio, and the collapsed Price history."
+  hint="Seeded custom investments: open Northgate Growth Fund from /settings/custom-investments, period 1Y, Price history collapsed. Its last price is 24 days older than the day of seeding, which draws the dashed line. Crop to the page content."
+/>
 
 ## Update the price
 
@@ -57,6 +87,12 @@ Each price belongs to a day, and a day has one price. The latest price stays in 
 In **Settings → Custom investments**, click **Update price** next to the investment, or open it and click **Update price** there. On a narrow screen, the list shows the button only for investments that need a price.
 
 On the investment's page, a dashed line on the chart marks the days since the last price, when that price is still in use. Expand **Price history** to see the prices of each year, newest first, and to edit or delete them.
+
+<Screenshot
+  src="/screenshots/investments/custom-investment-price-history.png"
+  alt="The expanded Price history with a tab for each year and a table of dates and prices, each with an edit and a delete button."
+  hint="Seeded Northgate Growth Fund page: expand Price history and pick the earlier year. Crop to the card."
+/>
 
 Entering a price for a day that already has one replaces it. You can add prices for past days, and the portfolio's value on those days follows. Days before the first price count the holding at what you paid for it.
 
@@ -71,6 +107,12 @@ While an investment has no price at all, its holdings are valued at what you pai
 3. Check the number of prices and the dates it found, then click **Upload prices**.
 
 </Steps>
+
+<Screenshot
+  src="/screenshots/investments/custom-investment-csv.png"
+  alt="The Upload prices dialog with a CSV file chosen, the header it found, the number of prices with their first and last date, the latest price, and the Upload prices button."
+  hint="Seeded Riverside Municipal Bond 2031 page: ⋯ → Upload CSV, choose a CSV with a date,price header and six month-end prices. Don't upload. Crop to the dialog."
+/>
 
 ```csv
 date,price

@@ -217,6 +217,69 @@ const WATCHLIST = [
   ],
 ];
 
+const PRIVATE_PORTFOLIO = 'Private holdings';
+// Monthly prices, oldest first; the last one is `lastPriceDaysAgo` days old. More than 30 days shows as needing a price.
+const CUSTOM_INVESTMENTS = [
+  {
+    security: {
+      symbol: 'NGROW',
+      name: 'Northgate Growth Fund',
+      securityType: 'mutual_fund',
+      currencyCode: 'USD',
+      exchangeName: 'Northgate Capital',
+      logoIcon: 'rocket-24-regular',
+      logoColor: '#7355be',
+    },
+    prices: [
+      100, 101.4, 103.1, 102.2, 105.6, 108.3, 107.1, 104.8, 109.5, 112.9, 115.2, 113.7, 117.4, 120.8, 119.6, 124.3,
+    ],
+    lastPriceDaysAgo: 24,
+    buys: [
+      { priceIndex: 1, quantity: 60 },
+      { priceIndex: 8, quantity: 40 },
+    ],
+  },
+  {
+    security: {
+      symbol: 'ALDER',
+      name: 'Alder Robotics shares',
+      securityType: 'stock',
+      currencyCode: 'USD',
+      exchangeName: 'Company stock plan',
+      logoInitials: 'AR',
+      logoColor: '#0ea5e9',
+    },
+    prices: [4.2, 4.2, 5.1, 6.35],
+    lastPriceDaysAgo: 74,
+    buys: [{ priceIndex: 0, quantity: 800 }],
+  },
+  {
+    security: {
+      symbol: 'HARBOR',
+      name: 'Harbor Pension Plan',
+      securityType: 'other',
+      currencyCode: 'USD',
+      logoInitials: 'HP',
+      logoColor: '#22c55e',
+    },
+    prices: [18.2, 18.45, 18.7, 18.62, 19.05, 19.4],
+    lastPriceDaysAgo: 6,
+    buys: [{ priceIndex: 0, quantity: 350 }],
+  },
+  {
+    security: {
+      symbol: 'RVSD-31',
+      name: 'Riverside Municipal Bond 2031',
+      securityType: 'bond',
+      currencyCode: 'USD',
+      logoInitials: 'RB',
+      logoColor: '#f59e0b',
+    },
+    prices: [],
+    buys: [],
+  },
+];
+
 const found = ({ item, what }) => {
   if (!item) throw new Error(`not found: ${what}`);
   return item;
@@ -626,5 +689,56 @@ export async function seedShowcase({ call, log }) {
       throw error;
     }
     log(`watchlist: ${symbol} added`);
+  }
+
+  const customSecurities = await call({ path: '/investments/custom-securities' });
+  const privatePortfolioId =
+    portfolios.find((p) => p.name === PRIVATE_PORTFOLIO)?.id ??
+    (
+      await call({
+        method: 'POST',
+        path: '/investments/portfolios',
+        body: { name: PRIVATE_PORTFOLIO },
+      })
+    ).id;
+  for (const { security, prices, lastPriceDaysAgo, buys } of CUSTOM_INVESTMENTS) {
+    if (customSecurities.some(({ symbol }) => symbol === security.symbol)) continue;
+    const { id } = await call({ method: 'POST', path: '/investments/custom-securities', body: security });
+    const dated = prices.map((price, index) => ({
+      date: ymd(at({ daysAgo: lastPriceDaysAgo + (prices.length - 1 - index) * 30 })),
+      price,
+    }));
+    if (dated.length) {
+      await call({ method: 'PUT', path: `/investments/custom-securities/${id}/prices`, body: { prices: dated } });
+    }
+    if (buys.length) {
+      await call({
+        method: 'POST',
+        path: '/investments/holding',
+        body: { portfolioId: privatePortfolioId, securityId: id },
+      });
+    }
+    for (const { priceIndex, quantity } of buys) {
+      const { date, price } = dated[priceIndex];
+      await call({
+        method: 'POST',
+        path: `/investments/portfolios/${privatePortfolioId}/cash-transaction`,
+        body: { type: 'deposit', amount: (price * quantity).toFixed(2), currencyCode: 'USD', date },
+      });
+      await call({
+        method: 'POST',
+        path: '/investments/transaction',
+        body: {
+          portfolioId: privatePortfolioId,
+          securityId: id,
+          category: 'buy',
+          date,
+          quantity: String(quantity),
+          price: String(price),
+          fees: '0',
+        },
+      });
+    }
+    log(`custom investment: ${security.symbol} added`);
   }
 }
