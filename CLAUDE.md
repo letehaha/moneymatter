@@ -2,6 +2,7 @@
 
 - **Backend work**: Read `.claude/docs/backend-conventions.md` before writing backend code
 - **Frontend work**: Read `.claude/skills/frontend-rules/SKILL.md` before writing frontend code
+- **UI design or redesign**: Read `.claude/skills/design-interface/SKILL.md` before proposing or building a new or reworked screen
 
 ## Testing Patterns
 

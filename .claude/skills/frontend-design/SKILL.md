@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, or applications. Generates creative, polished code that avoids generic AI aesthetics.
+description: Create distinctive, production-grade interfaces with high design quality for surfaces without an app design system, i.e. the marketing site in packages/landing and standalone promo pages. Not for packages/frontend – use design-interface there.
 license: Complete terms in LICENSE.txt
 ---
 
@@ -8,7 +8,7 @@ This skill guides creation of distinctive, production-grade frontend interfaces 
 
 The user provides frontend requirements: a component, page, application, or interface to build. They may include context about the purpose, audience, or technical constraints.
 
-In `packages/frontend` the design system is already chosen: follow the `frontend-rules` skill for components, colors, type sizes and copy, and use the guidance below only where those rules leave a choice open. It applies in full to surfaces that have no design system.
+Don't use this skill for `packages/frontend`: `design-interface` decides what goes on a screen there and `frontend-rules` how it is built.
 
 ## Design Thinking
 
