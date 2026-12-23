@@ -1,5 +1,6 @@
 ---
 title: Come scegliere un'app di finanza personale attenta alla privacy
+seoTitle: Come scegliere un'app di finanza attenta alla privacy
 description: Otto domande da fare a qualsiasi app di finanza sui tuoi dati, con le risposte di MoneyMatter, compresi i punti in cui è carente.
 published: 2026-11-25
 related:

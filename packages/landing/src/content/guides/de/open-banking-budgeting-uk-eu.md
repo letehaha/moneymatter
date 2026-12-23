@@ -1,5 +1,6 @@
 ---
 title: So nutzt du Open Banking mit einer Budget-App in Großbritannien und der EU
+seoTitle: Open Banking mit Budget-App in Großbritannien und der EU
 description: Verbinde britische und europäische Banken über Open Banking mit MoneyMatter, wähle zwischen Lunch Flow und Enable Banking und halte die Verbindung am Laufen.
 published: 2026-11-25
 related:

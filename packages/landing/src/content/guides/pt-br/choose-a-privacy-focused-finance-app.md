@@ -1,5 +1,6 @@
 ---
 title: Como escolher um app de finanças pessoais focado em privacidade
+seoTitle: Como escolher um app de finanças focado em privacidade
 description: Oito perguntas para fazer a qualquer app de finanças sobre seus dados, com as respostas do próprio MoneyMatter, inclusive onde ele deixa a desejar.
 published: 2026-11-25
 related:

@@ -18,7 +18,7 @@ export async function getStaticPaths() {
 
 const { t, url, locale, localizeGuide } = useI18n(Astro);
 const guide = await localizeGuide({ guide: Astro.props.guide });
-const { title, description, published, updated, related, docs } = guide.data;
+const { title, seoTitle = title, description, published, updated, related, docs } = guide.data;
 if (!guide.rendered?.html) throw new Error(`Guide has no rendered HTML: ${guide.id}`);
 const html = withThemedScreenshots({ html: guide.rendered.html });
 
@@ -53,7 +53,7 @@ const structuredData = {
 };
 ---
 
-<BaseLayout title={`${title} | MoneyMatter`} description={description}>
+<BaseLayout title={`${seoTitle} | MoneyMatter`} description={description}>
   <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
   <LandingHeader />

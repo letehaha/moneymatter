@@ -1,5 +1,6 @@
 ---
 title: Como usar o open banking com um app de orçamento no Reino Unido e na UE
+seoTitle: Open banking e orçamento no Reino Unido e na UE
 description: Conecte bancos do Reino Unido e da Europa ao MoneyMatter pelo open banking, escolha entre Lunch Flow e Enable Banking e mantenha a conexão ativa.
 published: 2026-11-25
 related:

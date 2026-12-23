@@ -1,5 +1,6 @@
 ---
 title: Comment choisir une appli de finances personnelles respectueuse de la vie privée
+seoTitle: Choisir une appli de finances respectueuse de la vie privée
 description: Huit questions à poser à toute appli de finances sur vos données, avec les réponses de MoneyMatter, y compris là où il a ses limites.
 published: 2026-11-25
 related:

@@ -1,5 +1,6 @@
 ---
 title: Як користуватися open banking у застосунку для бюджету у Великій Британії та ЄС
+seoTitle: Open banking і бюджет у Великій Британії та ЄС
 description: Підключіть британські та європейські банки до MoneyMatter через open banking, виберіть між Lunch Flow і Enable Banking та підтримуйте підключення робочим.
 published: 2026-11-25
 related:
