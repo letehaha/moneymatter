@@ -19,7 +19,7 @@ Nur wenige Paare haben ihr ganzes Geld an einem Ort. Es gibt ein gemeinsames Kon
 
 In MoneyMatter behaltet ihr beide euren eigenen Login und eure eigenen Konten. Dann teilt ihr so viel, wie ihr wollt: alles, ein Konto oder eine Reise.
 
-## Wähle, was du teilst
+## Was kannst du mit deinem Partner teilen?
 
 Es gibt drei Ebenen, und du kannst sie für dieselbe Person mischen:
 
@@ -39,14 +39,14 @@ Um stattdessen nur ein einzelnes Konto zu teilen, öffne es und wähle im Menü 
 
 Ihr braucht beide dieselbe Basiswährung. Dein Partner kann die Einladung erst annehmen, wenn seine Basiswährung zu deiner passt, und solange ihr teilt, kann keiner von euch sie ändern. Die Konten selbst können in beliebigen Währungen geführt werden.
 
-## Wähle Lesen oder Schreiben
+## Was ist der Unterschied zwischen Lese- und Schreibzugriff?
 
 - **Lesen**: Die Person sieht die Konten und Transaktionen, ändert aber nichts.
 - **Schreiben**: Die Person fügt Transaktionen hinzu, bearbeitet und löscht sie. Du entscheidest, ob das für alle Transaktionen gilt oder nur für die, die sie selbst angelegt hat.
 
 Niemand, mit dem du teilst, kann deine Konten umbenennen oder löschen. Fügt dein Partner deinem Konto eine Transaktion hinzu, werden deine Kategorien und Zahlungsempfänger verwendet, damit deine Berichte einheitlich bleiben.
 
-## Sieh, was ihr beide ausgegeben habt
+## Wie seht ihr, was ihr beide ausgegeben habt?
 
 Ein geteiltes Konto erscheint in deinem eigenen Cashflow, in den Ausgabensummen und in den Pivot-Berichten, mit allen Transaktionen, auch denen deines Partners. Teilt ihr eure Haushalte in beide Richtungen, zeigt ein einziger Login, was ihr zwei diesen Monat ausgegeben habt.
 
@@ -71,7 +71,7 @@ Die Regeln und die KI-Zuordnung eines Trackers berücksichtigen nur die Transakt
 
 Du zahlst deinem Partner deine Hälfte der Miete zurück? Mit Schreibzugriff auf seinen Haushalt erfasst du eine Umbuchung von deinem Konto auf seins, und beide Salden werden aktualisiert. Beide Konten müssen solche sein, die du von Hand führst, und die Umbuchung muss von deinem eigenen Konto ausgehen.
 
-## Banksynchronisierung für zwei
+## Braucht ihr beide Plus für die Banksynchronisierung?
 
 Die Banksynchronisierung braucht Plus nur bei der Person, die die Bank verbindet. Verbinde deine, und dein Partner sieht die synchronisierten Transaktionen mit Essential. Auf ein Konto mit Bankverbindung lassen sich keine Transaktionen von Hand hinzufügen, auch nicht mit Schreibzugriff.
 

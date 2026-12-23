@@ -18,7 +18,7 @@ docs:
 
 Finanzsoftware für den Mac hieß früher: ein Download, eine Lizenz und eine Datendatei, die du selbst sichern musstest. MoneyMatter funktioniert anders. Es läuft in deinem Browser, du musst also nichts installieren, und deine Daten liegen in deinem Konto, sodass dein Mac, dein iPhone und jeder andere Computer dieselben Zahlen zeigen.
 
-## Öffne es in jedem Browser
+## In welchen Browsern läuft MoneyMatter auf dem Mac?
 
 Registriere dich auf moneymatter.app in Safari, Chrome, Firefox oder Edge. Es funktioniert auf Macs mit Intel und Apple Silicon gleich, und es gibt keine Updates zu installieren: Du hast immer die aktuelle Version.
 
@@ -26,7 +26,7 @@ MoneyMatter braucht eine Internetverbindung. Einen Offline-Modus gibt es nicht.
 
 ![Das MoneyMatter-Dashboard mit Seitenleiste, Liste der Kontosalden und den Widgets „Balance trend“, „Latest Transactions“, „Cash Flow“, „Expenses Structure“ und „Categories Watchlist“](/img/landing/screenshots/features/getting-started/app-overview@2x.webp)
 
-## Lege es als eigene App ins Dock
+## Kann MoneyMatter als eigene App im Dock laufen?
 
 Du kannst MoneyMatter ein eigenes Fenster und ein eigenes Dock-Symbol geben, sodass es neben deinen anderen Apps liegt, statt sich zwischen Browser-Tabs zu verstecken.
 
@@ -35,7 +35,7 @@ Du kannst MoneyMatter ein eigenes Fenster und ein eigenes Dock-Symbol geben, sod
 
 Öffne es wie jede andere App über das Dock, Launchpad oder Spotlight. Es öffnet sich ohne die Adressleiste und die Tabs des Browsers.
 
-## Erhalte Zahlungserinnerungen auf deinem Mac
+## Wie bekommst du Zahlungserinnerungen auf deinem Mac?
 
 Öffne **Einstellungen** → **Benachrichtigungen**, schalte **Browser-Benachrichtigungen auf diesem Gerät** ein und klicke auf **Erlauben** oder **Zulassen**, je nach Browser. MoneyMatter kann dich dann an eine anstehende Zahlung, einen Kursalarm deiner Watchlist, eine Warnung vor nicht realisierten Verlusten oder eine Einladung erinnern, auch wenn sein Fenster geschlossen ist.
 
@@ -61,7 +61,7 @@ Diese Tastenkombinationen funktionieren, während das Transaktionsformular geöf
 
 Angenommen, du hast fünf Barzahlungsbelege vom Samstag. Klicke oben in der App auf **Transaktion hinzufügen**, fülle die erste Transaktion aus und drücke ⌘ + Umschalt + Eingabetaste. Das Formular wird geleert, behält aber das Konto, das Datum und die Zahlungsart, sodass du für die anderen vier nur noch den Betrag, die Kategorie und den Zahlungsempfänger eingibst.
 
-## Übernimm deinen Verlauf aus einer anderen App
+## Kannst du deinen Verlauf aus einer anderen App übernehmen?
 
 Wenn du von einer anderen Finanz-App wechselst, musst du nicht bei null anfangen:
 
@@ -107,7 +107,7 @@ MoneyMatter speichert außerdem von selbst jede Nacht nach einem Tag, an dem du 
 
 Nichts wird gelöscht, wenn eine Testphase oder ein Abo endet. Dein Konto wird schreibgeschützt, und du kannst dich weiter anmelden, alles ansehen und einen Export herunterladen.
 
-## Wann eine Desktop-App besser zu dir passt
+## Wann passt eine Desktop-App besser zu dir?
 
 MoneyMatter ist nicht für jeden Mac-Nutzer die richtige Wahl. Sieh dir eine App zum Installieren an, wenn Folgendes auf dich zutrifft:
 

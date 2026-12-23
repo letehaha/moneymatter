@@ -18,7 +18,7 @@ docs:
 
 El software de finanzas personales para Mac solía significar una descarga, una licencia y un archivo de datos del que tenía que hacer copias usted mismo. MoneyMatter funciona de otra manera. Se ejecuta en su navegador, así que no hay nada que instalar, y sus datos están en su cuenta, así que su Mac, su iPhone y cualquier otro ordenador muestran las mismas cifras.
 
-## Ábrala en cualquier navegador
+## ¿En qué navegadores de Mac funciona MoneyMatter?
 
 Regístrese en moneymatter.app con Safari, Chrome, Firefox o Edge. Funciona igual en Mac con Intel y con Apple silicon, y no hay actualizaciones que instalar: siempre tiene la versión actual.
 
@@ -26,7 +26,7 @@ MoneyMatter necesita conexión a internet. No hay modo sin conexión.
 
 ![El panel de MoneyMatter con la barra lateral, la lista de saldos de las cuentas y los widgets «Balance trend», «Latest Transactions», «Cash Flow», «Expenses Structure» y «Categories Watchlist»](/img/landing/screenshots/features/getting-started/app-overview@2x.webp)
 
-## Añádala al Dock como una app propia
+## ¿Puede MoneyMatter funcionar como una app propia en el Dock?
 
 Puede dar a MoneyMatter su propia ventana y su propio icono en el Dock, para que esté junto a sus otras aplicaciones en lugar de escondida entre pestañas del navegador.
 
@@ -35,7 +35,7 @@ Puede dar a MoneyMatter su propia ventana y su propio icono en el Dock, para que
 
 Ábrala desde el Dock, Launchpad o Spotlight como cualquier otra aplicación. Se abre sin la barra de direcciones ni las pestañas del navegador.
 
-## Reciba recordatorios de pago en su Mac
+## ¿Cómo recibir recordatorios de pago en su Mac?
 
 Abra **Ajustes** → **Notifications**, active **Browser notifications on this device** y haga clic en **Permitir**. A partir de ahí, MoneyMatter puede avisarle de un pago próximo, una alerta de precio de una lista de seguimiento, una alerta de pérdida no realizada o una invitación, incluso cuando su ventana está cerrada.
 
@@ -61,7 +61,7 @@ Estos atajos funcionan mientras el formulario de transacción está abierto:
 
 Pongamos que tiene cinco recibos en efectivo del sábado. Haga clic en **Nueva transacción** en la parte superior de la aplicación, introduzca el primero y pulse ⌘ + Mayúsculas + Intro. El formulario se vacía, pero conserva la cuenta, la fecha y el tipo de pago, así que en los otros cuatro solo tiene que introducir el importe, la categoría y el beneficiario.
 
-## Traiga su historial de otra aplicación
+## ¿Puede traer su historial de otra aplicación?
 
 Si viene de otra aplicación de finanzas, no tiene que empezar de cero:
 
@@ -107,7 +107,7 @@ MoneyMatter también guarda por sí sola una copia de seguridad cada noche poste
 
 No se elimina nada cuando termina una prueba o una suscripción. Su cuenta pasa a ser de solo lectura, y aún puede iniciar sesión, verlo todo y descargar una exportación.
 
-## Cuándo le conviene más una aplicación de escritorio
+## ¿Cuándo le conviene más una aplicación de escritorio?
 
 MoneyMatter no es la opción adecuada para todos los usuarios de Mac. Busque una aplicación que se instale si:
 

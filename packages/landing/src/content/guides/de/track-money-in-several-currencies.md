@@ -19,9 +19,9 @@ Angenommen, du verdienst in EUR, sparst in USD und zahlst deine Miete in PLN. Je
 
 MoneyMatter beantwortet beides, wenn du deine Konten so einrichtest und Umtausche so erfasst, wie es dieser Ratgeber zeigt.
 
-## Wähle deine Basiswährung bei der Registrierung
+## Welche Basiswährung solltest du bei der Registrierung wählen?
 
-MoneyMatter zeigt jede Summe in deiner Basiswährung an: im Dashboard, in den Statistiken, in Berichten und bei den Summen von Kontogruppen. Wähle die Währung, in der du Preise vergleichst – meist die, in der du am meisten ausgibst.
+Wähle die Währung, in der du Preise vergleichst – meist die, in der du am meisten ausgibst. MoneyMatter zeigt jede Summe in deiner Basiswährung an: im Dashboard, in den Statistiken, in Berichten und bei den Summen von Kontogruppen.
 
 Der Bildschirm **Basiswährung auswählen** erscheint direkt nach der Registrierung. Voreingestellt ist USD, also prüfe die Auswahl, bevor du auf **Währung bestätigen** klickst.
 
@@ -46,9 +46,9 @@ Jede Transaktion verwendet die Währung ihres Kontos. Gib den Betrag ein, der vo
 
 Um die Umrechnungen zu prüfen, stell die Transaktionsseite auf **Tabellenansicht** um und sieh dir die Spalte **Basisbetrag** an.
 
-## Erfasse Währungsumtausch als Umbuchung
+## Wie erfasst du einen Währungsumtausch?
 
-Angenommen, du überweist 500 USD auf eine EUR-Karte und es kommen 460 EUR an. Erfasst du das als Ausgabe und als Einnahme, blähst du deine Summen für Ausgaben und Einnahmen auf. Erfasse stattdessen eine Umbuchung:
+Erfasse den Umtausch als Umbuchung. Angenommen, du überweist 500 USD auf eine EUR-Karte und es kommen 460 EUR an. Erfasst du das als Ausgabe und als Einnahme, blähst du deine Summen für Ausgaben und Einnahmen auf. So erfasst du die Umbuchung:
 
 1. Klicke auf **Transaktion hinzufügen** und wähle den Tab **Umbuchung**.
 2. Gib unter **Betrag** 500 ein und wähle unter **Von Konto** das USD-Konto.
@@ -59,9 +59,9 @@ MoneyMatter schlägt hier keinen Kurs vor. Deine beiden Beträge legen ihn fest,
 
 Bei Bankverbindungen (Plus-Tarif) ist ein zusätzlicher Schritt nötig. MoneyMatter kann Umbuchungen in derselben Währung zwischen verbundenen Konten für dich verknüpfen, Umtausche zwischen Währungen verknüpfst du aber selbst. Bis dahin zählen die beiden Seiten als Ausgabe und Einnahme. Öffne die importierte Transaktion und wähle den Tab **Umbuchung**. Ist die Gegenseite schon erfasst, nutze **Gegenbuchung verknüpfen**. Wenn nicht, wähle das andere Konto.
 
-## Warum sich dein Nettovermögen ändert, obwohl du nichts ausgibst
+## Warum ändert sich dein Nettovermögen, obwohl du nichts ausgibst?
 
-MoneyMatter verwendet für jede Art von Zahl einen anderen Kurs:
+Weil sich die Wechselkurse ändern. MoneyMatter verwendet für jede Art von Zahl einen anderen Kurs:
 
 - **Transaktionen behalten den Kurs ihres eigenen Datums.** Zahlst du am 3. März 50 USD und ist EUR deine Basiswährung, speichert MoneyMatter den Basisbetrag zum Kurs dieses Tages. Der Bericht des Vormonats zeigt heute dieselben Zahlen wie im letzten Monat.
 - **Aktuelle Salden verwenden den neuesten Kurs.** Die Kurse werden einmal täglich um 18:00 UTC aktualisiert.
@@ -84,7 +84,7 @@ Du bekommst einen Kurs pro Währung, ohne Datum:
 
 Ich würde **Live-Kurs** für die meisten Währungen eingeschaltet lassen. Du kannst keinen Kurs pro Zahlung festlegen, und eine Umbuchung erfasst ohnehin den tatsächlichen Kurs jedes Umtauschs. Um zurückzuwechseln, schalte **Live-Kurs** wieder ein und bestätige mit **Live-Kurs verwenden**.
 
-## Wenn du in ein anderes Land ziehst
+## Was tust du, wenn du in ein anderes Land ziehst?
 
 Wenn sich die Währung ändert, in der du denkst, wechselst du deine Basiswährung und behältst deine Daten. Geh zu **Einstellungen** → **Währungen** und füge die neue Währung hinzu, falls sie nicht aufgeführt ist. Klicke dann auf ihre Zeile, danach auf **Als Basiswährung festlegen** und bestätige.
 

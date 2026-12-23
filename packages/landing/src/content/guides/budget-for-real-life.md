@@ -32,7 +32,7 @@ Smart pre-fill looks at the last 3 full calendar months on those accounts and su
 
 ![The budget grid with Bills, Everyday and Life groups, lines showing Assigned, Activity and Available amounts, goal statuses, one overspent line in red, and a Total row](/img/landing/screenshots/features/budgeting/lines-grid@2x.webp)
 
-## How to read a line
+## How do you read a budget line?
 
 Each line covers one or more categories and shows three amounts for the period:
 
@@ -46,16 +46,16 @@ Click an **Assigned** amount to change it. **From now on** sets the line's usual
 
 Lines sit in groups such as Bills, Everyday and Life. A group is a heading with its own totals, and it doesn't change any amounts.
 
-## You're paid every two weeks
+## How do you budget when you're paid every two weeks?
 
-A calendar month rarely matches a biweekly paycheck: most months have two paydays, and a few have three. Choose **Biweekly** under **Resets** and set **Starts on** to your last payday. Each period then runs from one payday to the next, so each paycheck funds one period.
+Choose **Biweekly** under **Resets** and set **Starts on** to your last payday. Each period then runs from one payday to the next, so each paycheck funds one period. A calendar month rarely matches a biweekly paycheck: most months have two paydays, and a few have three.
 
 Other pay schedules:
 
 - **Paid on the 1st and the 16th?** Choose **Semi-monthly**. It has two periods a month, about half a month apart.
 - **Paid monthly, but on the 25th?** Choose **Monthly** and start on your last payday. Each period then runs from the 25th to the 24th.
 
-## Car insurance once a year
+## How do you budget for yearly bills like car insurance?
 
 A 1,200 yearly payment wrecks the month it lands in, unless you put money aside in smaller amounts first. That's a sinking fund, and in MoneyMatter it's a goal on a line.
 
@@ -72,7 +72,7 @@ Keep the default **Carry surplus** rollover, so the money you set aside stays in
 
 The same goal covers any bill that comes once a year: a domain name, a gym membership or your TV licence.
 
-## A holiday in August
+## How do you budget for a holiday?
 
 For a total you need by a certain day, choose **By date**. Its default, **Reach a balance**, tracks the money in the line itself. Say the trip costs 1,500 and it's 6 months away: the goal asks for about 250 a month.
 
@@ -82,9 +82,9 @@ For something that comes back every year, such as Christmas presents, choose **B
 
 When the trip itself starts, track it in a spending tracker next to your budget. A tracker has its own limit and dates, and you can share it with whoever travels with you.
 
-## An emergency fund with no deadline
+## How do you budget for an emergency fund?
 
-Choose **Open-ended**. It only offers **Reach a balance**, and the line shows how far along it is, such as 600 of 3,000 (20%).
+Add a goal to the line and choose **Open-ended** under **Frequency**. It only offers **Reach a balance**, and the line shows how far along it is, such as 600 of 3,000 (20%).
 
 Prefer a fixed amount each month? Choose **Monthly** with **Budget another**, enter 100, and turn on **Stop at a balance** at 3,000. The goal asks for 100 every month and stops once the line holds 3,000.
 
@@ -123,7 +123,7 @@ The side panel next to the grid has a **Scheduled** section. It lists the recurr
 
 It also checks whether each line's **Available** can pay for what's still scheduled in its categories, in date order. A line that can't is marked **Not covered**, with how much it's short. Click **Assign X** to raise this period's **Assigned** by that amount. In the period overview, the **Scheduled** title says how many lines are short, for example "1 not covered".
 
-## Irregular or freelance income: give every dollar a job
+## How do you budget with an irregular or freelance income?
 
 When your income changes from month to month, budget only the money you already have. Turn on **Fund from a pool** when you create the budget, or later in **Budget settings**. Your income then goes into **Ready to assign** instead of straight to your lines, and you decide which lines get it.
 
@@ -136,7 +136,7 @@ When the pool starts, the money already in your budget's accounts goes into it, 
 
 A good month can pay for the next one. Open the next period and assign the leftover money there. It's set aside as **Committed to later periods**, so it comes out of this month's **Ready to assign** and can't be handed out twice. You can assign up to 12 periods ahead, and after a few good months you're living on last month's income.
 
-## The 50/30/20 rule
+## What is the 50/30/20 rule?
 
 The 50/30/20 rule splits take-home pay into 50% needs, 30% wants and 20% savings. To follow it, create three groups called Needs, Wants and Savings, and move your lines into them: click **Options** → **Manage layout** and drag each line to its group.
 

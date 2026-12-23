@@ -18,7 +18,7 @@ docs:
 
 Un logiciel de finances personnelles pour Mac, c'était autrefois un téléchargement, une licence et un fichier de données à sauvegarder soi-même. MoneyMatter fonctionne autrement. Il tourne dans votre navigateur, donc il n'y a rien à installer, et vos données sont dans votre compte, si bien que votre Mac, votre iPhone et tout autre ordinateur affichent les mêmes chiffres.
 
-## Ouvrez-le dans n'importe quel navigateur
+## Dans quels navigateurs MoneyMatter fonctionne-t-il sur Mac ?
 
 Inscrivez-vous sur moneymatter.app dans Safari, Chrome, Firefox ou Edge. Il fonctionne de la même façon sur les Mac Intel et sur les Mac à puce Apple, et il n'y a aucune mise à jour à installer : vous avez toujours la version actuelle.
 
@@ -26,7 +26,7 @@ MoneyMatter a besoin d'une connexion internet. Il n'y a pas de mode hors ligne.
 
 ![Le tableau de bord MoneyMatter avec la barre latérale, la liste des soldes des comptes et les widgets Évolution du solde, Dernières opérations, Flux de trésorerie, Structure des dépenses et Suivi des catégories](/img/landing/screenshots/features/getting-started/app-overview@2x.webp)
 
-## Ajoutez-le au Dock comme une appli à part
+## MoneyMatter peut-il fonctionner comme une appli à part dans le Dock ?
 
 Vous pouvez donner à MoneyMatter sa propre fenêtre et son icône dans le Dock, pour qu'il se trouve à côté de vos autres applis au lieu de se cacher parmi les onglets du navigateur.
 
@@ -35,7 +35,7 @@ Vous pouvez donner à MoneyMatter sa propre fenêtre et son icône dans le Dock,
 
 Ouvrez-le depuis le Dock, le Launchpad ou Spotlight comme n'importe quelle autre appli. Il s'ouvre sans la barre d'adresse ni les onglets du navigateur.
 
-## Recevez des rappels de paiement sur votre Mac
+## Comment recevoir des rappels de paiement sur votre Mac ?
 
 Ouvrez **Paramètres** → **Notifications**, activez **Browser notifications on this device** et cliquez sur **Autoriser**. MoneyMatter peut alors vous rappeler un paiement à venir, une alerte de cours de votre liste de suivi, une alerte de perte latente ou une invitation, même quand sa fenêtre est fermée.
 
@@ -61,7 +61,7 @@ Ces raccourcis fonctionnent tant que le formulaire d'opération est ouvert :
 
 Imaginons que vous ayez cinq tickets de caisse de samedi, payés en espèces. Cliquez sur **Ajouter une opération** en haut de l'appli, remplissez la première et appuyez sur ⌘ + Maj + Entrée. Le formulaire se vide mais conserve le compte, la date et le moyen de paiement : pour les quatre autres, vous ne saisissez que le montant, la catégorie et le tiers.
 
-## Reprenez votre historique depuis une autre appli
+## Pouvez-vous reprendre votre historique depuis une autre appli ?
 
 Si vous venez d'une autre appli de finances, inutile de repartir de zéro :
 
@@ -107,7 +107,7 @@ MoneyMatter enregistre aussi de lui-même une sauvegarde chaque nuit après un j
 
 Rien n'est supprimé à la fin d'un essai ou d'un abonnement. Votre compte passe en lecture seule, et vous pouvez toujours vous connecter, tout consulter et télécharger un export.
 
-## Quand une appli de bureau vous convient mieux
+## Quand une appli de bureau vous convient-elle mieux ?
 
 MoneyMatter n'est pas le bon choix pour tous les utilisateurs de Mac. Tournez-vous vers une appli à installer si :
 

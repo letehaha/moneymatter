@@ -32,7 +32,7 @@ Intelligentes Vorbelegen schaut sich die letzten 3 vollen Kalendermonate auf die
 
 ![Das Budgetraster mit den Gruppen Bills, Everyday und Life, Zeilen mit den Beträgen „Assigned“, „Activity“ und „Available“, Zielstatus, einer überzogenen Zeile in Rot und einer Zeile „Total“](/img/landing/screenshots/features/budgeting/lines-grid@2x.webp)
 
-## So liest du eine Zeile
+## Wie liest du eine Budgetzeile?
 
 Jede Zeile umfasst eine oder mehrere Kategorien und zeigt drei Beträge für den Zeitraum:
 
@@ -46,16 +46,16 @@ Klicke auf einen Betrag unter **Zugewiesen**, um ihn zu ändern. **Ab jetzt** le
 
 Zeilen liegen in Gruppen wie Rechnungen, Alltag und Leben. Eine Gruppe ist eine Überschrift mit eigenen Summen und ändert keine Beträge.
 
-## Du bekommst alle zwei Wochen Gehalt
+## Wie budgetierst du bei Gehalt alle zwei Wochen?
 
-Ein Kalendermonat passt selten zu einem Gehalt alle zwei Wochen: Die meisten Monate haben zwei Zahltage, einige drei. Wähle unter **Budgetzyklus** die Option **Zweiwöchentlich** und setze **Beginnt am** auf deinen letzten Zahltag. Jeder Zeitraum läuft dann von einem Zahltag zum nächsten, sodass jedes Gehalt einen Zeitraum finanziert.
+Wähle unter **Budgetzyklus** die Option **Zweiwöchentlich** und setze **Beginnt am** auf deinen letzten Zahltag. Jeder Zeitraum läuft dann von einem Zahltag zum nächsten, sodass jedes Gehalt einen Zeitraum finanziert. Ein Kalendermonat passt selten zu einem Gehalt alle zwei Wochen: Die meisten Monate haben zwei Zahltage, einige drei.
 
 Andere Gehaltsrhythmen:
 
 - **Gehalt am 1. und am 16.?** Wähle **Halbmonatlich**. Das ergibt zwei Zeiträume im Monat, etwa einen halben Monat auseinander.
 - **Monatliches Gehalt, aber am 25.?** Wähle **Monatlich** und beginne an deinem letzten Zahltag. Jeder Zeitraum läuft dann vom 25. bis zum 24.
 
-## Die Kfz-Versicherung einmal im Jahr
+## Wie planst du jährliche Rechnungen wie die Kfz-Versicherung ein?
 
 Eine jährliche Zahlung von 1.200 ruiniert den Monat, in den sie fällt, außer du legst vorher in kleineren Beträgen Geld zurück. Das ist eine Rücklage, und in MoneyMatter ist sie ein Ziel auf einer Zeile.
 
@@ -72,7 +72,7 @@ Behalte die Standard-Übertragsregel **Überschuss übertragen**, damit das zur�
 
 Dasselbe Ziel deckt jede Rechnung ab, die einmal im Jahr kommt: einen Domainnamen, eine Mitgliedschaft im Fitnessstudio oder den Rundfunkbeitrag.
 
-## Ein Urlaub im August
+## Wie budgetierst du für einen Urlaub?
 
 Für eine Summe, die du bis zu einem bestimmten Tag brauchst, wähle **Nach Datum**. Die Standardoption **Saldo erreichen** verfolgt das Geld in der Zeile selbst. Angenommen, die Reise kostet 1.500 und ist 6 Monate entfernt: Das Ziel verlangt etwa 250 im Monat.
 
@@ -82,9 +82,9 @@ Für etwas, das jedes Jahr wiederkommt, etwa Weihnachtsgeschenke, wähle **Nach 
 
 Wenn die Reise selbst beginnt, verfolge sie in einem Ausgaben-Tracker neben deinem Budget. Ein Tracker hat sein eigenes Limit und eigene Daten, und du kannst ihn mit den Leuten teilen, die mit dir reisen.
 
-## Ein Notgroschen ohne Frist
+## Wie planst du einen Notgroschen ein?
 
-Wähle **Ohne Enddatum**. Hier gibt es nur **Saldo erreichen**, und die Zeile zeigt, wie weit du bist, etwa 600 von 3.000 (20 %).
+Lege für die Zeile ein Ziel an und wähle unter **Häufigkeit** die Option **Ohne Enddatum**. Hier gibt es nur **Saldo erreichen**, und die Zeile zeigt, wie weit du bist, etwa 600 von 3.000 (20 %).
 
 Lieber jeden Monat einen festen Betrag? Wähle **Monatlich** mit **Weiteres budgetieren**, gib 100 ein und schalte **Bei Saldo anhalten** bei 3.000 ein. Das Ziel verlangt jeden Monat 100 und hört auf, sobald die Zeile 3.000 enthält.
 
@@ -123,7 +123,7 @@ Der Seitenbereich neben dem Raster hat einen Abschnitt **Geplant**. Er listet di
 
 Er prüft außerdem, ob der Betrag unter **Verfügbar** jeder Zeile bezahlen kann, was in ihren Kategorien noch geplant ist, nach Datum geordnet. Eine Zeile, die das nicht kann, wird als **Nicht gedeckt** markiert, mit dem fehlenden Betrag. Klicke auf **X zuweisen**, um **Zugewiesen** für diesen Zeitraum um diesen Betrag zu erhöhen. In der Übersicht des Zeitraums zeigt der Titel **Geplant**, wie vielen Zeilen Geld fehlt, zum Beispiel „1 nicht gedeckt“.
 
-## Unregelmäßiges oder freiberufliches Einkommen: Gib jedem Cent eine Aufgabe
+## Wie budgetierst du mit unregelmäßigem oder freiberuflichem Einkommen?
 
 Wenn sich dein Einkommen von Monat zu Monat ändert, budgetiere nur das Geld, das du schon hast. Schalte **Aus einem Pool finanzieren** ein, wenn du das Budget anlegst, oder später unter **Budget-Einstellungen**. Dein Einkommen geht dann in **Noch zu verteilen** statt direkt in deine Zeilen, und du entscheidest, welche Zeilen es bekommen.
 
@@ -136,7 +136,7 @@ Wenn der Pool startet, fließt das Geld, das schon auf den Konten deines Budgets
 
 Ein guter Monat kann den nächsten bezahlen. Öffne den nächsten Zeitraum und weise das übrige Geld dort zu. Es wird als **Für spätere Zeiträume gebunden** zurückgelegt, geht also von **Noch zu verteilen** in diesem Monat ab und kann nicht zweimal vergeben werden. Du kannst bis zu 12 Zeiträume im Voraus zuweisen, und nach ein paar guten Monaten lebst du vom Einkommen des Vormonats.
 
-## Die 50/30/20-Regel
+## Was ist die 50/30/20-Regel?
 
 Die 50/30/20-Regel teilt das Nettoeinkommen in 50 % Bedürfnisse, 30 % Wünsche und 20 % Sparen. Um ihr zu folgen, lege drei Gruppen namens Bedürfnisse, Wünsche und Sparen an und verschiebe deine Zeilen hinein: Klicke auf **Optionen** → **Layout verwalten** und zieh jede Zeile in ihre Gruppe.
 

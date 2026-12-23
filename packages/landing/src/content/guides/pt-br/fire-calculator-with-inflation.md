@@ -63,9 +63,9 @@ Informe a rentabilidade antes da inflação. O planejador desconta a inflação 
 
 ![O planejador FIRE em uma tela larga, com o tempo até o FIRE, a barra de progresso, os cartões de tipos de FIRE, o gráfico de patrimônio líquido e o painel “Assumptions” à direita](/img/landing/screenshots/features/stats/fire-planner-overview@2x.webp)
 
-## Se você não mora nos EUA
+## E se você não mora nos EUA?
 
-As referências combinam rentabilidades dos EUA e globais com a inflação dos EUA. Se os preços aí sobem em outro ritmo, escolha uma rentabilidade personalizada e ajuste o controle deslizante para a taxa do seu país. O plano abrange décadas, então uma média de longo prazo serve melhor do que o número do ano passado.
+Se os preços aí sobem em um ritmo diferente do dos EUA, escolha uma rentabilidade personalizada e ajuste o controle deslizante para a taxa do seu país. As referências combinam rentabilidades dos EUA e globais com a inflação dos EUA. O plano abrange décadas, então uma média de longo prazo serve melhor do que o número do ano passado.
 
 Um ponto pesa mais do que parece. Este é o mesmo exemplo, com 200.000 guardados, 2.000 por mês e rentabilidade de 8%:
 
@@ -78,9 +78,9 @@ Um ponto pesa mais do que parece. Este é o mesmo exemplo, com 200.000 guardados
 
 Ninguém sabe qual linha vai ser a sua. Teste um ponto para cada lado da sua taxa e veja se você conseguiria viver com a data mais distante.
 
-## Seu aporte mensal também precisa acompanhar
+## Seu aporte mensal sobe com a inflação?
 
-O planejador trata o **Aporte mensal** como dinheiro de hoje. 2.000 por mês significa que você guarda 2.000 agora e aumenta esse valor com a inflação a cada ano, o que acontece naturalmente se o seu salário acompanhar e você guardar a mesma fatia dele.
+Sim, o planejador parte desse princípio: ele trata o **Aporte mensal** como dinheiro de hoje. 2.000 por mês significa que você guarda 2.000 agora e aumenta esse valor com a inflação a cada ano, o que acontece naturalmente se o seu salário acompanhar e você guardar a mesma fatia dele.
 
 Se você programar uma transferência automática de 2.000 e nunca mexer nela, o exemplo acima leva 24 anos e 9 meses em vez de 22 anos e 1 mês. O planejador não tem uma opção para aporte fixo, então informe um valor menor se o seu não for crescer.
 
@@ -90,19 +90,19 @@ A inflação age sobre o gasto anual do qual você parte. No modo **Automático*
 
 Essa média inclui parcelas de empréstimos e de financiamento imobiliário. Se o seu financiamento estiver quitado antes de você se aposentar, o plano banca uma conta que você não vai ter, e ainda a aumenta com a inflação. Adicione a categoria dele em **Não conta como gasto**, junto com qualquer outra coisa que vá acabar, como creche ou deslocamento para o trabalho. Você também pode digitar o seu próprio valor, a preços de hoje.
 
-## Por que seu patrimônio líquido antigo aparece maior no gráfico
+## Por que seu patrimônio líquido antigo aparece maior no gráfico?
 
 O gráfico converte os saldos passados para dinheiro de hoje, para que se alinhem com a projeção. Com inflação de 3%, os 100.000 que você tinha há 10 anos aparecem como cerca de 134.000. Suas contas continuam com os valores originais.
 
 ![O gráfico FIRE com uma linha contínua do patrimônio líquido até hoje, uma projeção tracejada com uma faixa sombreada e a linha da meta FIRE](/img/landing/screenshots/features/stats/fire-planner-chart@2x.webp)
 
-## Se a sua rentabilidade não supera a inflação
+## E se a sua rentabilidade não superar a inflação?
 
 Defina uma rentabilidade de 3% com inflação de 4% e o planejador avisa que o seu saldo encolhe em dinheiro de hoje. Você ainda pode alcançar uma meta poupando, mas o crescimento já não ajuda, e o planejador não consegue calcular o Coast FIRE, que depende só do crescimento.
 
 Você pode ver isso se mantiver a maior parte das economias em dinheiro.
 
-## O que o planejador deixa de fora
+## O que o planejador deixa de fora?
 
 - **Inflação que muda.** Ele usa uma única taxa para o plano inteiro. Alguns anos de inflação alta logo antes ou depois da aposentadoria causariam mais estrago do que a média sugere.
 - **Rentabilidades que mudam.** Ele também usa uma única rentabilidade para todos os anos. A faixa abaixo de **Tempo até FIRE** mostra a sua data com rentabilidades 2 pontos acima ou abaixo.

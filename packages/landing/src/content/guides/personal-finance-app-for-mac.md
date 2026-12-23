@@ -18,7 +18,7 @@ docs:
 
 Personal finance software for the Mac used to mean a download, a licence and a data file you had to back up yourself. MoneyMatter works differently. It runs in your browser, so there's nothing to install, and your data sits in your account, so your Mac, your iPhone and any other computer show the same numbers.
 
-## Open it in any browser
+## Which Mac browsers does MoneyMatter work in?
 
 Sign up at moneymatter.app in Safari, Chrome, Firefox or Edge. It works the same on Intel and Apple silicon Macs, and there are no updates to install: you always get the current version.
 
@@ -26,7 +26,7 @@ MoneyMatter needs an internet connection. There's no offline mode.
 
 ![The MoneyMatter dashboard with the sidebar, account balances list, and the Balance trend, Latest Transactions, Cash Flow, Expenses Structure and Categories Watchlist widgets](/img/landing/screenshots/features/getting-started/app-overview@2x.webp)
 
-## Add it to your Dock as its own app
+## Can MoneyMatter run as its own app in the Dock?
 
 You can give MoneyMatter its own window and Dock icon, so it sits next to your other apps instead of hiding among browser tabs.
 
@@ -35,7 +35,7 @@ You can give MoneyMatter its own window and Dock icon, so it sits next to your o
 
 Open it from the Dock, Launchpad or Spotlight like any other app. It opens without the browser's address bar and tabs.
 
-## Get payment reminders on your Mac
+## How do you get payment reminders on your Mac?
 
 Open **Settings** → **Notifications**, switch on **Browser notifications on this device** and click **Allow**. MoneyMatter can then remind you about an upcoming payment, a watchlist price alert, an unrealized loss alert or an invitation, even when its window is closed.
 
@@ -61,7 +61,7 @@ These shortcuts work while the transaction form is open:
 
 Say you have five cash receipts from Saturday. Click **Add transaction** at the top of the app, fill in the first one and press ⌘ + Shift + Enter. The form clears but keeps the account, the date and the payment type, so for the other four you only enter the amount, the category and the payee.
 
-## Bring your history from another app
+## Can you bring your history from another app?
 
 If you're moving from another finance app, you don't have to start from zero:
 
@@ -107,7 +107,7 @@ MoneyMatter also saves a backup by itself every night after a day you used the a
 
 Nothing is deleted when a trial or subscription ends. Your account becomes read-only, and you can still sign in, view everything and download an export.
 
-## When a desktop app suits you better
+## When does a desktop app suit you better?
 
 MoneyMatter isn't the right choice for every Mac user. Look at an app you install if:
 

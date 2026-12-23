@@ -19,7 +19,7 @@ Pocas parejas guardan todo su dinero en un solo sitio. Hay una cuenta conjunta p
 
 En MoneyMatter, cada uno conserva su propio inicio de sesión y sus propias cuentas. Después comparten lo que quieran: todo, una cuenta o un viaje.
 
-## Elija qué compartir
+## ¿Qué puede compartir con su pareja?
 
 Hay tres niveles, y puede combinarlos para la misma persona:
 
@@ -39,14 +39,14 @@ Para compartir una sola cuenta, ábrala y elija **Compartir cuenta** en el menú
 
 Los dos necesitan la misma moneda base. Su pareja no puede aceptar hasta que la suya coincida con la de usted, y ninguno de los dos puede cambiarla mientras compartan. Las cuentas en sí pueden estar en cualquier moneda.
 
-## Elija lectura o escritura
+## ¿Qué diferencia hay entre el acceso de lectura y el de escritura?
 
 - **Lectura**: ve las cuentas y las transacciones, pero no cambia nada.
 - **Escritura**: añade, edita y elimina transacciones. Usted decide si eso abarca todas las transacciones o solo las que haya creado esa persona.
 
 Nadie con quien comparta puede cambiar el nombre de sus cuentas ni eliminarlas. Cuando su pareja añade una transacción a su cuenta, usa sus categorías y sus beneficiarios, así que sus informes siguen siendo coherentes.
 
-## Vea lo que gastaron los dos
+## ¿Cómo ver lo que gastaron los dos?
 
 Una cuenta compartida aparece en su propio flujo de caja, en los totales de gastos y en los informes dinámicos, con todas sus transacciones, también las de su pareja. Compartan los hogares en ambos sentidos y un solo inicio de sesión muestra lo que gastaron los dos este mes.
 
@@ -71,7 +71,7 @@ Las reglas y la coincidencia con IA de un rastreador solo miran las transaccione
 
 ¿Le devuelve a su pareja su mitad del alquiler? Con acceso de escritura a su hogar, registre una transferencia de su cuenta a la de su pareja, y los dos saldos se actualizan. Ambas cuentas deben ser de las que gestiona a mano, y la transferencia tiene que partir de su propia cuenta.
 
-## Sincronización bancaria para dos
+## ¿Necesitan los dos el plan Plus para la sincronización bancaria?
 
 La sincronización bancaria requiere Plus solo para la persona que conecta el banco. Conecte el suyo, y su pareja verá las transacciones sincronizadas en Esencial. Una cuenta conectada a un banco no admite transacciones añadidas a mano, ni siquiera con acceso de escritura.
 

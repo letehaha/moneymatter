@@ -18,7 +18,7 @@ docs:
 
 Il software di finanza personale per Mac significava un tempo scaricare un programma, avere una licenza e un file di dati di cui fare il backup da soli. MoneyMatter funziona in modo diverso. Gira nel browser, quindi non c'è nulla da installare, e i tuoi dati stanno nel tuo account, così Mac, iPhone e qualsiasi altro computer mostrano gli stessi numeri.
 
-## Aprilo in qualsiasi browser
+## In quali browser per Mac funziona MoneyMatter?
 
 Registrati su moneymatter.app con Safari, Chrome, Firefox o Edge. Funziona allo stesso modo sui Mac Intel e su quelli con chip Apple, e non ci sono aggiornamenti da installare: hai sempre la versione attuale.
 
@@ -26,7 +26,7 @@ MoneyMatter richiede una connessione a internet. Non esiste una modalità offlin
 
 ![La bacheca di MoneyMatter con la barra laterale, l'elenco dei saldi dei conti e i widget Balance trend, Latest Transactions, Cash Flow, Expenses Structure e Categories Watchlist](/img/landing/screenshots/features/getting-started/app-overview@2x.webp)
 
-## Aggiungilo al Dock come app a sé
+## MoneyMatter può funzionare come app a sé nel Dock?
 
 Puoi dare a MoneyMatter una finestra e un'icona nel Dock tutte sue, così sta accanto alle tue altre app invece di nascondersi tra le schede del browser.
 
@@ -35,7 +35,7 @@ Puoi dare a MoneyMatter una finestra e un'icona nel Dock tutte sue, così sta ac
 
 Aprilo dal Dock, da Launchpad o da Spotlight come qualsiasi altra app. Si apre senza la barra degli indirizzi e le schede del browser.
 
-## Ricevi i promemoria dei pagamenti sul Mac
+## Come ricevere i promemoria dei pagamenti sul Mac?
 
 Apri **Impostazioni** → **Notifiche**, attiva **Notifiche del browser su questo dispositivo** e clicca **Consenti**. MoneyMatter può così ricordarti un pagamento in arrivo, un avviso di prezzo della watchlist, un avviso di perdita non realizzata o un invito, anche quando la sua finestra è chiusa.
 
@@ -61,7 +61,7 @@ Queste scorciatoie funzionano mentre il modulo della transazione è aperto:
 
 Mettiamo che tu abbia cinque scontrini di sabato, pagati in contanti. Clicca **Aggiungi transazione** in cima all'app, compila la prima e premi ⌘ + Maiuscole + Invio. Il modulo si svuota ma mantiene il conto, la data e il tipo di pagamento, quindi per le altre quattro inserisci solo l'importo, la categoria e il beneficiario.
 
-## Porta lo storico da un'altra app
+## Puoi portare lo storico da un'altra app?
 
 Se arrivi da un'altra app di finanza, non devi ripartire da zero:
 
@@ -107,7 +107,7 @@ MoneyMatter salva anche un backup da solo ogni notte dopo un giorno in cui hai u
 
 Non viene eliminato nulla quando finisce una prova o un abbonamento. Il tuo account diventa di sola lettura, e puoi comunque accedere, vedere tutto e scaricare un'esportazione.
 
-## Quando è meglio un'app desktop
+## Quando è meglio un'app desktop?
 
 MoneyMatter non è la scelta giusta per tutti gli utenti Mac. Valuta un'app da installare se:
 

@@ -19,9 +19,9 @@ Supongamos que cobra en EUR, tiene sus ahorros en USD y paga el alquiler en PLN.
 
 MoneyMatter responde a ambas preguntas si configura sus cuentas y registra los cambios de divisa como se explica en esta guía.
 
-## Elija su moneda base al registrarse
+## ¿Qué moneda base elegir al registrarse?
 
-MoneyMatter muestra todos los totales en su moneda base: el panel, las estadísticas, los informes y los totales de los grupos de cuentas. Elija la moneda con la que compara precios, normalmente aquella en la que más gasta.
+Elija la moneda con la que compara precios, normalmente aquella en la que más gasta. MoneyMatter muestra todos los totales en su moneda base: el panel, las estadísticas, los informes y los totales de los grupos de cuentas.
 
 La pantalla **Seleccionar moneda base** aparece justo después de registrarse. Viene con USD seleccionado, así que compruébelo antes de hacer clic en **Confirmar moneda**.
 
@@ -46,9 +46,9 @@ Cada transacción usa la moneda de su cuenta. Introduzca el importe que salió d
 
 Para revisar las conversiones, cambie la página de transacciones a **Vista de tabla** y mire la columna **Importe base**.
 
-## Registre los cambios de divisa como transferencias
+## ¿Cómo registrar un cambio de divisa?
 
-Supongamos que pasa 500 USD a una tarjeta en EUR y llegan 460 EUR. Si lo registra como un gasto y un ingreso, inflará tanto sus totales de gastos como los de ingresos. Registre una transferencia:
+Registre el cambio como una transferencia. Supongamos que pasa 500 USD a una tarjeta en EUR y llegan 460 EUR. Si lo registra como un gasto y un ingreso, inflará tanto sus totales de gastos como los de ingresos. Para registrar la transferencia:
 
 1. Haga clic en **Nueva transacción** y seleccione la pestaña **Transferencia**.
 2. Introduzca 500 en **Importe** y elija la cuenta en USD en **Cuenta de origen**.
@@ -59,9 +59,9 @@ Aquí MoneyMatter no propone ningún tipo de cambio. Lo fijan sus dos importes, 
 
 Las conexiones bancarias (plan Plus) requieren un paso más. MoneyMatter puede vincular por usted las transferencias en la misma moneda entre cuentas conectadas, pero los cambios entre monedas los vincula usted. Hasta que lo haga, las dos partes cuentan como gasto e ingreso. Abra la transacción importada y seleccione la pestaña **Transferencia**. Si la otra parte ya está registrada, use **Vincular transacción existente**. Si no lo está, elija la otra cuenta.
 
-## Por qué su patrimonio neto cambia aunque no gaste nada
+## ¿Por qué cambia su patrimonio neto aunque no gaste nada?
 
-MoneyMatter usa un tipo de cambio distinto para cada clase de cifra:
+Porque los tipos de cambio varían. MoneyMatter usa un tipo de cambio distinto para cada clase de cifra:
 
 - **Las transacciones conservan el tipo de cambio de su propia fecha.** Si paga 50 USD el 3 de marzo con EUR como moneda base, MoneyMatter guarda el importe base al tipo de ese día. El informe del mes pasado muestra hoy las mismas cifras que mostraba el mes pasado.
 - **Los saldos actuales usan el tipo más reciente.** Los tipos se actualizan una vez al día, a las 18:00 UTC.
@@ -84,7 +84,7 @@ Obtiene un único tipo por moneda, sin fecha asociada:
 
 Yo dejaría activado el **Tipo en tiempo real** en la mayoría de las monedas. No puede fijar un tipo por pago, y una transferencia ya registra el tipo real de cada cambio de divisa. Para volver atrás, active de nuevo el **Tipo en tiempo real** y confirme con **Usar tipo en tiempo real**.
 
-## Si se muda de país
+## ¿Qué hacer si se muda de país?
 
 Cuando cambie la moneda en la que piensa, cambie su moneda base y conserve sus datos. Vaya a **Ajustes** → **Monedas** y añada la nueva moneda si no aparece en la lista. Después haga clic en su fila, luego en **Establecer como moneda base** y confirme.
 

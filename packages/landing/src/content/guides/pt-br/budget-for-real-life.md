@@ -32,7 +32,7 @@ O preenchimento inteligente olha os últimos 3 meses completos do calendário ne
 
 ![A grade do orçamento com os grupos “Bills”, “Everyday” e “Life”, linhas com os valores “Assigned”, “Activity” e “Available”, status de metas, uma linha estourada em vermelho e uma linha “Total”](/img/landing/screenshots/features/budgeting/lines-grid@2x.webp)
 
-## Como ler uma linha
+## Como ler uma linha do orçamento?
 
 Cada linha abrange uma ou mais categorias e mostra três valores do período:
 
@@ -46,16 +46,16 @@ Clique em um valor **Atribuído** para alterá-lo. **Daqui em diante** define o 
 
 As linhas ficam em grupos como Contas a pagar, Dia a dia e Vida. Um grupo é um título com os próprios totais e não altera nenhum valor.
 
-## Você recebe a cada duas semanas
+## Como fazer um orçamento quando você recebe a cada duas semanas?
 
-Um mês do calendário raramente bate com um salário pago a cada duas semanas: a maioria dos meses tem dois dias de pagamento, e alguns têm três. Escolha **A cada duas semanas** em **Recomeça** e defina **Começa em** com o seu último dia de pagamento. Cada período passa a ir de um pagamento ao seguinte, então cada salário banca um período.
+Escolha **A cada duas semanas** em **Recomeça** e defina **Começa em** com o seu último dia de pagamento. Cada período passa a ir de um pagamento ao seguinte, então cada salário banca um período. Um mês do calendário raramente bate com um salário pago a cada duas semanas: a maioria dos meses tem dois dias de pagamento, e alguns têm três.
 
 Outros calendários de pagamento:
 
 - **Recebe no dia 1º e no dia 16?** Escolha **Quinzenal (2x por mês)**. São dois períodos por mês, com cerca de meio mês de intervalo.
 - **Recebe por mês, mas no dia 25?** Escolha **Mensal** e comece no seu último dia de pagamento. Cada período vai então do dia 25 ao dia 24.
 
-## Seguro do carro uma vez por ano
+## Como incluir no orçamento contas anuais, como o seguro do carro?
 
 Um pagamento anual de 1.200 arrasa o mês em que cai, a menos que você separe o dinheiro antes, em valores menores. Isso é uma reserva programada, e no MoneyMatter ela é uma meta em uma linha.
 
@@ -72,9 +72,9 @@ Mantenha o repasse padrão, **Repassar sobra**, para que o dinheiro que você se
 
 A mesma meta serve para qualquer conta que vem uma vez por ano: um domínio, a anuidade da academia ou a taxa de licença de TV.
 
-## Férias em agosto
+## Como planejar as férias no orçamento?
 
-Para um total de que você precisa até um certo dia, escolha **Até uma data**. O padrão dessa opção, **Chegar a um saldo**, acompanha o dinheiro na própria linha. Digamos que a viagem custe 1.500 e falte 6 meses: a meta pede cerca de 250 por mês.
+Para um total de que você precisa até um certo dia, escolha **Até uma data**. O padrão dessa opção, **Chegar a um saldo**, acompanha o dinheiro na própria linha. Digamos que a viagem custe 1.500 e faltem 6 meses: a meta pede cerca de 250 por mês.
 
 Se você pagar o sinal do hotel com essa linha antes da hora, o progresso cai, e a meta aumenta na hora o que pede, para você ainda chegar lá até a data-limite.
 
@@ -82,9 +82,9 @@ Para algo que volta todo ano, como os presentes de Natal, escolha **Até uma dat
 
 Quando a viagem em si começar, registre-a em um acompanhamento de gastos ao lado do seu orçamento. Um acompanhamento tem limite e datas próprios, e você pode compartilhá-lo com quem viaja com você.
 
-## Uma reserva de emergência sem prazo
+## Como planejar uma reserva de emergência no orçamento?
 
-Escolha **Sem prazo**. Essa opção só oferece **Chegar a um saldo**, e a linha mostra o quanto já avançou, como 600 de 3.000 (20%).
+Adicione uma meta à linha e, em **Frequência**, escolha **Sem prazo**. Essa opção só oferece **Chegar a um saldo**, e a linha mostra o quanto já avançou, como 600 de 3.000 (20%).
 
 Prefere um valor fixo todo mês? Escolha **Mensal** com **Orçar mais**, digite 100 e ative **Parar em um saldo** em 3.000. A meta pede 100 todo mês e para quando a linha tiver 3.000.
 
@@ -123,7 +123,7 @@ O painel lateral ao lado da grade tem uma seção **Agendado**. Ela lista os pag
 
 Ela também verifica, em ordem de data, se o **Disponível** de cada linha consegue pagar o que ainda está agendado nas categorias dela. Uma linha que não consegue é marcada como **Not covered**, com quanto falta. Clique em **Assign X** para aumentar o **Atribuído** deste período nesse valor. Na visão geral do período, o título **Agendado** diz quantas linhas estão com falta, por exemplo “1 not covered”.
 
-## Renda irregular ou freelance: dê uma função a cada real
+## Como fazer um orçamento com renda irregular ou freelance?
 
 Quando sua renda muda de um mês para o outro, faça o orçamento só com o dinheiro que você já tem. Ative **Usar um fundo comum** ao criar o orçamento, ou depois em **Configurações do orçamento**. Sua renda passa a ir para **A atribuir** em vez de direto para as linhas, e você decide quais linhas a recebem.
 
@@ -136,7 +136,7 @@ Quando o fundo comum começa, o dinheiro que já está nas contas do orçamento 
 
 Um mês bom pode pagar o próximo. Abra o próximo período e atribua lá o dinheiro que sobrou. Ele fica reservado como **Comprometido com períodos futuros**, então sai do **A atribuir** deste mês e não pode ser distribuído duas vezes. Você pode atribuir até 12 períodos à frente e, depois de alguns meses bons, passa a viver com a renda do mês anterior.
 
-## A regra 50/30/20
+## O que é a regra 50/30/20?
 
 A regra 50/30/20 divide a renda líquida em 50% para necessidades, 30% para desejos e 20% para poupança. Para segui-la, crie três grupos chamados Necessidades, Desejos e Poupança e mova suas linhas para eles: clique em **Opções** → **Organizar layout** e arraste cada linha para o grupo dela.
 

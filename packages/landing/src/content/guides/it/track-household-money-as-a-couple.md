@@ -19,7 +19,7 @@ Poche coppie tengono tutto il denaro in un unico posto. C'è un conto cointestat
 
 In MoneyMatter ognuno di voi mantiene il proprio accesso e i propri conti. Poi condividete quanto volete: tutto, un solo conto o un solo viaggio.
 
-## Scegli cosa condividere
+## Cosa puoi condividere con il tuo partner?
 
 Ci sono tre livelli, e per la stessa persona puoi combinarli:
 
@@ -39,14 +39,14 @@ Per condividere invece un solo conto, aprilo e scegli **Condividi conto** dal me
 
 Avete bisogno della stessa valuta base. Il tuo partner non può accettare finché la sua non coincide con la tua, e nessuno dei due può cambiarla finché condividete. I conti in sé possono essere in qualsiasi valuta.
 
-## Scegli lettura o scrittura
+## Che differenza c'è tra accesso in lettura e in scrittura?
 
 - **Lettura**: vedono conti e transazioni, e non cambiano nulla.
 - **Scrittura**: aggiungono, modificano ed eliminano transazioni. Decidi tu se vale per tutte le transazioni o solo per quelle che hanno creato loro.
 
 Nessuno con cui condividi può rinominare o eliminare i tuoi conti. Quando il tuo partner aggiunge una transazione al tuo conto, usa le tue categorie e i tuoi beneficiari, così i report restano coerenti.
 
-## Vedi quanto avete speso insieme
+## Come vedere quanto avete speso insieme?
 
 Un conto condiviso compare nel tuo flusso di cassa, nei totali delle spese e nei report pivot, con tutte le sue transazioni, comprese quelle del tuo partner. Condividete i nuclei familiari in entrambe le direzioni e con un solo accesso vedete quanto avete speso in due questo mese.
 
@@ -71,7 +71,7 @@ Le regole e l'abbinamento IA di un tracker guardano solo le transazioni del prop
 
 Stai restituendo al tuo partner la tua metà dell'affitto? Con l'accesso in scrittura al suo nucleo familiare, registra un trasferimento dal tuo conto al suo, e i due saldi si aggiornano. Entrambi i conti devono essere gestiti a mano, e il trasferimento deve partire dal tuo conto.
 
-## Sincronizzazione bancaria per due
+## Serve Plus a entrambi per la sincronizzazione bancaria?
 
 La sincronizzazione bancaria richiede Plus solo per chi collega la banca. Collega la tua, e il tuo partner vede le transazioni sincronizzate con Essential. Un conto collegato alla banca non accetta transazioni aggiunte a mano, nemmeno con l'accesso in scrittura.
 

@@ -19,9 +19,9 @@ Digamos que você receba em EUR, guarde suas economias em USD e pague o aluguel 
 
 O MoneyMatter responde às duas perguntas se você configurar suas contas e registrar os câmbios do jeito que este guia mostra.
 
-## Escolha sua moeda base no cadastro
+## Qual moeda base escolher no cadastro?
 
-O MoneyMatter mostra todos os totais na sua moeda base: o painel, as estatísticas, os relatórios e os totais dos grupos de contas. Escolha a moeda em que você compara preços, geralmente aquela em que você mais gasta.
+Escolha a moeda em que você compara preços, geralmente aquela em que você mais gasta. O MoneyMatter mostra todos os totais na sua moeda base: o painel, as estatísticas, os relatórios e os totais dos grupos de contas.
 
 A tela **Escolha a moeda base** aparece logo depois do cadastro. Ela começa em USD, então confira antes de clicar em **Confirmar moeda**.
 
@@ -46,9 +46,9 @@ Cada transação usa a moeda da sua conta. Informe o valor que saiu daquela cont
 
 Para conferir as conversões, mude a página de transações para **Visualização em tabela** e veja a coluna **Valor na moeda base**.
 
-## Registre câmbios como transferências
+## Como registrar um câmbio?
 
-Digamos que você envie 500 USD para um cartão em EUR e cheguem 460 EUR. Se registrar isso como uma despesa e uma receita, você infla tanto o total de gastos quanto o de receitas. Registre uma transferência:
+Registre o câmbio como uma transferência. Digamos que você envie 500 USD para um cartão em EUR e cheguem 460 EUR. Se registrar isso como uma despesa e uma receita, você infla tanto o total de gastos quanto o de receitas. Veja como registrar a transferência:
 
 1. Clique em **Adicionar transação** e selecione a aba **Transferência**.
 2. Informe 500 em **Valor** e escolha a conta em USD em **Conta de origem**.
@@ -59,9 +59,9 @@ O MoneyMatter não sugere uma taxa aqui. Seus dois valores a definem, então o r
 
 Conexões bancárias (plano Plus) exigem um passo a mais. O MoneyMatter pode vincular para você as transferências na mesma moeda entre contas conectadas, mas os câmbios entre moedas você mesmo vincula. Até fazer isso, os dois lados contam como gasto e receita. Abra a transação importada e selecione a aba **Transferência**. Se o outro lado já estiver registrado, use **Vincular o outro lado**. Se não estiver, escolha a outra conta.
 
-## Por que seu patrimônio líquido muda quando você não gasta nada
+## Por que seu patrimônio líquido muda quando você não gasta nada?
 
-O MoneyMatter usa uma taxa diferente para cada tipo de número:
+Porque as taxas de câmbio mudam. O MoneyMatter usa uma taxa diferente para cada tipo de número:
 
 - **Transações mantêm a taxa da própria data.** Pague 50 USD em 3 de março com EUR como moeda base, e o MoneyMatter salva o valor na moeda base pela taxa daquele dia. O relatório do mês passado mostra hoje os mesmos números que mostrava no mês passado.
 - **Saldos atuais usam a taxa mais recente.** As taxas são atualizadas uma vez por dia, às 18:00 UTC.
@@ -84,7 +84,7 @@ Você tem uma taxa por moeda, sem data associada:
 
 Eu deixaria **Taxa ao vivo** ligada para a maioria das moedas. Não dá para definir uma taxa por pagamento, e uma transferência já registra a taxa real de cada câmbio. Para voltar, ative **Taxa ao vivo** de novo e confirme com **Usar taxa ao vivo**.
 
-## Se você mudar de país
+## O que fazer se você mudar de país?
 
 Quando a moeda que você usa como referência mudar, mude sua moeda base e mantenha seus dados. Vá em **Configurações** → **Moedas** e adicione a nova moeda se ela não estiver na lista. Depois, clique na linha dela e em seguida em **Definir como moeda base** e confirme.
 

@@ -362,10 +362,10 @@ const LITERAL_VALUE = /^(\$\d+|\d+\+|[A-Z0-9.-]+|\.\w+)$/;
             otherAlternatives.map((page) => (
               <a class="plate alt-other" href={url({ href: page.href })}>
                 <strong>{t(page.label)}</strong>
-                <span>{t(page.verdict)}</span>
-                <span class="alt-imp">
+                <p>{t(page.verdict)}</p>
+                <p class="alt-imp">
                   <b>{t('Import:')}</b> {t(page.importer)}
-                </span>
+                </p>
                 <em>
                   {t('Read the comparison')}
                   <LucideIcon name="arrow-right" class="ic" />

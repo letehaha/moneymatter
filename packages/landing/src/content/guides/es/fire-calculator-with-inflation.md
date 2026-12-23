@@ -63,9 +63,9 @@ Introduzca la rentabilidad antes de la inflación. El planificador le descuenta 
 
 ![El planificador FIRE en una pantalla ancha, con el tiempo hasta FIRE, la barra de progreso, las tarjetas de tipos de FIRE, el gráfico de patrimonio neto y el panel «Assumptions» a la derecha](/img/landing/screenshots/features/stats/fire-planner-overview@2x.webp)
 
-## Si no vive en EE. UU.
+## ¿Y si no vive en EE. UU.?
 
-Los perfiles predefinidos combinan las rentabilidades de EE. UU. y globales con la inflación de EE. UU. Si sus precios suben a otro ritmo, elija una rentabilidad personalizada y ponga el control deslizante en la tasa de su país. El plan abarca décadas, así que un promedio a largo plazo encaja mejor que la cifra del año pasado.
+Si sus precios suben a un ritmo distinto al estadounidense, elija una rentabilidad personalizada y ponga el control deslizante en la tasa de su país. Los perfiles predefinidos combinan las rentabilidades de EE. UU. y globales con la inflación estadounidense. El plan abarca décadas, así que un promedio a largo plazo encaja mejor que la cifra del año pasado.
 
 Un punto importa más de lo que parece. Este es el mismo ejemplo, con 200.000 ahorrados, 2.000 al mes y una rentabilidad del 8 %:
 
@@ -78,9 +78,9 @@ Un punto importa más de lo que parece. Este es el mismo ejemplo, con 200.000 ah
 
 Nadie sabe qué fila le tocará. Pruebe un punto por encima y por debajo de su tasa y mire si podría vivir con la fecha más tardía.
 
-## Su aportación mensual también tiene que seguir el ritmo
+## ¿Sube su aportación mensual con la inflación?
 
-El planificador trata la **Aportación mensual** como dinero de hoy. 2.000 al mes significa que ahora ahorra 2.000 y que cada año sube esa cifra con la inflación, algo que ocurre por sí solo si su sueldo sigue el ritmo y usted ahorra la misma parte de él.
+Sí, el planificador da por hecho que sube: trata la **Aportación mensual** como dinero de hoy. 2.000 al mes significa que ahora ahorra 2.000 y que cada año sube esa cifra con la inflación, algo que ocurre por sí solo si su sueldo sigue el ritmo y usted ahorra la misma parte de él.
 
 Si programa una transferencia periódica de 2.000 y no la toca nunca, el ejemplo anterior tarda 24 años y 9 meses en lugar de 22 años y 1 mes. El planificador no tiene un ajuste para una aportación fija, así que introduzca un importe menor si la suya no va a crecer.
 
@@ -90,19 +90,19 @@ La inflación actúa sobre el gasto anual del que parte. En **Auto**, el planifi
 
 Ese promedio incluye los pagos de préstamos e hipoteca. Si va a terminar de pagar la hipoteca antes de jubilarse, el plan financia una factura que no tendrá, y además la sube con la inflación. Añada su categoría a **No contabilizar como gasto**, junto con cualquier otra cosa que se acabe, como el cuidado de los hijos o los desplazamientos al trabajo. También puede escribir su propia cifra, a precios de hoy.
 
-## Por qué su patrimonio neto antiguo se ve más alto en el gráfico
+## ¿Por qué su patrimonio neto antiguo se ve más alto en el gráfico?
 
 El gráfico convierte los saldos pasados a dinero de hoy para que encajen con la proyección. Con una inflación del 3 %, los 100.000 que tenía hace 10 años aparecen como unos 134.000. Sus cuentas conservan las cifras originales.
 
 ![El gráfico FIRE con una línea continua de patrimonio neto hasta hoy, una proyección discontinua con un rango sombreado y la línea del objetivo FIRE](/img/landing/screenshots/features/stats/fire-planner-chart@2x.webp)
 
-## Si su rentabilidad no supera la inflación
+## ¿Y si su rentabilidad no supera la inflación?
 
 Fije una rentabilidad del 3 % con una inflación del 4 % y el planificador le avisa de que su saldo se reduce en dinero de hoy. Aún puede alcanzar un objetivo ahorrando, pero el crecimiento ya no ayuda, y el planificador no puede calcular Coast FIRE, que depende solo del crecimiento.
 
 Puede que vea esto si guarda la mayor parte de sus ahorros en efectivo.
 
-## Lo que el planificador deja fuera
+## ¿Qué deja fuera el planificador?
 
 - **La inflación que cambia.** Usa una sola tasa para todo el plan. Unos años de inflación alta justo antes o después de jubilarse harían más daño de lo que sugiere el promedio.
 - **Las rentabilidades que cambian.** También usa una sola rentabilidad para todos los años. El rango que aparece debajo de **Tiempo hasta FIRE** muestra su fecha con rentabilidades 2 puntos más altas o más bajas.

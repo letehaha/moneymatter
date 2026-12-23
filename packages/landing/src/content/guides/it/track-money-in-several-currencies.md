@@ -19,9 +19,9 @@ Mettiamo che tu guadagni in EUR, tenga i risparmi in USD e paghi l'affitto in PL
 
 MoneyMatter risponde a entrambe le domande se configuri i conti e registri i cambi di valuta come mostra questa guida.
 
-## Scegli la valuta base al momento della registrazione
+## Quale valuta base scegliere al momento della registrazione?
 
-MoneyMatter mostra ogni totale nella tua valuta base: la bacheca, le statistiche, i report e i totali dei gruppi di conti. Scegli la valuta in cui confronti i prezzi, di solito quella in cui spendi di più.
+Scegli la valuta in cui confronti i prezzi, di solito quella in cui spendi di più. MoneyMatter mostra ogni totale nella tua valuta base: la bacheca, le statistiche, i report e i totali dei gruppi di conti.
 
 La schermata **Selezionare la valuta di base** compare subito dopo la registrazione. Parte da USD, quindi controllala prima di cliccare **Conferma valuta**.
 
@@ -46,9 +46,9 @@ Ogni transazione usa la valuta del suo conto. Inserisci l'importo uscito da quel
 
 Per controllare le conversioni, passa la pagina delle transazioni a **Vista tabella** e guarda la colonna **Importo in valuta di base**.
 
-## Registra i cambi di valuta come trasferimenti
+## Come registrare un cambio di valuta?
 
-Mettiamo che tu sposti 500 USD su una carta in EUR e arrivino 460 EUR. Se lo registri come una spesa e un'entrata, gonfi sia il totale delle spese sia quello delle entrate. Registra invece un trasferimento:
+Registra il cambio come trasferimento. Mettiamo che tu sposti 500 USD su una carta in EUR e arrivino 460 EUR. Se lo registri come una spesa e un'entrata, gonfi sia il totale delle spese sia quello delle entrate. Ecco come registrare il trasferimento:
 
 1. Clicca **Aggiungi transazione** e seleziona la scheda **Trasferimento**.
 2. Inserisci 500 in **Importo** e scegli il conto in USD in **Conto di origine**.
@@ -59,9 +59,9 @@ Qui MoneyMatter non suggerisce un tasso. Lo determinano i tuoi due importi, cos�
 
 Le connessioni bancarie (piano Plus) richiedono un passaggio in più. MoneyMatter può collegare per te i trasferimenti nella stessa valuta tra conti connessi, ma i cambi tra valute diverse li colleghi tu. Finché non lo fai, i due lati contano come spesa ed entrata. Apri la transazione importata e seleziona la scheda **Trasferimento**. Se l'altro lato è già registrato, usa **Collega l'altro lato**. Se non lo è, scegli l'altro conto.
 
-## Perché il patrimonio netto cambia anche se non spendi nulla
+## Perché il patrimonio netto cambia anche se non spendi nulla?
 
-MoneyMatter usa un tasso diverso per ogni tipo di numero:
+Perché i tassi di cambio variano. MoneyMatter usa un tasso diverso per ogni tipo di numero:
 
 - **Le transazioni mantengono il tasso della loro data.** Se paghi 50 USD il 3 marzo con EUR come valuta base, MoneyMatter salva l'importo base al tasso di quel giorno. Il report del mese scorso mostra oggi gli stessi numeri che mostrava il mese scorso.
 - **I saldi attuali usano il tasso più recente.** I tassi si aggiornano una volta al giorno, alle 18:00 UTC.
@@ -84,7 +84,7 @@ Hai un solo tasso per valuta, senza alcuna data associata:
 
 Io lascerei **Tasso in tempo reale** attivo per la maggior parte delle valute. Non puoi impostare un tasso per singolo pagamento, e un trasferimento registra già il tasso reale di ogni cambio. Per tornare indietro, riattiva **Tasso in tempo reale** e conferma con **Usa tasso in tempo reale**.
 
-## Se cambi paese
+## Cosa fare se cambi paese?
 
 Quando cambia la valuta in cui ragioni, cambia la valuta base e mantieni i tuoi dati. Vai in **Impostazioni** → **Valute** e aggiungi la nuova valuta se non è in elenco. Poi clicca sulla sua riga, quindi su **Imposta come valuta di base** e conferma.
 

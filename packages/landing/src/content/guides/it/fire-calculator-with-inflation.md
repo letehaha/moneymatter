@@ -63,9 +63,9 @@ Inserisci il rendimento prima dell'inflazione. Il pianificatore la sottrae per t
 
 ![Il pianificatore FIRE su uno schermo largo, con il tempo per il FIRE, la barra di avanzamento, le schede dei tipi di FIRE, il grafico del patrimonio netto e il pannello Assumptions a destra](/img/landing/screenshots/features/stats/fire-planner-overview@2x.webp)
 
-## Se non vivi negli Stati Uniti
+## E se non vivi negli Stati Uniti?
 
-Le preimpostazioni abbinano rendimenti statunitensi e globali all'inflazione USA. Se da te i prezzi salgono a un ritmo diverso, scegli un rendimento personalizzato e porta il cursore sul tasso del tuo paese. Il piano copre decenni, quindi una media di lungo periodo è più adatta del dato dell'anno scorso.
+Se da te i prezzi salgono a un ritmo diverso da quello degli Stati Uniti, scegli un rendimento personalizzato e porta il cursore sul tasso del tuo paese. Le preimpostazioni abbinano rendimenti statunitensi e globali all'inflazione USA. Il piano copre decenni, quindi una media di lungo periodo è più adatta del dato dell'anno scorso.
 
 C'è un punto che conta più di quanto sembri. Ecco lo stesso esempio, con 200.000 da parte, 2.000 al mese e un rendimento dell'8%:
 
@@ -78,9 +78,9 @@ C'è un punto che conta più di quanto sembri. Ecco lo stesso esempio, con 200.0
 
 Nessuno sa quale riga ti toccherà. Prova un punto in più e uno in meno rispetto al tuo tasso e chiediti se potresti accettare la data più lontana.
 
-## Anche il versamento mensile deve tenere il passo
+## Il versamento mensile aumenta con l'inflazione?
 
-Il pianificatore considera il **Versamento mensile** in moneta di oggi. 2.000 al mese significa che ora risparmi 2.000 e che aumenti la cifra con l'inflazione ogni anno, cosa che avviene da sé se il tuo stipendio tiene il passo e ne risparmi la stessa quota.
+Sì, il pianificatore lo dà per scontato: considera il **Versamento mensile** in moneta di oggi. 2.000 al mese significa che ora risparmi 2.000 e che aumenti la cifra con l'inflazione ogni anno, cosa che avviene da sé se il tuo stipendio tiene il passo e ne risparmi la stessa quota.
 
 Se imposti un bonifico ricorrente di 2.000 e non lo tocchi più, nell'esempio qui sopra servono 24 anni e 9 mesi invece di 22 anni e 1 mese. Il pianificatore non ha un'opzione per un versamento fisso, quindi inserisci un importo più basso se il tuo non crescerà.
 
@@ -90,19 +90,19 @@ L'inflazione agisce sulla spesa annua da cui parti, qualunque sia. Con **Automat
 
 Quella media include le rate di prestiti e mutui. Se il mutuo sarà estinto prima della pensione, il piano finanzia una rata che non avrai, e la aumenta anche con l'inflazione. Aggiungi la sua categoria a **Non conteggiato come spesa**, insieme a tutto ciò che finirà, come l'asilo o il tragitto per il lavoro. Puoi anche inserire una cifra tua, ai prezzi di oggi.
 
-## Perché sul grafico il tuo vecchio patrimonio netto sembra più alto
+## Perché sul grafico il tuo vecchio patrimonio netto sembra più alto?
 
 Il grafico converte i saldi passati in moneta di oggi, così si allineano con la proiezione. Con un'inflazione del 3%, i 100.000 che avevi 10 anni fa compaiono come circa 134.000. Nei tuoi conti restano le cifre originali.
 
 ![Il grafico FIRE con una linea continua del patrimonio netto fino a oggi, una proiezione tratteggiata con una fascia ombreggiata e la linea del traguardo FIRE](/img/landing/screenshots/features/stats/fire-planner-chart@2x.webp)
 
-## Se il rendimento non batte l'inflazione
+## E se il rendimento non batte l'inflazione?
 
 Imposta un rendimento del 3% con un'inflazione del 4% e il pianificatore ti avvisa che il saldo si riduce in moneta di oggi. Puoi comunque raggiungere un traguardo risparmiando, ma la crescita non aiuta più, e il pianificatore non riesce a calcolare il Coast FIRE, che si basa sulla sola crescita.
 
 Può capitarti se tieni la maggior parte dei risparmi in contanti.
 
-## Cosa il pianificatore lascia fuori
+## Cosa lascia fuori il pianificatore?
 
 - **L'inflazione che cambia.** Usa un solo tasso per tutto il piano. Qualche anno di inflazione alta appena prima o dopo la pensione farebbe più danni di quanto la media lasci pensare.
 - **I rendimenti che cambiano.** Usa anche un solo rendimento per tutti gli anni. L'intervallo sotto **Tempo per FIRE** mostra la tua data con rendimenti di 2 punti più alti o più bassi.

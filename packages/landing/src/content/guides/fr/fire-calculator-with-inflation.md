@@ -63,9 +63,9 @@ Saisissez le rendement avant inflation. Le planificateur retire l'inflation pour
 
 ![Le planificateur FIRE sur grand écran, avec le temps restant avant FIRE, la barre de progression, les cartes des types de FIRE, le graphique du patrimoine net et le panneau « Assumptions » à droite](/img/landing/screenshots/features/stats/fire-planner-overview@2x.webp)
 
-## Si vous ne vivez pas aux États-Unis
+## Et si vous ne vivez pas aux États-Unis ?
 
-Les préréglages associent des rendements américains et mondiaux à l'inflation américaine. Si vos prix augmentent à un autre rythme, choisissez un rendement personnalisé et placez le curseur sur le taux de votre pays. Le plan couvre des décennies, donc une moyenne de long terme convient mieux que le chiffre de l'an dernier.
+Si vos prix augmentent à un autre rythme qu'aux États-Unis, choisissez un rendement personnalisé et placez le curseur sur le taux de votre pays. Les préréglages associent des rendements américains et mondiaux à l'inflation américaine. Le plan couvre des décennies, donc une moyenne de long terme convient mieux que le chiffre de l'an dernier.
 
 Un point de pourcentage compte plus qu'il n'y paraît. Voici le même exemple, avec 200 000 d'épargne, 2 000 par mois et un rendement de 8 % :
 
@@ -78,9 +78,9 @@ Un point de pourcentage compte plus qu'il n'y paraît. Voici le même exemple, a
 
 Personne ne sait quelle ligne sera la vôtre. Essayez un point au-dessus et au-dessous de votre taux et voyez si vous pourriez vivre avec la date la plus tardive.
 
-## Votre versement mensuel doit suivre aussi
+## Votre versement mensuel augmente-t-il avec l'inflation ?
 
-Le planificateur traite le **Versement mensuel** comme un montant en valeur actuelle. 2 000 par mois signifie que vous épargnez 2 000 maintenant et que vous augmentez ce montant avec l'inflation chaque année, ce qui se fait tout seul si votre salaire suit et que vous en épargnez la même part.
+Oui, le planificateur part de ce principe : il traite le **Versement mensuel** comme un montant en valeur actuelle. 2 000 par mois signifie que vous épargnez 2 000 maintenant et que vous augmentez ce montant avec l'inflation chaque année, ce qui se fait tout seul si votre salaire suit et que vous en épargnez la même part.
 
 Si vous mettiez en place un virement permanent de 2 000 sans jamais y toucher, l'exemple ci-dessus prendrait 24 ans et 9 mois au lieu de 22 ans et 1 mois. Le planificateur n'a pas de réglage pour un versement fixe : saisissez donc un montant plus faible si le vôtre ne doit pas augmenter.
 
@@ -90,19 +90,19 @@ L'inflation s'applique aux dépenses annuelles dont vous partez, quelles qu'elle
 
 Cette moyenne inclut les remboursements de prêts et de crédit immobilier. Si votre crédit immobilier est soldé avant votre retraite, le plan finance une facture que vous n'aurez plus, et l'augmente en plus avec l'inflation. Ajoutez sa catégorie à **Exclu des dépenses**, avec tout ce qui s'arrête, comme la garde d'enfants ou les trajets domicile-travail. Vous pouvez aussi saisir votre propre chiffre, aux prix d'aujourd'hui.
 
-## Pourquoi votre ancien patrimoine net paraît plus élevé sur le graphique
+## Pourquoi votre ancien patrimoine net paraît-il plus élevé sur le graphique ?
 
 Le graphique convertit les soldes passés en valeur actuelle, pour qu'ils s'alignent sur la projection. Avec 3 % d'inflation, les 100 000 que vous aviez il y a 10 ans apparaissent comme environ 134 000. Vos comptes conservent les chiffres d'origine.
 
 ![Le graphique FIRE avec une ligne pleine du patrimoine net jusqu'à aujourd'hui, une projection en pointillés avec une fourchette ombrée et la ligne de l'objectif FIRE](/img/landing/screenshots/features/stats/fire-planner-chart@2x.webp)
 
-## Si votre rendement ne bat pas l'inflation
+## Et si votre rendement ne bat pas l'inflation ?
 
 Réglez un rendement de 3 % avec une inflation de 4 %, et le planificateur vous avertit que votre solde diminue en valeur actuelle. Vous pouvez encore atteindre un objectif en épargnant, mais la croissance n'aide plus, et le planificateur ne peut pas calculer Coast FIRE, qui repose uniquement sur la croissance.
 
 Cela peut vous arriver si vous gardez l'essentiel de votre épargne en liquidités.
 
-## Ce que le planificateur laisse de côté
+## Que laisse de côté le planificateur ?
 
 - **Une inflation qui change.** Il utilise un seul taux pour tout le plan. Quelques années de forte inflation juste avant ou après votre départ à la retraite feraient plus de dégâts que la moyenne ne le laisse penser.
 - **Des rendements qui changent.** Il utilise aussi un seul rendement pour chaque année. La fourchette sous **Temps jusqu'à FIRE** montre votre date avec des rendements supérieurs ou inférieurs de 2 points.

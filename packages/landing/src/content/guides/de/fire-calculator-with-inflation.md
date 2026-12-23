@@ -63,9 +63,9 @@ Gib die Rendite vor Inflation ein. Der Planer zieht die Inflation für dich ab. 
 
 ![Der FIRE-Planer auf einem breiten Bildschirm mit der Zeit bis FIRE, dem Fortschrittsbalken, den Karten der FIRE-Varianten, dem Nettovermögensdiagramm und rechts dem Bereich „Assumptions“](/img/landing/screenshots/features/stats/fire-planner-overview@2x.webp)
 
-## Wenn du nicht in den USA lebst
+## Was, wenn du nicht in den USA lebst?
 
-Die Voreinstellungen kombinieren US- und weltweite Renditen mit der US-Inflation. Wenn deine Preise anders schnell steigen, wähle eine benutzerdefinierte Rendite und stell den Regler auf die Inflationsrate deines Landes. Der Plan erstreckt sich über Jahrzehnte, daher passt ein langfristiger Durchschnitt besser als der Wert des letzten Jahres.
+Wenn deine Preise anders schnell steigen als in den USA, wähle eine benutzerdefinierte Rendite und stell den Regler auf die Inflationsrate deines Landes. Die Voreinstellungen kombinieren US- und weltweite Renditen mit der US-Inflation. Der Plan erstreckt sich über Jahrzehnte, daher passt ein langfristiger Durchschnitt besser als der Wert des letzten Jahres.
 
 Ein Prozentpunkt wiegt schwerer, als es aussieht. Hier ist dasselbe Beispiel mit 200.000 Erspartem, 2.000 im Monat und 8 % Rendite:
 
@@ -78,9 +78,9 @@ Ein Prozentpunkt wiegt schwerer, als es aussieht. Hier ist dasselbe Beispiel mit
 
 Niemand weiß, welche Zeile bei dir eintritt. Probier einen Prozentpunkt über und unter deiner Rate aus und schau, ob du mit dem späteren Datum leben könntest.
 
-## Auch deine monatliche Einzahlung muss mithalten
+## Steigt deine monatliche Einzahlung mit der Inflation?
 
-Der Planer behandelt die **Monatliche Einzahlung** als heutiges Geld. 2.000 im Monat bedeutet, dass du jetzt 2.000 sparst und den Betrag jedes Jahr mit der Inflation erhöhst. Das passiert von selbst, wenn dein Gehalt Schritt hält und du denselben Anteil davon sparst.
+Ja, davon geht der Planer aus: Er behandelt die **Monatliche Einzahlung** als heutiges Geld. 2.000 im Monat bedeutet, dass du jetzt 2.000 sparst und den Betrag jedes Jahr mit der Inflation erhöhst. Das passiert von selbst, wenn dein Gehalt Schritt hält und du denselben Anteil davon sparst.
 
 Richtest du dagegen einen Dauerauftrag über 2.000 ein und änderst ihn nie, dauert es im Beispiel oben 24 Jahre 9 Monate statt 22 Jahre 1 Monat. Der Planer hat keine Einstellung für eine gleichbleibende Einzahlung. Gib also einen niedrigeren Betrag ein, wenn deine nicht wachsen wird.
 
@@ -90,19 +90,19 @@ Die Inflation wirkt auf die jährlichen Ausgaben, mit denen du startest. Bei **A
 
 Dieser Durchschnitt enthält auch Kredit- und Immobilienraten. Wenn deine Hypothek vor dem Ruhestand abbezahlt ist, finanziert der Plan eine Rechnung, die du dann nicht mehr hast, und erhöht sie auch noch mit der Inflation. Füge ihre Kategorie unter **Nicht als Ausgaben gezählt** hinzu, ebenso alles andere, was wegfällt, etwa Kinderbetreuung oder den Arbeitsweg. Du kannst auch eine eigene Zahl eingeben, in heutigen Preisen.
 
-## Warum dein früheres Nettovermögen im Diagramm höher aussieht
+## Warum sieht dein früheres Nettovermögen im Diagramm höher aus?
 
 Das Diagramm rechnet frühere Salden in heutiges Geld um, damit sie zur Prognose passen. Bei 3 % Inflation erscheinen die 100.000, die du vor 10 Jahren hattest, als etwa 134.000. Deine Konten enthalten weiterhin die ursprünglichen Zahlen.
 
 ![Das FIRE-Diagramm mit einer durchgezogenen Linie des Nettovermögens bis heute, einer gestrichelten Prognose mit schattierter Bandbreite und der FIRE-Ziellinie](/img/landing/screenshots/features/stats/fire-planner-chart@2x.webp)
 
-## Wenn deine Rendite die Inflation nicht schlägt
+## Was, wenn deine Rendite die Inflation nicht schlägt?
 
 Stellst du 3 % Rendite bei 4 % Inflation ein, warnt dich der Planer, dass dein Vermögen in heutigem Geld schrumpft. Durch Sparen kannst du ein Ziel trotzdem erreichen, aber das Wachstum hilft nicht mehr, und der Planer kann Coast FIRE nicht berechnen, weil es allein auf Wachstum beruht.
 
 Das kann dir passieren, wenn du den Großteil deiner Ersparnisse als Bargeld oder Kontoguthaben hältst.
 
-## Was der Planer nicht berücksichtigt
+## Was berücksichtigt der Planer nicht?
 
 - **Schwankende Inflation.** Er verwendet eine Rate für den ganzen Plan. Ein paar Jahre hoher Inflation kurz vor oder nach deinem Renteneintritt würden stärker schaden, als der Durchschnitt vermuten lässt.
 - **Schwankende Renditen.** Er verwendet auch dieselbe Rendite für jedes Jahr. Die Bandbreite unter **Zeit bis zu FIRE** zeigt dein Datum bei um 2 Punkte höheren oder niedrigeren Renditen.

@@ -19,9 +19,9 @@ Imaginons que vous soyez payé en EUR, que votre épargne soit en USD et votre l
 
 MoneyMatter répond à ces deux questions si vous configurez vos comptes et enregistrez vos opérations de change comme le montre ce guide.
 
-## Choisissez votre devise principale à l'inscription
+## Quelle devise principale choisir à l'inscription ?
 
-MoneyMatter affiche tous les totaux dans votre devise principale : le tableau de bord, les statistiques, les rapports et les totaux des groupes de comptes. Choisissez la devise dans laquelle vous comparez les prix, en général celle dans laquelle vous dépensez le plus.
+Choisissez la devise dans laquelle vous comparez les prix, en général celle dans laquelle vous dépensez le plus. MoneyMatter affiche tous les totaux dans votre devise principale : le tableau de bord, les statistiques, les rapports et les totaux des groupes de comptes.
 
 L'écran **Sélectionner la devise principale** s'affiche juste après l'inscription. Il propose USD par défaut : vérifiez-le avant de cliquer sur **Confirmer la devise**.
 
@@ -46,9 +46,9 @@ Chaque opération utilise la devise de son compte. Saisissez le montant qui est 
 
 Pour vérifier les conversions, passez la page des opérations en **Vue tableau** et regardez la colonne **Montant de base**.
 
-## Enregistrez les opérations de change comme des virements
+## Comment enregistrer une opération de change ?
 
-Imaginons que vous transfériez 500 USD vers une carte en EUR et que 460 EUR arrivent. Si vous enregistrez cela comme une dépense et un revenu, vous gonflez à la fois vos totaux de dépenses et de revenus. Enregistrez plutôt un virement :
+Enregistrez l'opération de change comme un virement. Imaginons que vous transfériez 500 USD vers une carte en EUR et que 460 EUR arrivent. Si vous enregistrez cela comme une dépense et un revenu, vous gonflez à la fois vos totaux de dépenses et de revenus. Pour enregistrer le virement :
 
 1. Cliquez sur **Ajouter une opération** et sélectionnez l'onglet **Virement**.
 2. Saisissez 500 dans **Montant** et choisissez le compte en USD dans **Depuis le compte**.
@@ -59,9 +59,9 @@ MoneyMatter ne propose pas de taux ici. Ce sont vos deux montants qui le fixent,
 
 Les connexions bancaires (offre Plus) demandent une étape de plus. MoneyMatter peut lier pour vous les virements dans une même devise entre comptes connectés, mais les opérations de change entre devises, c'est à vous de les lier. Tant que vous ne l'avez pas fait, les deux côtés comptent comme une dépense et un revenu. Ouvrez l'opération importée et sélectionnez l'onglet **Virement**. Si l'autre côté est déjà enregistré, utilisez **Lier l'autre opération**. Sinon, choisissez l'autre compte.
 
-## Pourquoi votre patrimoine net bouge alors que vous ne dépensez rien
+## Pourquoi votre patrimoine net bouge-t-il alors que vous ne dépensez rien ?
 
-MoneyMatter utilise un taux différent pour chaque type de chiffre :
+Parce que les taux de change évoluent. MoneyMatter utilise un taux différent pour chaque type de chiffre :
 
 - **Les opérations gardent le taux de leur propre date.** Payez 50 USD le 3 mars avec l'EUR comme devise principale, et MoneyMatter enregistre le montant de base au taux de ce jour-là. Le rapport du mois dernier affiche aujourd'hui les mêmes chiffres que le mois dernier.
 - **Les soldes actuels utilisent le dernier taux.** Les taux sont mis à jour une fois par jour, à 18 h 00 UTC.
@@ -84,7 +84,7 @@ Vous obtenez un seul taux par devise, sans date associée :
 
 Je vous conseille de laisser **Taux en direct** activé pour la plupart des devises. Vous ne pouvez pas définir de taux par paiement, et un virement enregistre déjà le taux réel de chaque opération de change. Pour revenir en arrière, réactivez **Taux en direct** et confirmez avec **Utiliser le taux en direct**.
 
-## Si vous changez de pays
+## Que faire si vous changez de pays ?
 
 Quand la devise dans laquelle vous raisonnez change, changez votre devise principale et conservez vos données. Allez dans **Paramètres** → **Devises** et ajoutez la nouvelle devise si elle n'est pas dans la liste. Cliquez ensuite sur sa ligne, puis sur **Définir comme devise principale** et confirmez.
 

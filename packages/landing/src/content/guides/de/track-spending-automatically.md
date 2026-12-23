@@ -42,7 +42,7 @@ Die Verbindung ist schreibgeschützt. MoneyMatter sieht Konten, Salden und Trans
 
 Wenn du ein Konto schon von Hand führst, musst du nicht von vorn anfangen. Verbinde die Bank ohne dieses Konto, öffne dann das Konto und verknüpfe es im Tab **Datenverbindung**. Dein Verlauf bleibt erhalten, und die Synchronisierung läuft von dort aus weiter.
 
-## Lege fest, wann synchronisiert wird
+## Wie oft synchronisiert MoneyMatter deine Bank?
 
 MoneyMatter synchronisiert deine verbundenen Konten zweimal am Tag, zu zwei Uhrzeiten, die du unter **Einstellungen** → **Allgemein** wählst. Lege eine auf den frühen Morgen, dann sind die Ausgaben von gestern da, wenn du dein Budget prüfst. Auch das Öffnen der App kann eine Synchronisierung starten, und mit dem Wolken-Button in der Kopfzeile synchronisierst du sofort.
 
@@ -85,7 +85,7 @@ Plus enthält die KI von MoneyMatter mit einem monatlichen Kontingent, und die T
 
 ![Der Tab „AI Features“ der KI-Einstellungen mit der Anzeige „Included AI usage“ oben und der Liste der Funktionen, jeweils mit dem Modell, das sie antreibt](/img/landing/screenshots/features/ai/ai-features-tab@2x.webp)
 
-## Was Vorrang hat
+## Was hat Vorrang: eine Regel, ein Zahlungsempfänger oder die KI?
 
 Wenn mehr als eine Schicht eine Kategorie setzen könnte, verwendet MoneyMatter diese Reihenfolge:
 
@@ -95,9 +95,9 @@ Wenn mehr als eine Schicht eine Kategorie setzen könnte, verwendet MoneyMatter 
 
 Stecke dein genauestes Wissen in Regeln und Zahlungsempfänger und überlass der KI den langen Rest.
 
-## Umbuchungen zwischen deinen Konten sind keine Ausgaben
+## Zählen Umbuchungen zwischen deinen Konten als Ausgaben?
 
-Wenn du Geld von deinem Girokonto auf dein Sparkonto verschiebst, kommen beide Seiten von deiner Bank. Würden sie als Ausgabe und Einnahme zählen, sähen beide Summen größer aus, als sie sind.
+Nein, nicht mehr, sobald beide Seiten als Umbuchung verknüpft sind. Wenn du Geld von deinem Girokonto auf dein Sparkonto verschiebst, kommen beide Seiten von deiner Bank. Würden sie als Ausgabe und Einnahme zählen, sähen beide Summen größer aus, als sie sind.
 
 MoneyMatter verknüpft sie für dich. Hat eine synchronisierte Transaktion genau einen Treffer auf einem anderen verbundenen Konto, mit gleichem Betrag und gleicher Währung in Gegenrichtung innerhalb von 3 Tagen, wird das Paar zu einer Umbuchung und fällt aus deinen Ausgabenstatistiken heraus. Bei einem Umtausch zwischen zwei Währungen musst du meist selbst nachhelfen: Öffne die Transaktion, wähle den Tab **Umbuchung** und verknüpfe die Gegenseite selbst.
 
@@ -111,6 +111,6 @@ Automatisch heißt nicht, dass du nie hinschaust. Öffne einmal pro Woche **Tran
 
 Jede Korrektur, die du in eine Regel verwandelst, musst du nie wieder machen, deshalb wird die Liste jede Woche kürzer.
 
-## Wenn deine Bank nicht unterstützt wird
+## Was tun, wenn deine Bank nicht unterstützt wird?
 
 Auch dann kannst du dir das Tippen sparen. Importiere eine CSV-, OFX- oder QFX-Datei deiner Bank oder lade einen PDF-Kontoauszug hoch und lass die KI die Transaktionen herausziehen. Zahlungsempfänger und Regeln funktionieren auch bei importierten Transaktionen. Transaktionen aus einem PDF-Kontoauszug gehen außerdem an die KI-Kategorisierung, und bei einer CSV-Datei kannst du sie selbst unter **Transaktionen** → **Optimierungen** starten. Im Tarif Essential, der keine Banksynchronisierung hat, bekommen Regeln ihre Transaktionen auf diesem Weg.

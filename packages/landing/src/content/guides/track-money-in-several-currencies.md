@@ -19,9 +19,9 @@ Say you earn in EUR, keep savings in USD and pay rent in PLN. You can read each 
 
 MoneyMatter answers both if you set up your accounts and record exchanges the way this guide shows.
 
-## Pick your base currency at sign-up
+## Which base currency should you pick at sign-up?
 
-MoneyMatter shows every total in your base currency: the dashboard, stats, reports and account group totals. Pick the currency you compare prices in, usually the one you spend most in.
+Pick the currency you compare prices in, usually the one you spend most in. MoneyMatter shows every total in your base currency: the dashboard, stats, reports and account group totals.
 
 The **Select Base Currency** screen appears right after you sign up. It starts on USD, so check it before you click **Confirm Currency**.
 
@@ -46,9 +46,9 @@ Each transaction uses its account's currency. Enter the amount that left that ac
 
 To check the conversions, switch the transactions page to **Table view** and look at the **Base amount** column.
 
-## Record currency exchanges as transfers
+## How do you record a currency exchange?
 
-Say you move 500 USD to a EUR card and 460 EUR arrives. If you record that as an expense and an income, you inflate both your spending and your income totals. Record a transfer:
+Record the exchange as a transfer. Say you move 500 USD to a EUR card and 460 EUR arrives. If you record that as an expense and an income, you inflate both your spending and your income totals. To record the transfer:
 
 1. Click **Add transaction** and select the **Transfer** tab.
 2. Enter 500 in **Amount** and pick the USD account in **From account**.
@@ -59,9 +59,9 @@ MoneyMatter doesn't suggest a rate here. Your two amounts set it, so the record 
 
 Bank connections (Plus plan) need one extra step. MoneyMatter can link same-currency transfers between connected accounts for you, but you link exchanges between currencies yourself. Until you do, the two sides count as spending and income. Open the imported transaction and select the **Transfer** tab. If the other side is already recorded, use **Link the other side**. If it isn't, pick the other account.
 
-## Why your net worth moves when you spend nothing
+## Why does your net worth move when you spend nothing?
 
-MoneyMatter uses a different rate for each kind of number:
+Because exchange rates change. MoneyMatter uses a different rate for each kind of number:
 
 - **Transactions keep the rate of their own date.** Pay 50 USD on 3 March with EUR as your base, and MoneyMatter saves the base amount at that day's rate. Last month's report shows the same numbers today as it did last month.
 - **Current balances use the latest rate.** Rates update once a day, at 18:00 UTC.
@@ -84,7 +84,7 @@ You get one rate per currency, with no date attached:
 
 I'd leave **Live rate** on for most currencies. You can't set a rate per payment, and a transfer already records the real rate of each exchange. To go back, turn **Live rate** back on and confirm with **Use live rate**.
 
-## If you move country
+## What should you do if you move country?
 
 When the currency you think in changes, change your base currency and keep your data. Go to **Settings** → **Currencies** and add the new currency if it isn't listed. Then click its row, click **Set as base currency** and confirm.
 
