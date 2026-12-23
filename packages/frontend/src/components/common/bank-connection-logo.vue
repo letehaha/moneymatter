@@ -3,13 +3,16 @@ import { type BankConnection, listConnections } from '@/api/bank-data-providers'
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { getServiceLogoUrl } from '@/common/utils/logo-url';
 import { useIdleEnabled } from '@/composable/use-idle-enabled';
+import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/vue-query';
 import { computed, ref, watch } from 'vue';
 
+import BrandLogo from './brand-logo.vue';
+import { toLogoDisplayProps, toLogoSelection } from './logo-selection';
 import BankProviderLogo from './bank-providers/bank-provider-logo.vue';
 
 /** Tailwind sizing utilities this logo is laid out against. */
-export type BankConnectionLogoSize = 'size-4' | 'size-5' | 'size-7';
+export type BankConnectionLogoSize = 'size-4' | 'size-5' | 'size-7' | 'size-10';
 
 const props = withDefaults(
   defineProps<{
@@ -17,8 +20,10 @@ const props = withDefaults(
     /** Falls back to the institution's own name when omitted. */
     alt?: string;
     size?: BankConnectionLogoSize;
+    /** Ignores the user's own logo and shows what the connection falls back to. */
+    defaultOnly?: boolean;
   }>(),
-  { alt: undefined, size: 'size-4' },
+  { alt: undefined, size: 'size-4', defaultOnly: false },
 );
 
 // Bank logos are non-critical decoration, so defer the connections lookup until the
@@ -37,6 +42,8 @@ const connection = computed(() => {
   return bankConnections.value?.find((c) => c.id === props.connectionId) ?? null;
 });
 
+const customLogo = computed(() => (connection.value && !props.defaultOnly ? toLogoSelection(connection.value) : null));
+
 const institutionLogoUrl = computed(() => {
   if (!connection.value?.bankLogoDomain) return null;
   return getServiceLogoUrl({ domain: connection.value.bankLogoDomain });
@@ -50,8 +57,14 @@ watch(institutionLogoUrl, () => {
 </script>
 
 <template>
+  <BrandLogo
+    v-if="customLogo"
+    v-bind="toLogoDisplayProps({ selection: customLogo })"
+    :name="alt ?? connection?.providerName ?? ''"
+    :class="cn('rounded-md', size)"
+  />
   <img
-    v-if="institutionLogoUrl && !logoError"
+    v-else-if="institutionLogoUrl && !logoError"
     :src="institutionLogoUrl"
     :alt="alt ?? connection?.bankName ?? ''"
     :class="['shrink-0', size]"

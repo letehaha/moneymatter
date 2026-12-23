@@ -402,6 +402,13 @@
     "variants": ["data connection"]
   },
   {
+    "term": "bank sync",
+    "partOfSpeech": "noun",
+    "definition": "The feature where MoneyMatter sets up bank connections for the user. Also the default name of such a connection and of its account group.",
+    "translatable": true,
+    "uk": "синхронізація з банками"
+  },
+  {
     "term": "bank transfer",
     "partOfSpeech": "noun",
     "definition": "Payment type (next to card, cash, mobile payment): the transaction was made by bank transfer, incoming or outgoing. A method label, not MoneyMatter's transfer between the user's own accounts.",

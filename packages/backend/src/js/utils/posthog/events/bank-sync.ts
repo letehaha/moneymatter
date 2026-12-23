@@ -1,14 +1,6 @@
-import { trackEvent } from '../index';
+import type { BankAnalyticsProvider } from '@bt/shared/types';
 
-export type BankProvider =
-  | 'monobank'
-  | 'enable_banking'
-  | 'lunchflow'
-  | 'walutomat'
-  | 'simplefin'
-  | 'akahu'
-  | 'plaid'
-  | 'synci';
+import { trackEvent } from '../index';
 
 /**
  * Track bank connection completion.
@@ -20,7 +12,7 @@ export function trackBankConnected({
   sessionId,
 }: {
   userId: string | number;
-  provider: BankProvider;
+  provider: BankAnalyticsProvider;
   accountsCount: number;
   sessionId?: string | null;
 }): void {
@@ -32,5 +24,23 @@ export function trackBankConnected({
       accounts_count: accountsCount,
     },
     sessionId,
+  });
+}
+
+/**
+ * Track the first synced data of a bank-created account. Monobank loads history in batches, so for it this is
+ * the first batch. An existing account linked to a bank never sends it.
+ */
+export function trackBankFirstSyncCompleted({
+  userId,
+  provider,
+}: {
+  userId: string | number;
+  provider: BankAnalyticsProvider;
+}): void {
+  trackEvent({
+    userId,
+    event: 'bank_first_sync_completed',
+    properties: { provider },
   });
 }

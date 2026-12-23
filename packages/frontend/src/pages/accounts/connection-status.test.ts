@@ -62,4 +62,10 @@ describe('deriveConnectionStatus', () => {
       }),
     ).toBe('reauth');
   });
+
+  it('returns stopped for an inactive connection that needs no reauth', () => {
+    const summary = makeSummary({ isActive: false, consentExpiringSoon: true });
+    expect(deriveConnectionStatus({ summary, needsReauth: false })).toBe('stopped');
+    expect(deriveConnectionStatus({ summary, needsReauth: true })).toBe('reauth');
+  });
 });

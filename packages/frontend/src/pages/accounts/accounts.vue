@@ -47,7 +47,7 @@
         </div>
       </template>
 
-      <template v-else-if="accounts?.length || vehicles?.length">
+      <template v-else-if="accounts?.length || vehicles?.length || connectionRows.length">
         <div class="grid grid-cols-1 gap-5 @[30rem]/accounts-page:gap-8">
           <AccountsOverviewCard
             v-if="baseCurrencyCode"
@@ -214,15 +214,21 @@
       <AddIntegrationDialog
         v-if="!config.isBankLinkingDisabled"
         v-model:open="isDialogOpen"
-        :providers="providers || []"
+        :providers="bankProviders?.providers ?? []"
+        :managed-sync="bankProviders?.managedSync ?? null"
+        :is-loading="isProvidersLoading"
+        :is-error="isProvidersError"
+        :notice-key="dialogNotice"
+        :trial-activation="trialActivation"
         @integration-added="handleIntegrationAdded"
+        @retry="refetchProviders()"
       />
     </div>
   </PageWrapper>
 </template>
 
 <script setup lang="ts">
-import { type BankConnection, type BankProvider, listConnections, listProviders } from '@/api/bank-data-providers';
+import { type BankConnection, listConnections, listProviders } from '@/api/bank-data-providers';
 import { getVehicles } from '@/api/vehicles';
 import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
@@ -236,19 +242,26 @@ import { collectGroupAccounts, flattenAccounts } from '@/components/sidebar/acco
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
-import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
-import { useAccountsStore } from '@/stores';
+import AddIntegrationDialog, {
+  type ConnectNotice,
+} from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
+import type { TrialActivation } from '@/pages/accounts/integrations/components/managed-sync-option.vue';
+import { captureException } from '@/lib/sentry';
+import { useAccountsStore, useUserStore } from '@/stores';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   AccountModel,
+  hasManagedAccess,
   isCashCategory,
   isRealAssetCategory,
 } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { ChevronDownIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
+import { useTimeoutFn } from '@vueuse/core';
+import { omit } from 'lodash-es';
 import { storeToRefs } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -262,9 +275,14 @@ import BankConnectionRow from './components/bank-connection-row.vue';
 import { collectManualAccounts, mapFolderGroupNames, pruneBankLinkedAccounts } from './manual-accounts-split';
 import { useAccountsSort } from './use-accounts-sort';
 
+const TRIAL_POLL_INTERVAL_MS = 2_000;
+const TRIAL_DELAYED_AFTER_MS = 30_000;
+const TRIAL_DELAYED_POLL_INTERVAL_MS = 15_000;
+
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
+const userStore = useUserStore();
 const { t } = useI18n();
 
 const { sortConnectionRows, sortLeafAccounts, sortVehicles, sortManual } = useAccountsSort();
@@ -278,12 +296,23 @@ const { data: vehicles } = useQuery({
   queryFn: getVehicles,
 });
 
-const { data: providers } = useQuery({
+/** Set after Stripe's checkout, until its webhook starts the bank trial. */
+const trialActivation = ref<TrialActivation | null>(null);
+
+const {
+  data: bankProviders,
+  isLoading: isProvidersLoading,
+  error: providersError,
+  isLoadingError: isProvidersError,
+  refetch: refetchProviders,
+} = useQuery({
   queryKey: VUE_QUERY_CACHE_KEYS.bankProviders,
   queryFn: listProviders,
   enabled: !config.isBankLinkingDisabled,
-  staleTime: Infinity,
-  placeholderData: [] as BankProvider[],
+  refetchInterval: computed(() => {
+    if (!trialActivation.value) return false;
+    return trialActivation.value === 'waiting' ? TRIAL_POLL_INTERVAL_MS : TRIAL_DELAYED_POLL_INTERVAL_MS;
+  }),
 });
 
 const { data: bankConnections, isFetched: isConnectionsFetched } = useQuery({
@@ -440,8 +469,10 @@ const assetsBaseTotal = computed(() => sumBaseBalance({ accounts: assetAccounts.
 const isArchivedOpen = ref(false);
 
 const isDialogOpen = ref(false);
+const dialogNotice = ref<ConnectNotice | null>(null);
 
 const openAddIntegrationDialog = () => {
+  dialogNotice.value = null;
   isDialogOpen.value = true;
 };
 
@@ -450,14 +481,43 @@ const handleIntegrationAdded = () => {
   queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.bankConnections });
 };
 
-// Deep link from onboarding / dashboard: `?connect=bank` opens the add-bank dialog,
-// then the param is stripped so a refresh or back-nav doesn't reopen it.
+const stripDialogQuery = () => router.replace({ query: omit(route.query, ['connect', 'status', 'checkout']) });
+
+const { start: startDelayTimer } = useTimeoutFn(
+  () => {
+    if (!trialActivation.value) return;
+    trialActivation.value = 'delayed';
+    captureException({
+      error: new Error('Checkout returned but the bank trial has not started'),
+      context: { scope: 'billing:bank-trial-poll', lastError: providersError.value },
+    });
+  },
+  TRIAL_DELAYED_AFTER_MS,
+  { immediate: false },
+);
+
+watch([trialActivation, () => bankProviders.value?.managedSync?.access], ([activation, access]) => {
+  if (!activation || !hasManagedAccess(access)) return;
+  trialActivation.value = null;
+  dialogNotice.value = 'trialStarted';
+  stripDialogQuery();
+  void userStore.loadUser().catch((error: unknown) => {
+    captureException({ error, context: { scope: 'billing:bank-trial-refresh' } });
+  });
+});
+
+// `?connect=bank` opens the add-bank dialog, with a notice when `status=not-connected`. The params are then
+// stripped so a refresh doesn't reopen it. After checkout they stay until the trial starts: a refresh
+// that forgot the payment would offer to pay again.
 onMounted(() => {
-  if (route.query.connect === 'bank') {
-    isDialogOpen.value = true;
-    const nextQuery = { ...route.query };
-    delete nextQuery.connect;
-    router.replace({ query: nextQuery });
+  if (route.query.connect !== 'bank') return;
+  isDialogOpen.value = true;
+  if (route.query.checkout === 'success') {
+    trialActivation.value = 'waiting';
+    startDelayTimer();
+    return;
   }
+  if (route.query.status === 'not-connected') dialogNotice.value = 'notConnected';
+  stripDialogQuery();
 });
 </script>

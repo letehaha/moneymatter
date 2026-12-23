@@ -1,7 +1,8 @@
 import { BANK_PROVIDER_TYPE, DEACTIVATION_REASON, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toZonedDateString } from '@common/utils/date';
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import * as posthog from '@js/utils/posthog';
 import * as helpers from '@tests/helpers';
 import {
   INVALID_SYNCI_TOKEN,
@@ -65,6 +66,15 @@ const consentState = async ({ connectionId }: { connectionId: string }) => {
 const accountTransactions = async ({ accountId }: { accountId: string }) =>
   (await helpers.getTransactions({ raw: true })).filter((tx) => tx.accountId === accountId);
 
+const accountsWith = (history: { transactions_backfill_cursor: string | null }) =>
+  getSynciAccountsMock({
+    accounts: getMockedSynciAccounts().map((a) => ({
+      ...a,
+      ...history,
+      transactions_last_synced_at: '2026-12-22T01:04:12.000000Z',
+    })),
+  });
+
 describe('Synci Data Provider E2E', () => {
   it('connects, imports booked rows, re-syncs, tracks bank consent, survives throttling and recovers from auth failures', async () => {
     const { providers } = await helpers.bankDataProviders.getSupportedBankProviders({ raw: true });
@@ -121,11 +131,19 @@ describe('Synci Data Provider E2E', () => {
     global.mswMockServer.use(
       getSynciTransactionsMock({ pageSize: 2, onRequest: (params) => sorts.push(params.get('sort')) }),
     );
-    const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
-      connectionId,
-      accountExternalIds: [CHECKING, CARD],
-      raw: true,
+    const bankEvents: unknown[] = [];
+    const trackSpy = jest.spyOn(posthog, 'trackEvent').mockImplementation(({ event, properties }) => {
+      if (event.startsWith('bank_')) bankEvents.push([event, properties?.provider]);
     });
+    const { syncedAccounts } = await helpers.bankDataProviders
+      .connectSelectedAccounts({ connectionId, accountExternalIds: [CHECKING, CARD], raw: true })
+      .finally(() => trackSpy.mockRestore());
+    // One first sync per account.
+    expect(bankEvents).toEqual([
+      ['bank_connected', 'synci'],
+      ['bank_first_sync_completed', 'synci'],
+      ['bank_first_sync_completed', 'synci'],
+    ]);
     expect(new Set(sorts)).toEqual(new Set(['-booking_date,-id']));
     const checkingId = syncedAccounts.find((a) => a.externalId === CHECKING)!.id;
     const cardId = syncedAccounts.find((a) => a.externalId === CARD)!.id;
@@ -295,5 +313,55 @@ describe('Synci Data Provider E2E', () => {
       (tx) => tx.originalId === '997265630253301',
     );
     expect(toZonedDateString({ date: new Date(imported!.time), timezone })).toBe(dateOnly.booking_date);
+  }, 60_000);
+
+  it('keeps fetching the whole feed until Synci has loaded the full history', async () => {
+    const bookedAfter: (string | null)[] = [];
+    const feed = ({ older }: { older: number[] }) =>
+      getSynciTransactionsMock({
+        transactions: [
+          ...getMockedSynciTransactions(),
+          ...older.map((daysAgo) => synciTransaction({ id: 900 + daysAgo, amount: '-3.00', daysAgo })),
+        ],
+        onRequest: (params) => bookedAfter.push(params.get('filter[booking_date_after]')),
+      });
+
+    global.mswMockServer.use(...accountsWith({ transactions_backfill_cursor: '2026-10-01' }), feed({ older: [] }));
+    const { connectionId } = await helpers.bankDataProviders.connectProvider({
+      providerType: BANK_PROVIDER_TYPE.SYNCI,
+      credentials: { apiKey: VALID_SYNCI_TOKEN },
+      raw: true,
+    });
+    const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+      connectionId,
+      accountExternalIds: [CHECKING],
+      raw: true,
+    });
+    const accountId = syncedAccounts[0]!.id;
+    const sync = async () => {
+      expect((await helpers.bankDataProviders.syncTransactionsForAccount({ connectionId, accountId })).status).toBe(
+        200,
+      );
+      return accountTransactions({ accountId });
+    };
+    expect(await accountTransactions({ accountId })).toHaveLength(4);
+
+    // An older window arrives while another is still loading.
+    global.mswMockServer.use(feed({ older: [120] }));
+    expect(await sync()).toHaveLength(5);
+
+    // The last window lands together with the cursor clearing, so this sync still needs the whole feed.
+    global.mswMockServer.use(...accountsWith({ transactions_backfill_cursor: null }), feed({ older: [120, 200] }));
+    expect(await sync()).toHaveLength(6);
+
+    expect(await sync()).toHaveLength(6);
+    expect(bookedAfter).toEqual([null, null, null, format(subDays(new Date(), 15), 'yyyy-MM-dd')]);
+    expect(await helpers.getAccount({ id: accountId, raw: true })).toMatchObject({ currentBalance: 7628.99 });
+
+    // The balance before a late row is worked back from the bank's figure, so it includes that spending.
+    const rows = await helpers.getBalanceHistory({ accountId, raw: true });
+    const balanceOn = (daysAgo: number) => helpers.balanceOn({ rows, date: subDays(new Date(), daysAgo) });
+    const lateRow = (await accountTransactions({ accountId })).find((tx) => tx.originalId === '1020')!;
+    expect(balanceOn(121) - balanceOn(119)).toBeCloseTo(Number(lateRow.refAmount), 2);
   }, 60_000);
 });

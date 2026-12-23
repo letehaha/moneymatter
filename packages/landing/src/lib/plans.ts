@@ -14,6 +14,8 @@ export type Plan = {
   features: string[];
 };
 
+export const isPremiumPlanned = import.meta.env.VITE_PREMIUM_ON_SALE !== 'true';
+
 export const PLANS: Plan[] = [
   {
     id: 'essential',
@@ -53,14 +55,14 @@ export const PLANS: Plan[] = [
     id: 'premium',
     name: 'Premium',
     tagline: 'Bank connections we run for you.',
-    planned: true,
+    planned: isPremiumPlanned,
     yearly: 80,
     monthly: 12,
     features: [
       'Everything in Plus',
       'Bank sync we run: no API keys, no provider subscription',
-      '2 banks included (unlimited accounts), extra banks $2/mo',
-      'Real-time security prices',
+      '2 banks included (unlimited accounts)',
+      'Real-time security prices (soon)',
       'Higher AI usage cap',
       '10 household seats',
     ],

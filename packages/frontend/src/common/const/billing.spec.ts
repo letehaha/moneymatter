@@ -1,5 +1,5 @@
 import { DISPLAY_PRICES, MAX_YEARLY_SAVINGS_PERCENT, analyticsPlan, yearlySavings } from '@/common/const/billing';
-import type { Entitlements } from '@bt/shared/types';
+import { BILLING_TIERS, type Entitlements } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 describe('yearlySavings', () => {
@@ -11,14 +11,13 @@ describe('yearlySavings', () => {
   });
 
   it('is a positive amount for every tier, so the yearly cycle is never the worse deal', () => {
-    expect(yearlySavings({ tier: 'essential' })).toBeGreaterThan(0);
-    expect(yearlySavings({ tier: 'plus' })).toBeGreaterThan(0);
+    for (const tier of BILLING_TIERS) expect(yearlySavings({ tier })).toBeGreaterThan(0);
   });
 });
 
 describe('MAX_YEARLY_SAVINGS_PERCENT', () => {
   it('is the largest whole-percent discount across tiers', () => {
-    const percents = (['essential', 'plus'] as const).map((tier) =>
+    const percents = BILLING_TIERS.map((tier) =>
       Math.round((yearlySavings({ tier }) / (DISPLAY_PRICES[tier].month * 12)) * 100),
     );
 
@@ -55,6 +54,9 @@ describe('analyticsPlan', () => {
     expect(analyticsPlan({ entitlements: { ...base, readOnly: true } })).toBe('read_only');
     expect(analyticsPlan({ entitlements: { ...base, plan: 'early_adopter' } })).toBe('early_adopter');
     expect(analyticsPlan({ entitlements: { ...base, subscriptions: [sub('active', inDays(10))] } })).toBe('plus');
+    expect(
+      analyticsPlan({ entitlements: { ...base, subscriptions: [{ ...sub('active', inDays(10)), tier: 'premium' }] } }),
+    ).toBe('premium');
     expect(analyticsPlan({ entitlements: { ...base, trialEndsAt: inDays(5) } })).toBe('trial');
     expect(analyticsPlan({ entitlements: base })).toBe('legacy');
   });

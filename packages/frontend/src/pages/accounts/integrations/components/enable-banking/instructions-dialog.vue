@@ -278,7 +278,7 @@
 </template>
 
 <script lang="ts" setup>
-import { type BankProvider, listProviders } from '@/api/bank-data-providers';
+import { listProviders } from '@/api/bank-data-providers';
 import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import ClickToCopy from '@/components/common/click-to-copy.vue';
@@ -305,15 +305,14 @@ defineEmits<{
   'update:open': [value: boolean];
 }>();
 
-const { data: providers } = useQuery({
+const { data: bankProviders } = useQuery({
   queryKey: VUE_QUERY_CACHE_KEYS.bankProviders,
   queryFn: listProviders,
   staleTime: Infinity,
-  placeholderData: [] as BankProvider[],
 });
 
 const callbackUrl = computed(
-  () => providers.value?.find((p) => p.type === BANK_PROVIDER_TYPE.ENABLE_BANKING)?.redirectUrl,
+  () => bankProviders.value?.providers.find((p) => p.type === BANK_PROVIDER_TYPE.ENABLE_BANKING)?.redirectUrl,
 );
 
 const isInsecureSelfHostCallback = computed(

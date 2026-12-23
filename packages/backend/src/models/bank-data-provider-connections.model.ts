@@ -1,5 +1,5 @@
 import { MAX_EXTERNAL_URL_LENGTH } from '@bt/shared/const/entity-external-url';
-import { BANK_PROVIDER_TYPE, RecordId } from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, type EntityLogoFields, RecordId } from '@bt/shared/types';
 import { IdColumn } from '@common/types/id-column';
 import Accounts from '@models/accounts.model';
 import Users from '@models/users.model';
@@ -10,7 +10,7 @@ import { Table, Column, Model, ForeignKey, BelongsTo, DataType, HasMany } from '
 /**
  * Interface for BankDataProviderConnections attributes
  */
-interface BankDataProviderConnectionsAttributes {
+interface BankDataProviderConnectionsAttributes extends EntityLogoFields {
   id: RecordId;
   userId: number;
   providerType: BANK_PROVIDER_TYPE;
@@ -26,7 +26,7 @@ interface BankDataProviderConnectionsAttributes {
 
 type BankDataProviderConnectionCreationAttributes = Optional<
   BankDataProviderConnectionsAttributes,
-  'id' | 'externalUrl' | 'isActive' | 'metadata' | 'lastSyncAt' | 'createdAt' | 'updatedAt'
+  'id' | 'externalUrl' | 'isActive' | 'metadata' | 'lastSyncAt' | 'createdAt' | 'updatedAt' | keyof EntityLogoFields
 >;
 
 /**
@@ -84,6 +84,21 @@ export default class BankDataProviderConnections extends Model<
     type: DataType.STRING(MAX_EXTERNAL_URL_LENGTH),
   })
   externalUrl!: string | null;
+
+  @Column({ allowNull: true, type: DataType.STRING(253) })
+  logoDomain!: string | null;
+
+  @Column({ allowNull: true, type: DataType.STRING(16) })
+  logoInitials!: string | null;
+
+  @Column({ allowNull: true, type: DataType.STRING(7) })
+  logoColor!: string | null;
+
+  @Column({ allowNull: true, type: DataType.STRING(64) })
+  logoIcon!: string | null;
+
+  @Column({ allowNull: true, type: DataType.UUID })
+  logoImageId!: string | null;
 
   @Column({
     allowNull: false,

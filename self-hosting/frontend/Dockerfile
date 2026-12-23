@@ -9,12 +9,13 @@ WORKDIR /app
 
 # Deployment configuration (API origin, analytics keys, CSP hosts) enters at
 # container start via the entrypoint's runtime env — it is NOT baked here.
-# Build args carry only build-identity values and the Sentry source-map upload
-# credentials (compose interpolates them from the user's self-hosting/.env;
-# that file itself is NEVER copied into the image — it contains DB passwords +
+# Build args carry only build-identity values, build-time feature flags and the
+# Sentry source-map upload credentials (compose interpolates them from the user's
+# self-hosting/.env; that file itself is NEVER copied into the image — it contains DB passwords +
 # auth secrets that must not leak into pushed image layers).
 ARG VITE_SENTRY_RELEASE=
 ARG VITE_APP_COMMIT_HASH=
+ARG VITE_PREMIUM_ON_SALE=
 ARG SENTRY_AUTH_TOKEN=
 ARG SENTRY_ORG=
 ARG SENTRY_PROJECT=
@@ -40,6 +41,7 @@ RUN npm ci
 RUN printf '%s\n' \
     "VITE_SENTRY_RELEASE=$VITE_SENTRY_RELEASE" \
     "VITE_APP_COMMIT_HASH=$VITE_APP_COMMIT_HASH" \
+    "VITE_PREMIUM_ON_SALE=$VITE_PREMIUM_ON_SALE" \
     "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN" \
     "SENTRY_ORG=$SENTRY_ORG" \
     "SENTRY_PROJECT=$SENTRY_PROJECT" \

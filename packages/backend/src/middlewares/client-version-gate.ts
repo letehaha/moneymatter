@@ -1,4 +1,4 @@
-import { IOS_APP_ORIGIN } from '@common/const/ios-app-origin';
+import { isIosClient } from '@common/lib/ios-client';
 import { errorHandler } from '@controllers/helpers';
 import { t } from '@i18n/index';
 import { ClientUpdateRequiredError } from '@js/errors';
@@ -21,8 +21,7 @@ const parseBuild = ({ header }: { header: string | undefined }): number | 'dev' 
  * Builds that send only `expo-origin` predate `x-app-build` and count as oldest (`null`).
  */
 export const clientVersionGate = (req: Request, res: Response, next: NextFunction) => {
-  const isIos = req.get('x-app-platform') === 'ios' || req.get('expo-origin') === IOS_APP_ORIGIN;
-  if (!isIos) return next();
+  if (!isIosClient({ req })) return next();
 
   const minBuild = process.env.IOS_MIN_SUPPORTED_BUILD?.trim();
   if (!minBuild) return next();

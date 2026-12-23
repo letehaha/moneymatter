@@ -1,10 +1,26 @@
-import { SUBSCRIPTION_STATUSES } from '@bt/shared/types';
-import { trackSubscriptionStarted } from '@js/utils/posthog/events';
+import {
+  BILLING_PROVIDERS,
+  FEATURES,
+  MANAGED_SYNC_TRIAL_DAYS,
+  PLANS,
+  SUBSCRIPTION_STATUSES,
+  type SubscriptionStatus,
+  TERMINAL_SUBSCRIPTION_STATUSES,
+} from '@bt/shared/types';
+import { logger } from '@js/utils/logger';
+import {
+  trackSubscriptionPaymentFailed,
+  trackSubscriptionStarted,
+  trackSubscriptionTrialEnded,
+} from '@js/utils/posthog/events';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
 import BillingWebhookEvents from '@models/billing-webhook-events.model';
+import FeatureUsages from '@models/feature-usages.model';
 import Users from '@models/users.model';
 import { withTransaction } from '@services/common/with-transaction';
-import { UniqueConstraintError } from 'sequelize';
+import { markTrialStarted } from '@services/entitlements/feature-trial.service';
+import { subDays } from 'date-fns';
+import { Op, UniqueConstraintError } from 'sequelize';
 
 import { requeueGifts } from './gifts/queue-gifts';
 import { sendSubscriptionWelcomeEmail } from './send-subscription-welcome-email';
@@ -42,6 +58,7 @@ const findUserId = async ({ event }: { event: ParsedSubscriptionEvent }): Promis
 interface WebhookResult {
   outcome: WebhookOutcome;
   startedForUserId?: number;
+  statusChange?: { userId: number; from: SubscriptionStatus };
 }
 
 const handleBillingWebhookImpl = async ({ event }: { event: ParsedSubscriptionEvent }): Promise<WebhookResult> => {
@@ -72,6 +89,16 @@ const handleBillingWebhookImpl = async ({ event }: { event: ParsedSubscriptionEv
     );
   }
 
+  // Uses up the one-time bank trial, whatever happens to this subscription later.
+  if (event.tier === PLANS.premium && event.status === SUBSCRIPTION_STATUSES.trialing) {
+    await markTrialStarted({ userId, feature: FEATURES.managed_bank_sync });
+    // Counted back from Stripe's own trial end, which a late webhook or an extension moves off `NOW()`.
+    await FeatureUsages.update(
+      { trialStartedAt: subDays(event.currentPeriodEndsAt, MANAGED_SYNC_TRIAL_DAYS) },
+      { where: { userId, feature: FEATURES.managed_bank_sync } },
+    );
+  }
+
   const fields = {
     externalCustomerId: event.externalCustomerId,
     status: event.status,
@@ -82,9 +109,28 @@ const handleBillingWebhookImpl = async ({ event }: { event: ParsedSubscriptionEv
     providerUpdatedAt: event.providerUpdatedAt,
   };
   if (existing) {
+    const from = existing.status;
     await existing.update(fields);
     await requeueGifts({ userId });
-    return { outcome: 'processed' };
+    return { outcome: 'processed', ...(from !== event.status && { statusChange: { userId, from } }) };
+  }
+
+  if (event.provider === BILLING_PROVIDERS.stripe && event.status !== SUBSCRIPTION_STATUSES.canceled) {
+    const other = await BillingSubscriptions.findOne({
+      where: {
+        userId,
+        provider: BILLING_PROVIDERS.stripe,
+        status: { [Op.notIn]: [...TERMINAL_SUBSCRIPTION_STATUSES] },
+      },
+      attributes: ['externalSubscriptionId'],
+    });
+    // Two checkouts finished side by side: both renew, and only support can cancel and refund one.
+    if (other) {
+      logger.error(
+        { message: '[Billing] User has two live Stripe subscriptions', error: new Error('Duplicate subscription') },
+        { userId, subscriptionIds: [other.externalSubscriptionId, event.externalSubscriptionId] },
+      );
+    }
   }
 
   await BillingSubscriptions.create({
@@ -117,14 +163,23 @@ const runInTransaction = async ({ event }: { event: ParsedSubscriptionEvent }): 
 };
 
 export const handleBillingWebhook = async ({ event }: { event: ParsedSubscriptionEvent }): Promise<WebhookOutcome> => {
-  const { outcome, startedForUserId } = await runInTransaction({ event });
+  const { outcome, startedForUserId, statusChange } = await runInTransaction({ event });
   // Tracked after commit so a rolled-back webhook never reports a conversion.
+  if (statusChange) {
+    const { provider, tier, billingCycle, status } = event;
+    const subscription = { userId: statusChange.userId, provider, tier, billingCycle };
+    if (statusChange.from === SUBSCRIPTION_STATUSES.trialing && status !== SUBSCRIPTION_STATUSES.trialing) {
+      trackSubscriptionTrialEnded({ ...subscription, outcome: status });
+    }
+    if (status === SUBSCRIPTION_STATUSES.past_due) trackSubscriptionPaymentFailed(subscription);
+  }
   if (startedForUserId) {
     trackSubscriptionStarted({
       userId: startedForUserId,
       provider: event.provider,
       tier: event.tier,
       billingCycle: event.billingCycle,
+      isTrial: event.status === SUBSCRIPTION_STATUSES.trialing,
     });
     if (event.status === SUBSCRIPTION_STATUSES.active || event.status === SUBSCRIPTION_STATUSES.trialing) {
       await sendSubscriptionWelcomeEmail({

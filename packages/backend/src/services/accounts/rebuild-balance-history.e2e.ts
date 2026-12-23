@@ -7,8 +7,9 @@ import {
   TRANSACTION_TYPES,
   asDecimal,
 } from '@bt/shared/types';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import * as posthog from '@js/utils/posthog';
 import { runBalanceRevalueSweep } from '@root/crons/balance-revalue-sweep';
 import * as helpers from '@tests/helpers';
 import { useSelfHost } from '@tests/helpers/self-host';
@@ -56,6 +57,19 @@ const syncAccount = ({ connectionId, accountId }: { connectionId: string; accoun
     payload: { accountId },
     raw: true,
   });
+
+/** Providers of the `bank_first_sync_completed` events sent while `fn` runs. */
+const firstSyncsDuring = async ({ fn }: { fn: () => Promise<void> }) => {
+  const trackSpy = jest.spyOn(posthog, 'trackEvent').mockReturnValue(undefined);
+  try {
+    await fn();
+    return trackSpy.mock.calls.flatMap(([{ event, properties }]) =>
+      event === 'bank_first_sync_completed' ? [properties?.provider] : [],
+    );
+  } finally {
+    trackSpy.mockRestore();
+  }
+};
 
 const createManualRow = async ({
   accountId,
@@ -220,66 +234,67 @@ describe('Balance history of an account created by a bank connection', () => {
   });
 
   it('starts a Monobank seam at the earliest bank row and moves it back when a load period brings older rows', async () => {
-    await asBaseCurrencyUser({
-      currencyCode: 'UAH',
-      fn: async () => {
-        // Each Monobank row carries the balance after it, in cents.
-        const rows = [
-          helpers.monobank.buildTransaction({ time: noon({ daysAgo: 5 }), amount: -10000, balance: 90000 }),
-          helpers.monobank.buildTransaction({ time: noon({ daysAgo: 3 }), amount: -20000, balance: 70000 }),
-        ];
-        global.mswMockServer.use(getMonobankTransactionsMock({ response: rows, respectDateRange: true }));
-        const { connectionId, accountId } = await connectMonobank({
-          token: 'bank-history-seam-load-period',
-          currency: 'UAH',
-        });
-        expect(await helpers.readAccount({ accountId })).toMatchObject({
-          bankSeamAt: seamAt({ daysAgo: 5 }),
-          initialBalance: 1000,
-          currentBalance: 700,
-        });
+    const seamMove = async () => {
+      // Each Monobank row carries the balance after it, in cents.
+      const rows = [
+        helpers.monobank.buildTransaction({ time: noon({ daysAgo: 5 }), amount: -10000, balance: 90000 }),
+        helpers.monobank.buildTransaction({ time: noon({ daysAgo: 3 }), amount: -20000, balance: 70000 }),
+      ];
+      global.mswMockServer.use(getMonobankTransactionsMock({ response: rows, respectDateRange: true }));
+      const { connectionId, accountId } = await connectMonobank({
+        token: 'bank-history-seam-load-period',
+        currency: 'UAH',
+      });
+      expect(await helpers.readAccount({ accountId })).toMatchObject({
+        bankSeamAt: seamAt({ daysAgo: 5 }),
+        initialBalance: 1000,
+        currentBalance: 700,
+      });
 
-        // Dated before the seam, then left inside the range the older chunk hands to the bank.
-        await createManualRow({ accountId, daysAgo: 8, amount: 30 });
-        const days = [13, 12, 9, 8, 5, 3, 0];
-        expect(await chartFor({ accountId, days })).toEqual([0, 0, 1030, 1000, 900, 700, 700]);
-        // A planned row carries the bank's type too, yet the bank owns no balance on its day.
-        const [category] = await helpers.getCategoriesList();
-        const [plan] = await helpers.createPlannedTransaction({
-          payload: {
-            accountId: accountId as RecordId,
-            amount: 40,
-            time: noon({ daysAgo: 9 }).toISOString(),
-            categoryId: category!.id as RecordId,
-          },
-          raw: true,
-        });
-        expect(plan).toMatchObject({ isPlanned: true, accountType: ACCOUNT_TYPES.monobank });
-        expect(await chartFor({ accountId, days })).toEqual([0, 0, 1030, 1000, 900, 700, 700]);
+      // Dated before the seam, then left inside the range the older chunk hands to the bank.
+      await createManualRow({ accountId, daysAgo: 8, amount: 30 });
+      const days = [13, 12, 9, 8, 5, 3, 0];
+      expect(await chartFor({ accountId, days })).toEqual([0, 0, 1030, 1000, 900, 700, 700]);
+      // A planned row carries the bank's type too, yet the bank owns no balance on its day.
+      const [category] = await helpers.getCategoriesList();
+      const [plan] = await helpers.createPlannedTransaction({
+        payload: {
+          accountId: accountId as RecordId,
+          amount: 40,
+          time: noon({ daysAgo: 9 }).toISOString(),
+          categoryId: category!.id as RecordId,
+        },
+        raw: true,
+      });
+      expect(plan).toMatchObject({ isPlanned: true, accountType: ACCOUNT_TYPES.monobank });
+      expect(await chartFor({ accountId, days })).toEqual([0, 0, 1030, 1000, 900, 700, 700]);
 
-        const older = helpers.monobank.buildTransaction({
-          time: noon({ daysAgo: 12 }),
-          amount: -5000,
-          balance: 100000,
-        });
-        global.mswMockServer.use(getMonobankTransactionsMock({ response: [older, ...rows], respectDateRange: true }));
-        const { jobGroupId } = await helpers.bankDataProviders.loadTransactionsForPeriod({
-          connectionId,
-          accountId,
-          from: dayStart({ daysAgo: 14 }).toISOString(),
-          to: dayStart({ daysAgo: 10 }).toISOString(),
-          raw: true,
-        });
-        await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId });
+      const older = helpers.monobank.buildTransaction({
+        time: noon({ daysAgo: 12 }),
+        amount: -5000,
+        balance: 100000,
+      });
+      global.mswMockServer.use(getMonobankTransactionsMock({ response: [older, ...rows], respectDateRange: true }));
+      const { jobGroupId } = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId,
+        from: dayStart({ daysAgo: 14 }).toISOString(),
+        to: dayStart({ daysAgo: 10 }).toISOString(),
+        raw: true,
+      });
+      await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId });
 
-        expect(await helpers.readAccount({ accountId })).toMatchObject({
-          bankSeamAt: seamAt({ daysAgo: 12 }),
-          initialBalance: 1050,
-          currentBalance: 700,
-        });
-        expect(await chartFor({ accountId, days })).toEqual([0, 1000, 1000, 1000, 900, 700, 700]);
-      },
-    });
+      expect(await helpers.readAccount({ accountId })).toMatchObject({
+        bankSeamAt: seamAt({ daysAgo: 12 }),
+        initialBalance: 1050,
+        currentBalance: 700,
+      });
+      expect(await chartFor({ accountId, days })).toEqual([0, 1000, 1000, 1000, 900, 700, 700]);
+    };
+    // Older rows move the seam, but they are not another first sync.
+    expect(await firstSyncsDuring({ fn: () => asBaseCurrencyUser({ currencyCode: 'UAH', fn: seamMove }) })).toEqual([
+      'monobank',
+    ]);
   });
 
   describe('Enable Banking', () => {
@@ -556,9 +571,15 @@ describe('Balance history of an account created by a bank connection', () => {
           });
 
           const bankDays = await rowsFrom({ accountId, daysAgo: 5 });
-          const rebuilt = await helpers.rebuildBalanceHistory({ id: accountId, raw: true });
+          let rebuilt: Awaited<ReturnType<typeof helpers.readAccount>>;
+          const firstSyncs = await firstSyncsDuring({
+            fn: async () => {
+              rebuilt = await helpers.rebuildBalanceHistory({ id: accountId, raw: true });
+            },
+          });
+          expect(firstSyncs).toEqual([]);
           // The −10 before the connect moment is in the connect balance: 1450.50 + 10 at the start of day 5.
-          expect(rebuilt).toMatchObject({
+          expect(rebuilt!).toMatchObject({
             bankSeamAt: seamAt({ daysAgo: 5 }),
             initialBalance: 1560.5,
             canRebuildBalanceHistory: false,

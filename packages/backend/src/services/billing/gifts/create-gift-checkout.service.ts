@@ -1,6 +1,7 @@
-import { BILLING_CYCLES, type CreateGiftCheckoutBody, STRIPE_PRICE_IDS } from '@bt/shared/types';
+import { BILLING_CYCLES, type CreateGiftCheckoutBody, STRIPE_PRICE_IDS, isDiscountableTier } from '@bt/shared/types';
 import { FRONTEND_BASE_URL } from '@root/config';
 
+import { assertTierOnSale } from '../premium-sale';
 import { getStripeClient, getStripeEnv, idOf } from '../stripe/client';
 
 export const GIFT_METADATA = {
@@ -17,6 +18,7 @@ export const GIFT_METADATA = {
  * change or a promotion code limited to that product reaches gifts without extra setup.
  */
 export async function createGiftCheckout({ body }: { body: CreateGiftCheckoutBody }): Promise<{ url: string }> {
+  assertTierOnSale({ tier: body.tier });
   const stripe = getStripeClient();
   const yearly = await stripe.prices.retrieve(STRIPE_PRICE_IDS[getStripeEnv()][body.tier][BILLING_CYCLES.year]);
   if (yearly.unit_amount === null) throw new Error(`Stripe price ${yearly.id} has no unit amount`);
@@ -38,7 +40,7 @@ export async function createGiftCheckout({ body }: { body: CreateGiftCheckoutBod
     ],
     managed_payments: { enabled: true },
     customer_email: body.buyerEmail,
-    allow_promotion_codes: true,
+    allow_promotion_codes: isDiscountableTier({ tier: body.tier }),
     metadata: {
       [GIFT_METADATA.tier]: body.tier,
       [GIFT_METADATA.buyerName]: body.buyerName,

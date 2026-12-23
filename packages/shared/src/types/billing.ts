@@ -3,13 +3,18 @@ import { AI_FEATURE } from './ai/settings';
 export const PLANS = {
   essential: 'essential',
   plus: 'plus',
+  premium: 'premium',
   early_adopter: 'early_adopter',
 } as const;
 export type Plan = (typeof PLANS)[keyof typeof PLANS];
 
 /** Plans that can be bought. `early_adopter` is granted by hand, never sold. */
 export type BillingTier = Exclude<Plan, typeof PLANS.early_adopter>;
-export const BILLING_TIERS = [PLANS.essential, PLANS.plus] as const satisfies readonly BillingTier[];
+/** Ranked lowest first; the frontend compares tiers by index. */
+export const BILLING_TIERS = [PLANS.essential, PLANS.plus, PLANS.premium] as const satisfies readonly BillingTier[];
+
+/** Never discounted: no early adopter coupon, promotion or promotion code. */
+export const isDiscountableTier = ({ tier }: { tier: BillingTier }): boolean => tier !== PLANS.premium;
 
 export const parseBillingTier = ({ value }: { value: string | null | undefined }): BillingTier | null =>
   value && (BILLING_TIERS as readonly string[]).includes(value) ? (value as BillingTier) : null;
@@ -91,6 +96,7 @@ export const FEATURES = {
   custom_investments: 'custom_investments',
   portfolio_analytics: 'portfolio_analytics',
   watchlist: 'watchlist',
+  managed_bank_sync: 'managed_bank_sync',
 } as const;
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
 
@@ -110,6 +116,31 @@ export const FEATURE_TRIAL_DAYS = {
 } as const satisfies Partial<Record<Feature, number>>;
 export type DayTrialableFeature = keyof typeof FEATURE_TRIAL_DAYS;
 export const DAY_TRIALABLE_FEATURES = Object.keys(FEATURE_TRIAL_DAYS) as DayTrialableFeature[];
+
+/**
+ * Free days of the Premium subscription that a user on the MoneyMatter trial starts to try managed bank
+ * sync. Kept out of `FEATURE_TRIAL_DAYS`: every bank costs money, so this one takes a card first.
+ */
+export const MANAGED_SYNC_TRIAL_DAYS = 14;
+/** Banks a user may keep connected through managed bank sync. */
+export const MANAGED_SYNC_BANK_LIMIT = { plan: 2, trial: 1 } as const;
+
+export type ManagedSyncAccess = 'plan' | 'trial' | 'trial_available' | 'denied';
+
+export const hasManagedAccess = (
+  access: ManagedSyncAccess | null | undefined,
+): access is keyof typeof MANAGED_SYNC_BANK_LIMIT => access === 'plan' || access === 'trial';
+
+export interface ManagedSync {
+  access: ManagedSyncAccess;
+  /** End of the one-time managed sync trial, past or future; null until it starts. */
+  trialEndsAt: string | null;
+}
+
+export interface ConnectionManagedSync extends ManagedSync {
+  /** When the bank connection is deleted; null while the user has access. */
+  removesAt: string | null;
+}
 
 export interface FeatureTrial {
   startedAt: string;
@@ -136,6 +167,7 @@ const PLUS_FEATURES: readonly Feature[] = [
   FEATURES.portfolio_analytics,
   FEATURES.watchlist,
 ];
+const PREMIUM_FEATURES: readonly Feature[] = [...PLUS_FEATURES, FEATURES.managed_bank_sync];
 /** Plus as of launch (2026-09-15), inlined: a feature added to ESSENTIAL_FEATURES later is paid for early adopters. */
 const EARLY_ADOPTER_FEATURES: readonly Feature[] = [
   FEATURES.backup_export,
@@ -153,6 +185,7 @@ const EARLY_ADOPTER_FEATURES: readonly Feature[] = [
 export const PLAN_FEATURES: Record<Plan, readonly Feature[]> = {
   essential: ESSENTIAL_FEATURES,
   plus: PLUS_FEATURES,
+  premium: PREMIUM_FEATURES,
   early_adopter: EARLY_ADOPTER_FEATURES,
 };
 
@@ -178,6 +211,7 @@ export const hasServerAiEntitlement = ({
 export const SEATS_BY_PLAN: Record<Plan, number> = {
   essential: 2,
   plus: 5,
+  premium: 10,
   early_adopter: 5,
 };
 
@@ -240,23 +274,55 @@ export const isEntitledSubscription = ({
   new Date(currentPeriodEndsAt).getTime() > now &&
   (!currentPeriodStartsAt || new Date(currentPeriodStartsAt).getTime() <= now);
 
-/** Early adopters and trials hold Plus features without paying for Plus. */
+/** A Stripe plan above `tier` that still renews: lifetime or a gift for `tier` must not cancel it. */
+export const isHigherStripeRenewal = ({
+  subscription,
+  tier,
+}: {
+  subscription: Pick<BillingSubscriptionSummary, 'provider' | 'tier' | 'status'> & {
+    currentPeriodEndsAt: Date | string;
+    currentPeriodStartsAt?: Date | string | null;
+    scheduledChange: Pick<ScheduledChange, 'action'> | null;
+  };
+  tier: BillingTier;
+}): boolean =>
+  subscription.provider === BILLING_PROVIDERS.stripe &&
+  isEntitledSubscription(subscription) &&
+  subscription.scheduledChange?.action !== 'cancel' &&
+  BILLING_TIERS.indexOf(subscription.tier) > BILLING_TIERS.indexOf(tier);
+
+const holdsPaidTier = ({
+  entitlements,
+  tiers,
+}: {
+  entitlements: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
+  tiers: readonly BillingTier[];
+}): boolean =>
+  tiers.some((tier) => entitlements.plan === tier || entitlements.lifetimePlan === tier) ||
+  entitlements.subscriptions.some((s) => tiers.includes(s.tier) && isEntitledSubscription(s));
+
+/** Plus or Premium. Early adopters and trials hold Plus features without paying for Plus. */
 export const hasPaidPlus = ({
   entitlements,
 }: {
   entitlements: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
-}): boolean =>
-  entitlements.plan === PLANS.plus ||
-  entitlements.lifetimePlan === PLANS.plus ||
-  entitlements.subscriptions.some((s) => s.tier === PLANS.plus && isEntitledSubscription(s));
+}): boolean => holdsPaidTier({ entitlements, tiers: [PLANS.plus, PLANS.premium] });
 
-/** Lifetime Plus covers every tier. */
+export const hasPaidPremium = ({
+  entitlements,
+}: {
+  entitlements: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
+}): boolean => holdsPaidTier({ entitlements, tiers: [PLANS.premium] });
+
+/** A granted Plus covers Essential too. Premium is never owned for life: each user costs a bank connection every month. */
 export const ownsTierForLife = ({ plans, tier }: { plans: readonly (Plan | null)[]; tier: BillingTier }): boolean =>
-  plans.includes(PLANS.plus) || plans.includes(tier);
+  tier !== PLANS.premium && (plans.includes(PLANS.plus) || plans.includes(tier));
 
 export type StripeEnvironment = 'test' | 'live';
 
 type TierIds = Record<BillingTier, Record<BillingCycle, string>>;
+/** Premium is sold on the web only. */
+type AppleTier = Exclude<BillingTier, typeof PLANS.premium>;
 
 /**
  * Stripe price ids are per-mode: a `price_` minted in test mode does not resolve
@@ -273,6 +339,10 @@ export const STRIPE_PRICE_IDS: Record<StripeEnvironment, TierIds> = {
       month: 'price_1UFFVcCr9EksbtoDQ5DGIZwT',
       year: 'price_1UFFVcCr9EksbtoD8Se3s8YZ',
     },
+    premium: {
+      month: 'price_1Uoj2aCr9EksbtoDmhWpJCyM',
+      year: 'price_1Uoj2bCr9EksbtoDkijW74w9',
+    },
   },
   live: {
     essential: {
@@ -283,14 +353,18 @@ export const STRIPE_PRICE_IDS: Record<StripeEnvironment, TierIds> = {
       month: 'price_1UFwoKCbCW2ZJsWzW9eLs06J',
       year: 'price_1UFwoKCbCW2ZJsWzuJ2Slpz2',
     },
+    premium: {
+      month: 'price_1Uoj2ECbCW2ZJsWzWKCsgnn4',
+      year: 'price_1Uoj2JCbCW2ZJsWzD0u9sRfs',
+    },
   },
 };
 
-const findTierById = ({ ids, id }: { ids: TierIds; id: string | undefined }) => {
+const findTierById = ({ ids, id }: { ids: Partial<TierIds>; id: string | undefined }) => {
   if (!id) return null;
   for (const tier of BILLING_TIERS) {
     for (const billingCycle of Object.values(BILLING_CYCLES)) {
-      if (ids[tier][billingCycle] === id) return { tier, billingCycle };
+      if (ids[tier]?.[billingCycle] === id) return { tier, billingCycle };
     }
   }
   return null;
@@ -306,7 +380,7 @@ export const resolveTierByPriceId = ({
   findTierById({ ids: STRIPE_PRICE_IDS[env], id: priceId });
 
 /** One App Store subscription group, Plus ranked above Essential. Same ids in Sandbox and Production. */
-export const APPLE_PRODUCT_IDS: TierIds = {
+export const APPLE_PRODUCT_IDS: Record<AppleTier, Record<BillingCycle, string>> = {
   essential: {
     month: 'app.moneymatter.mobile.essential.month',
     year: 'app.moneymatter.mobile.essential.year',

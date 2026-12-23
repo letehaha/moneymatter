@@ -125,6 +125,7 @@ jobs:
           sentry-project: ${{ secrets.SENTRY_PROJECT }}
           sentry-release: ${{ needs.prepare.outputs.sha }}
           app-commit-hash: ${{ needs.prepare.outputs.sha }}
+          premium-on-sale: ${{ vars.VITE_PREMIUM_ON_SALE }}
           docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
           docker-hub-access-token: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
           image-tag: latest,sha-${{ needs.prepare.outputs.sha_short }},${{ steps.fe_version.outputs.tag }}

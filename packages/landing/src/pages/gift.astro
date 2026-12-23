@@ -15,7 +15,7 @@ import { useI18n } from '@/i18n';
 const { t, clientProps } = useI18n(Astro);
 
 const STEPS = [
-  { icon: 'credit-card', title: 'You pay once', text: '12 months of Essential or Plus. No renewal, no recurring charge.' },
+  { icon: 'credit-card', title: 'You pay once', text: '12 months of the plan you pick. No renewal, no recurring charge.' },
   { icon: 'mail', title: 'They get a private code by email', text: 'Right after payment, or on the date you pick.' },
   {
     icon: 'gift',
@@ -55,7 +55,7 @@ const FAQ = [
 <BaseLayout
   title={t('Gift a MoneyMatter Subscription | MoneyMatter')}
   description={t(
-    'Give someone 12 months of MoneyMatter Essential or Plus. You pay once, with no renewal, and they get a private code by email.',
+    'Give someone 12 months of a MoneyMatter plan. You pay once, with no renewal, and they get a private code by email.',
   )}
 >
   <LandingHeader />
@@ -65,7 +65,7 @@ const FAQ = [
         <p class="eyebrow">{t('Gift')}</p>
         <h1>{t('Give a year of MoneyMatter')}</h1>
         <p class="fp-intro">
-          {t('Pay once for 12 months of Essential or Plus. No renewal, no recurring charge, and no account needed to buy.')}
+          {t('Pay once for 12 months of the plan you pick. No renewal, no recurring charge, and no account needed to buy.')}
         </p>
       </div>
     </section>

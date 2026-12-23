@@ -9,7 +9,7 @@ import BrandLogo from './brand-logo.vue';
 import { toLogoDisplayProps, toLogoSelection } from './logo-selection';
 
 /** Tailwind sizing utilities this logo is laid out against. */
-export type GroupLogoSize = BankConnectionLogoSize | 'size-9';
+export type GroupLogoSize = Exclude<BankConnectionLogoSize, 'size-10'> | 'size-9';
 export type GroupLogoRounding = 'md' | 'lg';
 
 const ROUNDING_CLASS: Record<GroupLogoRounding, string> = {

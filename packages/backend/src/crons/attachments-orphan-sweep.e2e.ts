@@ -1,9 +1,10 @@
-import type { RecordId } from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, type RecordId } from '@bt/shared/types';
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { attachmentsOrphanSweepCron } from '@root/crons/attachments-orphan-sweep';
 import { deleteObject, listObjects, putObject, storageKey } from '@services/attachments/storage';
 import { PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
+import { VALID_MONOBANK_TOKEN } from '@tests/mocks/monobank/mock-api';
 import { v7 as uuidv7 } from 'uuid';
 
 /** The sweep has no HTTP surface, so this e2e invokes it directly. */
@@ -72,13 +73,21 @@ describe('Attachments orphan sweep', () => {
       helpers.updatePortfolio({ portfolioId: portfolio.id, payload: { logoImage: PNG_1X1_DATA_URL }, raw: true }),
       helpers.updateVentureDeal({ dealId: deal.id, payload: { logoImage: PNG_1X1_DATA_URL }, raw: true }),
     ]);
+    const { connectionId } = await helpers.bankDataProviders.connectProvider({
+      providerType: BANK_PROVIDER_TYPE.MONOBANK,
+      credentials: { apiToken: VALID_MONOBANK_TOKEN },
+      raw: true,
+    });
+    await helpers.bankDataProviders.updateConnectionDetails({ connectionId, logoImage: PNG_1X1_DATA_URL, raw: true });
+    const { connection } = await helpers.bankDataProviders.getConnectionDetails({ connectionId, raw: true });
+    expect(connection.logoImageId).not.toBeNull();
     await helpers.deletePortfolio({ portfolioId: portfolio.id, raw: true });
     await helpers.deleteVentureDeal({ dealId: deal.id, raw: true });
     await putObject({ key: `logos/${uuidv7()}`, body: PNG_BYTES, contentType: 'image/png' });
 
     const result = await attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0 });
 
-    expect(result).toEqual({ deleted: 1, scanned: 7 });
+    expect(result).toEqual({ deleted: 1, scanned: 8 });
     expect((await storedIds()).toSorted()).toEqual(
       [
         tracker.logoImageId,
@@ -87,6 +96,7 @@ describe('Attachments orphan sweep', () => {
         security.logoImageId,
         withPortfolioLogo.logoImageId,
         withDealLogo.logoImageId,
+        connection.logoImageId,
       ].toSorted(),
     );
   });

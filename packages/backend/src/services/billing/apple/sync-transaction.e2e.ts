@@ -208,21 +208,28 @@ describe('App Store purchase sync (POST /billing/apple/transactions)', () => {
     await helpers.sendBillingWebhook({
       payload: helpers.buildStripeSubscriptionEvent({
         userId,
-        priceId: STRIPE_PRICE_IDS.test.essential.month,
+        priceId: STRIPE_PRICE_IDS.test.premium.month,
       }),
     });
     const captureSpy = jest.spyOn(sentry, 'captureException');
     helpers.mockAppleStore();
 
-    const { entitlements } = await helpers.syncAppleTransaction({ raw: true });
+    const { entitlements } = await helpers.syncAppleTransaction({
+      raw: true,
+      headers: { 'x-app-platform': 'ios', 'x-app-build': 'dev' },
+    });
 
     expect(entitlements.subscriptions.map((s) => s.provider).toSorted()).toEqual(['apple', 'stripe']);
-    expect(entitlements.features.toSorted()).toEqual(PLAN_FEATURES.plus.toSorted());
+    expect(entitlements.subscriptions.find((s) => s.provider === 'stripe')!.tier).toBe(PLANS.plus);
+    expect(entitlements.features.toSorted()).toEqual(PLAN_FEATURES.premium.toSorted());
     expect(captureSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         context: expect.objectContaining({ liveStripeIds: ['sub_01test'] }),
       }),
     );
+
+    const web = await helpers.syncAppleTransaction({ raw: true });
+    expect(web.entitlements.subscriptions.find((s) => s.provider === 'stripe')!.tier).toBe(PLANS.premium);
   });
 
   it('records an early adopter buying the plan they own for life, and reports it', async () => {

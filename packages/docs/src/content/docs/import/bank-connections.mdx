@@ -46,7 +46,7 @@ Enable Banking doesn't offer an affordable ready-made connection, so you registe
 
 1. In the sidebar, open **Accounts** → **All accounts**.
 2. In the **Bank connections** section, click **Connect bank**.
-3. In **Add integration**, pick your region to narrow the list (**All**, **US & Canada**, **EU & UK**, **Ukraine**, **Poland** or **New Zealand**), then choose a provider. If you chose Enable Banking, follow [Connect with Enable Banking](#connect-with-enable-banking) instead. For Plaid, follow the [Plaid Sandbox walkthrough](#user-connect-a-sandbox-institution).
+3. In **Connect a bank**, pick your region to narrow the list (**All**, **US & Canada**, **EU & UK**, **Ukraine**, **Poland** or **New Zealand**), then choose a provider. If you chose Enable Banking, follow [Connect with Enable Banking](#connect-with-enable-banking) instead. For Plaid, follow the [Plaid Sandbox walkthrough](#user-connect-a-sandbox-institution).
 4. Paste your credentials and click **Connect**. Each form has a help link, such as **Where do I get an API token?**, with instructions for getting them.
 5. Choose the accounts to add, then click the button below the list (see [Choosing accounts](#choosing-accounts)).
 
@@ -56,7 +56,7 @@ You'll see "Transactions are syncing in the background". The accounts appear rig
 
 <Screenshot
   src="/screenshots/import/bank-add-integration.png"
-  alt="The Add Integration dialog with region filters at the top and the list of providers: Lunch Flow, SimpleFIN, Monobank, Enable Banking, Walutomat and Akahu."
+  alt="The Connect a bank dialog with region filters at the top and the list of providers: Lunch Flow, SimpleFIN, Monobank, Enable Banking, Walutomat and Akahu."
   hint="On a Plus or trial account, open /accounts and click Connect bank. Keep the All filter selected so all six providers show with their region, price and setup labels. Crop to the dialog."
 />
 
@@ -122,7 +122,7 @@ Availability requires `PLAID_ENV` to be `sandbox` or `production` and both insta
 Use Plaid's test institutions and test credentials, never real bank login details, in Sandbox. Ask your administrator to configure Sandbox first.
 
 1. Open **Accounts** → **All accounts**, then choose **Connect bank** under **Bank connections**.
-2. In **Add integration**, choose Plaid and open Plaid Link.
+2. In **Connect a bank**, choose Plaid and open Plaid Link.
 3. Select a Sandbox test institution and use the credentials from [Plaid's Sandbox documentation](https://plaid.com/docs/sandbox/). Complete the Link prompts and any simulated authorization, returning in the same tab.
 4. Back in MoneyMatter, select and map the returned accounts. Check the account and currency before confirming each mapping.
 5. Allow the initial sync to run, then check the connected accounts and transactions. Sandbox data is simulated, not evidence of a live-bank connection.
@@ -365,7 +365,7 @@ If your bank has accounts you didn't add at first, click **Connect remaining acc
 
 ### Edit a connection
 
-Click **Manage** → **Edit connection**, or the pencil next to the connection's name. Change the **Connection name**, add or change an **External URL (optional)**, such as your bank's website, and click **Save**. When the connection has an external URL, a link button next to its name opens it.
+Click **Manage** → **Edit connection**, or the pencil next to the connection's name. Change the **Connection name** or its logo (click the square next to the name), add or change an **External URL (optional)**, such as your bank's website, and click **Save**. When the connection has an external URL, a link button next to its name opens it.
 
 ## Reconnect a connection
 

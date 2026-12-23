@@ -19,6 +19,7 @@ import { Op, type Transaction } from 'sequelize';
 
 import { removePendingJobsForUser } from '../bank-data-providers/monobank/transaction-sync-queue';
 import { REDIS_KEYS as SYNC_REDIS_KEYS, clearAccountSyncStatus } from '../bank-data-providers/sync/sync-status-tracker';
+import { deleteManagedUserBeforeDestroy } from '../bank-data-providers/synci/managed-connection.service';
 import { withTransaction } from '../common/with-transaction';
 import { pruneUnusedCustomCurrencies } from '../currencies/prune-custom-currencies';
 import { clearRefAmountCache } from '../ref-amount-cache';
@@ -135,6 +136,8 @@ export const runUserDestroyLifecycle = async ({
   failureLogMessage,
 }: RunUserDestroyLifecycleArgs): Promise<boolean> => {
   try {
+    await deleteManagedUserBeforeDestroy({ userId });
+
     // 1. BullMQ pending sync jobs — waiting/delayed only. Active jobs hold their lock and
     //    finish on their own; they reference accountIds that may be gone by then, but the
     //    workers handle the missing-row case gracefully.

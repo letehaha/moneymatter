@@ -1,5 +1,7 @@
+import { isPremiumPlanned } from './plans';
+
 /** Plain text only: the same strings feed the FAQ section and the FAQPage JSON-LD. */
-export const FAQ_ITEMS: { question: string; answer: string }[] = [
+const ITEMS: { question: string; answer: string; premiumOnSaleAnswer?: string }[] = [
   {
     question: 'Is my data secure?',
     answer:
@@ -9,16 +11,22 @@ export const FAQ_ITEMS: { question: string; answer: string }[] = [
     question: 'Which banks are supported?',
     answer:
       'Thousands of banks in 30+ countries. LunchFlow and SimpleFIN connect banks across the US, Canada and Europe. Monobank covers Ukraine, Akahu covers New Zealand. You open an account with the provider and MoneyMatter syncs from it. Bank sync comes with the Plus plan. If your bank is missing, import CSV, OFX or statement files.',
+    premiumOnSaleAnswer:
+      'Thousands of banks in 30+ countries. On the Plus plan you open an account with a provider and MoneyMatter syncs from it. LunchFlow and SimpleFIN connect banks across the US, Canada and Europe. Monobank covers Ukraine, Akahu covers New Zealand. On the Premium plan we run the sync for banks in the EU and UK, so you skip the provider account. If your bank is missing, import CSV, OFX or statement files.',
   },
   {
     question: 'What happens after the 40-day trial?',
     answer:
       "You start without a card, so we can't charge you when the trial ends. Skip the subscription and your account turns read-only: you can sign in, view and export your data, or delete the account. We don't delete anything.",
+    premiumOnSaleAnswer:
+      "You start without a card, so we can't charge you when the trial ends. Skip the subscription and your account turns read-only: you can sign in, view and export your data, or delete the account. We don't delete anything. One extra does need a card: the optional 14-day trial of Premium bank sync. It renews as Premium unless you cancel it first.",
   },
   {
     question: "What's the difference between the plans?",
     answer:
       'Essential costs $30 a year. You get manual tracking, imports, budgets, investments, reports, backups, AI features on your own API key, the MCP server and 2 household seats. Plus costs $55 a year and adds bank sync, AI features on our key and 5 seats. Self-hosting is free and includes all of it.',
+    premiumOnSaleAnswer:
+      'Essential costs $30 a year. You get manual tracking, imports, budgets, investments, reports, backups, AI features on your own API key, the MCP server and 2 household seats. Plus costs $55 a year and adds bank sync through a provider you sign up with, AI features on our key and 5 seats. Premium costs $80 a year and adds bank sync we run for you: 2 banks in the EU or UK, with no API keys and no provider subscription. It also has a higher AI usage cap and 10 seats. Self-hosting is free and includes everything except the bank sync we run.',
   },
   {
     question: "Self-hosted or cloud, what's the difference?",
@@ -46,3 +54,13 @@ export const FAQ_ITEMS: { question: string; answer: string }[] = [
       'Stripe sells the subscription as merchant of record, so your card statement says "Link". Stripe adds VAT or sales tax at checkout. For a refund, email support@moneymatter.app within 14 days of your first payment. You get the full amount back, no questions asked.',
   },
 ];
+
+export const FAQ_ITEMS = ITEMS.map(({ question, answer, premiumOnSaleAnswer }) => ({
+  question,
+  answer: isPremiumPlanned ? answer : (premiumOnSaleAnswer ?? answer),
+}));
+
+/** Every answer that changes with the Premium sale flag, in both versions. */
+export const FLAGGED_FAQ_ANSWERS = ITEMS.flatMap(({ answer, premiumOnSaleAnswer }) =>
+  premiumOnSaleAnswer ? [answer, premiumOnSaleAnswer] : [],
+);

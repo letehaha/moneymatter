@@ -67,6 +67,7 @@ export const GIFT_FORM_STRINGS = [
   'Continue to payment',
   'Opening checkout…',
   'Price before tax. Promo codes can be applied at checkout.',
+  'Price before tax.',
   'Payment received',
   "We'll email the gift code to the recipient, right away or on the date you chose. You'll get a confirmation email too.",
   'Send another gift',

@@ -1,4 +1,4 @@
-import { type AIAllowance, type Entitlements, hasPaidPlus } from '@bt/shared/types';
+import { type AIAllowance, type Entitlements, hasPaidPlus, hasPaidPremium } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
 import { isPostHogEnabled, trackAiCapReached, trackAiUsageMonthEnd } from '@js/utils/posthog';
 import { redisClient } from '@root/redis-client';
@@ -14,9 +14,15 @@ export const monthOf = ({ now }: { now: Date }) => now.toISOString().slice(0, 7)
 
 const spendKey = ({ userId, month }: { userId: number | '*'; month: string }) => `ai-spend:${userId}:${month}`;
 
+const CAP_ENV_VARS: Record<AIAllowance['plan'], string> = {
+  premium: 'AI_MONTHLY_CAP_USD_PREMIUM',
+  plus: 'AI_MONTHLY_CAP_USD_PLUS',
+  trial: 'AI_MONTHLY_CAP_USD_TRIAL',
+};
+
 /** Unset means no cap, which is what self-hosters get. */
-const monthlyCapUsd = ({ paidPlus }: { paidPlus: boolean }): number | null => {
-  const envVar = paidPlus ? 'AI_MONTHLY_CAP_USD_PLUS' : 'AI_MONTHLY_CAP_USD_TRIAL';
+const monthlyCapUsd = ({ plan }: { plan: AIAllowance['plan'] }): number | null => {
+  const envVar = CAP_ENV_VARS[plan];
   const raw = process.env[envVar];
   if (!raw) return null;
 
@@ -32,8 +38,10 @@ const capFor = ({
 }: {
   entitlements: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
 }): { capUsd: number | null; plan: AIAllowance['plan'] } => {
-  const paidPlus = hasPaidPlus({ entitlements });
-  return { capUsd: monthlyCapUsd({ paidPlus }), plan: paidPlus ? 'plus' : 'trial' };
+  let plan: AIAllowance['plan'] = 'trial';
+  if (hasPaidPremium({ entitlements })) plan = 'premium';
+  else if (hasPaidPlus({ entitlements })) plan = 'plus';
+  return { capUsd: monthlyCapUsd({ plan }), plan };
 };
 
 const crosses = ({ capUsd, spentMicros, addedMicros }: { capUsd: number; spentMicros: number; addedMicros: number }) =>
@@ -54,8 +62,8 @@ const trackCapCrossing = async ({
   if (!isPostHogEnabled()) return;
 
   // Skips the entitlements lookup on every call that crosses neither plan's cap.
-  const anyCapCrossed = [false, true].some((paidPlus) => {
-    const capUsd = monthlyCapUsd({ paidPlus });
+  const anyCapCrossed = (Object.keys(CAP_ENV_VARS) as AIAllowance['plan'][]).some((plan) => {
+    const capUsd = monthlyCapUsd({ plan });
     return capUsd !== null && crosses({ capUsd, spentMicros, addedMicros });
   });
   if (!anyCapCrossed) return;

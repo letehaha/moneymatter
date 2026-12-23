@@ -29,31 +29,36 @@ describe('AI allowance', () => {
   useSelfHostWithoutServerAiKeys();
 
   describe('GET /user/settings/ai/features', () => {
-    it('reports no allowance when no cap is set', async () => {
+    it('reports no cap, the trial allowance, the Plus cap and the Premium cap (as Plus to iOS builds)', async () => {
       expect(await getAllowance()).toBeNull();
-    });
 
-    it('reports an untouched trial allowance that resets at the start of next UTC month', async () => {
       process.env.AI_MONTHLY_CAP_USD_TRIAL = '1';
       const now = new Date();
-
       expect(await getAllowance()).toEqual({
         usedPercent: 0,
         state: 'ok',
         plan: 'trial',
         resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString(),
       });
-    });
 
-    it('reads the Plus cap for a paid Plus user', async () => {
       await helpers.setUserBilling({ plan: PLANS.plus });
-      process.env.AI_MONTHLY_CAP_USD_TRIAL = '1';
-
       expect(await getAllowance()).toBeNull();
 
       process.env.AI_MONTHLY_CAP_USD_PLUS = '5';
-
       expect(await getAllowance()).toMatchObject({ usedPercent: 0, state: 'ok', plan: 'plus' });
+
+      await helpers.setUserBilling({ plan: PLANS.premium });
+      process.env.AI_MONTHLY_CAP_USD_PREMIUM = '10';
+      expect(await getAllowance()).toMatchObject({ state: 'ok', plan: 'premium' });
+
+      const ios = await helpers.getAiFeaturesStatus({
+        raw: true,
+        headers: { 'x-app-platform': 'ios', 'x-app-build': 'dev' },
+      });
+      expect(ios.aiAllowance).toMatchObject({ state: 'ok', plan: 'plus' });
+
+      delete process.env.AI_MONTHLY_CAP_USD_PREMIUM;
+      expect(await getAllowance()).toBeNull();
     });
   });
 

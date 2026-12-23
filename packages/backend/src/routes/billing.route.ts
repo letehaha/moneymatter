@@ -1,4 +1,5 @@
 import {
+  createBankTrialCheckout,
   createCheckout,
   createGiftCheckout,
   createGiftCheckoutSchema,
@@ -19,6 +20,8 @@ const router = Router();
 router.use(cloudOnly);
 
 router.post('/checkout', authenticateSession, blockDemoUsers, billingRateLimit, createCheckout);
+
+router.post('/bank-trial/checkout', authenticateSession, blockDemoUsers, billingRateLimit, createBankTrialCheckout);
 
 router.post('/lifetime/checkout', authenticateSession, blockDemoUsers, billingRateLimit, createLifetimeCheckout);
 

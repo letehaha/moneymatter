@@ -1,4 +1,4 @@
-import { FEATURES, PLANS } from '@bt/shared/types';
+import { FEATURES, PLANS, STRIPE_PRICE_IDS } from '@bt/shared/types';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as sendEmailModule from '@services/email/send-email';
 import * as helpers from '@tests/helpers';
@@ -101,6 +101,7 @@ describe('Stripe lifetime purchase (POST /webhooks/billing)', () => {
       helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, paymentStatus: 'unpaid' }),
       helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, metadata: {} }),
       helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, metadata: { lifetime_plan: 'gold' } }),
+      helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, metadata: { lifetime_plan: PLANS.premium } }),
     ]) {
       const res = await helpers.sendBillingWebhook({ payload });
       expect(res.body.outcome).toBe('ignored');
@@ -159,11 +160,18 @@ describe('Stripe lifetime purchase (POST /webhooks/billing)', () => {
     expect(sendSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('stops renewals of a running Stripe subscription', async () => {
+  it('stops renewals of a running Stripe subscription, but leaves a higher plan renewing', async () => {
     const calls = mockStripe();
     const { id } = await getUser();
     await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({ userId: id, subscriptionId: 'sub_running' }),
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId: id,
+        subscriptionId: 'sub_running',
+        priceId: STRIPE_PRICE_IDS.test.essential.month,
+      }),
+    });
+    await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({ userId: id, subscriptionId: 'sub_higher' }),
     });
 
     const res = await helpers.sendBillingWebhook({
