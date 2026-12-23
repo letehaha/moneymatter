@@ -17,6 +17,7 @@ import CtaSection from '@/components/cta-section.astro';
 import LandingFooter from '@/components/landing-footer.astro';
 
 import { FAQ_ITEMS } from '@/lib/faq';
+import { GITHUB_URL, REDDIT_URL } from '@/lib/github-api';
 import { PLANS } from '@/lib/plans';
 import { useI18n } from '@/i18n';
 
@@ -39,6 +40,14 @@ const homeUrl = new URL(url({ href: '/' }), Astro.site).href;
         "name": "MoneyMatter",
         "description": t("Open-source budget tracking app for personal finance management."),
         "inLanguage": locale
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://moneymatter.app/#organization",
+        "name": "MoneyMatter",
+        "url": "https://moneymatter.app/",
+        "logo": "https://moneymatter.app/img/logo.svg",
+        "sameAs": [GITHUB_URL, REDDIT_URL]
       },
       {
         "@type": "SoftwareApplication",

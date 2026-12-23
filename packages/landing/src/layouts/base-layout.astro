@@ -50,6 +50,16 @@ if (!noindex && (title.length < 30 || title.length > 60)) {
 const siteUrl = Astro.site?.origin || 'https://moneymatter.app';
 const canonicalUrl = new URL(url({ href: Astro.url.pathname }), siteUrl).href;
 const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  headline: title,
+  description,
+  url: canonicalUrl,
+  mainEntityOfPage: canonicalUrl,
+  inLanguage: locale,
+};
 ---
 
 <!doctype html>
@@ -112,6 +122,8 @@ const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}
     <meta name="twitter:image" content={fullOgImage} />
 
     <link rel="canonical" href={canonicalUrl} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
 
