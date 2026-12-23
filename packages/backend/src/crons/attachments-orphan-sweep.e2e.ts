@@ -87,7 +87,7 @@ describe('Attachments orphan sweep', () => {
 
     const result = await attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0 });
 
-    expect(result).toEqual({ deleted: 1, scanned: 7 });
+    expect(result).toEqual({ deleted: 1, scanned: 8 });
     expect((await storedIds()).toSorted()).toEqual(
       [
         tracker.logoImageId,
