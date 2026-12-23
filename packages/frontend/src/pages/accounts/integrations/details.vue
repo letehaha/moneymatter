@@ -1,6 +1,6 @@
 <template>
   <PageWrapper class="w-full max-w-5xl">
-    <IntegrationDetailsSkeleton v-if="isLoading" />
+    <IntegrationDetailsSkeleton v-if="isLoading || isCheckingVisit" />
 
     <ResourceNotFound
       v-else-if="isConnectionNotFound"
@@ -92,7 +92,10 @@
                 <PencilIcon class="size-4" />
                 {{ $t('pages.integrations.details.actions.renameButton') }}
               </DropdownMenuItem>
-              <DropdownMenuItem v-if="!isPlaidConnection" @select="isUpdateCredentialsDialogOpen = true">
+              <DropdownMenuItem
+                v-if="!isPlaidConnection && !managedSync"
+                @select="isUpdateCredentialsDialogOpen = true"
+              >
                 <KeyRoundIcon class="size-4" />
                 {{ $t('pages.integrations.authFailure.updateButton') }}
               </DropdownMenuItem>
@@ -215,7 +218,17 @@
             }}
           </p>
           <UiButton
-            v-if="isSynciConnection"
+            v-if="canOpenPortal"
+            variant="outline"
+            size="sm"
+            class="w-full @sm/connection:w-auto"
+            :disabled="isOpeningPortal"
+            @click="openPortal()"
+          >
+            {{ $t('pages.integrations.synci.renewConsentButton') }}
+          </UiButton>
+          <UiButton
+            v-else-if="isSynciConnection && !managedSync"
             as="a"
             :href="SYNCI_DASHBOARD_URL"
             target="_blank"
@@ -228,7 +241,7 @@
             <ExternalLinkIcon class="size-4" />
           </UiButton>
           <UiButton
-            v-else
+            v-else-if="!managedSync"
             variant="outline"
             size="sm"
             class="w-full @sm/connection:w-auto"
@@ -237,6 +250,14 @@
             {{ $t('pages.integrations.details.connectionValidity.reconnectButton') }}
           </UiButton>
         </div>
+
+        <ManagedSyncNotice
+          v-if="managedSync"
+          :managed-sync="managedSync"
+          :needs-reconnect="!!needsReconnect"
+          :is-opening-portal="isOpeningPortal"
+          @open-portal="openPortal()"
+        />
 
         <div
           v-if="isPlaidConnection && (needsReconnect || isConnectionNeedingReauth(connectionId))"
@@ -251,7 +272,10 @@
         <!-- Plaid reconnects only via Plaid Link. Enable Banking recovers via the consent strip's Reconnect: new keys don't reactivate it. -->
         <div
           v-if="
-            needsReconnect && !isPlaidConnection && connectionDetails.providerType !== BANK_PROVIDER_TYPE.ENABLE_BANKING
+            needsReconnect &&
+            !isPlaidConnection &&
+            !managedSync &&
+            connectionDetails.providerType !== BANK_PROVIDER_TYPE.ENABLE_BANKING
           "
           class="border-destructive/25 bg-destructive/5 text-destructive-text mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-sm"
         >
@@ -278,16 +302,28 @@
             </span>
           </div>
 
-          <UiButton
-            v-if="canSyncNow"
-            variant="ghost-primary"
-            size="sm"
-            :disabled="isSyncNowBusy"
-            @click="handleSyncNow"
-          >
-            <RefreshCwIcon :class="cn('size-4', isSyncNowBusy && 'animate-spin')" />
-            {{ $t('pages.integrations.details.connectedAccounts.syncNow') }}
-          </UiButton>
+          <div class="flex flex-wrap items-center gap-1">
+            <UiButton
+              v-if="canOpenPortal && connectionDetails.isActive"
+              variant="ghost-primary"
+              size="sm"
+              :disabled="isOpeningPortal"
+              @click="openPortal()"
+            >
+              <LandmarkIcon class="size-4" />
+              {{ $t('pages.integrations.managed.manageBanks') }}
+            </UiButton>
+            <UiButton
+              v-if="canSyncNow"
+              variant="ghost-primary"
+              size="sm"
+              :disabled="isSyncNowBusy"
+              @click="handleSyncNow"
+            >
+              <RefreshCwIcon :class="cn('size-4', isSyncNowBusy && 'animate-spin')" />
+              {{ $t('pages.integrations.details.connectedAccounts.syncNow') }}
+            </UiButton>
+          </div>
         </div>
 
         <ConnectionAccountsTable
@@ -375,6 +411,8 @@
       :provider-name="connectionDetails?.providerName ?? ''"
       :provider-type="connectionDetails?.providerType"
       :is-connecting="isSyncingAccounts"
+      :logo="storedLogo"
+      :setup-connection-id="isFirstImport ? connectionId : null"
       @connect="handleSyncSelectedAccounts"
     />
 
@@ -388,10 +426,12 @@
     <!-- Edit Connection Name Dialog -->
     <EditConnectionNameDialog
       v-model:open="isEditNameDialogOpen"
+      :connection-id="connectionId"
+      :logo="storedLogo"
       :provider-name="connectionDetails?.providerName || ''"
       :external-url="connectionDetails?.externalUrl ?? null"
       :is-saving="isSavingName"
-      @save="handleSaveConnectionName"
+      @save="updateNameMutation"
     />
 
     <!-- Reconnect Confirmation Dialog -->
@@ -406,6 +446,7 @@
 <script lang="ts" setup>
 import {
   SyncStatus,
+  discardEmptyConnection,
   disconnectProvider,
   getAvailableAccounts,
   reauthorizeConnection,
@@ -417,6 +458,7 @@ import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const'
 import { METAINFO_FROM_TYPE, SYNCI_DASHBOARD_URL } from '@/common/const/bank-providers';
 import InputField from '@/components/fields/input-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
+import { toLogoSelection } from '@/components/common/logo-selection';
 import BankConnectionLogo from '@/components/common/bank-connection-logo.vue';
 import ExternalUrlLinkButton from '@/components/common/external-url-link-button.vue';
 import BankProviderLogo from '@/components/common/bank-providers/bank-provider-logo.vue';
@@ -441,13 +483,19 @@ import { useFormatCurrency } from '@/composable/formatters';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useSyncStatus } from '@/composable/use-sync-status';
-import { ApiErrorResponseError, isNotFoundError } from '@/js/errors';
+import { ApiErrorResponseError, extractApiErrorMessage, isHandledByApiClient, isNotFoundError } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
 import { useAccountsStore } from '@/stores';
-import { BANK_PROVIDER_TYPE, DEACTIVATION_REASON, DEFAULT_BANK_SYNC_HOURS_UTC } from '@bt/shared/types';
+import {
+  BANK_PROVIDER_TYPE,
+  DEACTIVATION_REASON,
+  DEFAULT_BANK_SYNC_HOURS_UTC,
+  hasManagedAccess,
+} from '@bt/shared/types';
 import { API_ERROR_CODES } from '@bt/shared/types/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useEventListener } from '@vueuse/core';
 import { parseISO } from 'date-fns';
 import {
   ArrowLeftIcon,
@@ -455,6 +503,7 @@ import {
   EllipsisIcon,
   ExternalLinkIcon,
   KeyRoundIcon,
+  LandmarkIcon,
   PencilIcon,
   RefreshCwIcon,
   SearchXIcon,
@@ -466,11 +515,12 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import ConnectAccountsDialog from './components/connect-accounts-dialog.vue';
+import ConnectAccountsDialog, { type ConnectAccountsPayload } from './components/connect-accounts-dialog.vue';
 import ConnectionAccountsTable from './components/connection-accounts-table.vue';
 import DisconnectIntegrationDialog from './components/disconnect-integration-dialog.vue';
-import EditConnectionNameDialog from './components/edit-connection-name-dialog.vue';
+import EditConnectionNameDialog, { type ConnectionEdit } from './components/edit-connection-name-dialog.vue';
 import IntegrationDetailsSkeleton from './components/integration-details-skeleton.vue';
+import ManagedSyncNotice from './components/managed-sync-notice.vue';
 import ReconnectConfirmationDialog from './components/reconnect-confirmation-dialog.vue';
 import { buildProviderCredentials } from './utils/build-provider-credentials';
 
@@ -506,17 +556,91 @@ const {
   error,
 } = useBankConnectionDetails({ connectionId: connectionId, queryOptions: { retry: false } });
 
+const storedLogo = computed(() => (connectionDetails.value ? toLogoSelection(connectionDetails.value) : null));
+
+const isFailedVisit = ({ status }: { status: unknown }) => status === 'failed' || status === 'expired';
+
+const openAccountsDialogOrReport = ({ status }: { status: unknown }) => {
+  if (isFailedVisit({ status })) {
+    addErrorNotification(t('pages.integrations.managed.connectFailed'));
+  } else if (status !== 'cancelled') {
+    isFetchAccountsDialogOpen.value = true;
+  }
+};
+
+const {
+  mutate: checkVisit,
+  isPending: isCheckPending,
+  data: visitResult,
+} = useMutation({
+  mutationFn: (_: { status: unknown }) => discardEmptyConnection(connectionId.value),
+  onSuccess: async ({ removed }, { status }) => {
+    const hasFailed = isFailedVisit({ status });
+    if (hasFailed) addErrorNotification(t('pages.integrations.managed.connectFailed'));
+    if (!removed) {
+      isFetchAccountsDialogOpen.value = true;
+      return;
+    }
+    await router.replace({
+      name: ROUTES_NAMES.accounts,
+      query: { connect: 'bank', ...(!hasFailed && { status: 'not-connected' }) },
+    });
+    queryClient.removeQueries({ queryKey: [...VUE_QUERY_CACHE_KEYS.bankConnectionDetails] });
+    queryClient.invalidateQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.bankConnectionChange] });
+  },
+  onError: (_err, { status }) => openAccountsDialogOrReport({ status }),
+});
+
+/** Back from the managed portal with no accounts yet: only the server knows if a bank was connected. */
+const isUnverifiedVisit = computed(
+  () =>
+    route.query.connect === 'accounts' &&
+    route.query.status !== 'completed' &&
+    !!connectionDetails.value?.managedSync &&
+    connectionDetails.value.accounts.length === 0,
+);
+const isCheckingVisit = computed(() => isUnverifiedVisit.value || isCheckPending.value || !!visitResult.value?.removed);
+
 watch(
   [() => route.query.connect, () => connectionDetails.value?.id],
   ([intent, id]) => {
     if (intent !== 'accounts' || !id) return;
-    isFetchAccountsDialogOpen.value = true;
+    const { status } = route.query;
+    if (isUnverifiedVisit.value) checkVisit({ status });
+    else openAccountsDialogOrReport({ status });
     const query = { ...route.query };
-    delete query.connect;
+    for (const key of ['connect', 'status', 'reason', 'connection']) delete query[key];
     void router.replace({ query });
   },
   { immediate: true },
 );
+
+const managedSync = computed(() => connectionDetails.value?.managedSync ?? null);
+const canOpenPortal = computed(() => hasManagedAccess(managedSync.value?.access));
+/** `lastSyncAt` is first set by an import, so later ones never offer to rename a connection already in use. */
+const isFirstImport = computed(
+  () => !!managedSync.value && !connectionDetails.value?.lastSyncAt && !connectionDetails.value?.accounts.length,
+);
+
+const {
+  mutate: openPortal,
+  isPending: isPortalPending,
+  isSuccess: isPortalOpened,
+  reset: resetPortal,
+} = useMutation({
+  mutationFn: async () => {
+    window.location.href = (await reauthorizeConnection(connectionId.value)).authUrl;
+  },
+  onError: (err) => {
+    if (isHandledByApiClient({ error: err })) return;
+    addErrorNotification(err.message || t('pages.integrations.managed.openFailed'));
+  },
+});
+// The browser's back button can restore this page as it was left, with the buttons still disabled.
+useEventListener(window, 'pageshow', (event) => {
+  if (event.persisted) resetPortal();
+});
+const isOpeningPortal = computed(() => isPortalPending.value || isPortalOpened.value);
 
 const isConnectionNotFound = computed(() => isNotFoundError(error.value));
 
@@ -661,7 +785,9 @@ const {
 } = useQuery({
   queryKey: [...VUE_QUERY_CACHE_KEYS.bankAvailableExternalAccounts, connectionId],
   queryFn: () => getAvailableAccounts(connectionId.value),
-  enabled: computed(() => isFetchAccountsDialogOpen.value || !!connectionDetails.value?.isActive),
+  enabled: computed(
+    () => !isCheckingVisit.value && (isFetchAccountsDialogOpen.value || !!connectionDetails.value?.isActive),
+  ),
   retry: false,
   staleTime: 5 * 60 * 1000,
 });
@@ -688,7 +814,7 @@ const isPlaidConnection = computed(() => connectionDetails.value?.providerType =
 const isSynciConnection = computed(() => connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.SYNCI);
 
 const consentExpiredMessageKey = computed(() => {
-  if (isSynciConnection.value) return 'pages.integrations.synci.consentExpired';
+  if (isSynciConnection.value && !managedSync.value) return 'pages.integrations.synci.consentExpired';
   return 'pages.integrations.details.consentStrip.expired';
 });
 
@@ -752,13 +878,11 @@ const handleSyncNow = () => syncNowMutation();
 
 // Mutation for syncing selected accounts
 const { mutate: syncAccountsMutation, isPending: isSyncingAccounts } = useMutation({
-  mutationFn: ({
-    externalIds,
-    currencyOverrides,
-  }: {
-    externalIds: string[];
-    currencyOverrides: Record<string, string>;
-  }) => syncSelectedAccounts(connectionId.value, externalIds, currencyOverrides),
+  mutationFn: async ({ externalIds, currencyOverrides, identity }: ConnectAccountsPayload) => {
+    // Before the import, which names the new account group after the connection.
+    if (Object.keys(identity).length) await updateConnectionDetails(connectionId.value, identity);
+    return syncSelectedAccounts(connectionId.value, externalIds, currencyOverrides);
+  },
   onSuccess: () => {
     void watchSync();
     addSuccessNotification(t('pages.integrations.notifications.connectAccountsSuccess'));
@@ -780,6 +904,8 @@ const { mutate: syncAccountsMutation, isPending: isSyncingAccounts } = useMutati
     const message =
       err instanceof Error && err.message ? err.message : t('pages.integrations.notifications.connectAccountsFailed');
     addErrorNotification(message);
+    // The name and logo are saved before the import, so they may have changed even though it failed.
+    queryClient.invalidateQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.bankConnectionChange] });
   },
 });
 
@@ -799,22 +925,13 @@ const { mutate: disconnectMutation, isPending: isDisconnecting } = useMutation({
     });
     router.push({ name: ROUTES_NAMES.accounts });
   },
-  onError: () => {
-    addErrorNotification(t('pages.integrations.notifications.disconnectFailed'));
+  onError: (err) => {
+    addErrorNotification(extractApiErrorMessage(err) || t('pages.integrations.notifications.disconnectFailed'));
   },
 });
 
-// Mutation for updating connection name and external URL
 const { mutate: updateNameMutation, isPending: isSavingName } = useMutation({
-  mutationFn: ({
-    connectionId: connId,
-    providerName,
-    externalUrl,
-  }: {
-    connectionId: string;
-    providerName: string;
-    externalUrl: string | null;
-  }) => updateConnectionDetails(connId, { providerName, externalUrl }),
+  mutationFn: (details: ConnectionEdit) => updateConnectionDetails(connectionId.value, details),
   onSuccess: () => {
     addSuccessNotification(t('pages.integrations.notifications.updateNameSuccess'));
     queryClient.invalidateQueries({
@@ -863,17 +980,7 @@ const openReconnectDialog = () => {
   isReconnectDialogOpen.value = true;
 };
 
-const handleSaveConnectionName = ({
-  providerName,
-  externalUrl,
-}: {
-  providerName: string;
-  externalUrl: string | null;
-}) => {
-  updateNameMutation({ connectionId: connectionId.value, providerName, externalUrl });
-};
-
-const handleSyncSelectedAccounts = (payload: { externalIds: string[]; currencyOverrides: Record<string, string> }) => {
+const handleSyncSelectedAccounts = (payload: ConnectAccountsPayload) => {
   if (payload.externalIds.length === 0 || isSyncingAccounts.value) return;
   syncAccountsMutation(payload);
 };

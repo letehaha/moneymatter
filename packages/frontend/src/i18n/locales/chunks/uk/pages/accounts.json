@@ -32,6 +32,8 @@
     "noBanksConnected": "Банки ще не підключено — підключіть один, щоб автоматично синхронізувати баланси.",
     "reconnect": "Перепідключити",
     "manageConnection": "Керувати підключенням",
+    "managedBadge": "Кероване",
+    "managedHint": "Підключено через MoneyMatter без вашого власного облікового запису в провайдера",
     "accountsCount": "{count} рахунок | {count} рахунки | {count} рахунків",
     "inGroupSubtitle": "у {name}",
     "sort": {
@@ -49,7 +51,8 @@
     "status": {
       "active": "Активний",
       "expiringSoon": "Скоро закінчиться",
-      "expired": "Закінчився"
+      "expired": "Закінчився",
+      "stopped": "Не синхронізується"
     }
   }
 }

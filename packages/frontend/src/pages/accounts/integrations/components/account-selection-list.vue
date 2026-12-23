@@ -1,17 +1,25 @@
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex min-h-8 items-center justify-between gap-2">
-      <div class="flex items-baseline gap-1.5">
-        <span class="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
-          {{ $t('pages.integrations.common.availableLabel') }}
-        </span>
-        <span class="text-muted-foreground/70 text-xs font-medium tabular-nums">
-          {{ accounts.length }}
-        </span>
-      </div>
-      <UiButton v-if="accounts.length > 1" variant="ghost-primary" size="sm" @click="toggleAll">
-        {{ allSelected ? $t('pages.integrations.common.clearAll') : $t('pages.integrations.common.selectAll') }}
-      </UiButton>
+    <!-- The right padding lines the checkbox up with the ones in the rows. -->
+    <div class="flex min-h-8 items-center gap-2 pr-3.25 text-sm">
+      <span class="font-semibold">{{ $t('pages.integrations.common.accountsToAdd') }}</span>
+      <span class="text-muted-foreground tabular-nums">
+        {{ $t('pages.integrations.common.selectedCount', { selected: selectedIds.length, total: accounts.length }) }}
+      </span>
+      <label
+        v-if="accounts.length > 1"
+        :class="
+          cn('text-muted-foreground ml-auto flex items-center gap-3', disabled ? 'cursor-default' : 'cursor-pointer')
+        "
+      >
+        {{ $t('pages.integrations.common.selectAll') }}
+        <Checkbox
+          :model-value="allSelected || (selectedIds.length > 0 && 'indeterminate')"
+          :disabled="disabled"
+          class="size-5"
+          @update:model-value="toggleAll"
+        />
+      </label>
     </div>
 
     <AccountSelectionRow
@@ -20,7 +28,8 @@
       :account="account"
       :provider-type="providerType"
       :selected="selectedIds.includes(account.externalId)"
-      :meta="institutionNameOf(account)"
+      :disabled="disabled"
+      :meta="getMeta ? getMeta(account) : institutionNameOf(account)"
       :currency-override="currencyOverrides[account.externalId] ?? null"
       @toggle="toggleAccount(account.externalId)"
       @update:currency-override="(code) => setCurrencyOverride({ externalId: account.externalId, code })"
@@ -35,7 +44,8 @@
 
 <script lang="ts" setup>
 import type { AvailableAccount } from '@/api/bank-data-providers';
-import UiButton from '@/components/lib/ui/button/Button.vue';
+import { Checkbox } from '@/components/lib/ui/checkbox';
+import { cn } from '@/lib/utils';
 import type { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { TriangleAlertIcon } from '@lucide/vue';
 import { computed } from 'vue';
@@ -46,6 +56,9 @@ import AccountSelectionRow from './account-selection-row.vue';
 const props = defineProps<{
   accounts: AvailableAccount[];
   providerType?: BANK_PROVIDER_TYPE;
+  disabled?: boolean;
+  /** Second line of a row; the bank's name by default. */
+  getMeta?: (account: AvailableAccount) => string | null;
 }>();
 
 // Selected external IDs, two-way bound by the parent connector.

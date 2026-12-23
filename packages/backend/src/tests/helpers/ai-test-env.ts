@@ -5,6 +5,7 @@ const SERVER_AI_ENV_VARS = [
   'ANTHROPIC_API_KEY',
   'AI_MONTHLY_CAP_USD_PLUS',
   'AI_MONTHLY_CAP_USD_TRIAL',
+  'AI_MONTHLY_CAP_USD_PREMIUM',
 ] as const;
 
 /** The outbound URL guard rejects anything that is not a public internet host. */

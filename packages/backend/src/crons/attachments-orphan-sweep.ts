@@ -1,6 +1,7 @@
 import { FEATURES, STORED_BACKUP_MAX_AGE_DAYS } from '@bt/shared/types';
 import AccountGroups from '@models/accounts-groups/account-groups.model';
 import Accounts from '@models/accounts.model';
+import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import Goals from '@models/goals.model';
 import Portfolios from '@models/investments/portfolios.model';
 import Securities from '@models/investments/securities.model';
@@ -30,6 +31,7 @@ const LOGO_OWNER_MODELS: ModelStatic<Model>[] = [
   Trackers,
   Accounts,
   AccountGroups,
+  BankDataProviderConnections,
   Payees,
   Subscriptions,
   Goals,

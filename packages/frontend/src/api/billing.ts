@@ -12,6 +12,11 @@ export const createBillingCheckout = async ({
   return api.post('/billing/checkout', { tier, cycle }, { silent: true });
 };
 
+/** Stripe-hosted checkout that takes a card and starts the 14-day trial of managed bank sync. */
+export const createBankTrialCheckout = async ({ cycle }: { cycle: BillingCycle }): Promise<{ url: string }> => {
+  return api.post('/billing/bank-trial/checkout', { cycle });
+};
+
 /** One-time Stripe-hosted checkout for a tier kept for life. */
 export const createLifetimeCheckout = async ({ tier }: { tier: BillingTier }): Promise<{ url: string }> => {
   return api.post('/billing/lifetime/checkout', { tier }, { silent: true });

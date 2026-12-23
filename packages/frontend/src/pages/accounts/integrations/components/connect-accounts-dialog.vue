@@ -1,34 +1,22 @@
 <template>
   <ResponsiveDialog v-model:open="isOpen" dialog-content-class="max-w-xl">
-    <template #title>{{ $t('pages.integrations.details.fetchAccountsDialog.title') }}</template>
-    <template #description>
+    <template #title>{{
+      setupConnectionId
+        ? $t('pages.integrations.managed.finishTitle')
+        : $t('pages.integrations.details.fetchAccountsDialog.title')
+    }}</template>
+    <template v-if="!setupConnectionId" #description>
       {{ $t('pages.integrations.details.fetchAccountsDialog.description', { providerName }) }}
     </template>
 
     <div class="flex flex-col gap-4">
-      <Popover.Popover>
-        <Popover.PopoverTrigger class="text-primary-text flex cursor-pointer items-center gap-2 text-sm">
-          {{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsQuestion') }}
-          <InfoIcon class="size-4" />
-        </Popover.PopoverTrigger>
-        <Popover.PopoverContent class="max-w-[320px]">
-          <i18n-t
-            keypath="pages.integrations.details.fetchAccountsDialog.missingAccountsHint"
-            tag="p"
-            class="text-sm leading-6"
-          >
-            <template #section>
-              <strong>{{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsSectionName') }}</strong>
-            </template>
-            <template #button>
-              <strong>{{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsButtonName') }}</strong>
-            </template>
-          </i18n-t>
-          <p class="text-muted-foreground mt-2 text-sm">
-            {{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsPersist') }}
-          </p>
-        </Popover.PopoverContent>
-      </Popover.Popover>
+      <ConnectionIdentityFields
+        v-if="setupConnectionId"
+        v-model:name="connectionName"
+        v-model:logo="connectionLogo"
+        :connection-id="setupConnectionId"
+        :disabled="isConnecting"
+      />
 
       <div v-if="isLoading" class="flex flex-col gap-2" aria-hidden="true">
         <div v-for="i in 3" :key="i" class="bg-muted h-14.5 animate-pulse rounded-lg" />
@@ -46,39 +34,15 @@
       </p>
 
       <template v-else-if="accounts">
-        <div v-if="selectableAccounts.length" class="flex flex-col gap-2">
-          <div class="flex min-h-8 items-center justify-between gap-2">
-            <div class="flex items-baseline gap-1.5">
-              <span class="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
-                {{ $t('pages.integrations.common.availableLabel') }}
-              </span>
-              <span class="text-muted-foreground/70 text-xs font-medium tabular-nums">
-                {{ selectableAccounts.length }}
-              </span>
-            </div>
-            <UiButton variant="ghost-primary" size="sm" :disabled="isConnecting" @click="toggleAll">
-              {{ allSelected ? $t('pages.integrations.common.clearAll') : $t('pages.integrations.common.selectAll') }}
-            </UiButton>
-          </div>
-
-          <AccountSelectionRow
-            v-for="account in selectableAccounts"
-            :key="account.externalId"
-            :account="account"
-            :provider-type="providerType"
-            :selected="isSelected(account.externalId)"
-            :disabled="isConnecting"
-            :meta="secondaryMeta(account)"
-            :currency-override="currencyOverrides[account.externalId] ?? null"
-            @toggle="toggle(account.externalId)"
-            @update:currency-override="(code) => setCurrencyOverride({ externalId: account.externalId, code })"
-          />
-
-          <p v-if="missingCurrencyCount > 0" class="text-warning-text flex items-start gap-2 text-xs">
-            <TriangleAlertIcon class="mt-0.5 size-3.5 shrink-0" />
-            {{ $t('pages.integrations.common.currencyPicker.missingCount', missingCurrencyCount) }}
-          </p>
-        </div>
+        <AccountSelectionList
+          v-if="selectableAccounts.length"
+          v-model="selectedIds"
+          v-model:currency-overrides="currencyOverrides"
+          :accounts="selectableAccounts"
+          :provider-type="providerType"
+          :disabled="isConnecting"
+          :get-meta="secondaryMeta"
+        />
 
         <p v-else class="text-muted-foreground py-4 text-center text-sm">
           {{ $t('pages.integrations.details.fetchAccountsDialog.noAdditionalAccounts') }}
@@ -112,6 +76,32 @@
           </CollapsibleContent>
         </Collapsible>
       </template>
+
+      <Popover.Popover>
+        <Popover.PopoverTrigger
+          class="text-muted-foreground hover:text-foreground flex w-fit cursor-pointer items-center gap-2 text-sm"
+        >
+          {{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsQuestion') }}
+          <InfoIcon class="size-4" />
+        </Popover.PopoverTrigger>
+        <Popover.PopoverContent class="max-w-[320px]">
+          <i18n-t
+            keypath="pages.integrations.details.fetchAccountsDialog.missingAccountsHint"
+            tag="p"
+            class="text-sm leading-6"
+          >
+            <template #section>
+              <strong>{{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsSectionName') }}</strong>
+            </template>
+            <template #button>
+              <strong>{{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsButtonName') }}</strong>
+            </template>
+          </i18n-t>
+          <p class="text-muted-foreground mt-2 text-sm">
+            {{ $t('pages.integrations.details.fetchAccountsDialog.missingAccountsPersist') }}
+          </p>
+        </Popover.PopoverContent>
+      </Popover.Popover>
     </div>
 
     <template #footer="{ close }">
@@ -135,21 +125,31 @@
 
 <script lang="ts" setup>
 import type { AvailableAccount } from '@/api/bank-data-providers';
+import { type LogoSelection, logoSelectionKey, toLogoPatch } from '@/components/common/logo-selection';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import { useFormatCurrency } from '@/composable';
 import * as Popover from '@/components/lib/ui/popover';
 import { cn } from '@/lib/utils';
-import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
-import { ChevronRightIcon, InfoIcon, Loader2Icon, TriangleAlertIcon } from '@lucide/vue';
+import { BANK_PROVIDER_TYPE, type EntityLogoWritePayload } from '@bt/shared/types';
+import { ChevronRightIcon, InfoIcon, Loader2Icon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { formatIbanCompact, getAccountSecondaryMeta } from '../utils/account-visual';
-import { applyCurrencyOverride, countMissingCurrencySelections } from '../utils/currency-overrides';
-import AccountSelectionRow from './account-selection-row.vue';
+import { getSuggestedBank } from '../utils/suggested-bank';
+import { countMissingCurrencySelections } from '../utils/currency-overrides';
+import AccountSelectionList from './account-selection-list.vue';
 import AccountVisualChip from './account-visual-chip.vue';
+import ConnectionIdentityFields from './connection-identity-fields.vue';
+
+export interface ConnectAccountsPayload {
+  externalIds: string[];
+  currencyOverrides: Record<string, string>;
+  /** Only what differs from the saved name and logo. */
+  identity: { providerName?: string } & EntityLogoWritePayload;
+}
 
 const props = defineProps<{
   open: boolean;
@@ -158,13 +158,16 @@ const props = defineProps<{
   errorType: 'forbidden' | 'generic' | null;
   connectedExternalIds: Set<string>;
   providerName: string;
+  logo: LogoSelection | null;
   providerType: BANK_PROVIDER_TYPE | undefined;
   isConnecting: boolean;
+  /** Set on the first import of a managed connection, which also asks for its name and logo. */
+  setupConnectionId?: string | null;
 }>();
 
 const emit = defineEmits<{
   'update:open': [value: boolean];
-  connect: [payload: { externalIds: string[]; currencyOverrides: Record<string, string> }];
+  connect: [payload: ConnectAccountsPayload];
 }>();
 
 const { t } = useI18n();
@@ -174,27 +177,56 @@ const isOpen = computed({
   set: (value) => emit('update:open', value),
 });
 
+const suggestedBank = computed(() => getSuggestedBank({ accounts: props.accounts ?? [] }));
+
+const defaultName = computed(() => suggestedBank.value?.name ?? props.providerName);
+const connectionName = ref(defaultName.value);
+// The accounts, and the bank's name with them, load after the field appears, so typed text must survive.
+watch(defaultName, (name, previousName) => {
+  if (connectionName.value === previousName) connectionName.value = name;
+});
+
+const defaultLogo = computed((): LogoSelection | null => {
+  const domain = suggestedBank.value?.logoDomain;
+  return props.logo ?? (domain ? { kind: 'brand', domain } : null);
+});
+const connectionLogo = ref<LogoSelection | null>(defaultLogo.value);
+watch(defaultLogo, (logo, previousLogo) => {
+  if (logoSelectionKey({ selection: connectionLogo.value }) === logoSelectionKey({ selection: previousLogo })) {
+    connectionLogo.value = logo;
+  }
+});
+
+const getIdentity = () => {
+  if (!props.setupConnectionId) return {};
+  const name = connectionName.value.trim();
+  return {
+    ...(name && name !== props.providerName && { providerName: name }),
+    ...toLogoPatch({ selection: connectionLogo.value, stored: props.logo }),
+  };
+};
+
 const selectedIds = ref<string[]>([]);
 // externalId → user-picked currency for accounts listed without one (NO_CURRENCY_CODE).
 const currencyOverrides = ref<Record<string, string>>({});
 
-const setCurrencyOverride = ({ externalId, code }: { externalId: string; code: string | null }) => {
-  currencyOverrides.value = applyCurrencyOverride({ overrides: currencyOverrides.value, externalId, code });
-};
-
 // Selected no-currency accounts without a picked currency block the connect.
-const missingCurrencyCount = computed(() =>
-  countMissingCurrencySelections({
-    accounts: selectableAccounts.value,
-    selectedIds: selectedIds.value,
-    overrides: currencyOverrides.value,
-  }),
+const isMissingCurrencySelection = computed(
+  () =>
+    countMissingCurrencySelections({
+      accounts: selectableAccounts.value,
+      selectedIds: selectedIds.value,
+      overrides: currencyOverrides.value,
+    }) > 0,
 );
-const isMissingCurrencySelection = computed(() => missingCurrencyCount.value > 0);
 
 const emitConnect = () => {
   if (isMissingCurrencySelection.value) return;
-  emit('connect', { externalIds: selectedIds.value, currencyOverrides: currencyOverrides.value });
+  emit('connect', {
+    externalIds: selectedIds.value,
+    currencyOverrides: currencyOverrides.value,
+    identity: getIdentity(),
+  });
 };
 
 const selectableAccounts = computed(
@@ -203,24 +235,6 @@ const selectableAccounts = computed(
 const connectedAccounts = computed(
   () => props.accounts?.filter((account) => props.connectedExternalIds.has(account.externalId)) ?? [],
 );
-
-const isSelected = (externalId: string) => selectedIds.value.includes(externalId);
-
-const toggle = (externalId: string) => {
-  if (props.isConnecting) return;
-  selectedIds.value = isSelected(externalId)
-    ? selectedIds.value.filter((id) => id !== externalId)
-    : [...selectedIds.value, externalId];
-};
-
-const allSelected = computed(
-  () => selectableAccounts.value.length > 0 && selectedIds.value.length === selectableAccounts.value.length,
-);
-
-const toggleAll = () => {
-  if (props.isConnecting) return;
-  selectedIds.value = allSelected.value ? [] : selectableAccounts.value.map((account) => account.externalId);
-};
 
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 

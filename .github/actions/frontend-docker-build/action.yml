@@ -3,7 +3,8 @@ description: Build and optionally push the frontend Docker image
 
 # Deployment configuration (API origin, analytics keys, CSP hosts) is NOT a
 # build input: the image reads it from runtime env at container start. Inputs
-# here cover only build identity and the Sentry source-map upload.
+# here cover only build identity, build-time feature flags and the Sentry
+# source-map upload.
 inputs:
   sentry-auth-token:
     description: 'SENTRY_AUTH_TOKEN - Sentry auth token for source map upload'
@@ -25,6 +26,10 @@ inputs:
     description: 'VITE_APP_COMMIT_HASH - Git SHA baked into the bundle for stale-version detection (polled against /version.json)'
     required: false
     default: ''
+  premium-on-sale:
+    description: "VITE_PREMIUM_ON_SALE - 'true' lists Premium for sale on the landing; anything else keeps it a roadmap card"
+    required: false
+    default: 'false'
   docker-hub-username:
     description: 'DOCKER_HUB_USERNAME'
     required: false
@@ -99,6 +104,7 @@ runs:
         build-args: |
           VITE_SENTRY_RELEASE=${{ inputs.sentry-release }}
           VITE_APP_COMMIT_HASH=${{ inputs.app-commit-hash }}
+          VITE_PREMIUM_ON_SALE=${{ inputs.premium-on-sale }}
           SENTRY_AUTH_TOKEN=${{ inputs.sentry-auth-token }}
           SENTRY_ORG=${{ inputs.sentry-org }}
           SENTRY_PROJECT=${{ inputs.sentry-project }}

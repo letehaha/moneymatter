@@ -31,6 +31,7 @@ import type { updateUserPlan } from '@services/admin/user-plan.service';
 import * as appleClient from '@services/billing/apple/client';
 import type { syncAppleTransaction as syncAppleTransactionService } from '@services/billing/apple/sync-transaction.service';
 import crypto from 'crypto';
+import { HttpResponse, http } from 'msw';
 import Stripe from 'stripe';
 import request from 'supertest';
 
@@ -202,6 +203,30 @@ export function createBillingCheckout<R extends boolean | undefined = false>({
     method: 'post',
     url: '/billing/checkout',
     payload,
+    raw,
+  });
+}
+
+/** Captures the form body Stripe receives for the checkout session. */
+export const captureCheckoutParams = ({ url }: { url: string }) => {
+  const captured = { params: new URLSearchParams() };
+  global.mswMockServer.use(
+    http.post('https://api.stripe.com/v1/checkout/sessions', async ({ request: stripeRequest }) => {
+      captured.params = new URLSearchParams(await stripeRequest.text());
+      return HttpResponse.json({ id: 'cs_test', object: 'checkout.session', url });
+    }),
+  );
+  return captured;
+};
+
+export function createBankTrialCheckout<R extends boolean | undefined = false>({
+  cycle = 'month',
+  raw,
+}: { cycle?: string; raw?: R } = {}) {
+  return makeRequest<{ url: string }, R>({
+    method: 'post',
+    url: '/billing/bank-trial/checkout',
+    payload: { cycle },
     raw,
   });
 }
@@ -479,15 +504,18 @@ export async function arrangeAppleSubscription(state: Partial<AppleStoreState> =
 export function syncAppleTransaction<R extends boolean | undefined = false>({
   signedTransaction = 'signed-transaction',
   raw,
+  headers,
 }: {
   signedTransaction?: string;
   raw?: R;
+  headers?: Record<string, string>;
 } = {}) {
   return makeRequest<Awaited<ReturnType<typeof syncAppleTransactionService>>, R>({
     method: 'post',
     url: '/billing/apple/transactions',
     payload: { signedTransaction },
     raw,
+    headers,
   });
 }
 

@@ -3,7 +3,15 @@ import { BANK_PROVIDER_TYPE, type RecordId } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { parseProviderDate } from '@common/utils/date';
 import { t } from '@i18n/index';
-import { BadRequestError, CustomError, ForbiddenError, ValidationError } from '@js/errors';
+import {
+  BadRequestError,
+  CustomError,
+  ForbiddenError,
+  NotAllowedError,
+  NotFoundError,
+  ServiceUnavailableError,
+  ValidationError,
+} from '@js/errors';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
@@ -19,6 +27,8 @@ import { mergeAccountExternalData } from '../utils/merge-account-external-data';
 import { persistSyncedTransactions } from '../utils/persist-synced-transactions';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
 import { SynciApiClient } from './api-client';
+import { isManagedConnection } from './is-managed-connection';
+import { createManagedToken, deleteManagedUser, reauthorizeManagedSynci } from './managed-connection.service';
 import type { SynciApiAccount, SynciApiConnection, SynciCredentials, SynciMetadata } from './types';
 
 /** Banks book rows days late under earlier dates; `originalId` dedup absorbs the refetched overlap. */
@@ -26,6 +36,10 @@ const INCREMENTAL_OVERLAP_MS = 14 * 24 * 60 * 60 * 1000;
 
 const isSyncableAccount = ({ account }: { account: SynciApiAccount }): boolean =>
   account.live && account.account_category === 'BANK';
+
+/** Synci loads history newest first, one window of up to 90 days at a time, so older rows keep appearing for a while. */
+const isHistoryLoading = ({ account }: { account: SynciApiAccount }): boolean =>
+  !!account.transactions_backfill_cursor || account.transactions_last_synced_at === null;
 
 const baseAccountName = ({ account }: { account: SynciApiAccount }): string =>
   account.custom_name || account.display_name || account.name || '';
@@ -107,6 +121,9 @@ export class SynciProvider extends BaseBankDataProvider {
 
     const connection = await this.getConnection(connectionId);
     this.validateProviderType(connection);
+    if (isManagedConnection({ connection })) {
+      throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
+    }
 
     const apiKey = newCredentials.apiKey.trim();
     if (!(await this.validateCredentials({ apiKey }))) {
@@ -118,14 +135,52 @@ export class SynciProvider extends BaseBankDataProvider {
     await connection.save();
   }
 
-  async fetchAccounts(connectionId: string): Promise<ProviderAccount[]> {
-    const { apiKey } = await this.getValidatedCredentials(connectionId);
-    const apiClient = new SynciApiClient(apiKey);
+  /** Portal link where the user adds, renews and removes banks. Managed connections only. */
+  async reauthorize(connectionId: string): Promise<string> {
+    return reauthorizeManagedSynci({ connection: await this.getConnection(connectionId) });
+  }
 
-    const [accounts, connections] = await this.withAuthTracking({
-      connectionId,
-      request: () => Promise.all([apiClient.getAccounts(), apiClient.getConnections()]),
-    });
+  async disconnect(connectionId: string): Promise<void> {
+    const connection = await this.getConnection(connectionId);
+    if (isManagedConnection({ connection })) await deleteManagedUser({ connection });
+    await super.disconnect(connectionId);
+  }
+
+  /** Only the user's own token counts auth failures: replacing a rejected managed one is our job, not theirs. */
+  private async openClient({ connection }: { connection: BankDataProviderConnections }): Promise<{
+    apiClient: SynciApiClient;
+    request: <T>(run: () => Promise<T>) => Promise<T>;
+  }> {
+    if (isManagedConnection({ connection })) {
+      return {
+        apiClient: new SynciApiClient(await createManagedToken({ connection })),
+        request: (run) => run().catch((error) => this.rethrowForManagedUser({ error })),
+      };
+    }
+    const { apiKey } = this.getValidatedCredentials({ connection });
+    return {
+      apiClient: new SynciApiClient(apiKey),
+      request: (run) => this.withAuthTracking({ connectionId: connection.id, request: run }),
+    };
+  }
+
+  /** The API client's messages send the user to their own Synci account and token, which a managed user doesn't have. */
+  private rethrowForManagedUser({ error }: { error: unknown }): never {
+    if (error instanceof NotFoundError) {
+      throw new NotFoundError({ message: t({ key: 'bankDataProviders.synci.managedAccountNotShared' }) });
+    }
+    if (error instanceof ForbiddenError) {
+      throw new ServiceUnavailableError({ message: t({ key: 'bankDataProviders.synci.managedUnavailable' }) });
+    }
+    throw error;
+  }
+
+  async fetchAccounts(connectionId: string): Promise<ProviderAccount[]> {
+    const { apiClient, request } = await this.openClient({ connection: await this.getConnection(connectionId) });
+
+    const [accounts, connections] = await request(() =>
+      Promise.all([apiClient.getAccounts(), apiClient.getConnections()]),
+    );
 
     const connectionsById = new Map(connections.map((c) => [String(c.id), c]));
     // The connector has no currency picker, so a currency-less account would fail the whole import.
@@ -205,24 +260,22 @@ export class SynciProvider extends BaseBankDataProvider {
           throw new BadRequestError({ message: t({ key: 'bankDataProviders.synci.accountNoExternalId' }) });
         }
 
-        const { apiKey } = await this.getValidatedCredentials(connectionId);
-        const apiClient = new SynciApiClient(apiKey);
+        const { apiClient, request } = await this.openClient({ connection });
         const externalId = account.externalId;
+
+        // Read before the rows: once this says the history is complete, the fetch below holds all of it.
+        const synciAccount = await request(() => apiClient.getAccount({ accountId: externalId }));
+        const historyLoading = isHistoryLoading({ account: synciAccount });
+        const wasHistoryLoading = account.externalData?.synciHistoryLoading === true;
 
         // No anchor means a backfill: fetch the whole feed and don't consume plans.
         const anchor = await findSyncAnchor({ account, to: new Date() });
-        const bookedAfter = anchor
-          ? new Date(anchor.getTime() - INCREMENTAL_OVERLAP_MS).toISOString().slice(0, 10)
-          : undefined;
+        const bookedAfter =
+          anchor && !historyLoading && !wasHistoryLoading
+            ? new Date(anchor.getTime() - INCREMENTAL_OVERLAP_MS).toISOString().slice(0, 10)
+            : undefined;
 
-        const [synciAccount, fetched] = await this.withAuthTracking({
-          connectionId,
-          request: () =>
-            Promise.all([
-              apiClient.getAccount({ accountId: externalId }),
-              apiClient.getTransactions({ accountId: externalId, bookedAfter }),
-            ]),
-        });
+        const fetched = await request(() => apiClient.getTransactions({ accountId: externalId, bookedAfter }));
 
         await this.refreshConsentExpiry({
           connectionId,
@@ -303,6 +356,13 @@ export class SynciProvider extends BaseBankDataProvider {
           logger.info(
             `[Synci] Sync: ${counters.createdTransactionIds.length} transactions created, ${counters.mergedIntoPlannedCount} planned confirmed, ${counters.skippedPreLinkCount} pre-link rows skipped for account ${account.id}`,
           );
+        }
+
+        if (historyLoading !== wasHistoryLoading) {
+          await mergeAccountExternalData({
+            accountId: account.id,
+            patch: { synciHistoryLoading: historyLoading || undefined },
+          });
         }
 
         const { balance } = readBalances({ account: synciAccount });
@@ -388,8 +448,8 @@ export class SynciProvider extends BaseBankDataProvider {
     return typeof apiKey === 'string' && apiKey.trim().length > 0;
   }
 
-  private async getValidatedCredentials(connectionId: string): Promise<SynciCredentials> {
-    const credentials = await this.getDecryptedCredentials(connectionId);
+  private getValidatedCredentials({ connection }: { connection: BankDataProviderConnections }): SynciCredentials {
+    const credentials = connection.getDecryptedCredentials();
     if (!this.isValidCredentials(credentials)) {
       throw new ValidationError({ message: t({ key: 'bankDataProviders.synci.invalidCredentialsFormat' }) });
     }

@@ -252,11 +252,15 @@ export async function listAiConnectionModels<R extends boolean | undefined = und
 
 // AI Feature configuration helpers
 
-export async function getAiFeaturesStatus<R extends boolean | undefined = undefined>({ raw }: { raw?: R } = {}) {
+export async function getAiFeaturesStatus<R extends boolean | undefined = undefined>({
+  raw,
+  headers,
+}: { raw?: R; headers?: Record<string, string> } = {}) {
   return makeRequest<AIFeaturesStatusResponse, R>({
     method: 'get',
     url: '/user/settings/ai/features',
     raw,
+    headers,
   });
 }
 

@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: November 17, 2026
+Last updated: December 22, 2026
 
 ## 1. Acceptance of Terms
 
@@ -24,10 +24,13 @@ You agree not to:
 
 If you choose to connect your bank accounts, you acknowledge that:
 
-- You are providing your own API credentials or authorizing access through OAuth
-- We act as an intermediary and are not responsible for bank API availability
+- You connect either with your own bank data provider, using your API credentials or authorizing access through OAuth, or with managed bank sync, where we arrange the connection through Synci
+- We receive data from every account you connect, including accounts you connect later
+- When you use your own provider, we act as an intermediary. In both cases, we are not responsible for the availability of bank or provider APIs
 - Bank connections may require periodic re-authorization
 - Transaction data accuracy depends on the information provided by your bank
+
+Our [Privacy Policy](https://moneymatter.app/privacy-policy) explains who handles your data when you use managed bank sync, and what happens when it ends.
 
 ## 5. Data and Content
 
@@ -45,6 +48,8 @@ Self-hosting MoneyMatter is free under the open source license above. Using our 
 
 **Trial.** New accounts get a 40-day trial with no payment method required. One trial per person; deleting and re-creating an account does not restart it. Backup restore is not available during the trial; backup export and data export are. When the trial ends without a subscription, your account becomes read-only: you can still sign in, view your data, export it and delete your account, but you cannot add or change data until you subscribe.
 
+**Managed bank sync trial.** During the 40-day trial you can try managed bank sync with one bank for 14 days, once. It is a Premium subscription with a free period, so it needs a payment method. If you don't cancel before the 14 days end, Premium renews at the monthly or yearly price you chose at the start. If you cancel, or the payment fails, we disconnect your bank.
+
 **Plans and prices.** Current plans, what each includes and their prices are listed on the pricing section of our website. Prices are shown without tax; the tax that applies in your country is added at checkout. In the iOS app, the App Store shows the price for your region before you confirm, and it may differ from our website. We may change prices with at least 30 days' notice; a change applies from your next renewal after the notice. App Store price changes also follow Apple's rules.
 
 **Merchant of record.** Purchases on the web are processed by Stripe under Stripe Managed Payments. Stripe is the seller of record for your purchase: it collects payment and applicable taxes, issues receipts, and handles refunds, chargebacks and payment support. Your purchase is also subject to the terms Stripe shows you at checkout. Purchases in the iOS app are made through Apple In-App Purchase. Apple is the seller of record: it collects payment and applicable taxes, issues receipts, and handles refunds and payment support, and your purchase is also subject to [Apple's Media Services Terms](https://www.apple.com/legal/internet-services/itunes/). We never see or store your card details.
@@ -57,7 +62,7 @@ Self-hosting MoneyMatter is free under the open source license above. Using our 
 
 **Lifetime access.** We may offer a plan for a one-time web payment instead of a subscription. It is not renewed or charged again. It includes the features that the plan had on the purchase date, for as long as we run the hosted Service, together with bug fixes and improvements to those features. We may also include features added to the plan later, but we do not promise to. An improvement makes an existing feature work better or cover more cases, for example a new import format for transactions; a new feature does something the plan could not do before, for example a new kind of report. Lifetime access is personal to the account and cannot be transferred or exchanged for money. Deleting the account ends it without a refund. We may withdraw it for a material or repeated violation of these Terms. If we discontinue the hosted Service, we will tell you at least 90 days in advance, so you can export your data and keep using MoneyMatter by self-hosting it.
 
-**Early Adopter plan.** Accounts that were active before paid plans launched may be granted the Early Adopter plan free of charge. It includes the features that existed in the Essential and Plus plans on the launch date, for the lifetime of the Service, together with bug fixes and improvements to those features. Features added after the launch date, and features that cost us money per user to run, belong to the paid plans; Early Adopter accounts get 50% off any paid plan bought on the web for as long as they keep it. The grant is personal to the account, cannot be transferred or exchanged for money, and may be withdrawn for violation of these Terms.
+**Early Adopter plan.** Accounts that were active before paid plans launched may be granted the Early Adopter plan free of charge. It includes the features that existed in the Essential and Plus plans on the launch date, for the lifetime of the Service, together with bug fixes and improvements to those features. Features added after the launch date, and features that cost us money per user to run, belong to the paid plans; Early Adopter accounts get 50% off the Essential and Plus plans bought on the web for as long as they keep it. The grant is personal to the account, cannot be transferred or exchanged for money, and may be withdrawn for violation of these Terms.
 
 **Changes to features.** We may add, change or remove features of a plan. If we remove a feature you are paying for, you may cancel and request a refund for the unused part of the current period through Stripe, or through Apple for an App Store subscription. We do not remove features included in lifetime access, except where a feature depends on a third party that stops providing it.
 
@@ -84,5 +89,7 @@ We may terminate or suspend your account at any time for violation of these term
 We may update these Terms of Service from time to time. Continued use of the Service after changes constitutes acceptance of the new terms. We will notify users of significant changes.
 
 ## 13. Contact
+
+MoneyMatter is operated by Dmytro Svyrydenko, a sole proprietorship registered in Poland (NIP 8993005023), at Tadeusza Kościuszki 130B, 50-439 Wrocław, Poland.
 
 For questions about these Terms, please open an issue on our [GitHub repository](https://github.com/letehaha/moneymatter/issues).

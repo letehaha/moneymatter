@@ -2,11 +2,13 @@ import {
   BILLING_PROVIDERS,
   BillingCycle,
   BillingTier,
+  MANAGED_SYNC_TRIAL_DAYS,
   PLANS,
   Plan,
   STRIPE_PRICE_IDS,
   type StripeEnvironment,
   getActivePromotion,
+  isDiscountableTier,
   isEntitledSubscription,
   isTerminalStripeStatus,
   isTerminalSubscription,
@@ -16,18 +18,20 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { captureException } from '@js/utils/sentry';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
-import { PLAN_BILLING_URL } from '@root/config';
+import { FRONTEND_BASE_URL, PLAN_BILLING_URL } from '@root/config';
+import { getManagedSyncOffer } from '@services/bank-data-providers/synci/managed-access';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 
-import { LIFETIME_PLAN_KEY } from './lifetime-purchase.service';
+import { LIFETIME_PLAN_KEY, assertNoHigherStripeRenewal } from './lifetime-purchase.service';
+import { assertTierOnSale } from './premium-sale';
 import { getStripeClient, getStripeEnv } from './stripe/client';
 
 const OWNED_FOR_LIFE = 'You already own this plan for life.';
 const ALREADY_SUBSCRIBED = 'Already subscribed. Use the billing portal to change the plan.';
 export const MANAGED_BY_APP_STORE =
   'Your subscription is billed through the App Store. Manage it in your Apple ID settings.';
-/** Created by hand under this fixed id in both Stripe modes, so no per-mode map. */
-const EARLY_ADOPTER_COUPON_ID = 'early_adopter_50';
+/** Created by hand under this fixed id in both Stripe modes; it applies only to Essential, Essential Lifetime and Plus. */
+const EARLY_ADOPTER_COUPON_ID = 'early_adopter_50_plans';
 /** One-time prices; a tier missing here is not sold for life. */
 export const STRIPE_LIFETIME_PRICE_IDS: Record<StripeEnvironment, Partial<Record<BillingTier, string>>> = {
   test: { essential: 'price_1UnQdfCr9EksbtoDNgKFb19g' },
@@ -49,7 +53,7 @@ const stripeCustomerParams = async ({
   return {};
 };
 
-/** Coupons never stack: the early-adopter half price outranks any sale. */
+/** Coupons never stack: the early-adopter half price outranks any sale. Premium takes neither. */
 const pickCouponId = ({
   plan,
   tier,
@@ -60,10 +64,12 @@ const pickCouponId = ({
   tier: BillingTier;
   cycle: BillingCycle;
   now: Date;
-}): string | null =>
-  plan === PLANS.early_adopter
+}): string | null => {
+  if (!isDiscountableTier({ tier })) return null;
+  return plan === PLANS.early_adopter
     ? EARLY_ADOPTER_COUPON_ID
     : (getActivePromotion({ now, tier, cycle })?.stripeCouponId ?? null);
+};
 
 /**
  * Stripe-hosted checkout with Managed Payments: Stripe is the merchant of record,
@@ -75,14 +81,17 @@ export async function createCheckoutSession({
   lifetimePlan,
   tier,
   cycle,
+  freeTrial,
 }: {
   userId: number;
   plan: Plan | null;
   lifetimePlan: BillingTier | null;
   tier: BillingTier;
   cycle: BillingCycle;
+  freeTrial?: { days: number; successUrl: string; cancelUrl: string };
 }): Promise<{ url: string }> {
-  // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life.
+  assertTierOnSale({ tier });
+  // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life except Premium.
   if (ownsTierForLife({ plans: [plan, lifetimePlan], tier })) {
     throw new ValidationError({ message: OWNED_FOR_LIFE });
   }
@@ -134,16 +143,59 @@ export async function createCheckoutSession({
     line_items: [{ price: priceId, quantity: 1 }],
     managed_payments: { enabled: true },
     client_reference_id: String(userId),
-    subscription_data: { metadata: { userId: String(userId) } },
+    subscription_data: {
+      metadata: { userId: String(userId) },
+      ...(freeTrial && { trial_period_days: freeTrial.days }),
+    },
+    ...(freeTrial && {
+      payment_method_collection: 'always' as const,
+      // The shortest Stripe allows, with a minute to spare: a page left open must not start a second trial later.
+      expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+    }),
     ...customerParams,
     // Stripe rejects a session that carries both `discounts` and `allow_promotion_codes`.
-    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
-    success_url: `${PLAN_BILLING_URL}?checkout=success`,
-    cancel_url: PLAN_BILLING_URL,
+    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: isDiscountableTier({ tier }) }),
+    success_url: freeTrial?.successUrl ?? `${PLAN_BILLING_URL}?checkout=success`,
+    cancel_url: freeTrial?.cancelUrl ?? PLAN_BILLING_URL,
   });
 
   if (!session.url) throw new Error(`Stripe checkout session ${session.id} has no url`);
   return { url: session.url };
+}
+
+/**
+ * The one-time trial of managed bank sync: Premium, free for its first days, with a card up front.
+ * Every connected bank costs us money, so the card is what keeps fake signups out.
+ */
+export async function createBankTrialCheckoutSession({
+  userId,
+  plan,
+  lifetimePlan,
+  cycle,
+}: {
+  userId: number;
+  plan: Plan | null;
+  lifetimePlan: BillingTier | null;
+  cycle: BillingCycle;
+}): Promise<{ url: string }> {
+  const offer = await getManagedSyncOffer({ userId });
+  if (offer?.access !== 'trial_available') {
+    throw new ValidationError({ message: t({ key: 'billing.bankTrialUnavailable' }) });
+  }
+
+  const returnUrl = `${FRONTEND_BASE_URL}/accounts?connect=bank`;
+  return createCheckoutSession({
+    userId,
+    plan,
+    lifetimePlan,
+    tier: PLANS.premium,
+    cycle,
+    freeTrial: {
+      days: MANAGED_SYNC_TRIAL_DAYS,
+      successUrl: `${returnUrl}&checkout=success`,
+      cancelUrl: returnUrl,
+    },
+  });
 }
 
 /** One payment for a tier kept for life; the webhook grants it from the session's metadata. */
@@ -167,13 +219,14 @@ export async function createLifetimeCheckoutSession({
 
   const subscriptions = await BillingSubscriptions.findAll({
     where: { userId },
-    attributes: ['provider', 'externalCustomerId', 'status', 'currentPeriodEndsAt'],
+    attributes: ['provider', 'externalCustomerId', 'status', 'currentPeriodEndsAt', 'tier', 'scheduledChange'],
     order: [['createdAt', 'DESC']],
   });
   // The grant cancels Stripe renewals only; an App Store subscription would keep charging.
   if (subscriptions.some((s) => s.provider === BILLING_PROVIDERS.apple && isEntitledSubscription(s))) {
     throw new ValidationError({ message: MANAGED_BY_APP_STORE });
   }
+  assertNoHigherStripeRenewal({ subscriptions, tier });
   const customerId = subscriptions.find((s) => s.provider === BILLING_PROVIDERS.stripe)?.externalCustomerId;
 
   const session = await getStripeClient().checkout.sessions.create({

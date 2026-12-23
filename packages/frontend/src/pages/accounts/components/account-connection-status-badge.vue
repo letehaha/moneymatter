@@ -25,7 +25,7 @@ const props = defineProps<{
 const { t } = useI18n();
 
 // Expired/reauth link to the connection so the user can fix it; expiring-soon
-// links too so they can re-consent ahead of time. Active is informational only.
+// links too so they can re-consent ahead of time, and stopped to explain why. Active is informational only.
 // With no connectionId the badge is a plain, non-linking pill.
 const isActionable = computed(() => props.kind !== 'active' && props.connectionId != null);
 
@@ -34,6 +34,7 @@ const variant = computed(() => {
     case 'active':
       return 'success' as const;
     case 'expiring-soon':
+    case 'stopped':
       return 'warning' as const;
     default:
       return 'destructive' as const;
@@ -50,6 +51,8 @@ const label = computed(() => {
       return t('accounts.status.expired');
     case 'reauth':
       return t('accounts.reconnect');
+    case 'stopped':
+      return t('accounts.status.stopped');
     default:
       return '';
   }

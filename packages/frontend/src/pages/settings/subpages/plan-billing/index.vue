@@ -170,7 +170,11 @@
               {{ $t(`settings.planBilling.tiers.${card.tier}.name`) }}
             </h3>
             <p class="text-muted-foreground mt-0.5 min-h-[2lh] text-sm">
-              {{ $t(`settings.planBilling.tiers.${card.tier}.tagline`) }}
+              {{
+                card.tier === 'premium' && !card.comingSoon
+                  ? $t('settings.planBilling.tiers.premium.taglineOnSale')
+                  : $t(`settings.planBilling.tiers.${card.tier}.tagline`)
+              }}
             </p>
           </div>
 
@@ -336,6 +340,7 @@ import {
   DISPLAY_PRICES,
   FEATURE_KEYS,
   MAX_YEARLY_SAVINGS_PERCENT,
+  formatUsd,
   liveSubscription,
   yearlySavings,
 } from '@/common/const/billing';
@@ -355,16 +360,16 @@ import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
-import { API_ERROR_CODES, BILLING_CYCLES, type BillingCycle, type BillingTier } from '@bt/shared/types';
+import { API_ERROR_CODES, BILLING_CYCLES, type BillingCycle, type BillingTier, hasPaidPremium } from '@bt/shared/types';
 import { CheckIcon, ClockIcon, InfinityIcon, LoaderCircleIcon, TagIcon } from '@lucide/vue';
-import { useNow } from '@vueuse/core';
+import { useNow, whenever } from '@vueuse/core';
 import { isFuture } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import { type PendingCheckout, type Translate, buildPlanBillingView, formatUsd } from './view-model';
+import { type PendingCheckout, type Translate, buildPlanBillingView } from './view-model';
 
 const CHECKOUT_POLL_INTERVAL_MS = 2000;
 const CHECKOUT_POLL_ATTEMPTS = 15;
@@ -375,7 +380,7 @@ const route = useRoute();
 const router = useRouter();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 const userStore = useUserStore();
-const { entitlements, trialDaysLeft } = storeToRefs(userStore);
+const { entitlements, trialDaysLeft, premiumOnSale } = storeToRefs(userStore);
 
 const opening = ref<BillingTier | 'portal' | 'lifetime' | null>(null);
 const checkoutReturn = route.query.checkout;
@@ -406,6 +411,7 @@ const formatDate = (iso: string) => format(iso, 'MMM d, yyyy');
 const view = computed(() =>
   buildPlanBillingView({
     entitlements: entitlements.value,
+    premiumOnSale: premiumOnSale.value,
     selectedCycle: selectedCycle.value,
     pendingCheckout: pendingCheckout.value,
     activationOutcome: activationOutcome.value,
@@ -415,6 +421,26 @@ const view = computed(() =>
     now: now.value,
   }),
 );
+
+// Someone back from paying is not looking at the offer.
+if (!pendingCheckout.value) {
+  whenever(
+    () =>
+      view.value.premiumAvailable &&
+      entitlements.value &&
+      !hasPaidPremium({ entitlements: entitlements.value }) &&
+      entitlements.value,
+    (current) =>
+      trackAnalyticsEvent({
+        event: 'premium_viewed',
+        properties: {
+          location: 'plan_billing',
+          plan: liveSubscription({ entitlements: current })?.tier ?? current.plan,
+        },
+      }),
+    { immediate: true, once: true },
+  );
+}
 
 const cycleItems = computed(() =>
   Object.values(BILLING_CYCLES).map((cycle) => ({
@@ -441,9 +467,13 @@ const cards = computed(() => [
   {
     tier: 'premium' as const,
     featureKeys: FEATURE_KEYS.premium,
-    prices: null,
-    view: null,
-    comingSoon: true,
+    ...(view.value.premiumAvailable
+      ? {
+          prices: DISPLAY_PRICES.premium,
+          view: view.value.tiers.premium,
+          comingSoon: false,
+        }
+      : { prices: null, view: null, comingSoon: true }),
   },
 ]);
 

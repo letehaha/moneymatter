@@ -9,7 +9,7 @@ const TOO_MANY_REQUESTS = 429;
 export type GiftCheckoutOutcome = 'redirected' | 'rate_limited' | 'rejected' | 'server_error' | 'network';
 
 export type GiftCheckoutBody = {
-  tier: Extract<PlanId, 'essential' | 'plus'>;
+  tier: PlanId;
   buyerName: string;
   buyerEmail: string;
   recipientName: string;

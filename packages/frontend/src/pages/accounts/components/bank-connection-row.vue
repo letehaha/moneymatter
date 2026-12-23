@@ -20,6 +20,16 @@
           <span class="min-w-0 truncate text-sm font-semibold">{{ connectionName }}</span>
         </CollapsibleTrigger>
 
+        <ResponsiveTooltip v-if="connection.isManaged" :content="$t('accounts.managedHint')">
+          <button
+            type="button"
+            class="bg-primary/15 text-primary-text inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold"
+          >
+            <ShieldCheckIcon class="size-3" aria-hidden="true" />
+            <span class="sr-only @[36rem]/accounts-page:not-sr-only">{{ $t('accounts.managedBadge') }}</span>
+          </button>
+        </ResponsiveTooltip>
+
         <AccountConnectionStatusBadge :connection-id="connection.id" :kind="connectionStatus" />
       </div>
 
@@ -60,6 +70,7 @@
 <script setup lang="ts">
 import type { BankConnection } from '@/api/bank-data-providers';
 import BankConnectionLogo from '@/components/common/bank-connection-logo.vue';
+import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -68,7 +79,7 @@ import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useSyncStatus } from '@/composable/use-sync-status';
 import { goToConnectionDetails } from '@/routes/navigation';
 import type { AccountModel } from '@bt/shared/types';
-import { ChevronRightIcon, LandmarkIcon, Settings2Icon } from '@lucide/vue';
+import { ChevronRightIcon, LandmarkIcon, Settings2Icon, ShieldCheckIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';

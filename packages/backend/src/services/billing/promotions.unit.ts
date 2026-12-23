@@ -23,6 +23,14 @@ describe('getActivePromotion', () => {
     expect(getActivePromotion({ now: at('2026-12-02T00:00:00.000Z'), promotions })).toBeNull();
   });
 
+  it('never discounts Premium, even when a promotion lists it', () => {
+    const now = at('2026-11-25T12:00:00.000Z');
+
+    expect(getActivePromotion({ now, tier: 'premium', promotions })).toBeNull();
+    expect(getActivePromotion({ now, tier: 'premium', promotions: [promo({ tiers: ['premium'] })] })).toBeNull();
+    expect(getActivePromotion({ now, tier: 'plus', promotions })?.id).toBe('sale');
+  });
+
   it('skips a tier or cycle outside the scope', () => {
     const scoped = [promo({ tiers: ['plus'], cycles: ['year'] })];
     const now = at('2026-11-25T12:00:00.000Z');

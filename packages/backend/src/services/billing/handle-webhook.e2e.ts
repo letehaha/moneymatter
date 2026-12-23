@@ -1,5 +1,6 @@
 import { FEATURES, PLAN_FEATURES, SEATS_BY_PLAN, STRIPE_PRICE_IDS, SUBSCRIPTION_STATUSES } from '@bt/shared/types';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import * as posthog from '@js/utils/posthog';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
 import * as sendEmailModule from '@services/email/send-email';
 import * as helpers from '@tests/helpers';
@@ -46,18 +47,19 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
     });
   });
 
-  it('mirrors a created subscription and drives entitlements from its tier', async () => {
+  it('mirrors a created subscription, drives entitlements from its tier, and ignores repeated and older events', async () => {
     const userId = await getCurrentUserId();
     // Stripe timestamps are whole seconds, so a date with milliseconds never round-trips.
     const currentPeriodEndsAt = new Date(Math.floor((Date.now() + 30 * DAY) / 1000) * 1000);
 
-    const res = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({
-        userId,
-        priceId: STRIPE_PRICE_IDS.test.essential.year,
-        currentPeriodEndsAt,
-      }),
+    const createdAt = new Date();
+    const payload = helpers.buildStripeSubscriptionEvent({
+      userId,
+      createdAt,
+      priceId: STRIPE_PRICE_IDS.test.essential.year,
+      currentPeriodEndsAt,
     });
+    const res = await helpers.sendBillingWebhook({ payload });
 
     expect(res.statusCode).toBe(200);
     expect(res.body.outcome).toBe('processed');
@@ -80,6 +82,111 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       status: SUBSCRIPTION_STATUSES.active,
       currentPeriodEndsAt: currentPeriodEndsAt.toISOString(),
     });
+
+    const repeated = await helpers.sendBillingWebhook({ payload });
+    expect(repeated.statusCode).toBe(200);
+    expect(repeated.body.outcome).toBe('duplicate');
+    expect(await BillingSubscriptions.count({ where: { userId } })).toBe(1);
+
+    const stale = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId,
+        createdAt: new Date(createdAt.getTime() - DAY),
+        status: SUBSCRIPTION_STATUSES.paused,
+      }),
+    });
+    expect(stale.body.outcome).toBe('stale');
+    await row!.reload();
+    expect(row!.status).toBe(SUBSCRIPTION_STATUSES.active);
+  });
+
+  it('mirrors Premium, shows it to iOS builds as Plus and tracks how its trial ends', async () => {
+    const userId = await getCurrentUserId();
+    await helpers.sendBillingWebhook({ payload: helpers.buildStripeSubscriptionEvent({ userId }) });
+    const res = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId,
+        eventType: 'customer.subscription.updated',
+        priceId: STRIPE_PRICE_IDS.test.premium.year,
+      }),
+    });
+    expect(res.body.outcome).toBe('processed');
+
+    const web = await helpers.getUserInfo({ raw: true });
+    expect(web.premiumOnSale).toBe(false);
+    expect(web.entitlements!.subscriptions[0]).toMatchObject({ tier: 'premium', billingCycle: 'year' });
+    expect(web.entitlements!.seats).toBe(SEATS_BY_PLAN.premium);
+    expect(web.entitlements!.features.toSorted()).toEqual(PLAN_FEATURES.premium.toSorted());
+
+    const iosHeaders: Record<string, string>[] = [
+      { 'x-app-platform': 'ios', 'x-app-build': 'dev' },
+      { 'expo-origin': 'moneymatter://' },
+    ];
+    for (const headers of iosHeaders) {
+      const ios = await helpers.getUserInfo({ raw: true, headers });
+      expect({ headers, sub: ios.entitlements!.subscriptions[0] }).toMatchObject({
+        headers,
+        sub: { tier: 'plus', billingCycle: 'year' },
+      });
+    }
+
+    process.env.PREMIUM_ENABLED = 'true';
+    try {
+      expect((await helpers.getUserInfo({ raw: true })).premiumOnSale).toBe(true);
+    } finally {
+      delete process.env.PREMIUM_ENABLED;
+    }
+
+    const trackSpy = jest.spyOn(posthog, 'trackEvent').mockReturnValue(undefined);
+    const report = async ({ subscriptionId, statuses }: { subscriptionId: string; statuses: string[] }) => {
+      trackSpy.mockClear();
+      for (const status of statuses) {
+        const { body } = await helpers.sendBillingWebhook({
+          payload: helpers.buildStripeSubscriptionEvent({
+            userId,
+            subscriptionId,
+            status,
+            priceId: STRIPE_PRICE_IDS.test.premium.month,
+            eventType: `customer.subscription.${status === 'canceled' ? 'deleted' : 'updated'}`,
+          }),
+        });
+        expect(body.outcome).toBe('processed');
+      }
+      return trackSpy.mock.calls.map(([{ event, properties }]) => [event, properties?.is_trial ?? properties?.outcome]);
+    };
+    try {
+      // A repeated status is not a second end or a second failure.
+      expect(
+        await report({
+          subscriptionId: 'sub_trial_unpaid',
+          statuses: ['trialing', 'trialing', 'active', 'past_due', 'past_due', 'canceled'],
+        }),
+      ).toEqual([
+        ['subscription_started', true],
+        ['subscription_trial_ended', 'active'],
+        ['subscription_payment_failed', undefined],
+      ]);
+      expect(trackSpy).toHaveBeenLastCalledWith({
+        userId,
+        event: 'subscription_payment_failed',
+        properties: { provider: 'stripe', tier: 'premium', billing_cycle: 'month' },
+      });
+      expect(await report({ subscriptionId: 'sub_trial_left', statuses: ['trialing', 'canceled'] })).toEqual([
+        ['subscription_started', true],
+        ['subscription_trial_ended', 'canceled'],
+      ]);
+      // The `active` before the charge can be missed, and a recovered payment can fail again.
+      expect(
+        await report({ subscriptionId: 'sub_trial_failed', statuses: ['trialing', 'past_due', 'active', 'past_due'] }),
+      ).toEqual([
+        ['subscription_started', true],
+        ['subscription_trial_ended', 'past_due'],
+        ['subscription_payment_failed', undefined],
+        ['subscription_payment_failed', undefined],
+      ]);
+    } finally {
+      trackSpy.mockRestore();
+    }
   });
 
   describe('welcome email', () => {
@@ -155,45 +262,6 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       expect(res.body.outcome).toBe('processed');
       expect(await BillingSubscriptions.count({ where: { userId } })).toBe(1);
     });
-  });
-
-  it('reports a repeated event id as a duplicate without touching the mirror row', async () => {
-    const userId = await getCurrentUserId();
-    const payload = helpers.buildStripeSubscriptionEvent({ userId });
-
-    const first = await helpers.sendBillingWebhook({ payload });
-    expect(first.body.outcome).toBe('processed');
-
-    const second = await helpers.sendBillingWebhook({ payload });
-    expect(second.statusCode).toBe(200);
-    expect(second.body.outcome).toBe('duplicate');
-
-    expect(await BillingSubscriptions.count({ where: { userId } })).toBe(1);
-  });
-
-  it('drops an event older than the stored provider timestamp', async () => {
-    const userId = await getCurrentUserId();
-    const createdAt = new Date();
-
-    await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({
-        userId,
-        createdAt,
-        status: SUBSCRIPTION_STATUSES.active,
-      }),
-    });
-
-    const stale = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({
-        userId,
-        createdAt: new Date(createdAt.getTime() - DAY),
-        status: SUBSCRIPTION_STATUSES.paused,
-      }),
-    });
-    expect(stale.body.outcome).toBe('stale');
-
-    const row = await BillingSubscriptions.findOne({ where: { userId } });
-    expect(row!.status).toBe(SUBSCRIPTION_STATUSES.active);
   });
 
   it('leaves a user with an expired trial read-only after deletion', async () => {

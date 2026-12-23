@@ -2,7 +2,7 @@
 import LegalLayout from '@/layouts/legal-layout.astro';
 import { GITHUB_URL, SUPPORT_EMAIL } from '@/lib/github-api';
 
-const lastUpdated = 'November 17, 2026';
+const lastUpdated = 'December 22, 2026';
 ---
 
 <LegalLayout
@@ -48,11 +48,23 @@ const lastUpdated = 'November 17, 2026';
       <div class="text-muted-foreground mt-2 space-y-3">
         <p>If you choose to connect your bank accounts, you acknowledge that:</p>
         <ul class="mt-2 list-disc pl-5 space-y-1">
-          <li>You are providing your own API credentials or authorizing access through OAuth</li>
-          <li>We act as an intermediary and are not responsible for bank API availability</li>
+          <li>
+            You connect either with your own bank data provider, using your API credentials or authorizing access
+            through OAuth, or with managed bank sync, where we arrange the connection through Synci
+          </li>
+          <li>We receive data from every account you connect, including accounts you connect later</li>
+          <li>
+            When you use your own provider, we act as an intermediary. In both cases, we are not responsible for the
+            availability of bank or provider APIs
+          </li>
           <li>Bank connections may require periodic re-authorization</li>
           <li>Transaction data accuracy depends on the information provided by your bank</li>
         </ul>
+        <p>
+          Our{' '}
+          <a href="/privacy-policy" class="text-primary hover:underline">Privacy Policy</a>{' '}
+          explains who handles your data when you use managed bank sync, and what happens when it ends.
+        </p>
       </div>
     </section>
 
@@ -102,6 +114,12 @@ const lastUpdated = 'November 17, 2026';
           is not available during the trial; backup export and data export are. When the trial ends without a
           subscription, your account becomes read-only: you can still sign in, view your data, export it and delete
           your account, but you cannot add or change data until you subscribe.
+        </p>
+        <p>
+          <strong class="text-foreground">Managed bank sync trial.</strong> During the 40-day trial you can try managed
+          bank sync with one bank for 14 days, once. It is a Premium subscription with a free period, so it needs a payment method.
+          If you don't cancel before the 14 days end, Premium renews at the monthly or yearly price you
+          chose at the start. If you cancel, or the payment fails, we disconnect your bank.
         </p>
         <p>
           <strong class="text-foreground">Plans and prices.</strong> Current plans, what each includes and their
@@ -173,7 +191,7 @@ const lastUpdated = 'November 17, 2026';
           launched may be granted the Early Adopter plan free of charge. It includes the features that existed in the
           Essential and Plus plans on the launch date, for the lifetime of the Service, together with bug fixes and
           improvements to those features. Features added after the launch date, and features that cost us money per
-          user to run, belong to the paid plans; Early Adopter accounts get 50% off any paid plan bought on the web for as
+          user to run, belong to the paid plans; Early Adopter accounts get 50% off the Essential and Plus plans bought on the web for as
           long as they keep it. The grant is personal to the account, cannot be transferred or exchanged for money, and may be
           withdrawn for violation of these Terms.
         </p>
@@ -238,6 +256,10 @@ const lastUpdated = 'November 17, 2026';
 
     <section>
       <h2 class="text-xl font-semibold">13. Contact</h2>
+      <p class="text-muted-foreground mt-2">
+        MoneyMatter is operated by Dmytro Svyrydenko, a sole proprietorship registered in Poland (NIP 8993005023), at
+        Tadeusza Kościuszki 130B, 50-439 Wrocław, Poland.
+      </p>
       <p class="text-muted-foreground mt-2">
         For questions about these Terms, please open an issue on our{' '}
         <a
