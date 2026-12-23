@@ -91,10 +91,14 @@ credentials.
 server {
   listen       80;
   server_name  _;  # Default catch-all
+  # List shortened here
+  location ~* ^/(?:accounts|dashboard|settings)(?:/|$) {
+    rewrite ^ /index.html last;
+  }
   location / {
     root   /app;
-    index  index.html;
-    try_files $uri $uri/ /index.html;  # SPA routing support
+    try_files $uri =404;
+    error_page 404 /index.html;
   }
 }
 ```
@@ -103,7 +107,8 @@ server {
 
 - `listen 80`: Nginx listens internally on port 80 (container port)
 - `server_name _`: Default catch-all server (accepts any hostname)
-- `try_files $uri $uri/ /index.html`: Enables client-side routing for single-page apps
+- Add the first path segment of every new top-level Vue route to the regex
+  location, or the page works but answers 404
 
 The snippet above is the SPA-serving core; the shipped `nginx.conf` is a
 **template** that also carries the CSP header (with `envsubst` placeholders) and

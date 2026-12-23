@@ -1,8 +1,8 @@
 #!/bin/sh
 # Starts the frontend image and checks what search engines see: every sitemap
-# URL answers 200 with a canonical pointing at itself, and the app shell is
-# marked noindex. Every sitemap URL also needs a lastmod, so run
-# packages/landing/scripts/lastmod.mjs before building the image.
+# URL answers 200 with a canonical pointing at itself, the app shell is marked
+# noindex, and unknown URLs answer 404. Every sitemap URL also needs a lastmod,
+# so run packages/landing/scripts/lastmod.mjs before building the image.
 # Usage: smoke-test.sh <image>
 set -eu
 
@@ -55,6 +55,18 @@ case "$(curl -sS -w '\n%{http_code}' "$BASE/demo")" in
   *'<meta name="robots" content="noindex'*200) ;;
   *) echo "FAIL /demo: not the noindex landing page"; fail=1 ;;
 esac
+
+expect_status() {
+  got=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$2")
+  [ "$got" = "$1" ] || { echo "FAIL $2: HTTP $got, expected $1"; fail=1; }
+}
+for path in /some-nonsense /dashboardx /nope.txt /assets/ /guides/nonsense /uk/nonsense; do
+  expect_status 404 "$path"
+done
+for path in /dashboard /settings/categories /oauth/authorize /reset-password /llms.txt; do
+  expect_status 200 "$path"
+done
+[ -n "$(robots_tag /some-nonsense)" ] || { echo "FAIL /some-nonsense: 404 page is not noindex"; fail=1; }
 
 # The push service worker must be revalidated on every check, or a fixed worker never reaches users.
 sw_headers=$(curl -sS -o /dev/null -D - -w 'status:%{http_code}\n' "$BASE/sw.js" | tr -d '\r')
