@@ -238,11 +238,31 @@
       "dayOf": "Día {day} de {totalDays}"
     },
     "tiles": {
+      "budgetStatus": "Budget status",
+      "received": "Received",
+      "paid": "Paid",
+      "incoming": "Incoming",
+      "outgoing": "Outgoing",
       "assigned": "Asignado",
       "spent": "Gastado",
       "available": "Disponible",
       "overspent": "Sobrecoste",
-      "overspentLines": " {count} línea | {count} líneas"
+      "overspentLines": " {count} línea | {count} líneas",
+      "spentTransactions": "Transactions included in Spent",
+      "overspentTransactions": "Transactions on overspent lines",
+      "overspentTransactionsHint": "Overspent also includes assignments and amounts carried in from earlier periods.",
+      "periodTransactionsEmpty": "No matching transactions in this period.",
+      "budgetActivity": "Budget activity"
+    },
+    "cashForecast": {
+      "title": "Projected closing balance",
+      "currentPeriodOnly": "Current period only",
+      "netCashFlow": "Net cash flow",
+      "openingBalance": "Opening balance",
+      "income": "Forecast income",
+      "spending": "Forecast spending",
+      "otherMovements": "Other balance changes",
+      "hint": "Income includes money received and recurring payments still due. Spending includes money already spent, unpaid recurring expenses, and remaining assignments after accounting for any bills they cover."
     },
     "grid": {
       "assigned": "Asignado",
@@ -357,6 +377,7 @@
     },
     "pool": {
       "readyToAssign": "Listo para asignar",
+      "readyToAssignForecast": "Ready to assign (forecast)",
       "assign": "Asignar",
       "calc": {
         "title": "Cálculo del presupuesto",
@@ -368,6 +389,8 @@
         "changedThisPeriod": "Qué cambió este período",
         "startingBalance": "Saldo inicial",
         "income": "Ingresos",
+        "actualIncome": "Actual income",
+        "expectedRecurringIncome": "Expected recurring income",
         "outsideSpending": "Gastar fuera de tus líneas",
         "fromLines": "Desde líneas (rollover regresado / exceso de gasto cubierto)",
         "assigned": "Asignado este período",
@@ -385,6 +408,8 @@
       "enableConfirmDescription": "La piscina comienza desde el período actual. Los períodos anteriores no mostrarán Listo para Asignar.",
       "zeroSumLabel": "Mantener Listo para Asignar en 0",
       "zeroSumHint": "El encabezado te pide que asignes lo que queda hasta que Listo para Asignar es 0.",
+      "includeExpectedRecurringIncomeLabel": "Include expected recurring income",
+      "includeExpectedRecurringIncomeHint": "Add a payment in {recurringPayments}, set Transaction type to Income, choose a next payment date, and link an account included in this budget. Linked receipts replace estimates with the amounts you actually receive.",
       "assignAmount": "Asignar {amount}",
       "zeroSumNag": "Asignar el resto para mantener Listo para Asignar a 0",
       "allAssigned": "Todo el dinero asignado",
@@ -490,6 +515,7 @@
       "inflows": "Entradas",
       "transactionCount": "{count} transacción | {count} transacciones",
       "nothingScheduled": "Nada programado",
+      "cashForecast": "Cash forecast",
       "trend": {
         "title": "Asignado vs gastado",
         "assigned": "Asignado",

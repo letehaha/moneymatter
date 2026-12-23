@@ -1,0 +1,93 @@
+{
+  "settings": {
+    "customInvestments": {
+      "title": "Vlastné investície",
+      "description": "Investície, ktoré neuvádza žiadny poskytovateľ trhových údajov, napríklad súkromné fondy alebo zamestnanecké akcie. Ich ceny zadávate manuálne.",
+      "addButton": "Pridať vlastnú investíciu",
+      "updatePrice": "Aktualizovať cenu",
+      "notUsed": "V žiadnom portfóliu",
+      "noPrice": "Bez ceny",
+      "loadError": "Vaše vlastné investície sa nepodarilo načítať",
+      "list": {
+        "searchPlaceholder": "Hľadať podľa názvu alebo tickera",
+        "allTypes": "Všetky typy",
+        "sortLabel": "Zoradiť podľa",
+        "sort": {
+          "name": "Názov, A – Z",
+          "oldestPrice": "Od najstaršej ceny",
+          "newestPrice": "Od najnovšej ceny"
+        },
+        "usage": {
+          "all": "Všetky",
+          "needsPrice": "Vyžaduje cenu",
+          "used": "Používané",
+          "unused": "Nepoužívané"
+        },
+        "updatePriceOf": "Aktualizovať cenu investície {name}",
+        "noMatches": "Týmto filtrom nezodpovedajú žiadne investície.",
+        "clearFilters": "Vymazať filtre"
+      },
+      "empty": {
+        "title": "Zatiaľ žiadne vlastné investície",
+        "description": "Pridajte investíciu, ktorá nie je kótovaná na žiadnom trhu, a jej cenu potom aktualizujte manuálne."
+      },
+      "detail": {
+        "notFoundTitle": "Vlastná investícia sa nenašla",
+        "notFoundDescription": "Možno bola zmazaná.",
+        "usageTitle": "Používa sa v",
+        "inUse": "Túto investíciu môžete zmazať, keď ju nebude obsahovať žiadne portfólio a nebudú s ňou v žiadnom portfóliu evidované obchody.",
+        "trashedPortfolio": "{name} (v koši)",
+        "notInUse": "Túto investíciu nepoužíva žiadne portfólio.",
+        "deleteTitle": "Zmazať {symbol}?",
+        "deleteDescription": "Investícia a všetky jej ceny sa zmažú. Túto akciu nie je možné vrátiť späť.",
+        "detailsTitle": "Podrobnosti",
+        "exchange": "Burza",
+        "lastUpdated": "Naposledy aktualizované {age}, {date}",
+        "heldNote": "Prerušovaná čiara: žiadne nové ceny, preto sa naďalej používa posledná.",
+        "noPrice": {
+          "title": "Zatiaľ bez ceny",
+          "description": "Kým nepridáte cenu, vaše pozície sa oceňujú sumou, ktorú ste za ne zaplatili."
+        }
+      },
+      "history": {
+        "title": "História cien",
+        "summary": "{count} cena od {date} | {count} ceny od {date} | {count} cien od {date}",
+        "loadError": "Ceny sa nepodarilo načítať",
+        "date": "Dátum",
+        "price": "Cena",
+        "actions": "Akcie",
+        "deleteTitle": "Zmazať cenu pre dátum {date}?",
+        "deleteDescription": "Pozície a čistý majetok sa prepočítajú bez nej."
+      },
+      "csv": {
+        "button": "Nahrať CSV",
+        "title": "Nahrať ceny",
+        "description": "Pridajte naraz viacero cien zo súboru CSV.",
+        "formatHint": "Dva stĺpce: dátum (YYYY-MM-DD) a cena. Najviac 2 MB.",
+        "headerNote": "Prvý riadok bol načítaný ako hlavička: {header}",
+        "summary": "{count} cena, {from} | {count} ceny od {from} do {to} | {count} cien od {from} do {to}",
+        "latestPrice": "Najnovšia cena: {price} ({date}",
+        "replaceNote": "Ceny pre dátumy, ktoré už cenu majú, sa nahradia.",
+        "errorsTitle": "{count} riadok treba opraviť | {count} riadky treba opraviť | {count} riadkov treba opraviť",
+        "errorLine": "Riadok {line}: {reason}",
+        "moreErrors": "A ešte {count}",
+        "noPrices": "V tomto súbore sa nenašli žiadne ceny",
+        "retryNote": "Niektoré ceny už môžu byť uložené. Súbor môžete bezpečne nahrať znova.",
+        "submit": "Nahrať ceny",
+        "readError": "Tento súbor sa nepodarilo prečítať",
+        "errors": {
+          "malformed": "úvodzovka nie je uzavretá alebo je na nesprávnom mieste",
+          "columns": "očakávajú sa presne dva stĺpce, dátum a cena",
+          "date": "dátum musí byť skutočný dátum vo formáte YYYY-MM-DD",
+          "dateTooEarly": "dátum je skorší ako 1970-01-01",
+          "dateInFuture": "dátum je v budúcnosti",
+          "duplicateDate": "tento dátum sa už v súbore nachádza",
+          "price": "cena musí byť obyčajné číslo, napríklad 1234.56",
+          "ambiguousPrice": "nie je jasné, či ide o oddeľovač tisícov alebo desatinných miest; napíšte 1234 alebo 1.2340",
+          "priceTooHigh": "cena je vyššia ako 9 999 999 999",
+          "priceTooLow": "cena je príliš nízka; zachováva sa len 10 desatinných miest"
+        }
+      }
+    }
+  }
+}

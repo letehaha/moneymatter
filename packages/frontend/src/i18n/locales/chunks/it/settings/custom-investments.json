@@ -1,0 +1,93 @@
+{
+  "settings": {
+    "customInvestments": {
+      "title": "Investimenti personalizzati",
+      "description": "Investimenti non elencati da alcun fornitore di dati di mercato, come fondi privati o azioni del datore di lavoro. I prezzi vengono inseriti manualmente.",
+      "addButton": "Aggiungi investimento personalizzato",
+      "updatePrice": "Aggiorna prezzo",
+      "notUsed": "Non presente in alcun portafoglio",
+      "noPrice": "Nessun prezzo",
+      "loadError": "Impossibile caricare gli investimenti personalizzati",
+      "list": {
+        "searchPlaceholder": "Cerca per nome o ticker",
+        "allTypes": "Tutti i tipi",
+        "sortLabel": "Ordina per",
+        "sort": {
+          "name": "Nome, dalla A alla Z",
+          "oldestPrice": "Prezzo meno recente prima",
+          "newestPrice": "Prezzo più recente prima"
+        },
+        "usage": {
+          "all": "Tutti",
+          "needsPrice": "Prezzo mancante",
+          "used": "In uso",
+          "unused": "Non usati"
+        },
+        "updatePriceOf": "Aggiorna il prezzo di {name}",
+        "noMatches": "Nessun investimento corrisponde a questi filtri.",
+        "clearFilters": "Cancella filtri"
+      },
+      "empty": {
+        "title": "Ancora nessun investimento personalizzato",
+        "description": "Aggiungere un investimento non quotato su alcun mercato, poi mantenerne aggiornato il prezzo manualmente."
+      },
+      "detail": {
+        "notFoundTitle": "Investimento personalizzato non trovato",
+        "notFoundDescription": "Potrebbe essere stato eliminato.",
+        "usageTitle": "Usato in",
+        "inUse": "È possibile eliminare questo investimento quando nessun portafoglio lo detiene o contiene operazioni su di esso.",
+        "trashedPortfolio": "{name} (nel cestino)",
+        "notInUse": "Nessun portafoglio usa questo investimento.",
+        "deleteTitle": "Eliminare {symbol}?",
+        "deleteDescription": "L'investimento e tutti i suoi prezzi verranno eliminati. L'operazione non può essere annullata.",
+        "detailsTitle": "Dettagli",
+        "exchange": "Borsa",
+        "lastUpdated": "Ultimo aggiornamento {age}, {date}",
+        "heldNote": "Linea tratteggiata: nessun nuovo prezzo, quindi viene ancora usato l'ultimo.",
+        "noPrice": {
+          "title": "Ancora nessun prezzo",
+          "description": "Le posizioni sono valutate al prezzo di acquisto finché non se ne aggiunge uno."
+        }
+      },
+      "history": {
+        "title": "Storico dei prezzi",
+        "summary": "{count} prezzo dal {date} | {count} prezzi dal {date}",
+        "loadError": "Impossibile caricare i prezzi",
+        "date": "Data",
+        "price": "Prezzo",
+        "actions": "Azioni",
+        "deleteTitle": "Eliminare il prezzo del {date}?",
+        "deleteDescription": "Posizioni e patrimonio netto verranno ricalcolati senza di esso."
+      },
+      "csv": {
+        "button": "Carica CSV",
+        "title": "Caricare i prezzi",
+        "description": "Aggiungere molti prezzi in una volta da un file CSV.",
+        "formatHint": "Due colonne: data (AAAA-MM-GG) e prezzo. Fino a 2 MB.",
+        "headerNote": "Prima riga letta come intestazione: {header}",
+        "summary": "{count} prezzo, {from} | {count} prezzi dal {from} al {to}",
+        "latestPrice": "Ultimo prezzo: {price} il {date}",
+        "replaceNote": "I prezzi delle date già presenti verranno sostituiti.",
+        "errorsTitle": "{count} riga da correggere | {count} righe da correggere",
+        "errorLine": "Riga {line}: {reason}",
+        "moreErrors": "E altre {count}",
+        "noPrices": "Nessun prezzo trovato in questo file",
+        "retryNote": "Alcuni prezzi potrebbero essere già stati salvati. È possibile caricare di nuovo il file senza problemi.",
+        "submit": "Carica prezzi",
+        "readError": "Impossibile leggere questo file",
+        "errors": {
+          "malformed": "virgolette non chiuse o in posizione errata",
+          "columns": "previste esattamente due colonne, data e prezzo",
+          "date": "la data deve essere una data reale nel formato AAAA-MM-GG",
+          "dateTooEarly": "la data è precedente al 1970-01-01",
+          "dateInFuture": "la data è nel futuro",
+          "duplicateDate": "questa data è già presente nel file",
+          "price": "il prezzo deve essere un numero semplice, ad esempio 1234.56",
+          "ambiguousPrice": "non è chiaro se si tratti di un separatore delle migliaia o dei decimali; scrivere 1234 o 1.2340",
+          "priceTooHigh": "il prezzo supera 9.999.999.999",
+          "priceTooLow": "il prezzo è troppo piccolo; vengono mantenute solo 10 cifre decimali"
+        }
+      }
+    }
+  }
+}

@@ -35,7 +35,7 @@
         "includeRecurringSaveError": "Die Einstellung für wiederkehrende Zahlungen konnte nicht gespeichert werden. Versuche es erneut.",
         "scheduledForcedHint": "Globale Einstellung wird angewendet"
       },
-      "estimatedPrices": "Some holdings have no market price for some of these days, so those days count them at what you paid.",
+      "estimatedPrices": "Für einige Bestände liegt an manchen dieser Tage kein Marktkurs vor, daher wird an diesen Tagen der Kaufpreis angesetzt.",
       "balanceTrend": {
         "title": "Saldoverlauf",
         "balanceTypes": {

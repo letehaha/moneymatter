@@ -18,6 +18,7 @@
       "appearance": "Apariencia",
       "language": "Idioma",
       "payees": "Beneficiarios",
+      "customInvestments": "Custom investments",
       "planBilling": "Planes y facturación",
       "notifications": "Notifications",
       "transactions": "Transactions & budgets",

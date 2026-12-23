@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Kategorie gelöscht",
         "deleteFailed": "Kategorie konnte nicht gelöscht werden",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "Kategorie konnte nicht überprüft werden",
         "moveFailed": "Kategorie konnte nicht verschoben werden.",
         "saveSuccess": "Änderungen gespeichert.",

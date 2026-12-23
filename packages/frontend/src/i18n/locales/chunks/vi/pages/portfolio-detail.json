@@ -168,6 +168,8 @@
       },
       "closedPositions": "Vị thế đã đóng ({count})",
       "stalePrice": "Giá gần nhất hiện có. Giá trị thị trường và lãi/lỗ có thể đã lỗi thời.",
+      "valuedAtCost": "At cost",
+      "valuedAtCostHint": "This security has no price yet, so the holding is valued at what you paid for it.",
       "deleteHolding": {
         "ariaLabel": "Delete holding",
         "title": "Delete holding",
@@ -442,6 +444,10 @@
     "notFoundDescription": "This holding isn't in the portfolio or was deleted.",
     "backToPortfolio": "Back to portfolio",
     "loadError": "Couldn't load this holding.",
+    "manualPrice": {
+      "badge": "Manual price",
+      "manage": "Manage custom investment"
+    },
     "sections": {
       "transactions": "Transactions",
       "openLots": "Open lots"

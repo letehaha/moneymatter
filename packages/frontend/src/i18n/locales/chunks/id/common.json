@@ -28,6 +28,8 @@
       "retry": "Coba lagi",
       "copyInviteLink": "Salin tautan undangan",
       "moveTo": "Pindahkan ke…",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
       "learnMore": "Learn more",
       "undo": "Undo",
       "more": "More"
@@ -75,6 +77,7 @@
       "email": "Email",
       "password": "Kata Sandi",
       "system": "sistem",
+      "archived": "Archived",
       "unknown": "Tidak Diketahui",
       "total": "Total"
     },
@@ -212,6 +215,7 @@
     "outOfWallet": "Di Luar Dompet",
     "dateSelector": {
       "dialogTitle": "Rentang tanggal",
+      "pickDate": "Pick a date",
       "dueDate": "Tanggal jatuh tempo",
       "quickSelect": "Pilih cepat",
       "apply": "Terapkan",

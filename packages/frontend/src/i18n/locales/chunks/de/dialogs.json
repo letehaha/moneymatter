@@ -571,7 +571,13 @@
         "success": "Position hinzugefügt.",
         "error": "Position konnte nicht hinzugefügt werden."
       },
-      "cryptoProviderNotConfigured": "Krypto-Suche ist nicht verfügbar. Richte COINGECKO_API_KEY in deiner Umgebung ein, um sie zu aktivieren."
+      "cryptoProviderNotConfigured": "Krypto-Suche ist nicht verfügbar. Richte COINGECKO_API_KEY in deiner Umgebung ein, um sie zu aktivieren.",
+      "custom": {
+        "heading": "Your custom investments",
+        "add": "Add custom investment",
+        "hint": "Not listed anywhere?",
+        "loadError": "Couldn't load your custom investments"
+      }
     },
     "deleteInvestmentTransaction": {
       "title": "Transaktion löschen",
@@ -605,7 +611,7 @@
       "defaultTagsHint": "Wird einer Transaktion hinzugefügt, wenn du diese Kategorie auswählst.",
       "applyTagsOnAiLabel": "Auch anwenden, wenn KI eine Transaktion kategorisiert",
       "applyTagsOnAiHint": "Tags bleiben auf der Transaktion erhalten, wenn du die Kategorie später änderst.",
-      "applyTagsToExisting": "Apply to existing transactions",
+      "applyTagsToExisting": "Auf bestehende Transaktionen anwenden",
       "settingsDivider": "Einstellungen",
       "saveButton": "Speichern",
       "createButton": "Erstellen",
@@ -613,7 +619,7 @@
         "updated": "Kategorie aktualisiert",
         "created": "Kategorie erstellt",
         "saveFailed": "Kategorie konnte nicht gespeichert werden",
-        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
+        "tagsAppliedToExisting": "Tags auf {count} Transaktion angewendet | Tags auf {count} Transaktionen angewendet",
         "unexpectedError": "Unerwarteter Fehler"
       }
     },
@@ -926,6 +932,51 @@
         "manualOnly": "Diese Auswahl zeigt nur deine manuell verwalteten Konten.",
         "whySynced": "Transaktionen von synchronisierten Konten werden direkt von deiner Bank importiert. Das Erfassen einer Kreditrückzahlung an dieser Stelle würde ein Duplikat der von deiner Bank gesendeten Transaktion erzeugen.",
         "howToLink": "Sobald die Banktransaktion erscheint, öffne stattdessen diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie aus. So bleibt alles an einer Stelle konsistent und der Kreditsaldo wird korrekt aktualisiert."
+      }
+    },
+    "customInvestment": {
+      "form": {
+        "createTitle": "Add custom investment",
+        "editTitle": "Edit custom investment",
+        "description": "For investments no market data provider lists. You enter the prices yourself.",
+        "symbolLabel": "Ticker",
+        "symbolPlaceholder": "e.g. MYFUND",
+        "nameLabel": "Name",
+        "namePlaceholder": "e.g. Private growth fund",
+        "typeLabel": "Type",
+        "typePlaceholder": "Select a type",
+        "currencyLabel": "Currency",
+        "currencyPlaceholder": "Select a currency",
+        "currencyFixedHint": "The currency can't be changed after creation.",
+        "exchangeLabel": "Exchange or platform (optional)",
+        "exchangePlaceholder": "e.g. Company stock plan",
+        "priceOptionalHint": "You can add a price later. Until then, holdings are valued at what you paid for them.",
+        "createButton": "Add investment"
+      },
+      "price": {
+        "addTitle": "Update price",
+        "editTitle": "Edit price",
+        "label": "Price per unit ({currency})",
+        "labelNoCurrency": "Price per unit",
+        "placeholder": "Enter the price of one unit",
+        "dateLabel": "Price date",
+        "replaceNote": "This date already has a price of {price}. Saving replaces it.",
+        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+      },
+      "errors": {
+        "price": "Enter a price from 0 to 9,999,999,999",
+        "date": "Pick a date from January 1, 1970 to today"
+      },
+      "notifications": {
+        "created": "Custom investment added",
+        "updated": "Custom investment updated",
+        "deleted": "Custom investment deleted",
+        "saveFailed": "Couldn't save the custom investment",
+        "deleteFailed": "Couldn't delete the custom investment",
+        "pricesSaved": "Prices saved",
+        "pricesSaveFailed": "Couldn't save the prices",
+        "priceDeleted": "Price deleted",
+        "priceDeleteFailed": "Couldn't delete the price"
       }
     }
   }

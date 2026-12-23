@@ -121,11 +121,11 @@
           "hint": "Ein Fälligkeitsdatum am Samstag oder Sonntag verschiebt sich auf den von dir gewählten Wochentag."
         },
         "lastDay": {
-          "toggleLabel": "Pay on the last day of every month",
-          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+          "toggleLabel": "Am letzten Tag jedes Monats zahlen",
+          "hint": "Richtet sich nach der Monatslänge. Deaktiviere die Option, um immer am {day}. zu zahlen."
         },
         "schedulePreview": {
-          "label": "Upcoming payment dates"
+          "label": "Nächste Zahlungstermine"
         },
         "startDateLabel": "Startdatum",
         "endDateLabel": "Enddatum",
@@ -303,20 +303,20 @@
         "noPaymentPeriods": "Noch keine Zahlungszeiträume.",
         "dueOn": "Fällig am {date}",
         "paidAt": "Bezahlt am {date}",
-        "movedFrom": "Moved from {date}",
+        "movedFrom": "Verschoben vom {date}",
         "viewTransaction": "Transaktion anzeigen",
         "paymentInTrash": "Zahlung im Papierkorb",
         "actions": {
           "markPaid": "Als bezahlt markieren",
           "skip": "Überspringen",
-          "move": "Move date"
+          "move": "Datum verschieben"
         },
         "tooltips": {
           "markAsPaid": "Als bezahlt markieren",
           "skip": "Überspringen",
           "unlinkTransaction": "Transaktion trennen",
           "revert": "Zurücksetzen",
-          "move": "Pay this one on another day"
+          "move": "Diese Zahlung an einem anderen Tag ausführen"
         },
         "dialogs": {
           "revertTitle": "Zeitraum zurücksetzen",
@@ -326,13 +326,13 @@
           "revertDescriptionDeletesTransaction": "Die erstellte Transaktion wird gelöscht und dieser Zeitraum wird wieder als unbezahlt markiert."
         },
         "moveDialog": {
-          "title": "Move this payment",
-          "description": "Only this payment moves. Later ones keep their schedule.",
-          "thisPayment": "This payment",
-          "nextPayment": "Next payment, unchanged",
-          "hint": "Pick any day from today until the next payment.",
-          "usePlanned": "Use planned date",
-          "submit": "Move payment"
+          "title": "Diese Zahlung verschieben",
+          "description": "Nur diese Zahlung wird verschoben. Spätere Zahlungen behalten ihren Zeitplan.",
+          "thisPayment": "Diese Zahlung",
+          "nextPayment": "Nächste Zahlung, unverändert",
+          "hint": "Wähle einen beliebigen Tag von heute bis zur nächsten Zahlung.",
+          "usePlanned": "Geplantes Datum verwenden",
+          "submit": "Zahlung verschieben"
         },
         "notifications": {
           "periodSkipped": "Zeitraum übersprungen",
@@ -342,8 +342,8 @@
           "periodReverted": "Zeitraum zurückgesetzt",
           "revertFailed": "Zurücksetzen des Zeitraums fehlgeschlagen",
           "transactionLoadFailed": "Laden der Transaktion fehlgeschlagen",
-          "periodMoved": "Payment moved to {date}",
-          "moveFailed": "Couldn't move the payment. Try again."
+          "periodMoved": "Zahlung auf {date} verschoben",
+          "moveFailed": "Zahlung konnte nicht verschoben werden. Versuche es erneut."
         }
       },
       "actions": {

@@ -238,11 +238,31 @@
       "dayOf": "Deň {day} z {totalDays}"
     },
     "tiles": {
+      "budgetStatus": "Stav rozpočtu",
+      "received": "Prijaté",
+      "paid": "Zaplatené",
+      "incoming": "Prichádzajúce",
+      "outgoing": "Odchádzajúce",
       "assigned": "Priradené",
       "spent": "Minuté",
       "available": "K dispozícii",
       "overspent": "Prečerpané",
-      "overspentLines": "{count} riadok | {count} riadky | {count} riadkov"
+      "overspentLines": "{count} riadok | {count} riadky | {count} riadkov",
+      "spentTransactions": "Transakcie zahrnuté v položke Minuté",
+      "overspentTransactions": "Transakcie v prečerpaných riadkoch",
+      "overspentTransactionsHint": "Prečerpané zahŕňa aj priradenia a sumy prenesené z predchádzajúcich období.",
+      "periodTransactionsEmpty": "V tomto období nie sú žiadne zodpovedajúce transakcie.",
+      "budgetActivity": "Aktivita rozpočtu"
+    },
+    "cashForecast": {
+      "title": "Predpokladaný konečný zostatok",
+      "currentPeriodOnly": "Len aktuálne obdobie",
+      "netCashFlow": "Čistý cash flow",
+      "openingBalance": "Počiatočný zostatok",
+      "income": "Predpokladané príjmy",
+      "spending": "Predpokladané výdavky",
+      "otherMovements": "Iné zmeny zostatku",
+      "hint": "Príjmy zahŕňajú prijaté peniaze a opakované platby, ktoré ešte len prídu. Výdavky zahŕňajú už minuté peniaze, nezaplatené opakované výdavky a zostávajúce priradenia po zohľadnení účtov za služby, ktoré pokrývajú."
     },
     "grid": {
       "assigned": "Priradené",
@@ -357,6 +377,7 @@
     },
     "pool": {
       "readyToAssign": "Pripravené na priradenie",
+      "readyToAssignForecast": "Pripravené na priradenie (prognóza)",
       "assign": "Priradiť",
       "calc": {
         "title": "Výpočet rozpočtu",
@@ -368,6 +389,8 @@
         "changedThisPeriod": "Čo sa zmenilo v tomto období",
         "startingBalance": "Počiatočný zostatok",
         "income": "Príjmy",
+        "actualIncome": "Skutočné príjmy",
+        "expectedRecurringIncome": "Očakávané opakované príjmy",
         "outsideSpending": "Výdavky mimo vašich riadkov",
         "fromLines": "Z riadkov (vrátený prenos / pokryté prečerpanie)",
         "assigned": "Priradené v tomto období",
@@ -385,6 +408,8 @@
       "enableConfirmDescription": "Fond sa začína od aktuálneho obdobia. Pri skorších obdobiach sa Pripravené na priradenie nezobrazí.",
       "zeroSumLabel": "Udržiavať Pripravené na priradenie na 0",
       "zeroSumHint": "Hlavička vás vyzve priradiť zostatok, kým Pripravené na priradenie nedosiahne 0.",
+      "includeExpectedRecurringIncomeLabel": "Zahrnúť očakávané opakované príjmy",
+      "includeExpectedRecurringIncomeHint": "Pridajte platbu v sekcii {recurringPayments}, nastavte Typ transakcie na Príjem, vyberte dátum nasledujúcej platby a prepojte účet zahrnutý v tomto rozpočte. Prepojené prijaté platby nahradia odhady sumami, ktoré skutočne dostanete.",
       "assignAmount": "Priradiť {amount}",
       "zeroSumNag": "Priraďte zvyšok, aby Pripravené na priradenie zostalo na 0",
       "allAssigned": "Všetky peniaze priradené",
@@ -490,6 +515,7 @@
       "inflows": "Príjmy",
       "transactionCount": "{count} transakcia | {count} transakcie | {count} transakcií",
       "nothingScheduled": "Nič nie je naplánované",
+      "cashForecast": "Prognóza hotovosti",
       "trend": {
         "title": "Priradené vs. minuté",
         "assigned": "Priradené",

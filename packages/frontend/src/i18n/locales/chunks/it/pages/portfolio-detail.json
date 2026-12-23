@@ -168,6 +168,8 @@
       },
       "closedPositions": "Posizioni chiuse ({count})",
       "stalePrice": "Ultimo prezzo disponibile. Valore di mercato e plusvalenze potrebbero non essere aggiornati.",
+      "valuedAtCost": "Al costo",
+      "valuedAtCostHint": "Questo titolo non ha ancora un prezzo, quindi la posizione è valutata al prezzo di acquisto.",
       "deleteHolding": {
         "ariaLabel": "Elimina posizione",
         "title": "Elimina posizione",
@@ -442,6 +444,10 @@
     "notFoundDescription": "Questa posizione non è nel portafoglio o è stata eliminata.",
     "backToPortfolio": "Torna al portafoglio",
     "loadError": "Impossibile caricare questa posizione.",
+    "manualPrice": {
+      "badge": "Prezzo manuale",
+      "manage": "Gestisci investimento personalizzato"
+    },
     "sections": {
       "transactions": "Transazioni",
       "openLots": "Lotti aperti"

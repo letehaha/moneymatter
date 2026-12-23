@@ -1,0 +1,161 @@
+{
+  "calendar": {
+    "title": "Calendario",
+    "nav": {
+      "previousMonth": "Mese precedente",
+      "nextMonth": "Mese successivo",
+      "previousWeek": "Settimana precedente",
+      "nextWeek": "Settimana successiva",
+      "today": "Oggi"
+    },
+    "scope": {
+      "allAccounts": "Tutti i conti",
+      "accounts": "{count} conto | {count} conti"
+    },
+    "attention": {
+      "trigger": "{count} da verificare | {count} da verificare",
+      "lowBalanceTitle": "Saldo basso",
+      "lowBalance": "{account} potrebbe scendere sotto 0 il {date} · dopo {name} {amount}"
+    },
+    "groups": {
+      "overdue": "Scaduti"
+    },
+    "item": {
+      "overdueSince": "Scaduto dal {date}",
+      "transferTargetPayment": "Pagamento {name}",
+      "transferTargetIncome": "Da {name}"
+    },
+    "grid": {
+      "more": "+{count} altri",
+      "itemsCount": "Nessun elemento | {count} elemento | {count} elementi",
+      "trackersCount": "{count} tracker | {count} tracker",
+      "hasOverdue": "Scaduti",
+      "showWeek": "Mostra settimana",
+      "showMonth": "Mostra mese",
+      "balance": "Saldo",
+      "expectedBalance": "Saldo previsto"
+    },
+    "summary": {
+      "income": "Entrate",
+      "expense": "Uscite",
+      "toCome": "In arrivo",
+      "net": "Netto finora",
+      "planned": "Ancora pianificati",
+      "monthEnd": "Saldo a fine mese"
+    },
+    "feed": {
+      "loadMore": "Mostra giorni successivi",
+      "loadEarlier": "Mostra giorni precedenti",
+      "loadEarlierError": "Impossibile caricare i giorni precedenti"
+    },
+    "panel": {
+      "today": "Oggi",
+      "inDays": "tra {count} giorno | tra {count} giorni",
+      "daysAgo": "{count} giorno fa | {count} giorni fa",
+      "balanceAtEndOfDay": "Saldo a fine giornata · {scope}",
+      "expectedBalance": "Saldo previsto dopo questo giorno · {scope}",
+      "dayTotal": "Totale del giorno",
+      "empty": "Nulla in questo giorno",
+      "addTransaction": "Aggiungere una transazione in questo giorno",
+      "toggle": "Dettagli del giorno",
+      "open": "Aprire i dettagli del giorno",
+      "collapse": "Comprimere i dettagli del giorno",
+      "resize": "Ridimensionare i dettagli del giorno"
+    },
+    "actions": {
+      "markPaid": "Segna come pagato",
+      "skip": "Salta",
+      "link": "Collega transazione",
+      "openDetails": "Apri dettagli",
+      "openRecurring": "Apri pagamento ricorrente"
+    },
+    "confirm": {
+      "markPaid": {
+        "title": "Segnare come pagato?",
+        "description": "{name} ({amount}) diventa una transazione normale.",
+        "dateChange": "La data diventa quella di oggi.",
+        "balanceChange": "Il saldo del conto viene aggiornato."
+      },
+      "skip": {
+        "title": "Saltare questo pagamento?",
+        "description": "{name}, in scadenza il {date}, viene segnato come saltato. Non viene registrata alcuna transazione e i pagamenti successivi restano in programma.",
+        "installment": "Conta come uno dei pagamenti del piano. Se è l'ultimo, il piano termina.",
+        "undo": "Per annullare, aprire il pagamento ricorrente e ripristinarlo da lì.",
+        "action": "Salta pagamento"
+      },
+      "link": {
+        "title": "Collegare questa transazione?",
+        "description": "La transazione di {amount} del {transactionDate} viene salvata come pagamento di {name}, in scadenza il {date}.",
+        "effect": "Il pagamento viene segnato come pagato. Non viene creata alcuna nuova transazione, ma questa potrebbe ricevere il beneficiario e le etichette del pagamento ricorrente.",
+        "pick": "Scegliere la transazione corrispondente a {name}, in scadenza il {date}. Il collegamento avviene solo dopo la conferma."
+      }
+    },
+    "notifications": {
+      "periodSkipped": "Pagamento saltato",
+      "skipFailed": "Impossibile saltare il pagamento",
+      "transactionLinked": "Transazione collegata",
+      "linkFailed": "Impossibile collegare la transazione",
+      "transferLoadFailed": "Impossibile caricare l'altro lato di questo trasferimento"
+    },
+    "empty": {
+      "title": "Nessun conto da mostrare",
+      "description": "Il calendario funziona con i normali conti di liquidità. Aggiungerne uno per vedere spese, pagamenti in scadenza e previsione del saldo.",
+      "action": "Vai ai conti"
+    },
+    "loadError": "Impossibile caricare il calendario",
+    "truncatedHint": "Alcuni mesi hanno troppe transazioni da caricare, quindi i totali e l'elenco potrebbero essere incompleti.",
+    "excludedAccountsHint": "{count} conto escluso dal totale: nessun tasso di cambio | {count} conti esclusi dal totale: nessun tasso di cambio",
+    "secondaryLoadError": "Impossibile caricare alcuni elementi in scadenza o avvisi",
+    "settings": {
+      "title": "Impostazioni del calendario",
+      "money": "Denaro",
+      "events": "Eventi",
+      "layers": {
+        "pastTransactions": {
+          "label": "Transazioni passate"
+        },
+        "recurringPayments": {
+          "label": "Pagamenti ricorrenti"
+        },
+        "plannedPayments": {
+          "label": "Pagamenti pianificati"
+        },
+        "expectedBalance": {
+          "label": "Saldo previsto",
+          "hint": "Mostrato quando si selezionano dei conti"
+        },
+        "lowBalanceWarnings": {
+          "label": "Avvisi di saldo basso"
+        },
+        "goalDeadlines": {
+          "label": "Scadenze degli obiettivi"
+        },
+        "trackers": {
+          "label": "Tracker",
+          "hint": "Mostrati lungo il loro intervallo di date"
+        },
+        "reminders": {
+          "label": "Promemoria",
+          "hint": "Promemoria settimanali, mensili, trimestrali e annuali delle etichette"
+        }
+      },
+      "dividends": {
+        "label": "Dividendi",
+        "hint": "In arrivo con il monitoraggio dei dividendi",
+        "soon": "Presto"
+      },
+      "savedNote": "Salvato nel profilo, quindi vale su tutti i dispositivi."
+    },
+    "events": {
+      "goalDeadline": "Scadenza obiettivo",
+      "goalDeadlineProgress": "Scadenza obiettivo · {percent}% risparmiato",
+      "tracker": "Tracker · {range}",
+      "reminder": {
+        "weekly": "Promemoria settimanale delle etichette",
+        "monthly": "Promemoria mensile delle etichette",
+        "quarterly": "Promemoria trimestrale delle etichette",
+        "yearly": "Promemoria annuale delle etichette"
+      }
+    }
+  }
+}

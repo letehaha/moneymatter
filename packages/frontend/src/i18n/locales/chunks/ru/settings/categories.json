@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Категория удалена",
         "deleteFailed": "Не удалось удалить категорию",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "Не удалось проверить категорию",
         "moveFailed": "Не удалось переместить категорию.",
         "saveSuccess": "Изменения сохранены.",

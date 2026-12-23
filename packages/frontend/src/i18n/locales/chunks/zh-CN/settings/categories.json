@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "分类已删除",
         "deleteFailed": "删除分类失败",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "检查分类失败",
         "moveFailed": "移动分类失败。",
         "saveSuccess": "更改已保存。",

@@ -1,0 +1,93 @@
+{
+  "settings": {
+    "customInvestments": {
+      "title": "Custom investments",
+      "description": "Investments no market data provider lists, such as private funds or employer stock. You enter their prices by hand.",
+      "addButton": "Add custom investment",
+      "updatePrice": "Update price",
+      "notUsed": "Not in any portfolio",
+      "noPrice": "No price",
+      "loadError": "Couldn't load your custom investments",
+      "list": {
+        "searchPlaceholder": "Search by name or ticker",
+        "allTypes": "All types",
+        "sortLabel": "Sort by",
+        "sort": {
+          "name": "Name, A to Z",
+          "oldestPrice": "Oldest price first",
+          "newestPrice": "Newest price first"
+        },
+        "usage": {
+          "all": "All",
+          "needsPrice": "Needs a price",
+          "used": "In use",
+          "unused": "Not used"
+        },
+        "updatePriceOf": "Update price of {name}",
+        "noMatches": "No investments match these filters.",
+        "clearFilters": "Clear filters"
+      },
+      "empty": {
+        "title": "No custom investments yet",
+        "description": "Add an investment that isn't listed on any market, then keep its price up to date yourself."
+      },
+      "detail": {
+        "notFoundTitle": "Custom investment not found",
+        "notFoundDescription": "It may have been deleted.",
+        "usageTitle": "Used in",
+        "inUse": "You can delete this investment once no portfolio holds it or has trades in it.",
+        "trashedPortfolio": "{name} (in trash)",
+        "notInUse": "No portfolio uses this investment.",
+        "deleteTitle": "Delete {symbol}?",
+        "deleteDescription": "The investment and all its prices will be deleted. This can't be undone.",
+        "detailsTitle": "Details",
+        "exchange": "Exchange",
+        "lastUpdated": "Last updated {age}, {date}",
+        "heldNote": "Dashed line: no new prices, so the last one is still used.",
+        "noPrice": {
+          "title": "No price yet",
+          "description": "Your holdings are valued at what you paid for them until you add one."
+        }
+      },
+      "history": {
+        "title": "Price history",
+        "summary": "{count} price since {date} | {count} prices since {date}",
+        "loadError": "Couldn't load the prices",
+        "date": "Date",
+        "price": "Price",
+        "actions": "Actions",
+        "deleteTitle": "Delete the price for {date}?",
+        "deleteDescription": "Holdings and net worth will be recalculated without it."
+      },
+      "csv": {
+        "button": "Upload CSV",
+        "title": "Upload prices",
+        "description": "Add many prices at once from a CSV file.",
+        "formatHint": "Two columns: date (YYYY-MM-DD) and price. Up to 2 MB.",
+        "headerNote": "First line read as a header: {header}",
+        "summary": "{count} price, {from} | {count} prices from {from} to {to}",
+        "latestPrice": "Latest price: {price} on {date}",
+        "replaceNote": "Dates that already have a price will be replaced.",
+        "errorsTitle": "{count} line needs fixing | {count} lines need fixing",
+        "errorLine": "Line {line}: {reason}",
+        "moreErrors": "And {count} more",
+        "noPrices": "No prices found in this file",
+        "retryNote": "Some prices may already be saved. Uploading the file again is safe.",
+        "submit": "Upload prices",
+        "readError": "Couldn't read this file",
+        "errors": {
+          "malformed": "a quote is not closed or is misplaced",
+          "columns": "expected exactly two columns, date and price",
+          "date": "the date must be a real date in YYYY-MM-DD format",
+          "dateTooEarly": "the date is before 1970-01-01",
+          "dateInFuture": "the date is in the future",
+          "duplicateDate": "this date is already in the file",
+          "price": "the price must be a plain number, such as 1234.56",
+          "ambiguousPrice": "unclear if this is a thousands or a decimal separator; write 1234 or 1.2340",
+          "priceTooHigh": "the price is above 9,999,999,999",
+          "priceTooLow": "the price is too small; only 10 decimal places are kept"
+        }
+      }
+    }
+  }
+}
