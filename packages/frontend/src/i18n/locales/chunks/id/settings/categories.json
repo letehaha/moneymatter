@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Kategori dihapus",
         "deleteFailed": "Gagal menghapus kategori",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "Gagal memeriksa kategori",
         "moveFailed": "Gagal memindahkan kategori.",
         "saveSuccess": "Perubahan disimpan.",

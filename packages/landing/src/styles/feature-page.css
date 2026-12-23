@@ -398,7 +398,7 @@ html:has(#screenshot-zoom[open]) {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
-.fp-card strong + span {
+.fp-card strong + p {
   font-size: 14px;
   line-height: 1.5;
   color: var(--muted);

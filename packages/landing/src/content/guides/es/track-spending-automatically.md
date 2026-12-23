@@ -42,7 +42,7 @@ La conexión es de solo lectura. MoneyMatter puede ver cuentas, saldos y transac
 
 Si ya controla una cuenta a mano, no tiene que empezar de cero. Conecte el banco sin esa cuenta, abra después la cuenta y vincúlela desde su pestaña **Conexión de datos**. Su historial se conserva y la sincronización continúa desde ahí.
 
-## Elija cuándo se sincroniza
+## ¿Con qué frecuencia sincroniza MoneyMatter su banco?
 
 MoneyMatter sincroniza sus cuentas conectadas dos veces al día, a las dos horas que usted elija en **Ajustes** → **General**. Fije una a primera hora de la mañana y los gastos de ayer ya estarán ahí cuando mire su presupuesto. Abrir la aplicación también puede iniciar una sincronización, y el botón de la nube de la cabecera permite sincronizar al instante.
 
@@ -85,7 +85,7 @@ Plus incluye la IA de MoneyMatter con una cuota mensual, y la prueba gratuita ta
 
 ![La pestaña «AI Features» de «AI Settings», con el medidor «Included AI usage» arriba y la lista de funciones, cada una con el modelo que la ejecuta](/img/landing/screenshots/features/ai/ai-features-tab@2x.webp)
 
-## Cuál prevalece
+## ¿Qué prevalece: una regla, un beneficiario o la IA?
 
 Cuando más de una capa podría asignar una categoría, MoneyMatter sigue este orden:
 
@@ -95,9 +95,9 @@ Cuando más de una capa podría asignar una categoría, MoneyMatter sigue este o
 
 Ponga su conocimiento más específico en reglas y beneficiarios, y deje a la IA la cola larga.
 
-## Las transferencias entre sus cuentas no son gasto
+## ¿Cuentan como gasto las transferencias entre sus cuentas?
 
-Cuando pasa dinero de su cuenta corriente a sus ahorros, ambas partes llegan desde su banco. Si contaran como gasto e ingreso, los dos totales parecerían mayores de lo que son.
+No, una vez que las dos partes están vinculadas como transferencia. Cuando pasa dinero de su cuenta corriente a sus ahorros, ambas partes llegan desde su banco. Si contaran como gasto e ingreso, los dos totales parecerían mayores de lo que son.
 
 MoneyMatter las vincula por usted. Cuando una transacción sincronizada tiene exactamente una coincidencia en otra cuenta conectada, con el mismo importe y la misma moneda en sentido contrario dentro de 3 días, la pareja se convierte en una transferencia y deja de contar en sus estadísticas de gasto. Un cambio entre dos monedas suele necesitar su ayuda: abra la transacción, seleccione la pestaña **Transferencia** y vincule usted mismo la otra parte.
 
@@ -111,6 +111,6 @@ Automático no significa que no mire nunca. Una vez a la semana, abra **Transacc
 
 Cada corrección que convierte en regla es una que no vuelve a hacer, así que la lista se acorta cada semana.
 
-## Si su banco no es compatible
+## ¿Y si su banco no es compatible?
 
 Aun así puede evitar teclear. Importe un archivo CSV, OFX o QFX de su banco, o suba un extracto en PDF y deje que la IA extraiga las transacciones. Los beneficiarios y las reglas también funcionan con las transacciones importadas. Las transacciones de un extracto en PDF pasan además por la categorización con IA, y con un archivo CSV puede ejecutarla usted mismo desde **Transacciones** → **Optimizaciones**. En Esencial, que no incluye sincronización bancaria, así es como las reglas reciben sus transacciones.

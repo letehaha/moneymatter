@@ -18,6 +18,7 @@
       "appearance": "Tampilan",
       "language": "Bahasa",
       "payees": "Penerima",
+      "customInvestments": "Custom investments",
       "planBilling": "Plan & billing",
       "notifications": "Notifications",
       "transactions": "Transactions & budgets",

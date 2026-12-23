@@ -36,9 +36,9 @@
     "createPortfolio": {
       "title": "Vytvoriť portfólio",
       "description": "Vytvorte nové investičné portfólio a sledujte svoje pozície a transakcie.",
-      "assetSupportNotice": "Momentálne podporuje akcie, ETF a kryptomeny. Dlhopisy, opcie a ostatné cenné papiere sú na {roadmapLink} – dajte nám vedieť, čo potrebujete, cez {feedbackLink}.",
+      "assetSupportNotice": "Ceny akcií, ETF a kryptomien sa aktualizujú automaticky. Pre dlhopisy, opcie a všetko ostatné pridajte vlastnú investíciu a jej ceny zadávajte manuálne. Potrebujete automatické ceny aj pre iné investície? Môžete {roadmapLink} alebo {feedbackLink}.",
       "assetSupportRoadmapLink": "hlasujte, čo pridať ďalej",
-      "assetSupportFeedbackLink": "navrhnite funkciu",
+      "assetSupportFeedbackLink": "navrhnúť funkciu",
       "form": {
         "nameLabel": "Názov portfólia",
         "namePlaceholder": "Moje investičné portfólio",
@@ -571,7 +571,13 @@
         "success": "Pozícia pridaná.",
         "error": "Pozíciu sa nepodarilo pridať."
       },
-      "cryptoProviderNotConfigured": "Vyhľadávanie kryptomien je nedostupné. Ak ho chcete povoliť, nastavte COINGECKO_API_KEY vo vašom prostredí."
+      "cryptoProviderNotConfigured": "Vyhľadávanie kryptomien je nedostupné. Ak ho chcete povoliť, nastavte COINGECKO_API_KEY vo vašom prostredí.",
+      "custom": {
+        "heading": "Vaše vlastné investície",
+        "add": "Pridať vlastnú investíciu",
+        "hint": "Nie je v žiadnom zozname?",
+        "loadError": "Vaše vlastné investície sa nepodarilo načítať"
+      }
     },
     "deleteInvestmentTransaction": {
       "title": "Zmazať transakciu",
@@ -605,7 +611,7 @@
       "defaultTagsHint": "Pridá sa k transakcii, keď vyberiete túto kategóriu.",
       "applyTagsOnAiLabel": "Použiť aj vtedy, keď AI zaraďuje transakciu",
       "applyTagsOnAiHint": "Značky zostanú pri transakcii aj po neskoršej zmene kategórie.",
-      "applyTagsToExisting": "Apply to existing transactions",
+      "applyTagsToExisting": "Použiť na existujúce transakcie",
       "settingsDivider": "Nastavenia",
       "saveButton": "Uložiť",
       "createButton": "Vytvoriť",
@@ -613,7 +619,7 @@
         "updated": "Kategória aktualizovaná",
         "created": "Kategória vytvorená",
         "saveFailed": "Kategóriu sa nepodarilo uložiť",
-        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
+        "tagsAppliedToExisting": "Značky boli použité na {count} transakciu | Značky boli použité na {count} transakcie | Značky boli použité na {count} transakcií",
         "unexpectedError": "Neočakávaná chyba"
       }
     },
@@ -851,7 +857,7 @@
     },
     "subscriptionMarkPaid": {
       "title": "Označiť platbu",
-      "description": "Zaznamenať platbu pre {name}",
+      "description": "Pridá transakciu pre {name} na účet nižšie a označí túto platbu ako zaplatenú.",
       "chooseDescription": "Ako chcete zaznamenať túto platbu pre {name}?",
       "amountLabel": "Suma",
       "amountPlaceholder": "0,00",
@@ -926,6 +932,51 @@
         "manualOnly": "Tento výber zobrazuje len vaše ručne spravované účty.",
         "whySynced": "Transakcie na bankovo synchronizovaných účtoch sa importujú priamo z banky. Zaznamenanie splátky pôžičky odtiaľto by vytvorilo duplicitu transakcie, ktorú vám banka pošle.",
         "howToLink": "Namiesto toho po zobrazení bankovej transakcie otvorte túto pôžičku, zvoľte Viac → Prepojiť predchádzajúce platby a vyberte ju. Takto sa zachová jediný zdroj pravdy a zostatok pôžičky sa správne aktualizuje."
+      }
+    },
+    "customInvestment": {
+      "form": {
+        "createTitle": "Pridať vlastnú investíciu",
+        "editTitle": "Upraviť vlastnú investíciu",
+        "description": "Pre investície, ktoré neuvádza žiadny poskytovateľ trhových údajov. Ceny zadávate manuálne.",
+        "symbolLabel": "Ticker",
+        "symbolPlaceholder": "napr. MOJFOND",
+        "nameLabel": "Názov",
+        "namePlaceholder": "napr. Súkromný rastový fond",
+        "typeLabel": "Typ",
+        "typePlaceholder": "Vyberte typ",
+        "currencyLabel": "Mena",
+        "currencyPlaceholder": "Vyberte menu",
+        "currencyFixedHint": "Po vytvorení už menu nie je možné zmeniť.",
+        "exchangeLabel": "Burza alebo platforma (voliteľné)",
+        "exchangePlaceholder": "napr. Zamestnanecký akciový plán",
+        "priceOptionalHint": "Cenu môžete pridať neskôr. Dovtedy sa pozície oceňujú sumou, ktorú ste za ne zaplatili.",
+        "createButton": "Pridať investíciu"
+      },
+      "price": {
+        "addTitle": "Aktualizovať cenu",
+        "editTitle": "Upraviť cenu",
+        "label": "Cena za jednotku ({currency})",
+        "labelNoCurrency": "Cena za jednotku",
+        "placeholder": "Zadajte cenu za jednotku",
+        "dateLabel": "Dátum ceny",
+        "replaceNote": "Pre tento dátum už existuje cena {price}. Uložením sa nahradí.",
+        "replaceUnknownNote": "Ak pre tento dátum už existuje cena, nahradí sa."
+      },
+      "errors": {
+        "price": "Zadajte cenu od 0 do 9 999 999 999",
+        "date": "Vyberte dátum od 1. januára 1970 do dnešného dňa"
+      },
+      "notifications": {
+        "created": "Vlastná investícia bola pridaná",
+        "updated": "Vlastná investícia bola aktualizovaná",
+        "deleted": "Vlastná investícia bola zmazaná",
+        "saveFailed": "Vlastnú investíciu sa nepodarilo uložiť",
+        "deleteFailed": "Vlastnú investíciu sa nepodarilo zmazať",
+        "pricesSaved": "Ceny boli uložené",
+        "pricesSaveFailed": "Ceny sa nepodarilo uložiť",
+        "priceDeleted": "Cena bola zmazaná",
+        "priceDeleteFailed": "Cenu sa nepodarilo zmazať"
       }
     }
   }

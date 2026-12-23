@@ -238,11 +238,31 @@
       "dayOf": "Giorno {day} di {totalDays}"
     },
     "tiles": {
+      "budgetStatus": "Stato del budget",
+      "received": "Ricevuto",
+      "paid": "Pagato",
+      "incoming": "In entrata",
+      "outgoing": "In uscita",
       "assigned": "Assegnato",
       "spent": "Speso",
       "available": "Disponibile",
       "overspent": "Sforato",
-      "overspentLines": "{count} voce | {count} voci"
+      "overspentLines": "{count} voce | {count} voci",
+      "spentTransactions": "Transazioni incluse in Speso",
+      "overspentTransactions": "Transazioni sulle voci sforate",
+      "overspentTransactionsHint": "Lo sforamento include anche le assegnazioni e gli importi riportati dai periodi precedenti.",
+      "periodTransactionsEmpty": "Nessuna transazione corrispondente in questo periodo.",
+      "budgetActivity": "Attività del budget"
+    },
+    "cashForecast": {
+      "title": "Saldo finale previsto",
+      "currentPeriodOnly": "Solo il periodo corrente",
+      "netCashFlow": "Flusso di cassa netto",
+      "openingBalance": "Saldo iniziale",
+      "income": "Entrate previste",
+      "spending": "Spese previste",
+      "otherMovements": "Altre variazioni del saldo",
+      "hint": "Le entrate includono il denaro ricevuto e i pagamenti ricorrenti ancora da incassare. Le spese includono il denaro già speso, le uscite ricorrenti non ancora pagate e le assegnazioni rimanenti, al netto delle bollette che coprono."
     },
     "grid": {
       "assigned": "Assegnato",
@@ -357,6 +377,7 @@
     },
     "pool": {
       "readyToAssign": "Da assegnare",
+      "readyToAssignForecast": "Da assegnare (previsione)",
       "assign": "Assegna",
       "calc": {
         "title": "Calcolo del budget",
@@ -368,6 +389,8 @@
         "changedThisPeriod": "Cosa è cambiato in questo periodo",
         "startingBalance": "Saldo iniziale",
         "income": "Entrate",
+        "actualIncome": "Entrate effettive",
+        "expectedRecurringIncome": "Entrate ricorrenti previste",
         "outsideSpending": "Spese fuori dalle voci",
         "fromLines": "Dalle voci (riporto restituito / sforamento coperto)",
         "assigned": "Assegnato in questo periodo",
@@ -385,6 +408,8 @@
       "enableConfirmDescription": "Il fondo parte dal periodo corrente. I periodi precedenti non mostreranno l'importo da assegnare.",
       "zeroSumLabel": "Mantenere a 0 l'importo da assegnare",
       "zeroSumHint": "L'intestazione chiede di assegnare il resto finché l'importo da assegnare non è 0.",
+      "includeExpectedRecurringIncomeLabel": "Includere le entrate ricorrenti previste",
+      "includeExpectedRecurringIncomeHint": "Aggiungere un pagamento in {recurringPayments}, impostare Tipo di transazione su Entrata, scegliere la data del prossimo pagamento e collegare un conto incluso in questo budget. Gli incassi collegati sostituiscono le stime con gli importi effettivamente ricevuti.",
       "assignAmount": "Assegna {amount}",
       "zeroSumNag": "Assegnare il resto per mantenere a 0 l'importo da assegnare",
       "allAssigned": "Tutto il denaro è assegnato",
@@ -490,6 +515,7 @@
       "inflows": "Entrate",
       "transactionCount": "{count} transazione | {count} transazioni",
       "nothingScheduled": "Nulla di pianificato",
+      "cashForecast": "Previsione di cassa",
       "trend": {
         "title": "Assegnato e speso",
         "assigned": "Assegnato",

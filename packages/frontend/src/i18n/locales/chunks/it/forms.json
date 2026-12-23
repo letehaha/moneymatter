@@ -414,6 +414,7 @@
       "searchPlaceholder": "Cerca...",
       "sharedOwnerNotice": "Categorie di {owner}",
       "unlistedNotice": "Cercare per trovare qualsiasi categoria",
+      "archivedGroup": "Archiviate",
       "sharedOwnerNoticeTooltip": "Le transazioni su un conto condiviso usano sempre le categorie del proprietario. Quanto salvato qui viene archiviato nelle categorie di {owner}, così entrambi vedono totali coerenti.",
       "sharedOwnerCategoriesLoadError": "Impossibile caricare le categorie del conto condiviso. Riprovare."
     },
@@ -447,6 +448,7 @@
       "excludingMany": "Escluse {n} categorie"
     },
     "accountMultiSelect": {
+      "title": "Conti",
       "ungrouped": "Senza gruppo"
     },
     "tagSelect": {

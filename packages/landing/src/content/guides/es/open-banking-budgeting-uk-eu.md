@@ -1,5 +1,6 @@
 ---
 title: Cómo usar open banking con una app de presupuestos en el Reino Unido y la UE
+seoTitle: Open banking y presupuestos en el Reino Unido y la UE
 description: Conecte bancos del Reino Unido y de Europa a MoneyMatter con open banking, elija entre Lunch Flow y Enable Banking y mantenga la conexión activa.
 published: 2026-11-25
 related:
@@ -19,15 +20,15 @@ En el Reino Unido y en la UE, los bancos tienen que permitirle compartir los dat
 
 Para una aplicación de presupuestos, esto significa que sus transacciones llegan solas, sin exportar CSV ni teclear. Esta guía explica cómo configurarlo en MoneyMatter y qué esperar después.
 
-## Qué da el open banking a una aplicación y qué no
+## ¿Qué puede hacer una aplicación de presupuestos con el open banking y qué no?
 
 - **Puede leer** sus cuentas, saldos y transacciones.
 - **No puede mover dinero.** Las conexiones bancarias de MoneyMatter son de solo lectura.
 - **Nunca ve la contraseña de su banco.** Usted inicia sesión en su banco, y MoneyMatter solo guarda los tokens de acceso y las claves, cifrados con AES-256-GCM.
 
-## Dos formas de conectar desde el Reino Unido y la UE
+## ¿Qué proveedores conectan bancos del Reino Unido y la UE?
 
-La sincronización bancaria forma parte del plan Plus, y la prueba gratuita de 40 días la incluye, sin necesidad de tarjeta. En el Reino Unido y en la UE puede conectar a través de dos proveedores.
+Dos proveedores conectan bancos del Reino Unido y la UE: Lunch Flow y Enable Banking. La sincronización bancaria forma parte del plan Plus, y la prueba gratuita de 40 días la incluye, sin necesidad de tarjeta.
 
 **Lunch Flow** es la vía fácil. Cubre más de 20.000 bancos del Reino Unido, la UE y otros países. Abre una cuenta en Lunch Flow, vincula allí sus bancos y pega su clave de API en MoneyMatter. Lunch Flow cobra por su propio servicio, aparte de su plan de MoneyMatter.
 
@@ -49,7 +50,7 @@ Con Enable Banking, termine en el mismo navegador en el que empezó, porque Mone
 
 ¿Ya controla una cuenta a mano? Conecte el banco sin esa cuenta, abra después la cuenta y vincúlela desde su pestaña **Conexión de datos**. Su historial se conserva y la sincronización continúa desde ahí.
 
-## Cuánto historial obtiene
+## ¿Cuánto historial se obtiene?
 
 Con Enable Banking, la primera sincronización carga todo lo que permita su banco, desde 90 días hasta unos 3 años según el banco. Con Lunch Flow, obtiene lo que Lunch Flow tenga de la cuenta. Después, cada sincronización continúa desde su transacción más reciente.
 
@@ -57,9 +58,9 @@ Con Enable Banking, la primera sincronización carga todo lo que permita su banc
 
 Algunos bancos informan de un pago con tarjeta como pendiente antes de contabilizarlo. Con Enable Banking, MoneyMatter omite los pagos pendientes salvo que active **Importar transacciones bancarias pendientes** en **Ajustes** → **General**. Cuando el banco contabiliza un pago, la copia pendiente se fusiona con él, así que no aparece dos veces.
 
-## Renueve el acceso antes de que caduque
+## ¿Cuánto dura el acceso de open banking?
 
-El acceso de open banking dura un tiempo limitado. Con Enable Banking, MoneyMatter pide el periodo más largo que permita su banco, o 90 días si el banco no lo indica. La página de la conexión muestra cuántos días de consentimiento quedan.
+El acceso de open banking dura un tiempo limitado, que depende de su banco. Con Enable Banking, MoneyMatter pide el periodo más largo que permita su banco, o 90 días si el banco no lo indica. La página de la conexión muestra cuántos días de consentimiento quedan.
 
 Cuando quedan 7 días o menos, la conexión muestra **Próxima a caducar**. Cuando caduca, muestra **Caducada** y deja de sincronizar. Para renovarla, abra la página de la conexión, haga clic en **Reconectar ahora** y apruebe de nuevo el acceso en su banco. Sus cuentas siguen sincronizándose en las mismas cuentas de MoneyMatter, con su historial intacto.
 

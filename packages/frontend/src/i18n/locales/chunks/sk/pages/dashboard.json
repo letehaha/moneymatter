@@ -35,7 +35,7 @@
         "includeRecurringSaveError": "Nastavenie opakovaných platieb sa nepodarilo uložiť. Skúste to znova, prosím.",
         "scheduledForcedHint": "Používa sa globálne nastavenie"
       },
-      "estimatedPrices": "Some holdings have no market price for some of these days, so those days count them at what you paid.",
+      "estimatedPrices": "Niektoré pozície nemajú pre niektoré z týchto dní trhovú cenu, preto sa v tieto dni počítajú v sume, ktorú ste za ne zaplatili.",
       "balanceTrend": {
         "title": "Vývoj zostatku",
         "balanceTypes": {

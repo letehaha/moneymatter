@@ -121,11 +121,11 @@
           "hint": "Ak termín splatnosti pripadne na sobotu alebo nedeľu, presunie sa na pracovný deň, ktorý vyberiete."
         },
         "lastDay": {
-          "toggleLabel": "Pay on the last day of every month",
-          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+          "toggleLabel": "Platiť v posledný deň každého mesiaca",
+          "hint": "Riadi sa dĺžkou mesiaca. Ak chcete platiť vždy {day}. deň v mesiaci, vypnite to."
         },
         "schedulePreview": {
-          "label": "Upcoming payment dates"
+          "label": "Nadchádzajúce dátumy platieb"
         },
         "startDateLabel": "Dátum začiatku",
         "endDateLabel": "Dátum konca",
@@ -303,20 +303,20 @@
         "noPaymentPeriods": "Zatiaľ žiadne platobné obdobia.",
         "dueOn": "Splatné {date}",
         "paidAt": "Zaplatené {date}",
-        "movedFrom": "Moved from {date}",
+        "movedFrom": "Presunuté z {date}",
         "viewTransaction": "Zobraziť transakciu",
         "paymentInTrash": "Platba v koši",
         "actions": {
           "markPaid": "Označiť ako zaplatené",
           "skip": "Preskočiť",
-          "move": "Move date"
+          "move": "Presunúť dátum"
         },
         "tooltips": {
           "markAsPaid": "Označiť ako zaplatené",
           "skip": "Preskočiť",
           "unlinkTransaction": "Odpojiť transakciu",
           "revert": "Vrátiť",
-          "move": "Pay this one on another day"
+          "move": "Zaplatiť túto platbu v iný deň"
         },
         "dialogs": {
           "revertTitle": "Vrátiť späť na nezaplatené",
@@ -326,13 +326,13 @@
           "revertDescriptionDeletesTransaction": "Vygenerovaná transakcia sa zmaže a toto obdobie sa označí ako nezaplatené."
         },
         "moveDialog": {
-          "title": "Move this payment",
-          "description": "Only this payment moves. Later ones keep their schedule.",
-          "thisPayment": "This payment",
-          "nextPayment": "Next payment, unchanged",
-          "hint": "Pick any day from today until the next payment.",
-          "usePlanned": "Use planned date",
-          "submit": "Move payment"
+          "title": "Presunúť túto platbu",
+          "description": "Presunie sa len táto platba. Neskoršie platby zostanú podľa plánu.",
+          "thisPayment": "Táto platba",
+          "nextPayment": "Nasledujúca platba, bez zmeny",
+          "hint": "Vyberte ktorýkoľvek deň od dnešného dňa do nasledujúcej platby.",
+          "usePlanned": "Použiť plánovaný dátum",
+          "submit": "Presunúť platbu"
         },
         "notifications": {
           "periodSkipped": "Obdobie preskočené",
@@ -342,8 +342,8 @@
           "periodReverted": "Obdobie vrátené",
           "revertFailed": "Obdobie sa nepodarilo vrátiť",
           "transactionLoadFailed": "Transakciu sa nepodarilo načítať",
-          "periodMoved": "Payment moved to {date}",
-          "moveFailed": "Couldn't move the payment. Try again."
+          "periodMoved": "Platba bola presunutá na {date}",
+          "moveFailed": "Platbu sa nepodarilo presunúť. Skúste to znova."
         }
       },
       "actions": {

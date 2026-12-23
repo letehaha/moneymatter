@@ -3,7 +3,7 @@ export const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: 'Is my data secure?',
     answer:
-      "Your browser talks to us over HTTPS. We store your bank credentials and AI keys encrypted with AES-256-GCM, so a stolen copy of the database can't reveal them. We don't sell or share your data, and Stripe handles your card, so we never see it. You won't find Google or Facebook trackers here. Sentry tells us about a crash the moment it happens and PostHog shows us where people get stuck, so we often ship a fix before you write to us. Anyone can audit the code on GitHub. Self-host, and your data stays on your server.",
+      "Your browser talks to us over HTTPS. We store your bank credentials and AI keys encrypted with AES-256-GCM, so a stolen copy of the database can't reveal them. We don't sell or share your data, and Stripe handles your card, so we never see it. You won't find Google or Facebook trackers here. Sentry tells us about a crash the moment it happens and PostHog shows us where people get stuck, so we often ship a fix before you write to us. Anyone can audit the code on GitHub, and if you self-host, your data stays on your server.",
   },
   {
     question: 'Which banks are supported?',

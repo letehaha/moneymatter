@@ -19,7 +19,7 @@ Few couples keep all their money in one place. There's a joint account for rent 
 
 In MoneyMatter, each of you keeps your own login and your own accounts. Then you share as much as you want: everything, one account, or one trip.
 
-## Pick what to share
+## What can you share with your partner?
 
 There are three levels, and you can mix them for the same person:
 
@@ -39,14 +39,14 @@ To share a single account instead, open it and choose **Share account** from the
 
 You both need the same base currency. Your partner can't accept until theirs matches yours, and neither of you can change it while you share. The accounts themselves can be in any currency.
 
-## Choose read or write
+## What's the difference between read and write access?
 
 - **Read**: they see the accounts and transactions, and change nothing.
 - **Write**: they add, edit and delete transactions. You decide whether that covers all transactions or only the ones they created.
 
 Nobody you share with can rename or delete your accounts. When your partner adds a transaction to your account, it uses your categories and payees, so your reports stay consistent.
 
-## See what you both spent
+## How do you see what you both spent?
 
 A shared account appears in your own cash flow, expense totals and pivot reports, with all its transactions, including your partner's. Share households both ways, and one login shows what the two of you spent this month.
 
@@ -71,7 +71,7 @@ A tracker's rules and AI matching only look at the owner's transactions, so your
 
 Paying your partner back for your half of the rent? With write access to their household, record a transfer from your account to theirs, and both balances update. Both accounts must be ones you manage by hand, and the transfer has to start from your own account.
 
-## Bank sync for two
+## Do you both need Plus for bank sync?
 
 Bank sync needs Plus only for the person who connects the bank. Connect yours, and your partner sees the synced transactions on Essential. A bank-connected account takes no transactions added by hand, even with write access.
 

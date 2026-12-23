@@ -20,7 +20,9 @@ import '@/styles/site/final.css';
 import winterCss from '@/styles/site/winter.css?inline';
 import SiteSprites from '@/components/site-sprites.astro';
 import { useI18n } from '@/i18n';
+import { GITHUB_URL, REDDIT_URL } from '@/lib/github-api';
 import { WINTER, WINTER_END } from '@/lib/season';
+import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 
 interface Props {
   title: string;
@@ -32,15 +34,46 @@ interface Props {
 const { t, url, locale } = useI18n(Astro);
 
 const {
-  title,
+  title: brandedTitle,
   description = t('Open-source budget tracking app. Connect your banks, track expenses, set budgets, and monitor investments. Self-host with Docker or use our cloud. Your data stays yours.'),
   ogImage = '/img/og-image.jpg',
   noindex = false,
 } = Astro.props;
 
+// Search results cut titles past 60 characters, so a long title gives up the brand first.
+const title = brandedTitle.length > 60 ? brandedTitle.replace(/ \| MoneyMatter$/, '') : brandedTitle;
+if (!noindex && (title.length < 30 || title.length > 60)) {
+  const message = `[seo] ${locale} ${Astro.url.pathname}: title must be 30-60 characters, got ${title.length}: ${title}`;
+  // Astro swallows render errors on fallback-rewritten locale pages without a log.
+  console.error(message);
+  throw new Error(message);
+}
+
 const siteUrl = Astro.site?.origin || 'https://moneymatter.app';
 const canonicalUrl = new URL(url({ href: Astro.url.pathname }), siteUrl).href;
 const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      headline: title,
+      description,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      inLanguage: locale,
+    },
+    {
+      '@type': 'Organization',
+      '@id': 'https://moneymatter.app/#organization',
+      name: 'MoneyMatter',
+      url: 'https://moneymatter.app/',
+      logo: 'https://moneymatter.app/img/logo.svg',
+      sameAs: [GITHUB_URL, REDDIT_URL, EXTERNAL_URLS.crowdinProject],
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -103,6 +136,8 @@ const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}
     <meta name="twitter:image" content={fullOgImage} />
 
     <link rel="canonical" href={canonicalUrl} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
 

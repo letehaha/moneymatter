@@ -32,7 +32,7 @@ La precompilazione intelligente guarda gli ultimi 3 mesi di calendario completi 
 
 ![La griglia del budget con i gruppi Bills, Everyday e Life, voci che mostrano gli importi Assigned, Activity e Available, gli stati degli obiettivi, una voce in sforamento in rosso e una riga Total](/img/landing/screenshots/features/budgeting/lines-grid@2x.webp)
 
-## Come leggere una voce
+## Come si legge una voce del budget?
 
 Ogni voce copre una o più categorie e mostra tre importi per il periodo:
 
@@ -46,16 +46,16 @@ Clicca un importo **Assegnato** per modificarlo. **Da ora in poi** imposta l'imp
 
 Le voci stanno in gruppi come Bollette, Spese quotidiane e Stile di vita. Un gruppo è un'intestazione con i propri totali, e non modifica nessun importo.
 
-## Ti pagano ogni due settimane
+## Come fare un budget se ti pagano ogni due settimane?
 
-Un mese di calendario raramente coincide con uno stipendio bisettimanale: la maggior parte dei mesi ha due giorni di paga, e alcuni ne hanno tre. Scegli **Bisettimanale** in **Si azzera** e imposta **Inizia il** sul tuo ultimo giorno di paga. Ogni periodo va così da un giorno di paga al successivo, e ogni stipendio finanzia un periodo.
+Scegli **Bisettimanale** in **Si azzera** e imposta **Inizia il** sul tuo ultimo giorno di paga. Ogni periodo va così da un giorno di paga al successivo, e ogni stipendio finanzia un periodo. Un mese di calendario raramente coincide con uno stipendio bisettimanale: la maggior parte dei mesi ha due giorni di paga, e alcuni ne hanno tre.
 
 Altre cadenze di pagamento:
 
 - **Ti pagano il 1° e il 16?** Scegli **Quindicinale**. Ha due periodi al mese, a circa mezzo mese di distanza.
 - **Ti pagano una volta al mese, ma il 25?** Scegli **Mensile** e parti dal tuo ultimo giorno di paga. Ogni periodo va così dal 25 al 24.
 
-## L'assicurazione dell'auto una volta all'anno
+## Come mettere a budget una spesa annuale come l'assicurazione dell'auto?
 
 Un pagamento annuale di 1.200 manda all'aria il mese in cui arriva, a meno che tu non metta da parte il denaro prima, a piccole quote. Questo è un fondo di accantonamento, e in MoneyMatter è un obiettivo su una voce.
 
@@ -72,7 +72,7 @@ Mantieni il riporto predefinito **Riporta l'avanzo**, così il denaro che metti 
 
 Lo stesso obiettivo copre qualsiasi spesa che arriva una volta all'anno: un nome di dominio, l'abbonamento in palestra o il canone TV.
 
-## Una vacanza ad agosto
+## Come mettere a budget una vacanza?
 
 Per un totale che ti serve entro un certo giorno, scegli **Entro una data**. L'opzione predefinita, **Raggiungi un saldo**, segue il denaro presente nella voce stessa. Mettiamo che il viaggio costi 1.500 e manchino 6 mesi: l'obiettivo chiede circa 250 al mese.
 
@@ -82,9 +82,9 @@ Per qualcosa che torna ogni anno, come i regali di Natale, scegli **Entro una da
 
 Quando parte il viaggio vero e proprio, seguilo in un tracker di spesa accanto al budget. Un tracker ha il suo limite e le sue date, e puoi condividerlo con chi viaggia con te.
 
-## Un fondo di emergenza senza scadenza
+## Come mettere a budget un fondo di emergenza?
 
-Scegli **Senza scadenza**. Offre solo **Raggiungi un saldo**, e la voce mostra a che punto sei, per esempio 600 su 3.000 (20%).
+Aggiungi un obiettivo alla voce e, in **Frequenza**, scegli **Senza scadenza**. Offre solo **Raggiungi un saldo**, e la voce mostra a che punto sei, per esempio 600 su 3.000 (20%).
 
 Preferisci un importo fisso ogni mese? Scegli **Mensile** con **Stanzia un altro importo**, inserisci 100 e attiva **Fermati a un saldo** a 3.000. L'obiettivo chiede 100 ogni mese e si ferma quando la voce arriva a 3.000.
 
@@ -123,7 +123,7 @@ Il pannello laterale accanto alla griglia ha una sezione **Pianificati**. Elenca
 
 Controlla anche se il **Disponibile** di ogni voce può pagare ciò che è ancora pianificato nelle sue categorie, in ordine di data. Una voce che non ci riesce viene segnata come **Non coperto**, con quanto manca. Clicca **Assegna X** per alzare di quell'importo l'**Assegnato** di questo periodo. Nella panoramica del periodo, il titolo **Pianificati** dice quante voci sono scoperte, per esempio «1 non coperta».
 
-## Entrate irregolari o da freelance: dai un compito a ogni centesimo
+## Come fare un budget con entrate irregolari o da freelance?
 
 Quando il tuo reddito cambia da un mese all'altro, metti a budget solo il denaro che hai già. Attiva **Finanzia da un fondo** quando crei il budget, o più tardi in **Impostazioni del budget**. Le tue entrate finiscono così in **Da assegnare** invece che direttamente nelle voci, e decidi tu quali voci le ricevono.
 
@@ -136,7 +136,7 @@ Quando il fondo parte, il denaro già presente nei conti del budget ci finisce d
 
 Un buon mese può pagare il successivo. Apri il periodo successivo e assegna lì il denaro avanzato. Viene messo da parte come **Impegnato in periodi successivi**, quindi esce dal **Da assegnare** di questo mese e non può essere distribuito due volte. Puoi assegnare fino a 12 periodi in anticipo, e dopo qualche buon mese vivi con le entrate del mese precedente.
 
-## La regola 50/30/20
+## Cos'è la regola 50/30/20?
 
 La regola 50/30/20 divide lo stipendio netto in 50% necessità, 30% desideri e 20% risparmi. Per seguirla, crea tre gruppi chiamati Necessità, Desideri e Risparmi e spostaci dentro le tue voci: clicca **Opzioni** → **Gestisci layout** e trascina ogni voce nel suo gruppo.
 

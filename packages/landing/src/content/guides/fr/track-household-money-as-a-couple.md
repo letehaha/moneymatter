@@ -19,7 +19,7 @@ Peu de couples gardent tout leur argent au même endroit. Il y a un compte joint
 
 Dans MoneyMatter, chacun garde son propre identifiant et ses propres comptes. Vous partagez ensuite ce que vous voulez : tout, un seul compte ou un seul voyage.
 
-## Choisissez ce que vous partagez
+## Que pouvez-vous partager avec votre conjoint ?
 
 Il y a trois niveaux, que vous pouvez combiner pour la même personne :
 
@@ -39,14 +39,14 @@ Pour ne partager qu'un seul compte, ouvrez-le et choisissez **Partager le compte
 
 Vous devez avoir la même devise principale tous les deux. Votre conjoint ne peut pas accepter tant que la sienne ne correspond pas à la vôtre, et aucun de vous ne peut la modifier pendant le partage. Les comptes eux-mêmes peuvent être dans n'importe quelle devise.
 
-## Choisissez lecture ou écriture
+## Quelle est la différence entre l'accès en lecture et en écriture ?
 
 - **Lecture** : la personne voit les comptes et les opérations, et ne change rien.
 - **Écriture** : la personne ajoute, modifie et supprime des opérations. Vous décidez si cela concerne toutes les opérations ou seulement celles qu'elle a créées.
 
 Personne avec qui vous partagez ne peut renommer ni supprimer vos comptes. Quand votre conjoint ajoute une opération à votre compte, elle utilise vos catégories et vos tiers, si bien que vos rapports restent cohérents.
 
-## Voyez ce que vous avez dépensé à deux
+## Comment voir ce que vous avez dépensé à deux ?
 
 Un compte partagé apparaît dans votre propre flux de trésorerie, vos totaux de dépenses et vos rapports croisés, avec toutes ses opérations, y compris celles de votre conjoint. Partagez vos foyers dans les deux sens, et un seul identifiant montre ce que vous avez dépensé à deux ce mois-ci.
 
@@ -71,7 +71,7 @@ Les règles et la correspondance par IA d'un suivi ne regardent que les opérati
 
 Vous remboursez à votre conjoint votre moitié du loyer ? Avec l'accès en écriture à son foyer, enregistrez un virement de votre compte vers le sien, et les deux soldes se mettent à jour. Les deux comptes doivent être des comptes que vous gérez à la main, et le virement doit partir de votre propre compte.
 
-## La synchronisation bancaire à deux
+## Faut-il deux offres Plus pour la synchronisation bancaire ?
 
 La synchronisation bancaire n'exige l'offre Plus que pour la personne qui connecte la banque. Connectez la vôtre, et votre conjoint voit les opérations synchronisées avec Essential. Un compte connecté à une banque n'accepte aucune opération ajoutée à la main, même avec l'accès en écriture.
 

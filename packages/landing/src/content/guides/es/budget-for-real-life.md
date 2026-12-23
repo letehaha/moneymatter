@@ -32,7 +32,7 @@ La precarga inteligente mira los últimos 3 meses naturales completos de esas cu
 
 ![La cuadrícula del presupuesto con los grupos «Bills», «Everyday» y «Life», líneas con los importes «Assigned», «Activity» y «Available», estados de las metas, una línea con exceso de gasto en rojo y una fila «Total»](/img/landing/screenshots/features/budgeting/lines-grid@2x.webp)
 
-## Cómo leer una línea
+## ¿Cómo se lee una línea del presupuesto?
 
 Cada línea abarca una o más categorías y muestra tres importes del período:
 
@@ -46,16 +46,16 @@ Haga clic en un importe de **Asignado** para cambiarlo. **De ahora en adelante**
 
 Las líneas están en grupos como Facturas, Todos los días y Vida. Un grupo es un encabezado con sus propios totales y no cambia ningún importe.
 
-## Cobra cada dos semanas
+## ¿Cómo hacer un presupuesto si cobra cada dos semanas?
 
-Un mes natural rara vez coincide con un sueldo que llega cada dos semanas: la mayoría de los meses tienen dos días de cobro, y algunos tienen tres. Elija **Quincenal** en **Restablecer** y ponga en **Comienza en** su último día de cobro. Así cada período va de un día de cobro al siguiente, y cada nómina financia un período.
+Elija **Quincenal** en **Restablecer** y ponga en **Comienza en** su último día de cobro. Así cada período va de un día de cobro al siguiente, y cada nómina financia un período. Un mes natural rara vez coincide con un sueldo que llega cada dos semanas: la mayoría de los meses tienen dos días de cobro, y algunos tienen tres.
 
 Otros calendarios de cobro:
 
 - **¿Cobra el día 1 y el 16?** Elija **Semestral**. Tiene dos períodos al mes, separados por medio mes aproximadamente.
 - **¿Cobra una vez al mes, pero el día 25?** Elija **Mensual** y empiece en su último día de cobro. Así cada período va del 25 al 24.
 
-## El seguro del coche, una vez al año
+## ¿Cómo presupuestar facturas anuales como el seguro del coche?
 
 Un pago anual de 1.200 destroza el mes en que llega, salvo que antes aparte el dinero en cantidades más pequeñas. Eso es un fondo para gastos previstos, y en MoneyMatter es un objetivo en una línea.
 
@@ -72,7 +72,7 @@ Mantenga el rollover predeterminado **Superávit**, para que el dinero que apart
 
 El mismo objetivo sirve para cualquier factura que llega una vez al año: un dominio, la cuota del gimnasio o su licencia de televisión.
 
-## Unas vacaciones en agosto
+## ¿Cómo presupuestar unas vacaciones?
 
 Para un total que necesita en una fecha concreta, elija **Por fecha**. Su opción predeterminada, **Alcanza un balance**, sigue el dinero que hay en la propia línea. Digamos que el viaje cuesta 1.500 y faltan 6 meses: el objetivo pide unos 250 al mes.
 
@@ -82,9 +82,9 @@ Para algo que se repite cada año, como los regalos de Navidad, elija **Por fech
 
 Cuando empiece el viaje, contrólelo en un rastreador de gastos junto a su presupuesto. Un rastreador tiene su propio límite y sus propias fechas, y puede compartirlo con quien viaje con usted.
 
-## Un fondo de emergencia sin fecha límite
+## ¿Cómo presupuestar un fondo de emergencia?
 
-Elija **Abierto sin límite**. Solo ofrece **Alcanza un balance**, y la línea muestra cuánto lleva, por ejemplo 600 de 3.000 (20 %).
+Añada un objetivo a la línea y, en **Frecuencia**, elija **Abierto sin límite**. Solo ofrece **Alcanza un balance**, y la línea muestra cuánto lleva, por ejemplo 600 de 3.000 (20 %).
 
 ¿Prefiere un importe fijo cada mes? Elija **Mensual** con **Presupuestar otro**, introduzca 100 y active **Detener en el balance** en 3.000. El objetivo pide 100 cada mes y se detiene cuando la línea llega a 3.000.
 
@@ -123,7 +123,7 @@ El panel lateral junto a la cuadrícula tiene una sección **Programado**. Muest
 
 También comprueba si el **Disponible** de cada línea puede pagar lo que sigue programado en sus categorías, por orden de fecha. Una línea que no puede aparece como **Not covered**, con lo que le falta. Haga clic en **Assign X** para subir el **Asignado** de este período en esa cantidad. En el resumen del período, el título **Programado** indica cuántas líneas no llegan, por ejemplo «1 not covered».
 
-## Ingresos irregulares o de autónomo: dé un destino a cada dólar
+## ¿Cómo hacer un presupuesto con ingresos irregulares o de autónomo?
 
 Cuando sus ingresos cambian de un mes a otro, presupueste solo el dinero que ya tiene. Active **Fondo desde un fondo** al crear el presupuesto, o más tarde en **Configuración de presupuesto**. Así sus ingresos van a **Listo para asignar** en lugar de ir directamente a sus líneas, y usted decide qué líneas los reciben.
 
@@ -136,7 +136,7 @@ Cuando se activa el fondo, el dinero que ya hay en las cuentas de su presupuesto
 
 Un buen mes puede pagar el siguiente. Abra el período siguiente y asigne allí el dinero sobrante. Queda apartado como **Comprometido a períodos posteriores**, así que sale del **Listo para asignar** de este mes y no se puede repartir dos veces. Puede asignar hasta 12 períodos por adelantado, y tras unos meses buenos vivirá con los ingresos del mes anterior.
 
-## La regla 50/30/20
+## ¿Qué es la regla 50/30/20?
 
 La regla 50/30/20 divide el sueldo neto en un 50 % para necesidades, un 30 % para caprichos y un 20 % para ahorro. Para seguirla, cree tres grupos llamados Necesidades, Caprichos y Ahorro, y mueva sus líneas a ellos: haga clic en **Opciones** → **Administrar diseño** y arrastre cada línea a su grupo.
 

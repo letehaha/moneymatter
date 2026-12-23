@@ -19,7 +19,7 @@ Poucos casais mantêm todo o dinheiro em um só lugar. Tem uma conta conjunta pa
 
 No MoneyMatter, cada um mantém o próprio login e as próprias contas. Depois, vocês compartilham o quanto quiserem: tudo, uma conta ou uma viagem.
 
-## Escolha o que compartilhar
+## O que você pode compartilhar com seu parceiro?
 
 Há três níveis, e você pode combiná-los para a mesma pessoa:
 
@@ -39,14 +39,14 @@ Para compartilhar uma única conta, abra-a e escolha **Compartilhar conta** no m
 
 Vocês dois precisam ter a mesma moeda base. Seu parceiro não consegue aceitar até que a dele seja igual à sua, e nenhum dos dois pode alterá-la enquanto compartilham. As contas em si podem estar em qualquer moeda.
 
-## Escolha leitura ou edição
+## Qual é a diferença entre acesso de leitura e de edição?
 
 - **Visualizar**: a pessoa vê as contas e as transações, e não altera nada.
 - **Editar**: a pessoa adiciona, edita e exclui transações. Você decide se isso vale para todas as transações ou só para as que ela mesma criou.
 
 Ninguém com quem você compartilha pode renomear ou excluir suas contas. Quando seu parceiro adiciona uma transação na sua conta, ela usa as suas categorias e os seus favorecidos, então seus relatórios continuam consistentes.
 
-## Veja o que vocês dois gastaram
+## Como ver o que vocês dois gastaram?
 
 Uma conta compartilhada aparece no seu próprio fluxo de caixa, nos totais de despesas e nos relatórios de tabela dinâmica, com todas as transações dela, inclusive as do seu parceiro. Compartilhem a família nos dois sentidos, e um só login mostra o que vocês dois gastaram neste mês.
 
@@ -71,7 +71,7 @@ As regras e a correspondência por IA de um acompanhamento só olham as transaç
 
 Vai devolver ao seu parceiro a sua metade do aluguel? Com acesso de edição à família dele, registre uma transferência da sua conta para a dele, e os dois saldos são atualizados. As duas contas precisam ser gerenciadas manualmente, e a transferência precisa sair da sua própria conta.
 
-## Sincronização bancária para dois
+## Os dois precisam do Plus para a sincronização bancária?
 
 A sincronização bancária exige o Plus só para quem conecta o banco. Conecte o seu, e seu parceiro vê as transações sincronizadas no Essential. Uma conta conectada a um banco não aceita transações adicionadas manualmente, mesmo com acesso de edição.
 

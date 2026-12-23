@@ -28,6 +28,8 @@
       "retry": "Skúsiť znova",
       "copyInviteLink": "Kopírovať pozývací odkaz",
       "moveTo": "Presunúť do…",
+      "archive": "Archivovať",
+      "unarchive": "Zrušiť archiváciu",
       "learnMore": "Zistiť viac",
       "undo": "Vrátiť späť",
       "more": "Viac"
@@ -75,6 +77,7 @@
       "email": "Email",
       "password": "Heslo",
       "system": "systém",
+      "archived": "Archivované",
       "unknown": "Neznáme",
       "total": "Spolu"
     },
@@ -212,6 +215,7 @@
     "outOfWallet": "Mimo peňaženky",
     "dateSelector": {
       "dialogTitle": "Rozsah dátumov",
+      "pickDate": "Vyberte dátum",
       "dueDate": "Dátum splatnosti",
       "quickSelect": "Rýchly výber",
       "apply": "Použiť",

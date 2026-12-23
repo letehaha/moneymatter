@@ -42,7 +42,7 @@ The connection is read-only. MoneyMatter can see accounts, balances and transact
 
 If you already track an account by hand, you don't have to start over. Connect the bank without that account, then open the account and link it from its **Data Connection** tab. Your history stays, and syncing continues from there.
 
-## Choose when it syncs
+## How often does MoneyMatter sync your bank?
 
 MoneyMatter syncs your connected accounts twice a day, at two hours you pick in **Settings** → **General**. Set one for early morning, and yesterday's spending is there when you check your budget. Opening the app can also start a sync, and the cloud button in the header lets you sync right away.
 
@@ -85,7 +85,7 @@ Plus includes MoneyMatter's AI with a monthly allowance, and so does the trial. 
 
 ![The AI Features tab of AI Settings, with the Included AI usage meter at the top and the list of features, each with the model that powers it](/img/landing/screenshots/features/ai/ai-features-tab@2x.webp)
 
-## Which one wins
+## Which comes first: a rule, a payee or AI?
 
 When more than one layer could set a category, MoneyMatter uses this order:
 
@@ -95,9 +95,9 @@ When more than one layer could set a category, MoneyMatter uses this order:
 
 Put your most specific knowledge into rules and payees, and leave AI the long tail.
 
-## Transfers between your accounts aren't spending
+## Do transfers between your accounts count as spending?
 
-When you move money from your current account to your savings, both sides arrive from your bank. If they counted as spending and income, both totals would look bigger than they are.
+Not once the two sides are linked as a transfer. When you move money from your current account to your savings, both sides arrive from your bank. If they counted as spending and income, both totals would look bigger than they are.
 
 MoneyMatter links them for you. When a synced transaction has exactly one match on another connected account, with the same amount and currency in the opposite direction within 3 days, the pair becomes a transfer and drops out of your spending stats. An exchange between two currencies usually needs your help: open the transaction, select the **Transfer** tab and link the other side yourself.
 
@@ -111,6 +111,6 @@ Automatic doesn't mean you never look. Once a week, open **Transactions** and sc
 
 Each fix you turn into a rule is one you never make again, so the list gets shorter every week.
 
-## If your bank isn't supported
+## What if your bank isn't supported?
 
 You can still skip the typing. Import a CSV, OFX or QFX file from your bank, or upload a PDF statement and let AI pull the transactions out. Payees and rules work on imported transactions too. Transactions from a PDF statement also go to AI categorization, and for a CSV file you can run it yourself from **Transactions** → **Optimizations**. On Essential, which has no bank sync, this is how rules get their transactions.

@@ -71,7 +71,7 @@
         "description": "Track loans and debts, see what they cost you in interest and when you'll pay them off."
       },
       "net-worth": {
-        "label": "Net worth",
+        "label": "Чистый капитал",
         "title": "See everything you own",
         "description": "Add property, vehicles and startup stakes to see your full net worth, with assets set against liabilities."
       },

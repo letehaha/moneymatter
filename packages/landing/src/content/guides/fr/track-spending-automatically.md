@@ -42,7 +42,7 @@ La connexion est en lecture seule. MoneyMatter peut voir les comptes, les soldes
 
 Si vous suivez déjà un compte à la main, inutile de repartir de zéro. Connectez la banque sans ce compte, puis ouvrez le compte et liez-le depuis son onglet **Connexion bancaire**. Votre historique reste en place, et la synchronisation continue à partir de là.
 
-## Choisissez quand synchroniser
+## À quelle fréquence MoneyMatter synchronise-t-il votre banque ?
 
 MoneyMatter synchronise vos comptes connectés deux fois par jour, aux deux heures que vous choisissez dans **Paramètres** → **Général**. Réglez-en une tôt le matin, et les dépenses de la veille sont là quand vous consultez votre budget. Ouvrir l'application peut aussi lancer une synchronisation, et le bouton en forme de nuage dans l'en-tête permet de synchroniser tout de suite.
 
@@ -85,7 +85,7 @@ L'offre Plus inclut l'IA de MoneyMatter avec un quota mensuel, et l'essai aussi.
 
 ![L'onglet « AI Features » des paramètres d'IA, avec la jauge « Included AI usage » en haut et la liste des fonctions, chacune avec le modèle qui l'alimente](/img/landing/screenshots/features/ai/ai-features-tab@2x.webp)
 
-## Qui l'emporte
+## Qui l'emporte : une règle, un tiers ou l'IA ?
 
 Quand plusieurs couches peuvent définir une catégorie, MoneyMatter applique cet ordre :
 
@@ -95,9 +95,9 @@ Quand plusieurs couches peuvent définir une catégorie, MoneyMatter applique ce
 
 Mettez vos connaissances les plus précises dans les règles et les tiers, et laissez la longue traîne à l'IA.
 
-## Les virements entre vos comptes ne sont pas des dépenses
+## Les virements entre vos comptes comptent-ils comme des dépenses ?
 
-Quand vous déplacez de l'argent de votre compte courant vers votre épargne, les deux côtés arrivent de votre banque. S'ils comptaient comme une dépense et un revenu, les deux totaux paraîtraient plus élevés qu'ils ne le sont.
+Non, une fois que les deux côtés sont liés comme un virement. Quand vous déplacez de l'argent de votre compte courant vers votre épargne, les deux côtés arrivent de votre banque. S'ils comptaient comme une dépense et un revenu, les deux totaux paraîtraient plus élevés qu'ils ne le sont.
 
 MoneyMatter les lie pour vous. Quand une opération synchronisée a exactement une correspondance sur un autre compte connecté, avec le même montant et la même devise en sens inverse à moins de 3 jours d'écart, la paire devient un virement et sort de vos statistiques de dépenses. Un change entre deux devises demande généralement votre aide : ouvrez l'opération, sélectionnez l'onglet **Virement** et liez vous-même l'autre côté.
 
@@ -111,6 +111,6 @@ Automatique ne veut pas dire que vous ne regardez jamais. Une fois par semaine, 
 
 Chaque correction transformée en règle est une correction que vous ne referez plus, donc la liste raccourcit chaque semaine.
 
-## Si votre banque n'est pas prise en charge
+## Que faire si votre banque n'est pas prise en charge ?
 
 Vous pouvez quand même vous passer de la saisie. Importez un fichier CSV, OFX ou QFX de votre banque, ou chargez un relevé PDF et laissez l'IA en extraire les opérations. Les tiers et les règles fonctionnent aussi sur les opérations importées. Les opérations d'un relevé PDF passent aussi par la catégorisation par IA, et pour un fichier CSV vous pouvez la lancer vous-même depuis **Opérations** → **Optimisations**. Avec Essential, qui n'inclut pas la synchronisation bancaire, c'est ainsi que les règles reçoivent leurs opérations.

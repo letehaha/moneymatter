@@ -571,7 +571,13 @@
         "success": "Позиция добавлена.",
         "error": "Не удалось добавить позицию."
       },
-      "cryptoProviderNotConfigured": "Поиск криптовалют недоступен. Установите COINGECKO_API_KEY в окружении, чтобы включить его."
+      "cryptoProviderNotConfigured": "Поиск криптовалют недоступен. Установите COINGECKO_API_KEY в окружении, чтобы включить его.",
+      "custom": {
+        "heading": "Your custom investments",
+        "add": "Add custom investment",
+        "hint": "Not listed anywhere?",
+        "loadError": "Couldn't load your custom investments"
+      }
     },
     "deleteInvestmentTransaction": {
       "title": "Удалить транзакцию",
@@ -926,6 +932,51 @@
         "manualOnly": "Здесь отображаются только счета с ручным управлением.",
         "whySynced": "Транзакции на счетах с банковской синхронизацией импортируются непосредственно из банка. Если записать здесь платёж по кредиту с такого счёта, появится дубликат транзакции, которую позже пришлёт банк.",
         "howToLink": "Когда банковская транзакция появится, откройте её и выберите «Связать платежи», чтобы прикрепить её к кредиту. Так сохранится единый источник данных и баланс кредита обновится корректно."
+      }
+    },
+    "customInvestment": {
+      "form": {
+        "createTitle": "Add custom investment",
+        "editTitle": "Edit custom investment",
+        "description": "For investments no market data provider lists. You enter the prices yourself.",
+        "symbolLabel": "Ticker",
+        "symbolPlaceholder": "e.g. MYFUND",
+        "nameLabel": "Name",
+        "namePlaceholder": "e.g. Private growth fund",
+        "typeLabel": "Type",
+        "typePlaceholder": "Select a type",
+        "currencyLabel": "Currency",
+        "currencyPlaceholder": "Select a currency",
+        "currencyFixedHint": "The currency can't be changed after creation.",
+        "exchangeLabel": "Exchange or platform (optional)",
+        "exchangePlaceholder": "e.g. Company stock plan",
+        "priceOptionalHint": "You can add a price later. Until then, holdings are valued at what you paid for them.",
+        "createButton": "Add investment"
+      },
+      "price": {
+        "addTitle": "Update price",
+        "editTitle": "Edit price",
+        "label": "Price per unit ({currency})",
+        "labelNoCurrency": "Price per unit",
+        "placeholder": "Enter the price of one unit",
+        "dateLabel": "Price date",
+        "replaceNote": "This date already has a price of {price}. Saving replaces it.",
+        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+      },
+      "errors": {
+        "price": "Enter a price from 0 to 9,999,999,999",
+        "date": "Pick a date from January 1, 1970 to today"
+      },
+      "notifications": {
+        "created": "Custom investment added",
+        "updated": "Custom investment updated",
+        "deleted": "Custom investment deleted",
+        "saveFailed": "Couldn't save the custom investment",
+        "deleteFailed": "Couldn't delete the custom investment",
+        "pricesSaved": "Prices saved",
+        "pricesSaveFailed": "Couldn't save the prices",
+        "priceDeleted": "Price deleted",
+        "priceDeleteFailed": "Couldn't delete the price"
       }
     }
   }

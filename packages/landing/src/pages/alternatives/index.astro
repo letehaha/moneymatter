@@ -44,10 +44,10 @@ const { t, url } = useI18n(Astro);
             ALTERNATIVE_PAGES.map((page) => (
               <a class="plate alt-other" href={url({ href: page.href })}>
                 <h2>{t(`MoneyMatter as a ${page.label}`)}</h2>
-                <span>{t(page.verdict)}</span>
-                <span class="alt-imp">
+                <p>{t(page.verdict)}</p>
+                <p class="alt-imp">
                   <b>{t('Import:')}</b> {t(page.importer)}
-                </span>
+                </p>
                 <em>
                   {t('Read the comparison')}
                   <LucideIcon name="arrow-right" class="ic" />

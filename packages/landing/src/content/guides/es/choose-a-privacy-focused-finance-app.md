@@ -1,5 +1,6 @@
 ---
 title: Cómo elegir una aplicación de finanzas personales que respete su privacidad
+seoTitle: Cómo elegir una app de finanzas que respete su privacidad
 description: Ocho preguntas que hacer a cualquier aplicación de finanzas sobre sus datos, con las respuestas de MoneyMatter, incluidas aquellas en las que se queda corta.
 published: 2026-11-25
 related:

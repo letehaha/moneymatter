@@ -18,6 +18,7 @@
       "appearance": "Erscheinungsbild",
       "language": "Sprache & Region",
       "payees": "Zahlungsempfänger",
+      "customInvestments": "Custom investments",
       "planBilling": "Tarif & Abrechnung",
       "notifications": "Benachrichtigungen",
       "transactions": "Transaktionen & Budgets",

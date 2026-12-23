@@ -32,7 +32,7 @@ Le pré-remplissage intelligent examine les 3 derniers mois civils complets de c
 
 ![La grille du budget avec les groupes « Bills », « Everyday » et « Life », des lignes affichant les montants « Assigned », « Activity » et « Available », les statuts des objectifs, une ligne en dépassement en rouge et une ligne « Total »](/img/landing/screenshots/features/budgeting/lines-grid@2x.webp)
 
-## Comment lire une ligne
+## Comment lire une ligne du budget ?
 
 Chaque ligne couvre une ou plusieurs catégories et affiche trois montants pour la période :
 
@@ -46,16 +46,16 @@ Cliquez sur un montant **Alloué** pour le modifier. **À partir de maintenant**
 
 Les lignes sont rangées dans des groupes comme Factures, Quotidien et Vie courante. Un groupe est un titre avec ses propres totaux, et il ne modifie aucun montant.
 
-## Vous êtes payé toutes les deux semaines
+## Comment faire un budget quand on est payé toutes les deux semaines ?
 
-Un mois civil correspond rarement à une paie toutes les deux semaines : la plupart des mois comptent deux jours de paie, et quelques-uns en comptent trois. Choisissez **Toutes les deux semaines** sous **Fréquence** et réglez **Débute le** sur votre dernier jour de paie. Chaque période va alors d'un jour de paie au suivant, et chaque paie finance une période.
+Choisissez **Toutes les deux semaines** sous **Fréquence** et réglez **Débute le** sur votre dernier jour de paie. Chaque période va alors d'un jour de paie au suivant, et chaque paie finance une période. Un mois civil correspond rarement à une paie toutes les deux semaines : la plupart des mois comptent deux jours de paie, et quelques-uns en comptent trois.
 
 Autres rythmes de paie :
 
 - **Payé le 1er et le 16 ?** Choisissez **Bimensuel**. Il compte deux périodes par mois, à environ un demi-mois d'écart.
 - **Payé chaque mois, mais le 25 ?** Choisissez **Mensuel** et commencez à votre dernier jour de paie. Chaque période va alors du 25 au 24.
 
-## L'assurance auto une fois par an
+## Comment prévoir une facture annuelle comme l'assurance auto ?
 
 Un paiement annuel de 1 200 plombe le mois où il tombe, sauf si vous mettez de l'argent de côté par petites sommes avant. C'est une provision, et dans MoneyMatter c'est un objectif sur une ligne.
 
@@ -72,7 +72,7 @@ Gardez le report par défaut, **Reporter les excédents**, pour que l'argent mis
 
 Le même objectif couvre toute facture qui revient une fois par an : un nom de domaine, un abonnement à la salle de sport ou votre redevance télé.
 
-## Des vacances en août
+## Comment budgéter des vacances ?
 
 Pour un total dont vous avez besoin à une date donnée, choisissez **Par date**. Son mode par défaut, **Atteindre un solde**, suit l'argent présent dans la ligne elle-même. Imaginons que le voyage coûte 1 500 et ait lieu dans 6 mois : l'objectif demande environ 250 par mois.
 
@@ -82,9 +82,9 @@ Pour une dépense qui revient chaque année, comme les cadeaux de Noël, choisis
 
 Quand le voyage commence, suivez-le dans un suivi de dépenses à côté de votre budget. Un suivi a sa propre limite et ses propres dates, et vous pouvez le partager avec les personnes qui voyagent avec vous.
 
-## Un fonds d'urgence sans échéance
+## Comment budgéter un fonds d'urgence ?
 
-Choisissez **Sans date limite**. Il ne propose que **Atteindre un solde**, et la ligne indique où vous en êtes, par exemple 600 sur 3 000 (20 %).
+Ajoutez un objectif à la ligne et choisissez **Sans date limite** sous **Fréquence**. Ce choix ne propose que **Atteindre un solde**, et la ligne indique où vous en êtes, par exemple 600 sur 3 000 (20 %).
 
 Vous préférez un montant fixe chaque mois ? Choisissez **Mensuel** avec **Allouer à nouveau**, saisissez 100 et activez **Plafonner à un solde** à 3 000. L'objectif demande 100 chaque mois et s'arrête dès que la ligne contient 3 000.
 
@@ -123,7 +123,7 @@ Le panneau latéral à côté de la grille comporte une section **Planifié**. E
 
 Elle vérifie aussi si le montant **Disponible** de chaque ligne peut payer ce qui est encore planifié dans ses catégories, par ordre de date. Une ligne qui ne le peut pas est marquée **Not covered**, avec le montant manquant. Cliquez sur **Assign X** pour augmenter le montant **Alloué** de cette période de ce montant. Dans la vue d'ensemble de la période, le titre **Planifié** indique combien de lignes sont à court, par exemple « 1 not covered ».
 
-## Revenus irréguliers ou en freelance : donnez un rôle à chaque dollar
+## Comment faire un budget avec des revenus irréguliers ou en freelance ?
 
 Quand vos revenus changent d'un mois à l'autre, ne budgétez que l'argent que vous avez déjà. Activez **Alimenter depuis une réserve** à la création du budget, ou plus tard dans **Paramètres du budget**. Vos revenus vont alors dans **Prêt à être attribué** au lieu d'aller directement dans vos lignes, et vous décidez quelles lignes les reçoivent.
 
@@ -136,7 +136,7 @@ Au démarrage de la réserve, l'argent déjà présent sur les comptes de votre 
 
 Un bon mois peut payer le suivant. Ouvrez la période suivante et attribuez-y l'argent restant. Il est mis de côté comme **Engagé pour les périodes futures**, donc il sort du **Prêt à être attribué** de ce mois et ne peut pas être distribué deux fois. Vous pouvez attribuer jusqu'à 12 périodes à l'avance, et après quelques bons mois, vous vivez sur les revenus du mois précédent.
 
-## La règle 50/30/20
+## Qu'est-ce que la règle 50/30/20 ?
 
 La règle 50/30/20 répartit le revenu net en 50 % de besoins, 30 % d'envies et 20 % d'épargne. Pour la suivre, créez trois groupes nommés Besoins, Envies et Épargne, et déplacez-y vos lignes : cliquez sur **Options** → **Gérer la disposition** et faites glisser chaque ligne vers son groupe.
 

@@ -36,7 +36,7 @@
     "createPortfolio": {
       "title": "Creare un portafoglio",
       "description": "Creare un nuovo portafoglio di investimenti per monitorare posizioni e transazioni.",
-      "assetSupportNotice": "Al momento sono supportati azioni, ETF e criptovalute. Obbligazioni, opzioni e altri titoli sono nella {roadmapLink}: indicare le proprie esigenze tramite {feedbackLink}.",
+      "assetSupportNotice": "Per azioni, ETF e criptovalute i prezzi si aggiornano automaticamente. Per obbligazioni, opzioni e tutto il resto, aggiungere un investimento personalizzato e inserirne i prezzi manualmente. Servono prezzi automatici per altro? È possibile {roadmapLink} o {feedbackLink}.",
       "assetSupportRoadmapLink": "votare le prossime funzionalità",
       "assetSupportFeedbackLink": "richiedere una funzionalità",
       "form": {
@@ -571,7 +571,13 @@
         "success": "Posizione aggiunta.",
         "error": "Impossibile aggiungere la posizione."
       },
-      "cryptoProviderNotConfigured": "La ricerca di criptovalute non è disponibile. Impostare COINGECKO_API_KEY nell'ambiente per attivarla."
+      "cryptoProviderNotConfigured": "La ricerca di criptovalute non è disponibile. Impostare COINGECKO_API_KEY nell'ambiente per attivarla.",
+      "custom": {
+        "heading": "Investimenti personalizzati",
+        "add": "Aggiungi investimento personalizzato",
+        "hint": "Non è elencato da nessuna parte?",
+        "loadError": "Impossibile caricare gli investimenti personalizzati"
+      }
     },
     "deleteInvestmentTransaction": {
       "title": "Eliminare la transazione",
@@ -851,7 +857,7 @@
     },
     "subscriptionMarkPaid": {
       "title": "Registrare il pagamento",
-      "description": "Registrare un pagamento per {name}",
+      "description": "Aggiunge una transazione per {name} al conto qui sotto e segna questo pagamento come pagato.",
       "chooseDescription": "Come registrare questo pagamento per {name}?",
       "amountLabel": "Importo",
       "amountPlaceholder": "0.00",
@@ -926,6 +932,51 @@
         "manualOnly": "Questo selettore elenca solo i conti gestiti manualmente.",
         "whySynced": "Le transazioni dei conti sincronizzati vengono importate direttamente dalla banca. Registrare qui un pagamento del prestito da uno di essi creerebbe un duplicato della transazione che la banca invierà.",
         "howToLink": "Invece, quando compare la transazione bancaria, aprire questo prestito, scegliere Altro → Collega pagamenti precedenti e selezionarla. Così resta un'unica fonte di riferimento e il saldo del prestito si aggiorna correttamente."
+      }
+    },
+    "customInvestment": {
+      "form": {
+        "createTitle": "Aggiungere un investimento personalizzato",
+        "editTitle": "Modificare l'investimento personalizzato",
+        "description": "Per gli investimenti non elencati da alcun fornitore di dati di mercato. I prezzi vengono inseriti manualmente.",
+        "symbolLabel": "Ticker",
+        "symbolPlaceholder": "es. MIOFONDO",
+        "nameLabel": "Nome",
+        "namePlaceholder": "es. Fondo di crescita privato",
+        "typeLabel": "Tipo",
+        "typePlaceholder": "Selezionare un tipo",
+        "currencyLabel": "Valuta",
+        "currencyPlaceholder": "Selezionare una valuta",
+        "currencyFixedHint": "La valuta non può essere modificata dopo la creazione.",
+        "exchangeLabel": "Borsa o piattaforma (facoltativo)",
+        "exchangePlaceholder": "es. Piano azionario aziendale",
+        "priceOptionalHint": "È possibile aggiungere un prezzo in seguito. Fino ad allora, le posizioni sono valutate al prezzo di acquisto.",
+        "createButton": "Aggiungi investimento"
+      },
+      "price": {
+        "addTitle": "Aggiornare il prezzo",
+        "editTitle": "Modificare il prezzo",
+        "label": "Prezzo per unità ({currency})",
+        "labelNoCurrency": "Prezzo per unità",
+        "placeholder": "Inserire il prezzo di un'unità",
+        "dateLabel": "Data del prezzo",
+        "replaceNote": "Per questa data esiste già un prezzo di {price}. Salvando verrà sostituito.",
+        "replaceUnknownNote": "Se per questa data esiste già un prezzo, verrà sostituito."
+      },
+      "errors": {
+        "price": "Inserire un prezzo da 0 a 9.999.999.999",
+        "date": "Scegliere una data dal 1° gennaio 1970 a oggi"
+      },
+      "notifications": {
+        "created": "Investimento personalizzato aggiunto",
+        "updated": "Investimento personalizzato aggiornato",
+        "deleted": "Investimento personalizzato eliminato",
+        "saveFailed": "Impossibile salvare l'investimento personalizzato",
+        "deleteFailed": "Impossibile eliminare l'investimento personalizzato",
+        "pricesSaved": "Prezzi salvati",
+        "pricesSaveFailed": "Impossibile salvare i prezzi",
+        "priceDeleted": "Prezzo eliminato",
+        "priceDeleteFailed": "Impossibile eliminare il prezzo"
       }
     }
   }

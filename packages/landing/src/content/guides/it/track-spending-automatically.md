@@ -42,7 +42,7 @@ La connessione è di sola lettura. MoneyMatter può vedere conti, saldi e transa
 
 Se tieni già traccia di un conto a mano, non devi ricominciare da capo. Collega la banca senza quel conto, poi apri il conto e collegalo dalla sua scheda **Connessione dati**. Lo storico resta e la sincronizzazione prosegue da lì.
 
-## Scegli quando sincronizzare
+## Ogni quanto MoneyMatter sincronizza la tua banca?
 
 MoneyMatter sincronizza i tuoi conti collegati due volte al giorno, a due orari che scegli tu in **Impostazioni** → **Generale**. Imposta un orario al mattino presto e la spesa di ieri sarà già lì quando controlli il budget. Anche aprire l'app può avviare una sincronizzazione, e il pulsante con la nuvola nell'intestazione ti permette di sincronizzare subito.
 
@@ -85,7 +85,7 @@ Plus include l'IA di MoneyMatter con un limite mensile, e lo stesso vale per la 
 
 ![La scheda AI Features delle impostazioni IA, con il contatore Included AI usage in alto e l'elenco delle funzioni, ciascuna con il modello che la alimenta](/img/landing/screenshots/features/ai/ai-features-tab@2x.webp)
 
-## Quale prevale
+## Cosa prevale: una regola, un beneficiario o l'IA?
 
 Quando più di un livello potrebbe impostare una categoria, MoneyMatter segue quest'ordine:
 
@@ -95,9 +95,9 @@ Quando più di un livello potrebbe impostare una categoria, MoneyMatter segue qu
 
 Metti la tua conoscenza più specifica nelle regole e nei beneficiari, e lascia all'IA i casi rari.
 
-## I trasferimenti tra i tuoi conti non sono spesa
+## I trasferimenti tra i tuoi conti contano come spesa?
 
-Quando sposti denaro dal conto corrente ai risparmi, entrambi i lati arrivano dalla banca. Se contassero come spesa ed entrata, i due totali sembrerebbero più grandi di quello che sono.
+No, una volta che i due lati sono collegati come trasferimento. Quando sposti denaro dal conto corrente ai risparmi, entrambi i lati arrivano dalla banca. Se contassero come spesa ed entrata, i due totali sembrerebbero più grandi di quello che sono.
 
 MoneyMatter li collega per te. Quando una transazione sincronizzata ha esattamente una corrispondenza su un altro conto collegato, con lo stesso importo e la stessa valuta in direzione opposta entro 3 giorni, la coppia diventa un trasferimento ed esce dalle statistiche di spesa. Un cambio tra due valute di solito richiede il tuo aiuto: apri la transazione, seleziona la scheda **Trasferimento** e collega tu l'altro lato.
 
@@ -111,6 +111,6 @@ Automatico non significa che non guardi mai. Una volta a settimana apri **Transa
 
 Ogni correzione che trasformi in regola è una che non farai mai più, quindi l'elenco si accorcia ogni settimana.
 
-## Se la tua banca non è supportata
+## Cosa fare se la tua banca non è supportata?
 
 Puoi comunque evitare di inserire tutto a mano. Importa un file CSV, OFX o QFX dalla tua banca, oppure carica un estratto conto in PDF e lascia che l'IA ne estragga le transazioni. Beneficiari e regole funzionano anche sulle transazioni importate. Anche le transazioni di un estratto conto in PDF passano alla classificazione IA, mentre per un file CSV puoi avviarla tu da **Transazioni** → **Ottimizzazioni**. Con Essential, che non ha la sincronizzazione bancaria, è così che le regole ricevono le loro transazioni.

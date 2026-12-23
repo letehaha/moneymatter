@@ -1,5 +1,6 @@
 ---
 title: So nutzt du Open Banking mit einer Budget-App in Großbritannien und der EU
+seoTitle: Open Banking mit Budget-App in Großbritannien und der EU
 description: Verbinde britische und europäische Banken über Open Banking mit MoneyMatter, wähle zwischen Lunch Flow und Enable Banking und halte die Verbindung am Laufen.
 published: 2026-11-25
 related:
@@ -19,15 +20,15 @@ In Großbritannien und der EU müssen Banken dir erlauben, deine Kontodaten mit 
 
 Für eine Budget-App heißt das: Deine Transaktionen kommen von selbst an, ohne CSV-Exporte und ohne Tippen. Dieser Ratgeber zeigt, wie du das in MoneyMatter einrichtest und was danach auf dich zukommt.
 
-## Was Open Banking einer App gibt und was nicht
+## Was darf eine Budget-App per Open Banking und was nicht?
 
 - **Sie kann lesen:** deine Konten, Salden und Transaktionen.
 - **Sie kann kein Geld bewegen.** Die Bankverbindungen von MoneyMatter sind schreibgeschützt.
 - **Sie sieht nie dein Bankpasswort.** Du meldest dich bei deiner Bank an, und MoneyMatter speichert nur die Zugriffstoken und Schlüssel, verschlüsselt mit AES-256-GCM.
 
-## Zwei Wege, sich aus Großbritannien und der EU zu verbinden
+## Welche Anbieter verbinden Banken in Großbritannien und der EU?
 
-Die Banksynchronisierung gehört zum Plus-Tarif, und die kostenlose Testphase von 40 Tagen enthält sie, ohne dass du eine Karte brauchst. In Großbritannien und der EU kannst du dich über zwei Anbieter verbinden.
+Banken in Großbritannien und der EU kannst du über zwei Anbieter verbinden: Lunch Flow und Enable Banking. Die Banksynchronisierung gehört zum Plus-Tarif, und die kostenlose Testphase von 40 Tagen enthält sie, ohne dass du eine Karte brauchst.
 
 **Lunch Flow** ist der einfache Weg. Es deckt über 20.000 Banken in Großbritannien, der EU und darüber hinaus ab. Du eröffnest ein Lunch-Flow-Konto, verknüpfst dort deine Banken und fügst seinen API-Schlüssel in MoneyMatter ein. Lunch Flow berechnet seinen eigenen Dienst separat von deinem MoneyMatter-Tarif.
 
@@ -49,7 +50,7 @@ Schließe die Verbindung bei Enable Banking im selben Browser ab, in dem du ange
 
 Du führst ein Konto schon von Hand? Verbinde die Bank ohne dieses Konto, öffne dann das Konto und verknüpfe es im Tab **Datenverbindung**. Dein Verlauf bleibt erhalten, und die Synchronisierung läuft von dort aus weiter.
 
-## Wie viel Verlauf du bekommst
+## Wie viel Verlauf bekommst du?
 
 Bei Enable Banking lädt die erste Synchronisierung so viel, wie deine Bank erlaubt, je nach Bank von 90 Tagen bis zu etwa 3 Jahren. Bei Lunch Flow bekommst du das, was Lunch Flow für das Konto hat. Danach setzt jede Synchronisierung bei deiner neuesten Transaktion an.
 
@@ -57,9 +58,9 @@ Bei Enable Banking lädt die erste Synchronisierung so viel, wie deine Bank erla
 
 Manche Banken melden eine Kartenzahlung als ausstehend, bevor sie gebucht ist. Bei Enable Banking überspringt MoneyMatter ausstehende Zahlungen, solange du nicht unter **Einstellungen** → **Allgemein** die Option **Ausstehende Banktransaktionen importieren** einschaltest. Bucht die Bank eine Zahlung, wird die ausstehende Kopie mit ihr zusammengeführt, sodass sie nicht doppelt erscheint.
 
-## Erneuere den Zugriff, bevor er abläuft
+## Wie lange gilt der Zugriff über Open Banking?
 
-Der Open-Banking-Zugriff gilt nur begrenzte Zeit. Bei Enable Banking fragt MoneyMatter den längsten Zeitraum an, den deine Bank erlaubt, oder 90 Tage, wenn die Bank keinen nennt. Die Seite der Verbindung zeigt, wie viele Tage der Einwilligung noch übrig sind.
+Der Open-Banking-Zugriff gilt nur begrenzte Zeit, je nach Bank unterschiedlich lange. Bei Enable Banking fragt MoneyMatter den längsten Zeitraum an, den deine Bank erlaubt, oder 90 Tage, wenn die Bank keinen nennt. Die Seite der Verbindung zeigt, wie viele Tage der Einwilligung noch übrig sind.
 
 Bei 7 Tagen oder weniger zeigt die Verbindung **Läuft bald ab**. Sobald sie abgelaufen ist, zeigt sie **Abgelaufen** und synchronisiert nicht mehr. Zum Erneuern öffnest du die Seite der Verbindung, klickst auf **Jetzt neu verbinden** und bestätigst den Zugriff erneut bei deiner Bank. Deine Konten werden weiter in dieselben MoneyMatter-Konten synchronisiert, mit unverändertem Verlauf.
 

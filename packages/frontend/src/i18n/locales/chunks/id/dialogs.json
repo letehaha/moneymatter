@@ -571,7 +571,13 @@
         "success": "Kepemilikan ditambahkan.",
         "error": "Gagal menambahkan kepemilikan."
       },
-      "cryptoProviderNotConfigured": "Pencarian kripto tidak tersedia. Atur COINGECKO_API_KEY di lingkungan Anda untuk mengaktifkannya."
+      "cryptoProviderNotConfigured": "Pencarian kripto tidak tersedia. Atur COINGECKO_API_KEY di lingkungan Anda untuk mengaktifkannya.",
+      "custom": {
+        "heading": "Your custom investments",
+        "add": "Add custom investment",
+        "hint": "Not listed anywhere?",
+        "loadError": "Couldn't load your custom investments"
+      }
     },
     "deleteInvestmentTransaction": {
       "title": "Hapus Transaksi",
@@ -926,6 +932,51 @@
         "manualOnly": "Pemilih ini hanya menampilkan akun yang Anda kelola secara manual.",
         "whySynced": "Transaksi pada akun yang tersinkronisasi dengan bank diimpor langsung dari bank Anda. Mencatat pembayaran pinjaman dari akun ini akan membuat duplikat transaksi yang akan dikirim oleh bank Anda.",
         "howToLink": "Sebagai gantinya, setelah transaksi bank muncul, buka dan pilih Tautkan pembayaran untuk melampirkannya ke pinjaman ini. Ini menjaga satu sumber kebenaran dan memperbarui saldo pinjaman dengan benar."
+      }
+    },
+    "customInvestment": {
+      "form": {
+        "createTitle": "Add custom investment",
+        "editTitle": "Edit custom investment",
+        "description": "For investments no market data provider lists. You enter the prices yourself.",
+        "symbolLabel": "Ticker",
+        "symbolPlaceholder": "e.g. MYFUND",
+        "nameLabel": "Name",
+        "namePlaceholder": "e.g. Private growth fund",
+        "typeLabel": "Type",
+        "typePlaceholder": "Select a type",
+        "currencyLabel": "Currency",
+        "currencyPlaceholder": "Select a currency",
+        "currencyFixedHint": "The currency can't be changed after creation.",
+        "exchangeLabel": "Exchange or platform (optional)",
+        "exchangePlaceholder": "e.g. Company stock plan",
+        "priceOptionalHint": "You can add a price later. Until then, holdings are valued at what you paid for them.",
+        "createButton": "Add investment"
+      },
+      "price": {
+        "addTitle": "Update price",
+        "editTitle": "Edit price",
+        "label": "Price per unit ({currency})",
+        "labelNoCurrency": "Price per unit",
+        "placeholder": "Enter the price of one unit",
+        "dateLabel": "Price date",
+        "replaceNote": "This date already has a price of {price}. Saving replaces it.",
+        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+      },
+      "errors": {
+        "price": "Enter a price from 0 to 9,999,999,999",
+        "date": "Pick a date from January 1, 1970 to today"
+      },
+      "notifications": {
+        "created": "Custom investment added",
+        "updated": "Custom investment updated",
+        "deleted": "Custom investment deleted",
+        "saveFailed": "Couldn't save the custom investment",
+        "deleteFailed": "Couldn't delete the custom investment",
+        "pricesSaved": "Prices saved",
+        "pricesSaveFailed": "Couldn't save the prices",
+        "priceDeleted": "Price deleted",
+        "priceDeleteFailed": "Couldn't delete the price"
       }
     }
   }

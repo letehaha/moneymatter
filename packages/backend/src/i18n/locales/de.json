@@ -56,9 +56,11 @@
   "categories": {
     "notFound": "Kategorie mit der angegebenen ID existiert nicht.",
     "systemCannotBeMoved": "Systemkategorien können nicht verschoben werden.",
+    "systemCannotBeArchived": "System categories can't be archived.",
     "parentNotFound": "Kategorie mit dieser parentId existiert nicht.",
     "systemParentForbidden": "Systemkategorien können nicht als übergeordnete Kategorie verwendet werden.",
     "defaultCannotBeDeleted": "Diese Kategorie enthält nicht kategorisierte Transaktionen und kann nicht gelöscht werden.",
+    "defaultCannotBeArchived": "The default category can't be archived or be under an archived category. Choose another default category.",
     "ownParent": "Eine Kategorie kann nicht ihre eigene übergeordnete Kategorie sein.",
     "underOwnSubcategory": "Eine Kategorie kann nicht unter ihre eigene Unterkategorie verschoben werden.",
     "nestingTooDeep": "Kategorien können nicht tiefer als {{max}} Ebenen verschachtelt werden."
@@ -368,6 +370,13 @@
       "emailCta": "Watchlist öffnen",
       "emailFooter": "Du erhältst diese E-Mail, weil du E-Mails für diese Watchlist-Benachrichtigungen aktiviert hast.",
       "digestSubject": "{{count}} Watchlist-Benachrichtigungen ausgelöst"
+    },
+    "customSecurity": {
+      "symbolTaken": "You already have a custom investment with the ticker {{symbol}}.",
+      "tooMany": "You can have at most {{max}} custom investments.",
+      "inUse": "This investment is used in: {{portfolios}}. Remove it from these portfolios first, including the ones in the trash.",
+      "priceNotFound": "There is no price for this date.",
+      "importCurrencyMismatch": "This custom investment is in {{securityCurrency}}, but the imported trades are in {{holdingCurrency}}."
     }
   },
   "landingFaq": {
@@ -895,7 +904,7 @@
     "payeeNotFoundOrNotBelongToUser": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Nutzer.",
     "tagsNotFoundOrNotBelongToUser": "Ein oder mehrere Tags wurden nicht gefunden oder gehören nicht zum Nutzer.",
     "occurrencesRangeTooWide": "Der Zeitraum ist zu groß. Wähle einen kürzeren Zeitraum.",
-    "periodNotFound": "Subscription period not found.",
+    "periodNotFound": "Abrechnungszeitraum nicht gefunden.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatische Erfassung erfordert ein Konto, damit die gebuchte Transaktion zugewiesen werden kann.",
@@ -911,10 +920,10 @@
         "countOutOfRange": "Die Anzahl des Intervalls muss für diese Einheit zwischen {{min}} und {{max}} liegen."
       },
       "movePeriod": {
-        "notOpen": "Only an open payment can be moved. Revert it first.",
-        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+        "notOpen": "Nur eine offene Zahlung kann verschoben werden. Mache die Buchung zuerst rückgängig.",
+        "outOfRange": "Wähle einen Tag ab heute, nach der vorherigen Zahlung und vor der nächsten."
       },
-      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
+      "anchorDayMismatch": "Der Zahlungstag muss mit dem Zahlungsdatum übereinstimmen oder ein späterer Tag sein, wenn dieses Datum der letzte Tag des Monats ist.",
       "semiMonthly": {
         "daysRequired": "Ein Zeitplan für zweimal im Monat benötigt beide Zahlungstage.",
         "daysConflict": "Zahlungstage können nur für einen Zeitplan für zweimal im Monat festgelegt werden.",
@@ -1084,6 +1093,9 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Die Einrichtung wurde bereits abgeschlossen."
+  },
+  "calendar": {
+    "accountNotSupported": "Archived, loan, vehicle and asset accounts are not supported in the balance forecast"
   },
   "emails": {
     "footer": {

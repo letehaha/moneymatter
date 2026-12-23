@@ -56,9 +56,11 @@
   "categories": {
     "notFound": "Kategória so zadaným ID neexistuje.",
     "systemCannotBeMoved": "Systémové kategórie nemožno presúvať.",
+    "systemCannotBeArchived": "Systémové kategórie nie je možné archivovať.",
     "parentNotFound": "Kategória s týmto nadradeným ID neexistuje.",
     "systemParentForbidden": "Systémové kategórie nemožno použiť ako nadradené.",
     "defaultCannotBeDeleted": "Táto kategória obsahuje nekategorizované transakcie a nemožno ju odstrániť.",
+    "defaultCannotBeArchived": "Predvolenú kategóriu nie je možné archivovať a nemôže byť ani pod archivovanou kategóriou. Vyberte inú predvolenú kategóriu.",
     "ownParent": "Kategória nemôže byť sama sebe nadradená.",
     "underOwnSubcategory": "Kategóriu nemožno presunúť pod jej vlastnú podkategóriu.",
     "nestingTooDeep": "Kategórie nemožno vnárať hlbšie než na {{max}} úrovní."
@@ -368,6 +370,13 @@
       "emailCta": "Otvoriť zoznam sledovaných",
       "emailFooter": "Tento e-mail dostávate, pretože ste zapli e-mail pre tieto upozornenia zo zoznamu sledovaných.",
       "digestSubject": "Spustené upozornenia zo zoznamu sledovaných: {{count}}"
+    },
+    "customSecurity": {
+      "symbolTaken": "Vlastnú investíciu s tickerom {{symbol}} už máte.",
+      "tooMany": "Maximálny počet vlastných investícií je {{max}}.",
+      "inUse": "Táto investícia sa používa v portfóliách: {{portfolios}}. Najprv ju z nich odstráňte, a to aj z portfólií v koši.",
+      "priceNotFound": "Pre tento dátum nie je k dispozícii žiadna cena.",
+      "importCurrencyMismatch": "Táto vlastná investícia je v mene {{securityCurrency}}, ale importované obchody sú v mene {{holdingCurrency}}."
     }
   },
   "landingFaq": {
@@ -895,7 +904,7 @@
     "payeeNotFoundOrNotBelongToUser": "Protistrana sa nenašla, alebo nepatrí používateľovi.",
     "tagsNotFoundOrNotBelongToUser": "Jedna alebo viac značiek sa nenašli, alebo nepatria používateľovi.",
     "occurrencesRangeTooWide": "Rozsah dátumov je príliš široký. Vyberte kratší rozsah.",
-    "periodNotFound": "Subscription period not found.",
+    "periodNotFound": "Obdobie predplatného sa nenašlo.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatické zaznamenávanie vyžaduje účet, na ktorý sa zaúčtovaná transakcia zapíše.",
@@ -911,10 +920,10 @@
         "countOutOfRange": "Počet intervalov musí byť pre túto jednotku v rozsahu {{min}} až {{max}}."
       },
       "movePeriod": {
-        "notOpen": "Only an open payment can be moved. Revert it first.",
-        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+        "notOpen": "Presunúť možno len otvorenú platbu. Najprv ju vráťte do pôvodného stavu.",
+        "outOfRange": "Vyberte dnešný alebo neskorší deň, ktorý je po predchádzajúcej platbe a pred nasledujúcou."
       },
-      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
+      "anchorDayMismatch": "Deň platby sa musí zhodovať s dátumom platby alebo môže byť neskorší, ak je tento dátum posledným dňom mesiaca.",
       "semiMonthly": {
         "daysRequired": "Pri platbe dvakrát mesačne treba zadať oba dni platby.",
         "daysConflict": "Dni platby možno nastaviť len pri platbe dvakrát mesačne.",
@@ -1084,6 +1093,9 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Nastavenie už bolo dokončené."
+  },
+  "calendar": {
+    "accountNotSupported": "Prognóza zostatku nepodporuje archivované účty ani účty úverov, vozidiel a majetku"
   },
   "emails": {
     "footer": {

@@ -1,0 +1,161 @@
+{
+  "calendar": {
+    "title": "Kalendár",
+    "nav": {
+      "previousMonth": "Predchádzajúci mesiac",
+      "nextMonth": "Nasledujúci mesiac",
+      "previousWeek": "Predchádzajúci týždeň",
+      "nextWeek": "Nasledujúci týždeň",
+      "today": "Dnes"
+    },
+    "scope": {
+      "allAccounts": "Všetky účty",
+      "accounts": "{count} účet | {count} účty | {count} účtov"
+    },
+    "attention": {
+      "trigger": "{count} vyžaduje pozornosť | {count} vyžadujú pozornosť | {count} vyžaduje pozornosť",
+      "lowBalanceTitle": "Nízky zostatok",
+      "lowBalance": "Účet {account} môže {date} klesnúť pod 0 · po platbe {name} {amount}"
+    },
+    "groups": {
+      "overdue": "Po splatnosti"
+    },
+    "item": {
+      "overdueSince": "Po splatnosti od {date}",
+      "transferTargetPayment": "Platba: {name}",
+      "transferTargetIncome": "Odkiaľ: {name}"
+    },
+    "grid": {
+      "more": "a ešte {count}",
+      "itemsCount": "Žiadne položky | {count} položka | Položky: {count}",
+      "trackersCount": "{count} sledovač | {count} sledovače | {count} sledovačov",
+      "hasOverdue": "Po splatnosti",
+      "showWeek": "Zobraziť týždeň",
+      "showMonth": "Zobraziť mesiac",
+      "balance": "Zostatok",
+      "expectedBalance": "Očakávaný zostatok"
+    },
+    "summary": {
+      "income": "Príjmy",
+      "expense": "Výdavky",
+      "toCome": "Očakávané",
+      "net": "Doterajšia bilancia",
+      "planned": "Ešte naplánované",
+      "monthEnd": "Zostatok na konci mesiaca"
+    },
+    "feed": {
+      "loadMore": "Zobraziť neskoršie dni",
+      "loadEarlier": "Zobraziť skoršie dni",
+      "loadEarlierError": "Skoršie dni sa nepodarilo načítať"
+    },
+    "panel": {
+      "today": "Dnes",
+      "inDays": "o {count} deň | o {count} dni | o {count} dní",
+      "daysAgo": "pred {count} dňom | pred {count} dňami | pred {count} dňami",
+      "balanceAtEndOfDay": "Zostatok na konci dňa · {scope}",
+      "expectedBalance": "Očakávaný zostatok po tomto dni · {scope}",
+      "dayTotal": "Súčet za deň",
+      "empty": "V tento deň nič nie je",
+      "addTransaction": "Pridať transakciu v tento deň",
+      "toggle": "Podrobnosti dňa",
+      "open": "Otvoriť podrobnosti dňa",
+      "collapse": "Zbaliť podrobnosti dňa",
+      "resize": "Zmeniť veľkosť podrobností dňa"
+    },
+    "actions": {
+      "markPaid": "Označiť ako zaplatené",
+      "skip": "Preskočiť",
+      "link": "Prepojiť transakciu",
+      "openDetails": "Otvoriť podrobnosti",
+      "openRecurring": "Otvoriť opakovanú platbu"
+    },
+    "confirm": {
+      "markPaid": {
+        "title": "Označiť ako zaplatené?",
+        "description": "Z platby {name} ({amount}) sa stane bežná transakcia.",
+        "dateChange": "Jej dátum sa zmení na dnešný.",
+        "balanceChange": "Zostatok na účte sa aktualizuje."
+      },
+      "skip": {
+        "title": "Preskočiť túto platbu?",
+        "description": "Platba {name} so splatnosťou {date} sa označí ako preskočená. Nezaznamená sa žiadna transakcia a neskoršie platby zostanú podľa plánu.",
+        "installment": "Počíta sa ako jedna z platieb plánu. Ak je posledná, plán sa skončí.",
+        "undo": "Ak to chcete vrátiť späť, otvorte opakovanú platbu a vráťte ju tam do pôvodného stavu.",
+        "action": "Preskočiť platbu"
+      },
+      "link": {
+        "title": "Prepojiť túto transakciu?",
+        "description": "Transakcia v sume {amount} z {transactionDate} sa uloží ako platba {name} so splatnosťou {date}.",
+        "effect": "Platba sa označí ako zaplatená. Nevytvorí sa žiadna nová transakcia, ale táto môže prevziať protistranu a značky opakovanej platby.",
+        "pick": "Vyberte transakciu, ktorá zodpovedá platbe {name} so splatnosťou {date}. Pred prepojením ju ešte potvrdíte."
+      }
+    },
+    "notifications": {
+      "periodSkipped": "Platba bola preskočená",
+      "skipFailed": "Platbu sa nepodarilo preskočiť",
+      "transactionLinked": "Transakcia bola prepojená",
+      "linkFailed": "Transakciu sa nepodarilo prepojiť",
+      "transferLoadFailed": "Druhú stranu tohto prevodu sa nepodarilo načítať"
+    },
+    "empty": {
+      "title": "Žiadne účty na zobrazenie",
+      "description": "Kalendár pracuje s vašimi bežnými peňažnými účtami. Pridajte účet a uvidíte svoje výdavky, nadchádzajúce platby a prognózu zostatku.",
+      "action": "Prejsť na účty"
+    },
+    "loadError": "Kalendár sa nepodarilo načítať",
+    "truncatedHint": "Niektoré mesiace majú príliš veľa transakcií na načítanie, preto súčty a zoznam môžu byť neúplné.",
+    "excludedAccountsHint": "{count} účet nie je zahrnutý v súčte: chýba výmenný kurz | {count} účty nie sú zahrnuté v súčte: chýba výmenný kurz | {count} účtov nie je zahrnutých v súčte: chýba výmenný kurz",
+    "secondaryLoadError": "Niektoré nadchádzajúce položky alebo upozornenia sa nepodarilo načítať",
+    "settings": {
+      "title": "Nastavenia kalendára",
+      "money": "Peniaze",
+      "events": "Udalosti",
+      "layers": {
+        "pastTransactions": {
+          "label": "Minulé transakcie"
+        },
+        "recurringPayments": {
+          "label": "Opakujúce sa platby"
+        },
+        "plannedPayments": {
+          "label": "Plánované platby"
+        },
+        "expectedBalance": {
+          "label": "Očakávaný zostatok",
+          "hint": "Zobrazuje sa, keď sú vybrané účty"
+        },
+        "lowBalanceWarnings": {
+          "label": "Upozornenia na nízky zostatok"
+        },
+        "goalDeadlines": {
+          "label": "Termíny cieľov"
+        },
+        "trackers": {
+          "label": "Sledovače",
+          "hint": "Zobrazujú sa v celom svojom rozsahu dátumov"
+        },
+        "reminders": {
+          "label": "Pripomienky",
+          "hint": "Týždenné, mesačné, štvrťročné a ročné pripomienky značiek"
+        }
+      },
+      "dividends": {
+        "label": "Dividendy",
+        "hint": "Pribudne so sledovaním dividend",
+        "soon": "Čoskoro"
+      },
+      "savedNote": "Ukladá sa do vášho účtu, takže platí na každom zariadení."
+    },
+    "events": {
+      "goalDeadline": "Termín cieľa",
+      "goalDeadlineProgress": "Termín cieľa · nasporené {percent} %",
+      "tracker": "Sledovač · {range}",
+      "reminder": {
+        "weekly": "Týždenná pripomienka značky",
+        "monthly": "Mesačná pripomienka značky",
+        "quarterly": "Štvrťročná pripomienka značky",
+        "yearly": "Ročná pripomienka značky"
+      }
+    }
+  }
+}

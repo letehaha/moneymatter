@@ -16,6 +16,7 @@ import FaqSection from '@/components/home/faq-section.astro';
 import CtaSection from '@/components/cta-section.astro';
 import LandingFooter from '@/components/landing-footer.astro';
 
+import { AUTHOR_SCHEMA } from '@/lib/author';
 import { FAQ_ITEMS } from '@/lib/faq';
 import { PLANS } from '@/lib/plans';
 import { useI18n } from '@/i18n';
@@ -25,7 +26,7 @@ const homeUrl = new URL(url({ href: '/' }), Astro.site).href;
 ---
 
 <BaseLayout
-  title={t('Open-Source Budget Tracker & Personal Finance App | MoneyMatter')}
+  title={t('Open-Source Budget Tracker & Personal Finance | MoneyMatter')}
   description={t('Open-source budget tracking app. Connect your banks, track expenses, set budgets, and monitor investments. Self-host with Docker or use our cloud. Your data stays yours.')}
 >
   <!-- Structured Data (JSON-LD) -->
@@ -63,11 +64,7 @@ const homeUrl = new URL(url({ href: '/' }), Astro.site).href;
           "Data export"
         ].map((feature) => t(feature)),
         "screenshot": "https://moneymatter.app/img/og-image.jpg",
-        "author": {
-          "@type": "Person",
-          "name": "letehaha",
-          "url": "https://github.com/letehaha"
-        },
+        "author": AUTHOR_SCHEMA,
         "license": "https://www.gnu.org/licenses/agpl-3.0.html"
       },
       {

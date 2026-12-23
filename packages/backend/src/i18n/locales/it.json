@@ -56,9 +56,11 @@
   "categories": {
     "notFound": "La categoria con l'ID indicato non esiste.",
     "systemCannotBeMoved": "Le categorie di sistema non possono essere spostate.",
+    "systemCannotBeArchived": "Le categorie di sistema non possono essere archiviate.",
     "parentNotFound": "Non esiste una categoria genitore con tale ID.",
     "systemParentForbidden": "Le categorie di sistema non possono essere usate come genitore.",
     "defaultCannotBeDeleted": "Questa categoria contiene le transazioni senza categoria e non può essere eliminata.",
+    "defaultCannotBeArchived": "La categoria predefinita non può essere archiviata né trovarsi in una categoria archiviata. Scegliere un'altra categoria predefinita.",
     "ownParent": "Una categoria non può essere genitore di se stessa.",
     "underOwnSubcategory": "Una categoria non può essere spostata all'interno della propria sottocategoria.",
     "nestingTooDeep": "Le categorie non possono essere nidificate più in profondità di {{max}} livelli."
@@ -368,6 +370,13 @@
       "emailCta": "Apri la watchlist",
       "emailFooter": "Questa email viene inviata perché è stata attivata l'email per questi avvisi della watchlist.",
       "digestSubject": "{{count}} avvisi della watchlist attivati"
+    },
+    "customSecurity": {
+      "symbolTaken": "Esiste già un investimento personalizzato con il ticker {{symbol}}.",
+      "tooMany": "È possibile avere al massimo {{max}} investimenti personalizzati.",
+      "inUse": "Questo investimento è usato in: {{portfolios}}. Rimuoverlo prima da questi portafogli, compresi quelli nel cestino.",
+      "priceNotFound": "Non esiste un prezzo per questa data.",
+      "importCurrencyMismatch": "Questo investimento personalizzato è in {{securityCurrency}}, ma le operazioni importate sono in {{holdingCurrency}}."
     }
   },
   "landingFaq": {
@@ -1084,6 +1093,9 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "La configurazione è già stata completata."
+  },
+  "calendar": {
+    "accountNotSupported": "I conti archiviati, di prestito, veicolo e Asset non sono supportati nella previsione del saldo"
   },
   "emails": {
     "footer": {

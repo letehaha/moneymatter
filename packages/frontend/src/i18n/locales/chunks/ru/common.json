@@ -28,6 +28,8 @@
       "retry": "Попробовать снова",
       "copyInviteLink": "Скопировать ссылку-приглашение",
       "moveTo": "Переместить в…",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
       "learnMore": "Learn more",
       "undo": "Отменить",
       "more": "More"
@@ -75,6 +77,7 @@
       "email": "Электронная почта",
       "password": "Пароль",
       "system": "системный",
+      "archived": "Archived",
       "unknown": "Неизвестно",
       "total": "Итого"
     },
@@ -212,6 +215,7 @@
     "outOfWallet": "Вне кошелька",
     "dateSelector": {
       "dialogTitle": "Диапазон дат",
+      "pickDate": "Pick a date",
       "dueDate": "Срок",
       "quickSelect": "Быстрый выбор",
       "apply": "Применить",

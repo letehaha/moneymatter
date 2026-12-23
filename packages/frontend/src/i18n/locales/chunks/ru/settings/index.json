@@ -18,6 +18,7 @@
       "appearance": "Внешний вид",
       "language": "Язык",
       "payees": "Получатели",
+      "customInvestments": "Custom investments",
       "planBilling": "Plan & billing",
       "notifications": "Notifications",
       "transactions": "Transactions & budgets",

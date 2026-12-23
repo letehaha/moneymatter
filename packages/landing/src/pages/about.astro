@@ -1,0 +1,398 @@
+---
+import BaseLayout from '@/layouts/base-layout.astro';
+import LandingHeader from '@/components/landing-header.astro';
+import CtaSection from '@/components/cta-section.astro';
+import LandingFooter from '@/components/landing-footer.astro';
+import LucideIcon from '@/components/lucide-icon.astro';
+import { AUTHOR_GITHUB_URL, AUTHOR_NAME, AUTHOR_SCHEMA } from '@/lib/author';
+import { GITHUB_URL, REDDIT_URL, SUPPORT_EMAIL } from '@/lib/github-api';
+import '@/styles/prose-page.css';
+import { useI18n } from '@/i18n';
+
+const { t, url, locale, listGuides } = useI18n(Astro);
+
+const STORY = [
+  'My name is Dmytro, a software engineer from Ukraine 🇺🇦. The war forced me to leave, and for now I live in Poland.',
+  "I've built software since 2017, always products for common people that solved common problems, because what I enjoy most is making the app clear and convenient to use in day-to-day life while solving sometimes very difficult problems.",
+  "I started MoneyMatter in 2020, partly to learn, but mostly because I started keeping track of my money and was not satisfied at all with the existing apps – they didn't support the currencies I needed, the manual tracking was awful, apps had a lot of limitations that made no sense to me, yet supported only the US market and barely anything outside major EU countries.",
+  "All the apps had a closed-source codebase, and I wasn't able to suggest improvements even when I was ready to deliver them for free. The apps I found useful at the time closed not long after, and the open-source alternatives I found were way too complex, not user-friendly, and the developers were non-responsive to suggestions cause they had their own vision.",
+];
+
+const TIMELINE = [
+  { year: '2020', month: 'October', text: 'First commit' },
+  { year: '2025', month: 'November', text: 'First public release and Reddit post' },
+  {
+    year: t('Today', { ctx: 'about' }),
+    text: "A lot of people are using it, and what I'm most glad about – a lot of people are suggesting their changes and even contributing to the codebase",
+  },
+];
+
+const PROCESS = [
+  'Well, apparently, not everything is written by hand these days. AI has sped up my progress a lot. In the last year I was finally able to bring to life features I had only dreamed about. One year gave twice the progress I had in the first 5 years.',
+  "Still, for every new feature I spend a lot of time researching, designing, gathering pain points from real users, and then reviewing all the code that was written to make sure it's stable and performant. That makes me slower than some other apps, but I care much more about quality than about the number of features (I believe the number of features is already big enough hehe).",
+  'And I use almost everything I build for my own money, so I notice when something is inconvenient.',
+  'Still, I do have a full-time job, so sometimes I might not have enough time to cover everything I want. But it leads to the next good point.',
+];
+
+const PROMISES = [
+  {
+    title: 'No investors',
+    text: "I have no outside investors, so nobody pushes me to grow at your expense. My main full-time job lets me grow the app organically, and since I build it mostly for myself – I won't shut it down anyway, no matter what happens.",
+  },
+  {
+    title: 'No ads, no data selling',
+    text: "The app's subscription allows me to run some services, hosting, pay providers, and keeps me motivated enough.",
+  },
+  {
+    title: 'Support from the developer',
+    text: 'Everything you write by <a>email</a>, {reddit}, in-app feedback, the roadmap board is seen by me, the person who writes the code and knows about every aspect of the app.',
+  },
+];
+
+const redditLink = `<a href="${REDDIT_URL}">Reddit</a>`;
+
+const guides = await listGuides();
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: new URL(url({ href: '/about' }), Astro.site).href,
+  inLanguage: locale,
+  mainEntity: AUTHOR_SCHEMA,
+};
+---
+
+<BaseLayout
+  title={t('About Dmytro Svyrydenko, Founder | MoneyMatter')}
+  description={t(
+    "I'm Dmytro Svyrydenko, a software engineer from Ukraine. Here's why I build MoneyMatter, an open-source finance app with no investors and no ads.",
+  )}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+
+  <LandingHeader />
+  <main id="main">
+    <div class="wrap">
+      <div class="prose-page about">
+        <header class="text-center">
+          <h1>{t('Why I built MoneyMatter')}</h1>
+          <p class="lede mx-auto">{t('A note from the person behind the app.')}</p>
+        </header>
+
+        <div class="mt-12">
+          {STORY.map((text) => <p>{t(text)}</p>)}
+        </div>
+
+        <p class="turn">{t('So I decided to go my own way.')}</p>
+
+        <ol class="timeline">
+          {
+            TIMELINE.map(({ year, month, text }) => (
+              <li>
+                <strong>{year}</strong>
+                <div>
+                  {month && <small>{t(month)}</small>}
+                  {t(text)}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+
+        <h2>{t('Why is MoneyMatter open source?')}</h2>
+        <p>
+          {t(
+            "The world is huge, and financial situations and habits differ from country to country, so it's almost impossible to create an app that can handle everything correctly for everyone, simply because the person, or the team, running it will never have the context needed.",
+          )}
+        </p>
+        <p>
+          {t(
+            "Apart from privacy and credibility, the open-source approach allows me to not only receive feedback about something not working well, but also receive a contribution that solves someone's problem, and most likely that person knows perfectly how this problem can be solved. Ofc all contributions are supervised.",
+          )}
+        </p>
+        <blockquote>{t('The collective knowledge always beats the knowledge of one person.')}</blockquote>
+        <p>
+          {t(
+            "For example, a user wrote a full Akahu integration, which connects banks in New Zealand at no extra cost – it's an awesome example of what can be achieved with open source.",
+          )}
+        </p>
+        <a class="plate pull-request" href={`${GITHUB_URL}/pull/810`} target="_blank" rel="noopener noreferrer">
+          <LucideIcon name="git-pull-request" />
+          <span>
+            <strong lang="en">Add Akahu provider for New Zealand bank sync</strong>
+            <small>{t('Pull request #810 by a MoneyMatter user, October 2026')}</small>
+          </span>
+        </a>
+        <p>
+          {t('And ofc it gives a lot of privacy to the people who need it, cause they can self-host the application for their own good.')}
+        </p>
+
+        <h2>{t('How do I build it?')}</h2>
+        {PROCESS.map((text) => <p>{t(text)}</p>)}
+
+        <h2>{t('What does that mean for you?')}</h2>
+        <ul class="promises">
+          {
+            PROMISES.map((item) => (
+              <li>
+                <h3>{t(item.title)}</h3>
+                <p set:html={t(item.text, { reddit: redditLink }).replace('<a>', `<a href="mailto:${SUPPORT_EMAIL}">`)} />
+              </li>
+            ))
+          }
+        </ul>
+
+        <p>{t('Please enjoy using the app, and feel free to leave any feedback you have!')}</p>
+
+        <div class="signature">
+          <svg class="logo" aria-hidden="true"><use href="#mm-logo" /></svg>
+          <div class="who">
+            <strong>{AUTHOR_NAME}</strong>
+            <small>{t('Founder and developer of MoneyMatter')}</small>
+          </div>
+          <div class="contacts">
+            <a href={AUTHOR_GITHUB_URL} target="_blank" rel="me noopener noreferrer">GitHub</a>
+            <a href={REDDIT_URL} target="_blank" rel="noopener noreferrer">Reddit</a>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{t('Email')}</a>
+          </div>
+        </div>
+
+        <h2>{t("Guides I've written")}</h2>
+        <ul class="guides">
+          {
+            guides.map((guide) => (
+              <li>
+                <a href={guide.href}>{guide.data.title}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+    <CtaSection />
+  </main>
+  <LandingFooter />
+</BaseLayout>
+
+<style>
+  .about {
+    container-type: inline-size;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.7;
+  }
+
+  .about h2 {
+    margin-top: 4rem;
+    font-size: clamp(22px, 2.6vw, 28px);
+    line-height: 1.25;
+  }
+
+  .about h3 {
+    font-weight: 700;
+  }
+
+  .about p {
+    margin-top: 1rem;
+  }
+
+  .about small {
+    display: block;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .about p :global(a) {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .about .turn {
+    margin-top: 3rem;
+    font-size: clamp(26px, 5cqi, 38px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+
+  .timeline {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 48px;
+    margin-top: 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .timeline li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding-block: 22px;
+    border-top: 1px solid var(--border);
+    line-height: 1.5;
+  }
+
+  .timeline strong {
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .timeline li:last-child strong {
+    color: var(--accent-text);
+  }
+
+  .about blockquote {
+    margin-block: 2.25rem;
+    font-size: clamp(22px, 3.8cqi, 28px);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .about blockquote::before {
+    content: open-quote;
+  }
+
+  .about blockquote::after {
+    content: close-quote;
+  }
+
+  .pull-request {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-block: 1.75rem;
+    padding: 18px 20px;
+    color: inherit;
+    line-height: 1.45;
+    text-decoration: none;
+  }
+
+  .pull-request:hover {
+    border-color: var(--accent);
+  }
+
+  .pull-request :global(svg) {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 11px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .promises {
+    margin-top: 1.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .promises li {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 6px 28px;
+    padding-block: 22px;
+    border-top: 1px solid var(--border);
+  }
+
+  .about .promises p {
+    margin-top: 0;
+  }
+
+  .about .promises + p {
+    margin-top: 3rem;
+  }
+
+  .signature {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 20px;
+    margin-top: 2rem;
+    padding: 22px;
+    border-radius: 18px;
+    background: var(--block);
+    color: var(--block-fg);
+    line-height: 1.4;
+  }
+
+  .signature .logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .signature .who {
+    flex: 1 1 220px;
+  }
+
+  .signature small {
+    color: var(--block-muted);
+  }
+
+  .signature .contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .signature a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 16px;
+    border: 1px solid var(--block-line);
+    border-radius: 11px;
+    color: inherit;
+    font-size: 15px;
+    text-decoration: none;
+  }
+
+  .signature a:hover {
+    background: var(--block-line);
+  }
+
+  .guides {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .guides a {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--border);
+    color: inherit;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .guides a::after {
+    content: '→' / '';
+    color: var(--accent-text);
+  }
+
+  .guides a:hover {
+    color: var(--accent-text);
+  }
+
+  @container (max-width: 520px) {
+    .timeline,
+    .promises li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .timeline li {
+      row-gap: 10px;
+    }
+
+    .timeline strong {
+      font-size: 36px;
+    }
+  }
+</style>

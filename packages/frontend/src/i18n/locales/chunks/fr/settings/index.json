@@ -18,6 +18,7 @@
       "appearance": "Apparence",
       "language": "Langue",
       "payees": "Tiers",
+      "customInvestments": "Custom investments",
       "planBilling": "Abonnement et facturation",
       "notifications": "Notifications",
       "transactions": "Transactions & budgets",

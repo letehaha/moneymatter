@@ -1,5 +1,6 @@
 ---
 title: How to use open banking with a budgeting app in the UK and EU
+seoTitle: Open banking budgeting in the UK and EU
 description: Connect UK and European banks to MoneyMatter through open banking, pick between Lunch Flow and Enable Banking, and keep the connection running.
 published: 2026-11-25
 related:
@@ -19,15 +20,15 @@ In the UK and the EU, banks have to let you share your account data with apps yo
 
 For a budgeting app, this means your transactions arrive by themselves, without CSV exports or typing. This guide shows how to set it up in MoneyMatter and what to expect after.
 
-## What open banking gives an app, and what it doesn't
+## What can a budgeting app do through open banking, and what can't it do?
 
 - **It can read** your accounts, balances and transactions.
 - **It can't move money.** MoneyMatter's bank connections are read-only.
 - **It never sees your bank password.** You log in at your bank, and MoneyMatter keeps only the access tokens and keys, encrypted with AES-256-GCM.
 
-## Two ways to connect from the UK and EU
+## Which providers connect UK and EU banks?
 
-Bank sync is part of the Plus plan, and the 40-day free trial includes it, with no card needed. In the UK and the EU you can connect through two providers.
+Two providers connect banks in the UK and the EU: Lunch Flow and Enable Banking. Bank sync is part of the Plus plan, and the 40-day free trial includes it, with no card needed.
 
 **Lunch Flow** is the easy route. It covers 20,000+ banks in the UK, the EU and beyond. You open a Lunch Flow account, link your banks there and paste its API key into MoneyMatter. Lunch Flow charges for its own service, separately from your MoneyMatter plan.
 
@@ -49,7 +50,7 @@ With Enable Banking, finish in the same browser you started in, because MoneyMat
 
 Already tracking an account by hand? Connect the bank without that account, then open the account and link it from its **Data Connection** tab. Your history stays, and syncing continues from there.
 
-## How much history you get
+## How much history do you get?
 
 With Enable Banking, the first sync loads as much as your bank allows, from 90 days up to about 3 years depending on the bank. With Lunch Flow, you get whatever Lunch Flow has for the account. After that, each sync picks up from your newest transaction.
 
@@ -57,9 +58,9 @@ With Enable Banking, the first sync loads as much as your bank allows, from 90 d
 
 Some banks report a card payment as pending before it's booked. With Enable Banking, MoneyMatter skips pending payments unless you turn on **Import pending bank transactions** in **Settings** → **General**. When the bank books a payment, the pending copy is merged into it, so it doesn't show up twice.
 
-## Renew access before it runs out
+## How long does open banking access last?
 
-Open banking access lasts a limited time. With Enable Banking, MoneyMatter asks for the longest period your bank allows, or 90 days if the bank doesn't say. The connection's page shows how many days of consent are left.
+Open banking access lasts a limited time that depends on your bank. With Enable Banking, MoneyMatter asks for the longest period your bank allows, or 90 days if the bank doesn't say. The connection's page shows how many days of consent are left.
 
 When 7 days or fewer remain, the connection shows **Expiring soon**. Once it expires, it shows **Expired** and stops syncing. To renew, open the connection's page, click **Reconnect Now** and approve access at your bank again. Your accounts keep syncing into the same MoneyMatter accounts, with their history intact.
 
