@@ -22,6 +22,8 @@ const { title, description, published, updated, related, docs } = guide.data;
 if (!guide.rendered?.html) throw new Error(`Guide has no rendered HTML: ${guide.id}`);
 const html = withThemedScreenshots({ html: guide.rendered.html });
 
+const author = { name: 'Dmytro Svyrydenko', url: 'https://github.com/letehaha' };
+
 const relatedPages = related.map((href) => getFeaturePage({ href }));
 
 const lastChange = updated ?? published;
@@ -37,7 +39,7 @@ const structuredData = {
       url: pageUrl,
       datePublished: published.toISOString(),
       dateModified: lastChange.toISOString(),
-      author: { '@type': 'Person', name: 'letehaha', url: 'https://github.com/letehaha' },
+      author: { '@type': 'Person', ...author },
       ...(locale !== 'en' && { inLanguage: locale }),
     },
     {
@@ -67,6 +69,9 @@ const structuredData = {
           </nav>
           <h1>{title}</h1>
           <p class="hero-note">
+            {t('Written by')}{' '}
+            <a href={author.url} rel="author">{author.name}</a>
+            {' · '}
             {updated ? t('Updated') : t('Published')}{' '}
             <time datetime={lastChange.toISOString()}>
               {lastChange.toLocaleDateString(locale === 'en' ? 'en-GB' : locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}
@@ -91,6 +96,17 @@ const structuredData = {
             ))
           }.
         </p>
+
+        {
+          locale !== 'en' && (
+            <p class="text-muted-foreground mt-4 text-sm">
+              {t('This guide was written in English and translated with AI.')}{' '}
+              <a href={`/guides/${Astro.props.guide.id}`} hreflang="en" class="text-primary-text underline">
+                {t('Read the original')}
+              </a>
+            </p>
+          )
+        }
       </div>
     </div>
 
