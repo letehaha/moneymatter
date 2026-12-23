@@ -27,12 +27,8 @@ import { mergeAccountExternalData } from '../utils/merge-account-external-data';
 import { persistSyncedTransactions } from '../utils/persist-synced-transactions';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
 import { SynciApiClient } from './api-client';
-import {
-  createManagedToken,
-  deleteManagedUser,
-  isManagedConnection,
-  reauthorizeManagedSynci,
-} from './managed-connection.service';
+import { isManagedConnection } from './is-managed-connection';
+import { createManagedToken, deleteManagedUser, reauthorizeManagedSynci } from './managed-connection.service';
 import type { SynciApiAccount, SynciApiConnection, SynciCredentials, SynciMetadata } from './types';
 
 /** Banks book rows days late under earlier dates; `originalId` dedup absorbs the refetched overlap. */

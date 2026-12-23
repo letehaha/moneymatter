@@ -8,8 +8,9 @@ import {
   STRIPE_PRICE_IDS,
 } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import * as posthog from '@js/utils/posthog';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { connection as dbConnection } from '@models/connection';
 import * as helpers from '@tests/helpers';
@@ -278,14 +279,30 @@ describe('Managed bank sync E2E', () => {
     expect(synci.portalSessions).toHaveLength(3);
     expect(await listConnections()).toHaveLength(1);
 
-    const { syncedAccounts } = await bankDataProviders.connectSelectedAccounts({
-      connectionId,
-      accountExternalIds: [CHECKING],
-      raw: true,
-    });
-    const accountId = syncedAccounts[0]!.id;
-    expect(await helpers.getAccount({ id: accountId, raw: true })).toMatchObject({ currentBalance: 7628.99 });
-    expect(await helpers.getTransactions({ raw: true })).toHaveLength(4);
+    const trackSpy = jest.spyOn(posthog, 'trackEvent').mockReturnValue(undefined);
+    const bankEvents = () =>
+      trackSpy.mock.calls.flatMap(([{ event, properties }]) =>
+        event.startsWith('bank_') ? [[event, properties?.provider]] : [],
+      );
+    let accountId: string;
+    try {
+      const { syncedAccounts } = await bankDataProviders.connectSelectedAccounts({
+        connectionId,
+        accountExternalIds: [CHECKING],
+        raw: true,
+      });
+      accountId = syncedAccounts[0]!.id;
+      expect(await helpers.getAccount({ id: accountId, raw: true })).toMatchObject({ currentBalance: 7628.99 });
+      expect(await helpers.getTransactions({ raw: true })).toHaveLength(4);
+      // A later sync is not a first one.
+      expect((await bankDataProviders.syncTransactionsForAccount({ connectionId, accountId })).status).toBe(200);
+      expect(bankEvents()).toEqual([
+        ['bank_connected', 'synci_managed'],
+        ['bank_first_sync_completed', 'synci_managed'],
+      ]);
+    } finally {
+      trackSpy.mockRestore();
+    }
     expect(await getDetails({ connectionId })).toMatchObject({
       isActive: true,
       managedSync: { access: 'plan', removesAt: null },

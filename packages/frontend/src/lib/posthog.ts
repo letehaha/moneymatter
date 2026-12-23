@@ -2,7 +2,7 @@ import { config } from '@/common/config';
 import type { DemoBlockedFeature, DemoEndReason } from '@/common/const/demo';
 import type { FeedbackType } from '@/components/dialogs/feedback-submission';
 import { rememberSignupAttribution } from '@bt/shared/signup-attribution/browser';
-import type { AI_PROVIDER, BillingCycle, BillingTier, Feature, Plan } from '@bt/shared/types';
+import type { AI_PROVIDER, BankAnalyticsProvider, BillingCycle, BillingTier, Feature, Plan } from '@bt/shared/types';
 import posthog from 'posthog-js';
 import type { Router } from 'vue-router';
 
@@ -43,7 +43,7 @@ type AnalyticsEvent =
   | { event: 'account_creation_opened' }
   | { event: 'account_created'; properties: { currency: string } }
   // Bank connection funnel (bank_connected tracked on backend)
-  | { event: 'bank_connection_opened'; properties: { provider: string } }
+  | { event: 'bank_connection_opened'; properties: { provider: BankAnalyticsProvider } }
   // Transaction creation funnel
   | { event: 'transaction_creation_opened' }
   | { event: 'transaction_created'; properties: { transaction_type: 'income' | 'expense' | 'transfer' } }
@@ -80,6 +80,7 @@ type AnalyticsEvent =
   | { event: 'fire_widget_added' }
   // Billing (completions, cancellations and refunds live in Stripe)
   | { event: 'paywall_hit'; properties: { feature: Feature; required_plan: Plan; path: string } }
+  | { event: 'premium_viewed'; properties: { location: 'plan_billing' | 'connect_bank'; plan: Plan | null } }
   | { event: 'checkout_opened'; properties: { tier: BillingTier; cycle: BillingCycle | 'lifetime'; plan: Plan | null } }
   // Feedback
   | { event: 'feedback_button_clicked' }

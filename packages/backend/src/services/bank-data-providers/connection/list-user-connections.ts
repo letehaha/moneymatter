@@ -3,7 +3,7 @@ import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
 
-import { isManagedConnection } from '../synci/managed-connection.service';
+import { isManagedConnection } from '../synci/is-managed-connection';
 import { getConnectionBankName, resolveBankLogoDomain } from '../utils/bank-institutions';
 
 export const listUserConnections = async ({

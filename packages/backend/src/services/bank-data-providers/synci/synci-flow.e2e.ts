@@ -1,7 +1,8 @@
 import { BANK_PROVIDER_TYPE, DEACTIVATION_REASON, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toZonedDateString } from '@common/utils/date';
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import * as posthog from '@js/utils/posthog';
 import * as helpers from '@tests/helpers';
 import {
   INVALID_SYNCI_TOKEN,
@@ -130,11 +131,19 @@ describe('Synci Data Provider E2E', () => {
     global.mswMockServer.use(
       getSynciTransactionsMock({ pageSize: 2, onRequest: (params) => sorts.push(params.get('sort')) }),
     );
-    const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
-      connectionId,
-      accountExternalIds: [CHECKING, CARD],
-      raw: true,
+    const bankEvents: unknown[] = [];
+    const trackSpy = jest.spyOn(posthog, 'trackEvent').mockImplementation(({ event, properties }) => {
+      if (event.startsWith('bank_')) bankEvents.push([event, properties?.provider]);
     });
+    const { syncedAccounts } = await helpers.bankDataProviders
+      .connectSelectedAccounts({ connectionId, accountExternalIds: [CHECKING, CARD], raw: true })
+      .finally(() => trackSpy.mockRestore());
+    // One first sync per account.
+    expect(bankEvents).toEqual([
+      ['bank_connected', 'synci'],
+      ['bank_first_sync_completed', 'synci'],
+      ['bank_first_sync_completed', 'synci'],
+    ]);
     expect(new Set(sorts)).toEqual(new Set(['-booking_date,-id']));
     const checkingId = syncedAccounts.find((a) => a.externalId === CHECKING)!.id;
     const cardId = syncedAccounts.find((a) => a.externalId === CARD)!.id;

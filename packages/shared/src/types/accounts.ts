@@ -55,6 +55,20 @@ export enum BANK_PROVIDER_TYPE {
   SYNCI = 'synci',
 }
 
+/** Provider names in PostHog events. The app and the backend must send the same ones, or funnels split. */
+export const BANK_PROVIDER_ANALYTICS_NAME = {
+  [BANK_PROVIDER_TYPE.MONOBANK]: 'monobank',
+  [BANK_PROVIDER_TYPE.ENABLE_BANKING]: 'enable_banking',
+  [BANK_PROVIDER_TYPE.LUNCHFLOW]: 'lunchflow',
+  [BANK_PROVIDER_TYPE.WALUTOMAT]: 'walutomat',
+  [BANK_PROVIDER_TYPE.SIMPLEFIN]: 'simplefin',
+  [BANK_PROVIDER_TYPE.AKAHU]: 'akahu',
+  [BANK_PROVIDER_TYPE.PLAID]: 'plaid',
+  [BANK_PROVIDER_TYPE.SYNCI]: 'synci',
+} as const satisfies Record<BANK_PROVIDER_TYPE, string>;
+/** `synci_managed` is a bank connected through MoneyMatter's own Synci app. */
+export type BankAnalyticsProvider = (typeof BANK_PROVIDER_ANALYTICS_NAME)[BANK_PROVIDER_TYPE] | 'synci_managed';
+
 /** Monobank launched in November 2017; nothing older exists to load. A string, so no caller can mutate a shared Date. */
 export const MONOBANK_HISTORY_START = '2017-11-01T00:00:00Z';
 /** Monobank's statement API returns at most 31 days per request, one request per minute. */

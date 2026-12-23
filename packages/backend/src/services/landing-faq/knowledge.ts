@@ -5,15 +5,21 @@ import { isPremiumOnSale } from '@services/billing/premium-sale';
 const languageList = (locales: SupportedLocale[]) =>
   new Intl.ListFormat('en', { type: 'conjunction' }).format(locales.map((l) => LOCALE_NAMES[l].english));
 
-const PREMIUM_FEATURES = `Bank sync we run for you: no API keys and no provider subscription to pay (you still
+const PREMIUM_FEATURES = `Bank sync we run for you, for banks in the EU and the UK: no API keys and no provider subscription to pay (you still
   sign in to the bank through our partner's page). 2 bank connections included with unlimited accounts each.
   Higher AI usage cap, 10 household seats. Real-time security prices are coming later.`;
 
 const PREMIUM_PRICING = isPremiumOnSale()
   ? `- Premium: $80/year or $12/month. Everything in Plus. ${PREMIUM_FEATURES} Bought on the web
-  only, not in the iOS app. Sales, promo codes and Early Adopter discounts do not apply to it.`
+  only, not in the iOS app. Sales, promo codes and Early Adopter discounts do not apply to it.
+  During the 40-day trial, Premium's bank sync can be tried once for 14 days with 1 bank. This needs a card,
+  and it renews as Premium at the monthly or yearly price picked at the start unless cancelled in time.`
   : `- Premium: planned, not for sale yet. Planned price $80/year or $12/month. ${PREMIUM_FEATURES}
   Leave an email with "Get early access" on the pricing section to hear when it opens.`;
+
+const BANK_TRIAL_CARD_NOTE = isPremiumOnSale()
+  ? ' The optional 14-day trial of Premium bank sync is separate and does need a card (see Premium).'
+  : '';
 
 /**
  * Everything the landing FAQ assistant may state as fact. The model is told to answer from
@@ -31,12 +37,13 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 
 ## Plans and pricing (cloud)
 
-- 40-day free trial. No card needed to start, so nothing is charged when it ends. The trial gives
+- 40-day free trial. No card needed to start, so nothing is charged when it ends.${BANK_TRIAL_CARD_NOTE} The trial gives
   every Plus feature (bank sync and AI on our key included) and 5 seats. One exception: restoring
   a backup needs a paid plan. Backup export works during the trial.
 - After the trial without a subscription, after cancelling, or after failed payments, the account
   turns read-only: you can sign in, view and export data, or delete the account. Nothing is deleted.
-- There is no free cloud plan, only the trial. Self-hosting is free forever with every feature.
+- There is no free cloud plan, only the trial. Self-hosting is free forever with every
+  feature except the bank sync we run for Premium.
 - Essential: $30/year or $5/month. Manual tracking, imports (CSV, OFX, YNAB, Wallet, MS Money),
   budgets, savings goals, investments, loans, vehicles, venture, reports, backup export and restore, AI features
   with your own API key, MCP server for AI agents, 2 household seats. No bank sync.
@@ -64,7 +71,8 @@ ${PREMIUM_PRICING}
 
 ## Bank connections
 
-- Bank sync is part of Plus (also in the trial and on self-hosted). Essential does not include it.
+- Bank sync through your own provider account is part of Plus (also in the trial and on self-hosted).
+  Essential does not include it. Bank sync we run for you is part of Premium only (see Premium).
 - Providers by region: Monobank (Ukraine). LunchFlow (US, Canada, EU, UK, Australia, New Zealand
   and more countries worldwide). SimpleFIN (US, Canada). Walutomat (Poland). Akahu (New Zealand).
 - LunchFlow and SimpleFIN are separate paid services: you open an account with them and pay them
@@ -73,7 +81,7 @@ ${PREMIUM_PRICING}
 - Self-hosted only: Plaid (US, Canada). The server owner creates a Plaid account and adds its
   keys to the server's .env; everyone on that install can then connect banks through it. Plaid's
   own terms and pricing apply. Plaid is not available on the cloud.
-- Banks in the EU, the UK and any other country not named above connect through LunchFlow. To
+- On Plus, banks in the EU, the UK and any other country not named above connect through LunchFlow. To
   see whether a country or one specific bank is covered, search LunchFlow's coverage list:
   https://www.lunchflow.app/coverage
 - Read-only: sync can view accounts, balances and transactions. It can never move money.
@@ -301,7 +309,7 @@ ${PREMIUM_PRICING}
 
 ## Self-hosting
 
-- Same app as the cloud, free, every feature unlocked, no plans or trial. Deployed with Docker
+- Same app as the cloud, free, every feature unlocked except the bank sync we run for Premium, no plans or trial. Deployed with Docker
   Compose. Runs on a $5 VPS. 2 GB RAM minimum. Published images are amd64 and arm64, so ARM
   hosts such as an ARM VPS or a Raspberry Pi on a 64-bit OS run them directly, no build from
   source needed.

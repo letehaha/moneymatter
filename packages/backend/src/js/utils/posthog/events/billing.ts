@@ -32,7 +32,7 @@ export function trackSubscriptionStarted({
 
 /**
  * Track the end of a free trial. An `active` outcome comes about an hour before Stripe charges the card:
- * a trial paid only if no `subscription_payment_failed` follows.
+ * a `subscription_payment_failed` right after it means the trial has not paid. Stripe has the final answer.
  */
 export function trackSubscriptionTrialEnded({
   userId,
@@ -45,7 +45,7 @@ export function trackSubscriptionTrialEnded({
   provider: BillingProvider;
   tier: BillingTier;
   billingCycle: BillingCycle;
-  outcome: SubscriptionStatus;
+  outcome: Exclude<SubscriptionStatus, 'trialing'>;
 }): void {
   trackEvent({
     userId,

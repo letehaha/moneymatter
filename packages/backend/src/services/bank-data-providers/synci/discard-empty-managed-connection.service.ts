@@ -9,12 +9,8 @@ import { withLock } from '@services/common/lock';
 
 import { disconnectProvider } from '../connection/disconnect-provider';
 import { SynciApiClient } from './api-client';
-import {
-  createManagedToken,
-  hasConnectedBank,
-  isManagedConnection,
-  managedConnectLockKey,
-} from './managed-connection.service';
+import { isManagedConnection } from './is-managed-connection';
+import { createManagedToken, hasConnectedBank, managedConnectLockKey } from './managed-connection.service';
 
 /**
  * Removes a managed connection the user left without connecting a bank. Synci is asked rather than

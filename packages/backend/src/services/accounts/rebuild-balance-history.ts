@@ -4,7 +4,9 @@ import { Money } from '@common/types/money';
 import { dateOnlyToInstant, toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
+import { trackBankFirstSyncCompleted } from '@js/utils/posthog';
 import Accounts from '@models/accounts.model';
+import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { connection } from '@models/connection';
 import { findTransactions } from '@models/transactions-query';
 import { isLinkedToBank, lockAccountRow } from '@services/accounts/lock-account-row';
@@ -22,7 +24,9 @@ import {
   parseBookingDay,
 } from '@services/bank-data-providers/enablebanking/utils/transaction-metadata';
 import { getAccountSyncStatus, isActiveSync } from '@services/bank-data-providers/sync/sync-status-tracker';
+import { getAnalyticsProvider } from '@services/bank-data-providers/utils/analytics-provider';
 import { mergeAccountExternalData } from '@services/bank-data-providers/utils/merge-account-external-data';
+import { runAfterCommit } from '@services/common/run-after-commit';
 import { withTransaction } from '@services/common/with-transaction';
 import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { format } from 'date-fns';
@@ -200,19 +204,20 @@ const writeSeam = async ({
 /**
  * Gives a bank-created account its seam once it has synced, and rebuilds the days before it. Every
  * sync calls this, so the row lock is taken only once the account is seen to need it.
+ * Returns the account when this was its first stamp.
  */
-export const stampBankHistorySeam = withTransaction(async ({ accountId }: { accountId: string }): Promise<void> => {
+const stampSeam = withTransaction(async ({ accountId }: { accountId: string }): Promise<Accounts | null> => {
   const unlocked = await Accounts.findByPk(accountId);
-  if (!unlocked || !wantsStamp({ account: unlocked })) return;
+  if (!unlocked || !wantsStamp({ account: unlocked })) return null;
 
   // Locked so an unlink racing the sync either commits first and is seen here, or waits.
   const account = await lockAccountRow({ accountId, noKey: true });
-  if (!account || !wantsStamp({ account })) return;
+  if (!account || !wantsStamp({ account })) return null;
   const history = account.externalData!.balanceHistory!;
 
   if (history.startsOn === null) {
     await writeSeam({ account, history, seam: await chooseSeam({ account, history }) });
-    return;
+    return account;
   }
 
   const current = getSeam({ account })!;
@@ -220,7 +225,7 @@ export const stampBankHistorySeam = withTransaction(async ({ accountId }: { acco
   const earlier = await findMonobankSeam({ accountId });
   const currentDay = toUtcDateString(current.seamStart);
   if (!earlier || earlier.startsOn >= currentDay || earlier.startsOn > toUtcDateString(new Date(history.connectedAt)))
-    return;
+    return null;
 
   // The old rebuild left derived rows on days now owned by the bank. A day with a Monobank row
   // already holds the bank's figure; the rest forward-fill from the previous bank day.
@@ -236,7 +241,25 @@ export const stampBankHistorySeam = withTransaction(async ({ accountId }: { acco
     { replacements: { accountId, fromDay: earlier.startsOn, beforeDay: currentDay, monobank: ACCOUNT_TYPES.monobank } },
   );
   await writeSeam({ account, history, seam: earlier });
+  return null;
 });
+
+/** For syncs only: the first stamp after connecting means the account's first synced data is in. */
+export const stampBankHistorySeam = async ({ accountId }: { accountId: string }): Promise<void> => {
+  const account = await stampSeam({ accountId });
+  if (!account) return;
+
+  const bankConnection = await BankDataProviderConnections.findByPk(account.bankDataProviderConnectionId!);
+  if (!bankConnection) return;
+  // A rolled-back sync stamps again on the next run.
+  await runAfterCommit({
+    fn: () =>
+      trackBankFirstSyncCompleted({
+        userId: account.userId,
+        provider: getAnalyticsProvider({ connection: bankConnection }),
+      }),
+  });
+};
 
 const BLOCKER_MESSAGE_KEYS: Record<BalanceHistoryRebuildBlocker, string> = {
   'not-bank-account': 'accounts.rebuildBalanceHistory.notBankAccount',
@@ -286,7 +309,7 @@ export const rebuildBalanceHistory = withTransaction(
         } satisfies BalanceHistory,
       },
     });
-    await stampBankHistorySeam({ accountId });
+    await stampSeam({ accountId });
 
     return (await Accounts.findByPk(accountId))!;
   },

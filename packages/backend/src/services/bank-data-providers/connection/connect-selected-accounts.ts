@@ -11,7 +11,7 @@ import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { BadRequestError, NotFoundError, ServiceUnavailableError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
-import { type BankProvider, trackBankConnected } from '@js/utils/posthog';
+import { trackBankConnected } from '@js/utils/posthog';
 import AccountGrouping from '@models/accounts-groups/account-grouping.model';
 import AccountGroup from '@models/accounts-groups/account-groups.model';
 import Accounts from '@models/accounts.model';
@@ -30,18 +30,8 @@ import { bankProviderRegistry } from '../registry';
 import { enqueueAccountSync } from '../sync/account-sync-queue';
 import type { AccountWithConnection } from '../sync/get-user-sync-status';
 import { PROVIDER_TO_ACCOUNT_TYPE, type ProviderAccount } from '../types';
+import { getAnalyticsProvider } from '../utils/analytics-provider';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
-
-const PROVIDER_TO_ANALYTICS_TYPE: Record<BANK_PROVIDER_TYPE, BankProvider> = {
-  [BANK_PROVIDER_TYPE.MONOBANK]: 'monobank',
-  [BANK_PROVIDER_TYPE.ENABLE_BANKING]: 'enable_banking',
-  [BANK_PROVIDER_TYPE.LUNCHFLOW]: 'lunchflow',
-  [BANK_PROVIDER_TYPE.WALUTOMAT]: 'walutomat',
-  [BANK_PROVIDER_TYPE.SIMPLEFIN]: 'simplefin',
-  [BANK_PROVIDER_TYPE.AKAHU]: 'akahu',
-  [BANK_PROVIDER_TYPE.PLAID]: 'plaid',
-  [BANK_PROVIDER_TYPE.SYNCI]: 'synci',
-};
 
 /**
  * Rejects an external account already imported on another connection of the same provider:
@@ -407,7 +397,7 @@ const createAccountsForConnection = withTransaction(
     if (createdAccounts.length > 0) {
       trackBankConnected({
         userId,
-        provider: PROVIDER_TO_ANALYTICS_TYPE[connection.providerType as BANK_PROVIDER_TYPE],
+        provider: getAnalyticsProvider({ connection }),
         accountsCount: createdAccounts.length,
       });
     }

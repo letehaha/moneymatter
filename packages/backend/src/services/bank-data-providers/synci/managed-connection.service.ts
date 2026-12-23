@@ -23,6 +23,7 @@ import { Op } from 'sequelize';
 import { z } from 'zod';
 
 import { encryptCredentials } from '../utils/credential-encryption';
+import { isManagedConnection } from './is-managed-connection';
 import { getManagedSyncOffer, resolveManagedSync } from './managed-access';
 import {
   type SynciManagedApiClient,
@@ -42,14 +43,6 @@ export const wantsManagedConnect = ({
   providerType: BANK_PROVIDER_TYPE;
   credentials: Record<string, unknown>;
 }): boolean => providerType === BANK_PROVIDER_TYPE.SYNCI && 'managed' in credentials;
-
-export const isManagedConnection = ({
-  connection,
-}: {
-  connection: Pick<BankDataProviderConnections, 'providerType' | 'metadata'>;
-}): boolean =>
-  connection.providerType === BANK_PROVIDER_TYPE.SYNCI &&
-  (connection.metadata as SynciMetadata | null)?.managed === true;
 
 /** Containment, because `metadata: { managed: true }` casts to boolean and one odd restored value fails the whole query. */
 export const MANAGED_CONNECTIONS_WHERE = {

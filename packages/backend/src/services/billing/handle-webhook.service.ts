@@ -168,7 +168,7 @@ export const handleBillingWebhook = async ({ event }: { event: ParsedSubscriptio
   if (statusChange) {
     const { provider, tier, billingCycle, status } = event;
     const subscription = { userId: statusChange.userId, provider, tier, billingCycle };
-    if (statusChange.from === SUBSCRIPTION_STATUSES.trialing) {
+    if (statusChange.from === SUBSCRIPTION_STATUSES.trialing && status !== SUBSCRIPTION_STATUSES.trialing) {
       trackSubscriptionTrialEnded({ ...subscription, outcome: status });
     }
     if (status === SUBSCRIPTION_STATUSES.past_due) trackSubscriptionPaymentFailed(subscription);

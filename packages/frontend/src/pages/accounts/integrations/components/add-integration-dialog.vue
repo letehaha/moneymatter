@@ -222,11 +222,18 @@ import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { formatUIAmount } from '@/js/helpers';
+import { liveSubscription } from '@/common/const/billing';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
-import { BANK_PROVIDER_TYPE, FEATURES, type ManagedSync } from '@bt/shared/types';
+import {
+  BANK_PROVIDER_ANALYTICS_NAME,
+  BANK_PROVIDER_TYPE,
+  FEATURES,
+  type ManagedSync,
+  hasManagedAccess,
+} from '@bt/shared/types';
 import { ChevronRightIcon, GlobeIcon, InfoIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { computed, ref, watch } from 'vue';
@@ -288,6 +295,35 @@ const offeredManagedSync = computed(() =>
 
 const activeTab = computed<ConnectTab>(
   () => selectedTab.value ?? (offeredManagedSync.value?.access === 'denied' ? 'own' : 'managed'),
+);
+
+// Back from the trial's checkout, the user has already taken the offer.
+const isPremiumOffered = computed(
+  () =>
+    props.open &&
+    currentStep.value === 'select-provider' &&
+    activeTab.value === 'managed' &&
+    !!offeredManagedSync.value &&
+    !hasManagedAccess(offeredManagedSync.value.access) &&
+    !props.trialActivation,
+);
+// Once per opening: switching tabs is not another view.
+let isPremiumViewTracked = false;
+watch(
+  isPremiumOffered,
+  (isOffered) => {
+    if (!isOffered || isPremiumViewTracked) return;
+    isPremiumViewTracked = true;
+    const { entitlements } = userStore;
+    trackAnalyticsEvent({
+      event: 'premium_viewed',
+      properties: {
+        location: 'connect_bank',
+        plan: liveSubscription({ entitlements })?.tier ?? entitlements?.plan ?? null,
+      },
+    });
+  },
+  { immediate: true },
 );
 
 const connectTabs = computed<PillTabItem[]>(() => [
@@ -373,12 +409,12 @@ const DIFFICULTY_DOT_COLOR: Record<DifficultyType, string> = {
 const difficultyDotClass = (difficulty: DifficultyType) =>
   cn('size-1.5 rounded-full', DIFFICULTY_DOT_COLOR[difficulty]);
 
-const handleSelectProvider = (providerType: string) => {
+const handleSelectProvider = (providerType: BANK_PROVIDER_TYPE) => {
   selectedProviderType.value = providerType;
   currentStep.value = 'connect-provider';
   trackAnalyticsEvent({
     event: 'bank_connection_opened',
-    properties: { provider: providerType },
+    properties: { provider: BANK_PROVIDER_ANALYTICS_NAME[providerType] },
   });
 };
 
@@ -435,6 +471,7 @@ watch(
   () => props.open,
   (isOpen, _wasOpen, onCleanup) => {
     if (!isOpen) {
+      isPremiumViewTracked = false;
       cancelPlaidLink();
       const reset = window.setTimeout(resetDialog, 200);
       onCleanup(() => window.clearTimeout(reset));

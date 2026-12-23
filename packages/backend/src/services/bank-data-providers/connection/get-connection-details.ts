@@ -11,8 +11,9 @@ import BankDataProviderConnections from '@models/bank-data-provider-connections.
 import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
 
 import { bankProviderRegistry } from '../registry';
+import { isManagedConnection } from '../synci/is-managed-connection';
 import { getManagedRemovalDate, resolveManagedSync } from '../synci/managed-access';
-import { isManagedConnection, markRegained } from '../synci/managed-connection.service';
+import { markRegained } from '../synci/managed-connection.service';
 import { computeConsentValidity } from './consent-validity';
 
 interface GetConnectionDetailsParams {

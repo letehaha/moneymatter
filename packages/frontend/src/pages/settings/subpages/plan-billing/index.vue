@@ -360,9 +360,9 @@ import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
-import { API_ERROR_CODES, BILLING_CYCLES, type BillingCycle, type BillingTier } from '@bt/shared/types';
+import { API_ERROR_CODES, BILLING_CYCLES, type BillingCycle, type BillingTier, hasPaidPremium } from '@bt/shared/types';
 import { CheckIcon, ClockIcon, InfinityIcon, LoaderCircleIcon, TagIcon } from '@lucide/vue';
-import { useNow } from '@vueuse/core';
+import { useNow, whenever } from '@vueuse/core';
 import { isFuture } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -421,6 +421,26 @@ const view = computed(() =>
     now: now.value,
   }),
 );
+
+// Someone back from paying is not looking at the offer.
+if (!pendingCheckout.value) {
+  whenever(
+    () =>
+      view.value.premiumAvailable &&
+      entitlements.value &&
+      !hasPaidPremium({ entitlements: entitlements.value }) &&
+      entitlements.value,
+    (current) =>
+      trackAnalyticsEvent({
+        event: 'premium_viewed',
+        properties: {
+          location: 'plan_billing',
+          plan: liveSubscription({ entitlements: current })?.tier ?? current.plan,
+        },
+      }),
+    { immediate: true, once: true },
+  );
+}
 
 const cycleItems = computed(() =>
   Object.values(BILLING_CYCLES).map((cycle) => ({

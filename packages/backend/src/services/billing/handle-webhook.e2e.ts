@@ -47,18 +47,19 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
     });
   });
 
-  it('mirrors a created subscription and drives entitlements from its tier', async () => {
+  it('mirrors a created subscription, drives entitlements from its tier, and ignores repeated and older events', async () => {
     const userId = await getCurrentUserId();
     // Stripe timestamps are whole seconds, so a date with milliseconds never round-trips.
     const currentPeriodEndsAt = new Date(Math.floor((Date.now() + 30 * DAY) / 1000) * 1000);
 
-    const res = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({
-        userId,
-        priceId: STRIPE_PRICE_IDS.test.essential.year,
-        currentPeriodEndsAt,
-      }),
+    const createdAt = new Date();
+    const payload = helpers.buildStripeSubscriptionEvent({
+      userId,
+      createdAt,
+      priceId: STRIPE_PRICE_IDS.test.essential.year,
+      currentPeriodEndsAt,
     });
+    const res = await helpers.sendBillingWebhook({ payload });
 
     expect(res.statusCode).toBe(200);
     expect(res.body.outcome).toBe('processed');
@@ -81,6 +82,22 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       status: SUBSCRIPTION_STATUSES.active,
       currentPeriodEndsAt: currentPeriodEndsAt.toISOString(),
     });
+
+    const repeated = await helpers.sendBillingWebhook({ payload });
+    expect(repeated.statusCode).toBe(200);
+    expect(repeated.body.outcome).toBe('duplicate');
+    expect(await BillingSubscriptions.count({ where: { userId } })).toBe(1);
+
+    const stale = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId,
+        createdAt: new Date(createdAt.getTime() - DAY),
+        status: SUBSCRIPTION_STATUSES.paused,
+      }),
+    });
+    expect(stale.body.outcome).toBe('stale');
+    await row!.reload();
+    expect(row!.status).toBe(SUBSCRIPTION_STATUSES.active);
   });
 
   it('mirrors Premium, shows it to iOS builds as Plus and tracks how its trial ends', async () => {
@@ -157,6 +174,15 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       expect(await report({ subscriptionId: 'sub_trial_left', statuses: ['trialing', 'canceled'] })).toEqual([
         ['subscription_started', true],
         ['subscription_trial_ended', 'canceled'],
+      ]);
+      // The `active` before the charge can be missed, and a recovered payment can fail again.
+      expect(
+        await report({ subscriptionId: 'sub_trial_failed', statuses: ['trialing', 'past_due', 'active', 'past_due'] }),
+      ).toEqual([
+        ['subscription_started', true],
+        ['subscription_trial_ended', 'past_due'],
+        ['subscription_payment_failed', undefined],
+        ['subscription_payment_failed', undefined],
       ]);
     } finally {
       trackSpy.mockRestore();
@@ -236,45 +262,6 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
       expect(res.body.outcome).toBe('processed');
       expect(await BillingSubscriptions.count({ where: { userId } })).toBe(1);
     });
-  });
-
-  it('reports a repeated event id as a duplicate without touching the mirror row', async () => {
-    const userId = await getCurrentUserId();
-    const payload = helpers.buildStripeSubscriptionEvent({ userId });
-
-    const first = await helpers.sendBillingWebhook({ payload });
-    expect(first.body.outcome).toBe('processed');
-
-    const second = await helpers.sendBillingWebhook({ payload });
-    expect(second.statusCode).toBe(200);
-    expect(second.body.outcome).toBe('duplicate');
-
-    expect(await BillingSubscriptions.count({ where: { userId } })).toBe(1);
-  });
-
-  it('drops an event older than the stored provider timestamp', async () => {
-    const userId = await getCurrentUserId();
-    const createdAt = new Date();
-
-    await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({
-        userId,
-        createdAt,
-        status: SUBSCRIPTION_STATUSES.active,
-      }),
-    });
-
-    const stale = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({
-        userId,
-        createdAt: new Date(createdAt.getTime() - DAY),
-        status: SUBSCRIPTION_STATUSES.paused,
-      }),
-    });
-    expect(stale.body.outcome).toBe('stale');
-
-    const row = await BillingSubscriptions.findOne({ where: { userId } });
-    expect(row!.status).toBe(SUBSCRIPTION_STATUSES.active);
   });
 
   it('leaves a user with an expired trial read-only after deletion', async () => {
