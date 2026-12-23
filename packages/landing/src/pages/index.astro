@@ -16,8 +16,8 @@ import FaqSection from '@/components/home/faq-section.astro';
 import CtaSection from '@/components/cta-section.astro';
 import LandingFooter from '@/components/landing-footer.astro';
 
+import { AUTHOR_SCHEMA } from '@/lib/author';
 import { FAQ_ITEMS } from '@/lib/faq';
-import { GITHUB_URL, REDDIT_URL } from '@/lib/github-api';
 import { PLANS } from '@/lib/plans';
 import { useI18n } from '@/i18n';
 
@@ -42,14 +42,6 @@ const homeUrl = new URL(url({ href: '/' }), Astro.site).href;
         "inLanguage": locale
       },
       {
-        "@type": "Organization",
-        "@id": "https://moneymatter.app/#organization",
-        "name": "MoneyMatter",
-        "url": "https://moneymatter.app/",
-        "logo": "https://moneymatter.app/img/logo.svg",
-        "sameAs": [GITHUB_URL, REDDIT_URL]
-      },
-      {
         "@type": "SoftwareApplication",
         "@id": "https://moneymatter.app/#app",
         "name": "MoneyMatter",
@@ -72,11 +64,7 @@ const homeUrl = new URL(url({ href: '/' }), Astro.site).href;
           "Data export"
         ].map((feature) => t(feature)),
         "screenshot": "https://moneymatter.app/img/og-image.jpg",
-        "author": {
-          "@type": "Person",
-          "name": "letehaha",
-          "url": "https://github.com/letehaha"
-        },
+        "author": AUTHOR_SCHEMA,
         "license": "https://www.gnu.org/licenses/agpl-3.0.html"
       },
       {

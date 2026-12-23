@@ -1,4 +1,4 @@
-import { getEntry, type CollectionEntry } from 'astro:content';
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { appendFileSync } from 'node:fs';
 
@@ -65,5 +65,16 @@ export const useI18n = ({ currentLocale: locale = 'en', url: pageUrl }: { curren
     return entry;
   };
 
-  return { t, url, locale, clientProps, clientStrings, localizeGuide };
+  /** Newest first. */
+  const listGuides = async () =>
+    Promise.all(
+      (await getCollection('guides', (guide) => !guide.id.includes('/')))
+        .sort((a, b) => b.data.published.getTime() - a.data.published.getTime())
+        .map(async (guide) => ({
+          href: url({ href: `/guides/${guide.id}` }),
+          data: (await localizeGuide({ guide })).data,
+        })),
+    );
+
+  return { t, url, locale, clientProps, clientStrings, localizeGuide, listGuides };
 };

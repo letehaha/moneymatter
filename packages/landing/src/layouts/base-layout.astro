@@ -20,7 +20,9 @@ import '@/styles/site/final.css';
 import winterCss from '@/styles/site/winter.css?inline';
 import SiteSprites from '@/components/site-sprites.astro';
 import { useI18n } from '@/i18n';
+import { GITHUB_URL, REDDIT_URL } from '@/lib/github-api';
 import { WINTER, WINTER_END } from '@/lib/season';
+import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 
 interface Props {
   title: string;
@@ -53,12 +55,24 @@ const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}
 
 const structuredData = {
   '@context': 'https://schema.org',
-  '@type': 'WebPage',
-  headline: title,
-  description,
-  url: canonicalUrl,
-  mainEntityOfPage: canonicalUrl,
-  inLanguage: locale,
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      headline: title,
+      description,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      inLanguage: locale,
+    },
+    {
+      '@type': 'Organization',
+      '@id': 'https://moneymatter.app/#organization',
+      name: 'MoneyMatter',
+      url: 'https://moneymatter.app/',
+      logo: 'https://moneymatter.app/img/logo.svg',
+      sameAs: [GITHUB_URL, REDDIT_URL, EXTERNAL_URLS.crowdinProject],
+    },
+  ],
 };
 ---
 

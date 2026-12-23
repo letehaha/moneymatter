@@ -1,5 +1,4 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/base-layout.astro';
 import LandingHeader from '@/components/landing-header.astro';
 import CtaSection from '@/components/cta-section.astro';
@@ -8,12 +7,8 @@ import '@/styles/feature-page.css';
 import '@/styles/prose-page.css';
 import { useI18n } from '@/i18n';
 
-const { t, url, localizeGuide } = useI18n(Astro);
-const guides = await Promise.all(
-  (await getCollection('guides', (guide) => !guide.id.includes('/')))
-    .sort((a, b) => b.data.published.getTime() - a.data.published.getTime())
-    .map(async (guide) => ({ href: url({ href: `/guides/${guide.id}` }), data: (await localizeGuide({ guide })).data })),
-);
+const { t, listGuides } = useI18n(Astro);
+const guides = await listGuides();
 ---
 
 <BaseLayout

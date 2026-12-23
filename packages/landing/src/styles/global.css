@@ -2,6 +2,7 @@
 /* Add a file here before using utilities in it. Scanning everything emits utilities that collide with hand-written class names. */
 @source '../components/demo-loading-overlay.vue';
 @source '../components/faq-ask.vue';
+@source '../pages/about.astro';
 @source '../pages/demo.astro';
 @source '../pages/guides';
 @source '../pages/privacy-policy.astro';

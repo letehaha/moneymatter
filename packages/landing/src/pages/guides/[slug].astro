@@ -5,6 +5,7 @@ import LandingHeader from '@/components/landing-header.astro';
 import CtaSection from '@/components/cta-section.astro';
 import LandingFooter from '@/components/landing-footer.astro';
 import FeatureCard from '@/components/feature-card.astro';
+import { AUTHOR_NAME, AUTHOR_SCHEMA } from '@/lib/author';
 import { getFeaturePage } from '@/lib/features';
 import { withThemedScreenshots } from '@/lib/themed-screenshots';
 import '@/styles/feature-page.css';
@@ -22,8 +23,6 @@ const { title, seoTitle = title, description, published, updated, related, docs 
 if (!guide.rendered?.html) throw new Error(`Guide has no rendered HTML: ${guide.id}`);
 const html = withThemedScreenshots({ html: guide.rendered.html });
 
-const author = { name: 'Dmytro Svyrydenko', url: 'https://github.com/letehaha' };
-
 const relatedPages = related.map((href) => getFeaturePage({ href }));
 
 const lastChange = updated ?? published;
@@ -39,7 +38,7 @@ const structuredData = {
       url: pageUrl,
       datePublished: published.toISOString(),
       dateModified: lastChange.toISOString(),
-      author: { '@type': 'Person', ...author },
+      author: AUTHOR_SCHEMA,
       ...(locale !== 'en' && { inLanguage: locale }),
     },
     {
@@ -70,7 +69,7 @@ const structuredData = {
           <h1>{title}</h1>
           <p class="hero-note">
             {t('Written by')}{' '}
-            <a href={author.url} rel="author">{author.name}</a>
+            <a href={url({ href: '/about' })} rel="author">{AUTHOR_NAME}</a>
             {' · '}
             {updated ? t('Updated') : t('Published')}{' '}
             <time datetime={lastChange.toISOString()}>
