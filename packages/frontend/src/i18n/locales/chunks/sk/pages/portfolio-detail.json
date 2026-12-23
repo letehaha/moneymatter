@@ -52,8 +52,8 @@
         "return": "Výnos",
         "gain": "Zisk",
         "returnCaption": "Výnos nezahŕňa vklady a výbery, takže vklad sa nikdy nezobrazí ako skok.",
-        "estimatedPrices": "No market price on some days for {securities}. Those days count them at what you paid.",
-        "estimatedPricesTruncated": "No market price on some days for {securities} and {count} more. Those days count them at what you paid."
+        "estimatedPrices": "V niektoré dni chýba trhová cena pre: {securities}. V tieto dni sa počítajú v sume, ktorú ste za ne zaplatili.",
+        "estimatedPricesTruncated": "V niektoré dni chýba trhová cena pre: {securities} a ešte {count}. V tieto dni sa počítajú v sume, ktorú ste za ne zaplatili."
       },
       "stats": {
         "totalValue": "Celková hodnota",
@@ -168,6 +168,8 @@
       },
       "closedPositions": "Uzavreté pozície ({count})",
       "stalePrice": "Posledná dostupná cena. Trhová hodnota a zisky môžu byť neaktuálne.",
+      "valuedAtCost": "V obstarávacej cene",
+      "valuedAtCostHint": "Tento cenný papier zatiaľ nemá cenu, preto sa pozícia oceňuje sumou, ktorú ste za ňu zaplatili.",
       "deleteHolding": {
         "ariaLabel": "Zmazať pozíciu",
         "title": "Zmazať pozíciu",
@@ -442,6 +444,10 @@
     "notFoundDescription": "Táto pozícia nie je v portfóliu alebo bola zmazaná.",
     "backToPortfolio": "Späť na portfólio",
     "loadError": "Túto pozíciu sa nepodarilo načítať.",
+    "manualPrice": {
+      "badge": "Manuálna cena",
+      "manage": "Spravovať vlastnú investíciu"
+    },
     "sections": {
       "transactions": "Transakcie",
       "openLots": "Otvorené loty"

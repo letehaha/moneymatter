@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Đã xóa danh mục",
         "deleteFailed": "Không xóa được danh mục",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "Không kiểm tra được danh mục",
         "moveFailed": "Không di chuyển được danh mục.",
         "saveSuccess": "Đã lưu thay đổi.",

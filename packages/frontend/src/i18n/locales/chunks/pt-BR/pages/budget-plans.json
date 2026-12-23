@@ -238,11 +238,31 @@
       "dayOf": "Dia {day} de {totalDays}"
     },
     "tiles": {
+      "budgetStatus": "Budget status",
+      "received": "Received",
+      "paid": "Paid",
+      "incoming": "Incoming",
+      "outgoing": "Outgoing",
       "assigned": "Atribuído",
       "spent": "Gasto",
       "available": "Disponível",
       "overspent": "Excedido",
-      "overspentLines": "{count} linha | {count} linhas"
+      "overspentLines": "{count} linha | {count} linhas",
+      "spentTransactions": "Transactions included in Spent",
+      "overspentTransactions": "Transactions on overspent lines",
+      "overspentTransactionsHint": "Overspent also includes assignments and amounts carried in from earlier periods.",
+      "periodTransactionsEmpty": "No matching transactions in this period.",
+      "budgetActivity": "Budget activity"
+    },
+    "cashForecast": {
+      "title": "Projected closing balance",
+      "currentPeriodOnly": "Current period only",
+      "netCashFlow": "Net cash flow",
+      "openingBalance": "Opening balance",
+      "income": "Forecast income",
+      "spending": "Forecast spending",
+      "otherMovements": "Other balance changes",
+      "hint": "Income includes money received and recurring payments still due. Spending includes money already spent, unpaid recurring expenses, and remaining assignments after accounting for any bills they cover."
     },
     "grid": {
       "assigned": "Atribuído",
@@ -357,6 +377,7 @@
     },
     "pool": {
       "readyToAssign": "A atribuir",
+      "readyToAssignForecast": "Ready to assign (forecast)",
       "assign": "Atribuir",
       "calc": {
         "title": "Cálculo do orçamento",
@@ -368,6 +389,8 @@
         "changedThisPeriod": "O que mudou neste período",
         "startingBalance": "Saldo inicial",
         "income": "Receita",
+        "actualIncome": "Actual income",
+        "expectedRecurringIncome": "Expected recurring income",
         "outsideSpending": "Gastos fora das suas linhas",
         "fromLines": "Das linhas (sobra devolvida / gasto excedente coberto)",
         "assigned": "Atribuído neste período",
@@ -385,6 +408,8 @@
       "enableConfirmDescription": "O fundo comum começa no período atual. Os períodos anteriores não vão mostrar o valor a atribuir.",
       "zeroSumLabel": "Manter “A atribuir” em 0",
       "zeroSumHint": "O cabeçalho pede que você atribua o que sobrar até “A atribuir” chegar a 0.",
+      "includeExpectedRecurringIncomeLabel": "Include expected recurring income",
+      "includeExpectedRecurringIncomeHint": "Add a payment in {recurringPayments}, set Transaction type to Income, choose a next payment date, and link an account included in this budget. Linked receipts replace estimates with the amounts you actually receive.",
       "assignAmount": "Atribuir {amount}",
       "zeroSumNag": "Atribua o restante para manter “A atribuir” em 0",
       "allAssigned": "Todo o dinheiro atribuído",
@@ -490,6 +515,7 @@
       "inflows": "Entradas",
       "transactionCount": "{count} transação | {count} transações",
       "nothingScheduled": "Nada agendado",
+      "cashForecast": "Cash forecast",
       "trend": {
         "title": "Atribuído x gasto",
         "assigned": "Atribuído",

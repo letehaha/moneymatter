@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Categoria excluída",
         "deleteFailed": "Não foi possível excluir a categoria",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "Não foi possível verificar a categoria",
         "moveFailed": "Não foi possível mover a categoria.",
         "saveSuccess": "Alterações salvas",

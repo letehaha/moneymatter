@@ -414,6 +414,7 @@
       "searchPlaceholder": "Buscar...",
       "sharedOwnerNotice": "Mostrando las categorías de {owner}",
       "unlistedNotice": "Buscar para encontrar cualquier categoría",
+      "archivedGroup": "Archived",
       "sharedOwnerNoticeTooltip": "Las transacciones en una cuenta compartida siempre usan las categorías del propietario. Todo lo que guarde aquí se archivará bajo el conjunto de {owner} para que ambos vean totales coherentes.",
       "sharedOwnerCategoriesLoadError": "No se pudieron cargar las categorías de la cuenta compartida. Inténtelo de nuevo."
     },
@@ -447,6 +448,7 @@
       "excludingMany": "Excluyendo {n} categorías "
     },
     "accountMultiSelect": {
+      "title": "Accounts",
       "ungrouped": "Sin agrupar"
     },
     "tagSelect": {

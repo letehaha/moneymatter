@@ -52,8 +52,8 @@
         "return": "Rendite",
         "gain": "Gewinn",
         "returnCaption": "Die Rendite schließt Einzahlungen und Auszahlungen aus, sodass eine Einzahlung nie als Sprung angezeigt wird.",
-        "estimatedPrices": "No market price on some days for {securities}. Those days count them at what you paid.",
-        "estimatedPricesTruncated": "No market price on some days for {securities} and {count} more. Those days count them at what you paid."
+        "estimatedPrices": "An einigen Tagen liegt für {securities} kein Marktkurs vor. An diesen Tagen wird der Kaufpreis angesetzt.",
+        "estimatedPricesTruncated": "An einigen Tagen liegt für {securities} und {count} weiteren kein Marktkurs vor. An diesen Tagen wird der Kaufpreis angesetzt."
       },
       "stats": {
         "totalValue": "Gesamtwert",
@@ -168,6 +168,8 @@
       },
       "closedPositions": "Geschlossene Positionen ({count})",
       "stalePrice": "Letzter verfügbarer Kurs. Marktwert und Gewinne können veraltet sein.",
+      "valuedAtCost": "At cost",
+      "valuedAtCostHint": "This security has no price yet, so the holding is valued at what you paid for it.",
       "deleteHolding": {
         "ariaLabel": "Position löschen",
         "title": "Position löschen",
@@ -442,6 +444,10 @@
     "notFoundDescription": "Diese Position befindet sich nicht im Portfolio oder wurde gelöscht.",
     "backToPortfolio": "Zurück zum Portfolio",
     "loadError": "Diese Position konnte nicht geladen werden.",
+    "manualPrice": {
+      "badge": "Manual price",
+      "manage": "Manage custom investment"
+    },
     "sections": {
       "transactions": "Transaktionen",
       "openLots": "Offene Lots"

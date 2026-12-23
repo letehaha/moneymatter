@@ -28,6 +28,8 @@
       "retry": "Tentar de novo",
       "copyInviteLink": "Copiar link de convite",
       "moveTo": "Mover para…",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
       "learnMore": "Saiba mais",
       "undo": "Undo",
       "more": "More"
@@ -75,6 +77,7 @@
       "email": "E-mail",
       "password": "Senha",
       "system": "sistema",
+      "archived": "Archived",
       "unknown": "Desconhecido",
       "total": "Total"
     },
@@ -212,6 +215,7 @@
     "outOfWallet": "Fora da carteira",
     "dateSelector": {
       "dialogTitle": "Período",
+      "pickDate": "Pick a date",
       "dueDate": "Data de vencimento",
       "quickSelect": "Seleção rápida",
       "apply": "Aplicar",

@@ -28,6 +28,8 @@
       "retry": "Try again",
       "copyInviteLink": "Copy invite link",
       "moveTo": "Move to…",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
       "learnMore": "Learn more",
       "undo": "Undo",
       "more": "More"
@@ -75,6 +77,7 @@
       "email": "Email",
       "password": "Password",
       "system": "system",
+      "archived": "Archived",
       "unknown": "Unknown",
       "total": "Total"
     },
@@ -212,6 +215,7 @@
     "outOfWallet": "Out of wallet",
     "dateSelector": {
       "dialogTitle": "Date range",
+      "pickDate": "Pick a date",
       "dueDate": "Due date",
       "quickSelect": "Quick select",
       "apply": "Apply",

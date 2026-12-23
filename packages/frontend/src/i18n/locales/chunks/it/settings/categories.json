@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Categoria eliminata",
         "deleteFailed": "Impossibile eliminare la categoria",
+        "archiveSuccess": "{name} archiviata",
+        "unarchiveSuccess": "{name} ripristinata",
+        "archiveFailed": "Impossibile aggiornare la categoria. Riprovare.",
         "checkFailed": "Impossibile recuperare la categoria",
         "moveFailed": "Impossibile spostare la categoria.",
         "saveSuccess": "Modifiche salvate.",

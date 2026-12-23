@@ -238,11 +238,31 @@
       "dayOf": "Jour {day} sur {totalDays}"
     },
     "tiles": {
+      "budgetStatus": "Budget status",
+      "received": "Received",
+      "paid": "Paid",
+      "incoming": "Incoming",
+      "outgoing": "Outgoing",
       "assigned": "Alloué",
       "spent": "Dépensé",
       "available": "Disponible",
       "overspent": "Dépassement",
-      "overspentLines": "{count} ligne dépassée | {count} lignes dépassées"
+      "overspentLines": "{count} ligne dépassée | {count} lignes dépassées",
+      "spentTransactions": "Transactions included in Spent",
+      "overspentTransactions": "Transactions on overspent lines",
+      "overspentTransactionsHint": "Overspent also includes assignments and amounts carried in from earlier periods.",
+      "periodTransactionsEmpty": "No matching transactions in this period.",
+      "budgetActivity": "Budget activity"
+    },
+    "cashForecast": {
+      "title": "Projected closing balance",
+      "currentPeriodOnly": "Current period only",
+      "netCashFlow": "Net cash flow",
+      "openingBalance": "Opening balance",
+      "income": "Forecast income",
+      "spending": "Forecast spending",
+      "otherMovements": "Other balance changes",
+      "hint": "Income includes money received and recurring payments still due. Spending includes money already spent, unpaid recurring expenses, and remaining assignments after accounting for any bills they cover."
     },
     "grid": {
       "assigned": "Alloué",
@@ -357,6 +377,7 @@
     },
     "pool": {
       "readyToAssign": "Prêt à être attribué",
+      "readyToAssignForecast": "Ready to assign (forecast)",
       "assign": "Attribuer",
       "calc": {
         "title": "Calcul du budget",
@@ -368,6 +389,8 @@
         "changedThisPeriod": "Évolution sur cette période",
         "startingBalance": "Solde initial",
         "income": "Revenus",
+        "actualIncome": "Actual income",
+        "expectedRecurringIncome": "Expected recurring income",
         "outsideSpending": "Dépenses hors lignes",
         "fromLines": "Depuis les lignes (report restitué / dépassement couvert)",
         "assigned": "Attribué sur cette période",
@@ -385,6 +408,8 @@
       "enableConfirmDescription": "La réserve démarre à la période en cours. Les périodes antérieures n'afficheront pas de montant à attribuer.",
       "zeroSumLabel": "Garder le montant à attribuer à 0",
       "zeroSumHint": "L'en-tête vous invite à allouer le montant restant jusqu'à ce que le solde à attribuer atteigne 0.",
+      "includeExpectedRecurringIncomeLabel": "Include expected recurring income",
+      "includeExpectedRecurringIncomeHint": "Add a payment in {recurringPayments}, set Transaction type to Income, choose a next payment date, and link an account included in this budget. Linked receipts replace estimates with the amounts you actually receive.",
       "assignAmount": "Attribuer {amount}",
       "zeroSumNag": "Attribuez le reste pour maintenir le montant à attribuer à 0",
       "allAssigned": "Tous les fonds sont attribués",
@@ -490,6 +515,7 @@
       "inflows": "Entrées",
       "transactionCount": "{count} opération | {count} opérations",
       "nothingScheduled": "Rien de planifié",
+      "cashForecast": "Cash forecast",
       "trend": {
         "title": "Attribué vs dépensé",
         "assigned": "Attribué",

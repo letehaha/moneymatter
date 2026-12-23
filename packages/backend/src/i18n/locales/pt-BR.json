@@ -56,9 +56,11 @@
   "categories": {
     "notFound": "Não existe uma categoria com o ID informado.",
     "systemCannotBeMoved": "Categorias do sistema não podem ser movidas.",
+    "systemCannotBeArchived": "System categories can't be archived.",
     "parentNotFound": "Não existe uma categoria com esse parentId.",
     "systemParentForbidden": "Categorias do sistema não podem ser usadas como categoria pai.",
     "defaultCannotBeDeleted": "This category holds uncategorized transactions and cannot be deleted.",
+    "defaultCannotBeArchived": "The default category can't be archived or be under an archived category. Choose another default category.",
     "ownParent": "Uma categoria não pode ser pai dela mesma.",
     "underOwnSubcategory": "Uma categoria não pode ser movida para dentro de uma subcategoria dela mesma.",
     "nestingTooDeep": "As categorias passaram do limite de níveis: {{max}}."
@@ -368,6 +370,13 @@
       "emailCta": "Open watchlist",
       "emailFooter": "You get this email because you turned on email for these watchlist alerts.",
       "digestSubject": "{{count}} watchlist alerts fired"
+    },
+    "customSecurity": {
+      "symbolTaken": "You already have a custom investment with the ticker {{symbol}}.",
+      "tooMany": "You can have at most {{max}} custom investments.",
+      "inUse": "This investment is used in: {{portfolios}}. Remove it from these portfolios first, including the ones in the trash.",
+      "priceNotFound": "There is no price for this date.",
+      "importCurrencyMismatch": "This custom investment is in {{securityCurrency}}, but the imported trades are in {{holdingCurrency}}."
     }
   },
   "landingFaq": {
@@ -1084,6 +1093,9 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
+  },
+  "calendar": {
+    "accountNotSupported": "Archived, loan, vehicle and asset accounts are not supported in the balance forecast"
   },
   "emails": {
     "footer": {

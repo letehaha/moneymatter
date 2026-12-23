@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Kategória zmazaná",
         "deleteFailed": "Vymazanie kategórie zlyhalo",
+        "archiveSuccess": "Kategória {name} bola archivovaná",
+        "unarchiveSuccess": "Archivácia kategórie {name} bola zrušená",
+        "archiveFailed": "Kategóriu sa nepodarilo aktualizovať. Skúste to znova.",
         "checkFailed": "Kategóriu sa nepodarilo skontrolovať",
         "moveFailed": "Kategóriu sa nepodarilo presunúť.",
         "saveSuccess": "Zmeny uložené.",

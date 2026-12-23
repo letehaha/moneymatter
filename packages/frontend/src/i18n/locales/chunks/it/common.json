@@ -28,6 +28,8 @@
       "retry": "Riprova",
       "copyInviteLink": "Copia il link d'invito",
       "moveTo": "Sposta in…",
+      "archive": "Archivia",
+      "unarchive": "Ripristina",
       "learnMore": "Maggiori informazioni",
       "undo": "Annulla",
       "more": "Altro"
@@ -75,6 +77,7 @@
       "email": "Email",
       "password": "Password",
       "system": "sistema",
+      "archived": "Archiviato",
       "unknown": "Sconosciuto",
       "total": "Totale"
     },
@@ -212,6 +215,7 @@
     "outOfWallet": "Fuori dai conti",
     "dateSelector": {
       "dialogTitle": "Intervallo di date",
+      "pickDate": "Scegliere una data",
       "dueDate": "Periodo di riferimento",
       "quickSelect": "Selezione rapida",
       "apply": "Applica",

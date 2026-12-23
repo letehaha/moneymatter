@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Catégorie supprimée",
         "deleteFailed": "Échec de la suppression de la catégorie",
+        "archiveSuccess": "{name} archived",
+        "unarchiveSuccess": "{name} unarchived",
+        "archiveFailed": "Couldn't update the category. Try again.",
         "checkFailed": "Échec de la vérification de la catégorie",
         "moveFailed": "Échec du déplacement de la catégorie.",
         "saveSuccess": "Modifications enregistrées.",
