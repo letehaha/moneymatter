@@ -166,6 +166,7 @@ packages/frontend/playwright-results.json
 # Astro generated files
 packages/landing/.astro/
 packages/landing/.i18n-report.jsonl
+packages/landing/.lastmod.json
 packages/docs/.astro/
 packages/docs/scripts/capture/.state.json
 

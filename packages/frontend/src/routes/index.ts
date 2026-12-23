@@ -9,6 +9,7 @@ import { authPageGuard, baseCurrencyExists, billingPageGuard, redirectRouteGuard
 
 export { ROUTES_NAMES } from './constants';
 
+// A new first path segment must also go into nginx.conf, or the page answers 404 in production.
 const routes: RouteRecordRaw[] = [
   {
     path: '/app',

@@ -180,7 +180,7 @@ location = /mcp {
   proxy_read_timeout 3600s;
 }
 # Clients differ on whether the pasted MCP URL keeps a trailing slash; without
-# this a "/mcp/" connector lands on the SPA fallback and fails confusingly.
+# this a "/mcp/" connector gets a 404.
 location = /mcp/ {
   rewrite ^ /mcp last;
 }
