@@ -84,6 +84,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0 # the sitemap dates pages by their last commit
+
+      - name: Date landing pages for the sitemap
+        run: node packages/landing/scripts/lastmod.mjs
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -188,12 +192,47 @@ jobs:
             "$IMAGE:$SHA_TAG-amd64" "$IMAGE:$SHA_TAG-arm64"
 
   deploy:
-    needs: [build-frontend, merge-backend]
+    needs: [prepare, build-frontend, merge-backend]
     if: ${{ !cancelled() && needs.build-frontend.result == 'success' && needs.merge-backend.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      SITE: https://moneymatter.app
+      BUILD_SHA: ${{ needs.prepare.outputs.sha }}
     steps:
       - name: Trigger Dokploy deployment
         run: |
           curl -s -o /dev/null -w "%{http_code}" \
             "${{ secrets.DOKPLOY_DEPLOY_WEBHOOK_URL }}" | grep -q "200" \
             || (echo "Dokploy deploy webhook failed" && exit 1)
+
+      # The sitemap of the last successful ping. A failed ping leaves it as is,
+      # so the next deploy submits the missed pages too.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: submitted.xml
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
+
+      # The webhook returns before the containers are replaced, so wait for this
+      # build, then submit the pages whose sitemap entry is new or re-dated.
+      - name: Ping IndexNow
+        timeout-minutes: 10
+        env:
+          KEY: 09c6a904e54641ba8db24b3c2fa6f74a
+        run: |
+          until [ "$(curl -fsS --max-time 20 "$SITE/version.json" | jq -r .version)" = "$BUILD_SHA" ]; do sleep 10; done
+
+          curl -fsS --retry 3 "$SITE/sitemap-0.xml?v=$BUILD_SHA" -o live.xml
+          grep -q '</loc><lastmod>' live.xml || { echo "::error::The live sitemap has no page dates"; exit 1; }
+
+          touch submitted.xml
+          entries() { grep -oE '<loc>[^<]*</loc>(<lastmod>[^<]*</lastmod>)?' "$1" | sort; }
+          comm -13 <(entries submitted.xml) <(entries live.xml) | sed -E 's|<loc>([^<]*)</loc>.*|\1|' > changed.txt
+          [ -s changed.txt ] || { echo "No changed pages"; exit 0; }
+
+          jq -Rn --arg host "${SITE#https://}" --arg key "$KEY" --arg keyLocation "$SITE/$KEY.txt" \
+            '{host: $host, key: $key, keyLocation: $keyLocation, urlList: [inputs]}' changed.txt > ping.json
+          curl -sS --retry 3 --fail-with-body -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' -d @ping.json
+          mv live.xml submitted.xml
+          echo "Submitted $(wc -l < changed.txt) pages"

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Starts the frontend image and checks what search engines see: every sitemap
 # URL answers 200 with a canonical pointing at itself, and the app shell is
-# marked noindex.
+# marked noindex. Every sitemap URL also needs a lastmod, so run
+# packages/landing/scripts/lastmod.mjs before building the image.
 # Usage: smoke-test.sh <image>
 set -eu
 
@@ -39,6 +40,13 @@ for map in $(locs /sitemap-index.xml); do
   done
 done
 [ "$checked" -gt 0 ] || { echo "FAIL sitemap lists no URLs"; fail=1; }
+
+dated=$(curl -fsS "$BASE/sitemap-0.xml" | grep -o '</loc><lastmod>' | wc -l)
+[ "$dated" -eq "$checked" ] || { echo "FAIL sitemap: $dated of $checked URLs have a lastmod"; fail=1; }
+curl -fsS "$BASE/sitemap-index.xml" | grep -q '<lastmod>' || { echo "FAIL sitemap index has no lastmod"; fail=1; }
+
+key=09c6a904e54641ba8db24b3c2fa6f74a
+[ "$(curl -sS "$BASE/$key.txt")" = "$key" ] || { echo "FAIL /$key.txt: IndexNow key is not served"; fail=1; }
 
 robots_tag() { curl -sS -o /dev/null -D - "$BASE$1" | tr -d '\r' | grep -i '^x-robots-tag:' || true; }
 [ -n "$(robots_tag /dashboard)" ] || { echo "FAIL /dashboard: app shell is not noindex"; fail=1; }
