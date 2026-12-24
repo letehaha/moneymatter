@@ -5,6 +5,7 @@ import { identifyCurrentTheme } from '@/common/utils/color-theme';
 import { patchMetaViewportMaxScaleForiOS } from '@/common/utils/meta-viewport-max-scale';
 import { getDateFnsLocale } from '@/composable/use-date-locale';
 import { i18n, initializeLocale, loadChunks } from '@/i18n';
+import { I18nT } from '@/i18n/i18n-t';
 import { initPostHog, trackPageviews } from '@/lib/posthog';
 import { queryClient } from '@/lib/query-client';
 import { stashResetPasswordToken } from '@/lib/reset-password-token';
@@ -61,7 +62,8 @@ initI18n()
     app.use(router);
     app.use(store);
     app.use(head);
-    app.use(i18n); // Register vue-i18n plugin
+    app.use(i18n, { globalInstall: false });
+    app.component('i18n-t', I18nT);
 
     app.use(VueQueryPlugin, { queryClient });
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { setWatchlistLayout } from '@/api/watchlist';
+import { LIST_DRAG_PROPS } from '@/common/const/list-drag-props';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import type { WatchlistModel } from '@bt/shared/types';
@@ -14,7 +15,6 @@ const props = defineProps<{ portfolioId: string; watchlist: WatchlistModel }>();
 const isOpen = defineModel<boolean>('open', { required: true });
 
 const ITEMS_GROUP = 'watchlist-layout-items';
-const DRAG_PROPS = { animation: 200, delay: 150, delayOnTouchOnly: true, ghostClass: 'opacity-40' } as const;
 
 const state = ref<WatchlistLayoutState>({ ungrouped: [], sections: [] });
 
@@ -53,7 +53,7 @@ const save = () => {
         <VueDraggable
           v-model="state.ungrouped"
           :group="ITEMS_GROUP"
-          v-bind="DRAG_PROPS"
+          v-bind="LIST_DRAG_PROPS"
           class="flex min-h-10 flex-col gap-0.5 p-1.5"
         >
           <div
@@ -71,7 +71,7 @@ const save = () => {
       <VueDraggable
         v-model="state.sections"
         handle=".section-drag-handle"
-        v-bind="DRAG_PROPS"
+        v-bind="LIST_DRAG_PROPS"
         class="flex flex-col gap-3"
       >
         <section v-for="section in state.sections" :key="section.id" class="border-border rounded-lg border">
@@ -83,7 +83,7 @@ const save = () => {
           <VueDraggable
             v-model="section.items"
             :group="ITEMS_GROUP"
-            v-bind="DRAG_PROPS"
+            v-bind="LIST_DRAG_PROPS"
             class="flex min-h-10 flex-col gap-0.5 p-1.5"
           >
             <div

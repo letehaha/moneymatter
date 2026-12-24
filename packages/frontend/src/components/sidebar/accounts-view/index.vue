@@ -8,22 +8,14 @@ import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { SCROLL_AREA_IDS } from '@/components/lib/ui/scroll-area/types';
 import { waitForAnimationEnd } from '@/composable/wait-for-animation-end';
 import { ROUTES_NAMES } from '@/routes/constants';
-import {
-  CarIcon,
-  ChevronsUpDownIcon,
-  HandCoinsIcon,
-  HouseIcon,
-  LayersIcon,
-  PlusIcon,
-  RocketIcon,
-  TrendingUpIcon,
-} from '@lucide/vue';
+import { ChevronsUpDownIcon, LayersIcon, PlusIcon } from '@lucide/vue';
 import { useLocalStorage } from '@vueuse/core';
-import { computed, nextTick, provide, ref, watch } from 'vue';
+import { computed, nextTick, provide, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-import SidebarSettingsPopover from '../sidebar-settings-popover.vue';
 import { useSidebarNavCollapse } from '../use-nav-collapse';
+import { useSidebarNav } from '../use-sidebar-nav';
+import { DEFAULT_SECTION_ORDER, SIDEBAR_SECTION_META } from '../use-sidebar-sections';
 import AccountGroupsList from './account-groups-list.vue';
 import AccountsList from './accounts-list.vue';
 import AccountsSkeleton from './accounts-skeleton.vue';
@@ -44,65 +36,36 @@ const {
   assetAccounts,
   baseCurrencyCode,
   bankAccountsTotal,
-  portfoliosTotal,
-  isPortfoliosTotalLoading,
-  venturesCount,
-  carsTotal,
-  assetsTotal,
-  loansTotal,
   bankVisible,
-  showPortfolios,
-  venturesVisible,
-  carsVisible,
-  assetsVisible,
-  loansVisible,
+  sectionSummaries,
+  visibleSections,
 } = useSidebarSectionTotals();
 
 const accountGroupsContext = useActiveAccountGroups(accountGroups);
 provide('accountGroupsContext', accountGroupsContext);
 
 const isPopoverOpen = ref(false);
-const { hasAnyOpen, collapseAll } = useSidebarNavCollapse();
+const { isSectionOpen, collapseAll } = useSidebarNavCollapse();
+const { navItems } = useSidebarNav();
+const hasAnyOpen = computed(() => navItems.value.some(({ id, children }) => children && isSectionOpen({ id })));
 
 const isBankAccountsOpen = useLocalStorage('sidebar:accounts-bank-open', true);
-const isPortfoliosOpen = useLocalStorage('sidebar:accounts-portfolios-open', true);
-const isVenturesOpen = useLocalStorage('sidebar:accounts-ventures-open', true);
-const isCarsOpen = useLocalStorage('sidebar:accounts-cars-open', true);
-const isAssetsOpen = useLocalStorage('sidebar:accounts-assets-open', true);
-const isLoansOpen = useLocalStorage('sidebar:accounts-loans-open', true);
+const openSections = reactive({
+  portfolios: useLocalStorage('sidebar:accounts-portfolios-open', true),
+  ventures: useLocalStorage('sidebar:accounts-ventures-open', true),
+  vehicles: useLocalStorage('sidebar:accounts-cars-open', true),
+  assets: useLocalStorage('sidebar:accounts-assets-open', true),
+  loans: useLocalStorage('sidebar:accounts-loans-open', true),
+});
 
-type SidebarSection = 'bank' | 'portfolios' | 'ventures' | 'cars' | 'assets' | 'loans';
-
-// Ordered, top-to-bottom section list. `orderedVisibleSections` drops the ones hidden by user
-// prefs or emptiness (empty bank/ventures/cars/assets/loans auto-hide); `computeStickyOffsets` turns
-// that order into per-section stacked sticky-header offsets. Bank is first whenever visible and
-// rendered with a plain `top-0` and no bottom, so its entry only counts as a section above.
-const SIDEBAR_SECTIONS = [
-  'bank',
-  'portfolios',
-  'ventures',
-  'cars',
-  'assets',
-  'loans',
-] as const satisfies readonly SidebarSection[];
-
-const orderedVisibleSections = computed<SidebarSection[]>(() =>
-  (
-    [
-      { key: 'bank', visible: bankVisible.value },
-      { key: 'portfolios', visible: showPortfolios.value },
-      { key: 'ventures', visible: venturesVisible.value },
-      { key: 'cars', visible: carsVisible.value },
-      { key: 'assets', visible: assetsVisible.value },
-      { key: 'loans', visible: loansVisible.value },
-    ] as const
-  )
-    .filter((section) => section.visible)
-    .map((section) => section.key),
-);
+// Bank is rendered with a plain `top-0` and no bottom, so its entry only counts as a section above.
+const orderedVisibleSections = computed(() => [
+  ...(bankVisible.value ? (['bank'] as const) : []),
+  ...visibleSections.value,
+]);
 
 const stickyOffsets = computed(() =>
-  computeStickyOffsets({ allKeys: SIDEBAR_SECTIONS, visibleInOrder: orderedVisibleSections.value }),
+  computeStickyOffsets({ allKeys: ['bank', ...DEFAULT_SECTION_ORDER], visibleInOrder: orderedVisibleSections.value }),
 );
 
 const route = useRoute();
@@ -112,7 +75,7 @@ const isPortfolioRoute = computed(
 watch(
   isPortfolioRoute,
   (val) => {
-    if (val) isPortfoliosOpen.value = true;
+    if (val) openSections.portfolios = true;
   },
   { immediate: true },
 );
@@ -126,7 +89,7 @@ const isVentureRoute = computed(
 watch(
   isVentureRoute,
   (val) => {
-    if (val) isVenturesOpen.value = true;
+    if (val) openSections.ventures = true;
   },
   { immediate: true },
 );
@@ -135,7 +98,7 @@ const isLoanRoute = computed(() => route.name === ROUTES_NAMES.loanDetail);
 watch(
   isLoanRoute,
   (val) => {
-    if (val) isLoansOpen.value = true;
+    if (val) openSections.loans = true;
   },
   { immediate: true },
 );
@@ -177,38 +140,34 @@ const onSectionExpand = async ({ headerEl, wrapperEl }: { headerEl?: HTMLElement
         <ChevronsUpDownIcon v-if="hasAnyOpen" class="size-3" />
       </button>
 
-      <div class="flex items-center gap-1">
-        <SidebarSettingsPopover />
+      <Popover.Popover :open="isPopoverOpen" @update:open="isPopoverOpen = $event">
+        <Popover.PopoverTrigger as-child>
+          <Button size="icon-sm" variant="secondary">
+            <PlusIcon :class="['size-3.5 transition-transform', isPopoverOpen && '-rotate-45']" />
+          </Button>
+        </Popover.PopoverTrigger>
+        <Popover.PopoverContent side="bottom" align="end">
+          <div class="grid gap-2">
+            <CreateAccountDialog @created="isPopoverOpen = false">
+              <Button type="button" size="sm" variant="secondary">
+                {{ $t('sidebar.accountsView.newAccount') }}
+              </Button>
+            </CreateAccountDialog>
 
-        <Popover.Popover :open="isPopoverOpen" @update:open="isPopoverOpen = $event">
-          <Popover.PopoverTrigger as-child>
-            <Button size="icon-sm" variant="secondary">
-              <PlusIcon :class="['size-3.5 transition-transform', isPopoverOpen && '-rotate-45']" />
-            </Button>
-          </Popover.PopoverTrigger>
-          <Popover.PopoverContent side="bottom" align="end">
-            <div class="grid gap-2">
-              <CreateAccountDialog @created="isPopoverOpen = false">
-                <Button type="button" size="sm" variant="secondary">
-                  {{ $t('sidebar.accountsView.newAccount') }}
-                </Button>
-              </CreateAccountDialog>
+            <CreateAccountGroupDialog @created="isPopoverOpen = false">
+              <Button type="button" size="sm" variant="secondary">
+                {{ $t('sidebar.accountsView.newAccountsGroup') }}
+              </Button>
+            </CreateAccountGroupDialog>
 
-              <CreateAccountGroupDialog @created="isPopoverOpen = false">
-                <Button type="button" size="sm" variant="secondary">
-                  {{ $t('sidebar.accountsView.newAccountsGroup') }}
-                </Button>
-              </CreateAccountGroupDialog>
-
-              <CreatePortfolioDialog @created="isPopoverOpen = false">
-                <Button type="button" size="sm" variant="secondary">
-                  {{ $t('sidebar.accountsView.newPortfolio') }}
-                </Button>
-              </CreatePortfolioDialog>
-            </div>
-          </Popover.PopoverContent>
-        </Popover.Popover>
-      </div>
+            <CreatePortfolioDialog @created="isPopoverOpen = false">
+              <Button type="button" size="sm" variant="secondary">
+                {{ $t('sidebar.accountsView.newPortfolio') }}
+              </Button>
+            </CreatePortfolioDialog>
+          </div>
+        </Popover.PopoverContent>
+      </Popover.Popover>
     </div>
 
     <ScrollArea ref="scrollAreaRef" :scroll-area-id="SCROLL_AREA_IDS.sidebarAccounts" class="flex-1">
@@ -245,101 +204,31 @@ const onSectionExpand = async ({ headerEl, wrapperEl }: { headerEl?: HTMLElement
         </SidebarCollapsibleSection>
 
         <SidebarCollapsibleSection
-          v-if="showPortfolios"
-          v-model:open="isPortfoliosOpen"
-          :icon="TrendingUpIcon"
-          :label="$t('sidebar.accountsView.portfolios')"
-          :top-class="stickyOffsets.portfolios.top"
-          :bottom-class="stickyOffsets.portfolios.bottom"
+          v-for="section in visibleSections"
+          :key="section"
+          v-model:open="openSections[section]"
+          :icon="SIDEBAR_SECTION_META[section].icon"
+          :label="$t(SIDEBAR_SECTION_META[section].labelKey)"
+          :count="sectionSummaries[section].count"
+          :top-class="stickyOffsets[section].top"
+          :bottom-class="stickyOffsets[section].bottom"
           @expand="onSectionExpand"
         >
-          <template v-if="baseCurrencyCode" #trailing>
+          <template v-if="baseCurrencyCode && sectionSummaries[section].total" #trailing>
             <GroupTotal
               tiny
-              :amount="portfoliosTotal.total"
+              :amount="sectionSummaries[section].total.total"
               :currency-code="baseCurrencyCode"
-              :is-approx="portfoliosTotal.isApprox"
-              :loading="isPortfoliosTotalLoading"
+              :is-approx="sectionSummaries[section].total.isApprox"
+              :loading="sectionSummaries[section].isTotalLoading"
               emphasis
             />
           </template>
-          <PortfoliosList />
-        </SidebarCollapsibleSection>
-
-        <SidebarCollapsibleSection
-          v-if="venturesVisible"
-          v-model:open="isVenturesOpen"
-          :icon="RocketIcon"
-          :label="$t('sidebar.accountsView.ventures')"
-          :count="venturesCount"
-          :top-class="stickyOffsets.ventures.top"
-          :bottom-class="stickyOffsets.ventures.bottom"
-          @expand="onSectionExpand"
-        >
-          <VenturesList />
-        </SidebarCollapsibleSection>
-
-        <SidebarCollapsibleSection
-          v-if="carsVisible"
-          v-model:open="isCarsOpen"
-          :icon="CarIcon"
-          :label="$t('sidebar.accountsView.cars')"
-          :top-class="stickyOffsets.cars.top"
-          :bottom-class="stickyOffsets.cars.bottom"
-          @expand="onSectionExpand"
-        >
-          <template v-if="baseCurrencyCode" #trailing>
-            <GroupTotal
-              tiny
-              :amount="carsTotal.total"
-              :currency-code="baseCurrencyCode"
-              :is-approx="carsTotal.isApprox"
-              emphasis
-            />
-          </template>
-          <AccountsList :accounts="vehicleAccounts" />
-        </SidebarCollapsibleSection>
-
-        <SidebarCollapsibleSection
-          v-if="assetsVisible"
-          v-model:open="isAssetsOpen"
-          :icon="HouseIcon"
-          :label="$t('sidebar.accountsView.assets')"
-          :top-class="stickyOffsets.assets.top"
-          :bottom-class="stickyOffsets.assets.bottom"
-          @expand="onSectionExpand"
-        >
-          <template v-if="baseCurrencyCode" #trailing>
-            <GroupTotal
-              tiny
-              :amount="assetsTotal.total"
-              :currency-code="baseCurrencyCode"
-              :is-approx="assetsTotal.isApprox"
-              emphasis
-            />
-          </template>
-          <AccountsList :accounts="assetAccounts" />
-        </SidebarCollapsibleSection>
-
-        <SidebarCollapsibleSection
-          v-if="loansVisible"
-          v-model:open="isLoansOpen"
-          :icon="HandCoinsIcon"
-          :label="$t('sidebar.accountsView.loans')"
-          :top-class="stickyOffsets.loans.top"
-          :bottom-class="stickyOffsets.loans.bottom"
-          @expand="onSectionExpand"
-        >
-          <template v-if="baseCurrencyCode" #trailing>
-            <GroupTotal
-              tiny
-              :amount="loansTotal.total"
-              :currency-code="baseCurrencyCode"
-              :is-approx="loansTotal.isApprox"
-              emphasis
-            />
-          </template>
-          <LoansList />
+          <PortfoliosList v-if="section === 'portfolios'" />
+          <VenturesList v-else-if="section === 'ventures'" />
+          <AccountsList v-else-if="section === 'vehicles'" :accounts="vehicleAccounts" />
+          <AccountsList v-else-if="section === 'assets'" :accounts="assetAccounts" />
+          <LoansList v-else-if="section === 'loans'" />
         </SidebarCollapsibleSection>
       </template>
     </ScrollArea>

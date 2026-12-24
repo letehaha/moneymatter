@@ -10,6 +10,7 @@ const mockAccountGroups = ref<{ id: string; accounts: AccountModel[]; childGroup
 const mockUserSettings = ref<{
   includeSharedAccountsInSidebarTotal?: boolean;
   sidebarSections?: Partial<SidebarSectionsConfig>;
+  sidebarSectionsOrder?: string[];
 }>({});
 
 vi.mock('pinia', async (importOriginal) => ({
@@ -126,10 +127,10 @@ describe('useSidebarSectionTotals', () => {
       }),
     ];
 
-    const { assetsTotal, carsTotal } = useSidebarSectionTotals();
+    const { sectionSummaries } = useSidebarSectionTotals();
 
-    expect(assetsTotal.value.total).toBe(100);
-    expect(carsTotal.value.total).toBe(30);
+    expect(sectionSummaries.value.assets.total?.total).toBe(100);
+    expect(sectionSummaries.value.vehicles.total?.total).toBe(30);
   });
 
   it.each([
@@ -142,9 +143,21 @@ describe('useSidebarSectionTotals', () => {
       mockUserSettings.value = { sidebarSections: { assets: sectionOn } };
       mockActiveAccounts.value = [makeAccount({ id: 'account', accountCategory: category })];
 
-      const { assetsVisible } = useSidebarSectionTotals();
+      const { visibleSections } = useSidebarSectionTotals();
 
-      expect(assetsVisible.value).toBe(isVisible);
+      expect(visibleSections.value.includes('assets')).toBe(isVisible);
     },
   );
+
+  it("lists sections in the user's order, with unknown keys dropped and unplaced sections last", () => {
+    mockUserSettings.value = { sidebarSectionsOrder: ['assets', 'retired-section', 'vehicles', 'assets'] };
+    mockActiveAccounts.value = [
+      makeAccount({ id: 'flat', accountCategory: ACCOUNT_CATEGORIES.asset }),
+      makeAccount({ id: 'car', accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+    ];
+
+    const { visibleSections } = useSidebarSectionTotals();
+
+    expect(visibleSections.value).toEqual(['assets', 'vehicles', 'portfolios']);
+  });
 });

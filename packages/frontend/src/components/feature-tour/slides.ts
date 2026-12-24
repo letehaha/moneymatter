@@ -1,6 +1,12 @@
-import type { SidebarNavConfig, UserSettingsSchema } from '@/api/user-settings';
+import type { UserSettingsSchema } from '@/api/user-settings';
 import type { Tone } from '@/pages/auth/components/tones';
-import type { SetupAnswers, SetupHolding, SidebarSectionsConfig } from '@bt/shared/types';
+import type {
+  SetupAnswers,
+  SetupHolding,
+  SidebarNavConfig,
+  SidebarNavPageId,
+  SidebarSectionsConfig,
+} from '@bt/shared/types';
 
 export type FeatureSlideId =
   | 'dashboard'
@@ -18,7 +24,7 @@ export type FeatureSlideId =
 
 /** The sidebar entries the onboarding setup hides when the user said they don't need the feature. */
 interface SidebarArea {
-  nav: (keyof SidebarNavConfig)[];
+  nav: SidebarNavPageId[];
   sections: (keyof SidebarSectionsConfig)[];
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { setBudgetPlanLayout } from '@/api/budget-plans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { LIST_DRAG_PROPS } from '@/common/const/list-drag-props';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { useInvalidatingMutation } from '@/composable/data-queries/use-invalidating-mutation';
@@ -19,7 +20,6 @@ const props = defineProps<{
 const isOpen = defineModel<boolean>('open', { required: true });
 
 const LINES_GROUP = 'budget-layout-lines';
-const DRAG_PROPS = { animation: 200, delay: 150, delayOnTouchOnly: true, ghostClass: 'opacity-40' } as const;
 
 const state = ref<LayoutState>({ ungrouped: [], groups: [] });
 
@@ -59,7 +59,7 @@ const save = () => {
         <VueDraggable
           v-model="state.ungrouped"
           :group="LINES_GROUP"
-          v-bind="DRAG_PROPS"
+          v-bind="LIST_DRAG_PROPS"
           class="flex min-h-10 flex-col gap-0.5 p-1.5"
         >
           <div
@@ -73,7 +73,12 @@ const save = () => {
         </VueDraggable>
       </section>
 
-      <VueDraggable v-model="state.groups" handle=".group-drag-handle" v-bind="DRAG_PROPS" class="flex flex-col gap-3">
+      <VueDraggable
+        v-model="state.groups"
+        handle=".group-drag-handle"
+        v-bind="LIST_DRAG_PROPS"
+        class="flex flex-col gap-3"
+      >
         <section v-for="group in state.groups" :key="group.id" class="border-border rounded-lg border">
           <div class="group-drag-handle bg-muted flex cursor-grab items-center gap-2 rounded-t-lg px-3 py-2">
             <GripVerticalIcon class="text-muted-foreground size-4 shrink-0" />
@@ -82,7 +87,7 @@ const save = () => {
           <VueDraggable
             v-model="group.lines"
             :group="LINES_GROUP"
-            v-bind="DRAG_PROPS"
+            v-bind="LIST_DRAG_PROPS"
             class="flex min-h-10 flex-col gap-0.5 p-1.5"
           >
             <div

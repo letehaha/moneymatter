@@ -1,7 +1,9 @@
+import { compile } from '@intlify/core-base';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
-import { resilientMessageCompiler } from './index';
+// Importing the module registers the resilient compiler as the default.
+import { i18n } from './index';
 
 // A translated value containing an unescaped "@" — vue-i18n reads "@" as
 // linked-message syntax, so compiling this string throws a SyntaxError.
@@ -12,7 +14,7 @@ const buildI18n = ({ withGuard }: { withGuard: boolean }) =>
     legacy: false,
     locale: 'test',
     fallbackLocale: 'test',
-    ...(withGuard ? { messageCompiler: resilientMessageCompiler } : {}),
+    ...(withGuard ? {} : { messageCompiler: compile }),
     messages: {
       test: {
         unescapedAt: UNESCAPED_AT_MESSAGE,
@@ -52,6 +54,10 @@ describe('resilientMessageCompiler', () => {
 
     expect(rendered!).toBe(UNESCAPED_AT_MESSAGE);
     expect(warnSpy).toHaveBeenCalledTimes(1);
+
+    // The app's own instance picks the compiler up only if it was registered before the instance was created.
+    i18n.global.mergeLocaleMessage('en', { unescapedAt: UNESCAPED_AT_MESSAGE });
+    expect(i18n.global.t('unescapedAt')).toBe(UNESCAPED_AT_MESSAGE);
   });
 
   it('still renders normal {param} interpolation correctly', () => {

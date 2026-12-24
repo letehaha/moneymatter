@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TagIcon from '@/components/common/icons/tag-icon.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
-import { TOGGLEABLE_SIDEBAR_SECTIONS } from '@/composable/use-sidebar-sections';
+import { TOGGLEABLE_SIDEBAR_SECTIONS } from '@/components/sidebar/use-sidebar-sections';
 import { buildSetupPlan } from '@bt/shared/onboarding-setup/build-setup-plan';
 import type { SetupAnswers, SetupCatalog } from '@bt/shared/types';
 import { SlidersHorizontalIcon, SparklesIcon } from '@lucide/vue';

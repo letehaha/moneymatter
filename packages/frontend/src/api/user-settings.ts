@@ -9,6 +9,8 @@ import type {
   FireSettingsSnapshot,
   PAYMENT_TYPES,
   TransactionOptionalField,
+  SidebarNavConfig,
+  SidebarNavLayoutItem,
   SidebarSectionsConfig,
   CalendarLayersConfig,
   SavedPivotView,
@@ -38,13 +40,6 @@ export type PlacedDashboardWidget = DashboardWidgetConfig & { x: number; y: numb
 export type StoredDashboardWidget = Omit<DashboardWidgetConfig, 'id'> & { id?: string };
 
 export type { DashboardDensity };
-
-/** Optional links under the sidebar's Accounts nav group. Each is visible when unset. */
-export interface SidebarNavConfig {
-  loans?: boolean;
-  investments?: boolean;
-  venture?: boolean;
-}
 
 export type TransactionsView = 'list' | 'table';
 
@@ -144,6 +139,10 @@ export interface UserSettingsSchema {
   sidebarSections?: SidebarSectionsConfig;
   calendarLayers?: CalendarLayersConfig;
   sidebarNav?: SidebarNavConfig;
+  /** Order and nesting of the sidebar menu. The default arrangement when unset or empty. */
+  sidebarNavLayout?: SidebarNavLayoutItem[];
+  /** Order of the optional account list sections. The default order when unset or empty. */
+  sidebarSectionsOrder?: string[];
   payeeExtractionUsesDescription?: boolean;
   /** Transactions sharing a raw merchant name before a Payee is auto-created. Defaults to 2. */
   payeePromotionThreshold?: 1 | 2 | 3;

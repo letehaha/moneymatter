@@ -5,7 +5,7 @@ import { NavigationGuard } from 'vue-router';
 
 import { ROUTES_NAMES } from './constants';
 
-export const billingPageGuard: NavigationGuard = async (to, from, next): Promise<void> => {
+export const billingPageGuard: NavigationGuard = async () => {
   const authStore = useAuthStore();
 
   // canSeeBilling reads the user's role, so the session (which loads the user) must settle first.
@@ -15,14 +15,10 @@ export const billingPageGuard: NavigationGuard = async (to, from, next): Promise
 
   const { canSeeBilling } = storeToRefs(useUserStore());
 
-  if (!canSeeBilling.value) {
-    next({ name: ROUTES_NAMES.settings });
-  } else {
-    next();
-  }
+  return canSeeBilling.value || { name: ROUTES_NAMES.settings };
 };
 
-export const authPageGuard: NavigationGuard = async (to, from, next): Promise<void> => {
+export const authPageGuard: NavigationGuard = async (to) => {
   const authStore = useAuthStore();
 
   if (!authStore.isSessionChecked) {
@@ -39,37 +35,25 @@ export const authPageGuard: NavigationGuard = async (to, from, next): Promise<vo
         if (value) queryParams[key] = String(value);
       }
       window.location.href = getOAuthAuthorizeUrl({ queryParams });
-      return;
+      return false;
     }
-    next('/dashboard');
-  } else {
-    next();
+    return '/dashboard';
   }
+  return true;
 };
 
-export const baseCurrencyExists: NavigationGuard = (to, from, next): void => {
+export const baseCurrencyExists: NavigationGuard = () => {
   const { isBaseCurrencyExists } = storeToRefs(useCurrenciesStore());
 
-  if (!isBaseCurrencyExists.value) {
-    next('/welcome');
-  } else {
-    next();
-  }
+  return isBaseCurrencyExists.value || '/welcome';
 };
 
-export const redirectRouteGuard: NavigationGuard = async (to, from, next): Promise<void> => {
+export const redirectRouteGuard: NavigationGuard = async (to) => {
   const authStore = useAuthStore();
 
   if (!authStore.isSessionChecked) {
     await authStore.validateSession();
   }
 
-  if (authStore.isLoggedIn) {
-    next();
-  } else {
-    next({
-      path: '/sign-in',
-      query: { redirect: to.fullPath },
-    });
-  }
+  return authStore.isLoggedIn || { path: '/sign-in', query: { redirect: to.fullPath } };
 };

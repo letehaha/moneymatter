@@ -5,13 +5,13 @@ import { usePortfolioSummaries } from '@/composable/data-queries/portfolio-summa
 import { useVentureDeals } from '@/composable/data-queries/venture/deals';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useIdleEnabled } from '@/composable/use-idle-enabled';
-import { useSidebarSections } from '@/composable/use-sidebar-sections';
 import { useAccountsStore } from '@/stores';
 import { ACCOUNT_CATEGORIES, AccountModel, isCashCategory, isRealAssetCategory } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
-import { flattenAccounts } from './account-totals';
+import { type SidebarSectionKey, useSidebarSections } from '../../use-sidebar-sections';
+import { type GroupBaseTotal, flattenAccounts } from './account-totals';
 import { useIncludeSharedInTotal } from './use-include-shared-in-total';
 
 /**
@@ -85,7 +85,6 @@ export const useSidebarSectionTotals = () => {
   const carsTotal = computed(() =>
     sumBaseBalance({ accounts: withoutOptedOutShares({ accounts: vehicleAccounts.value }) }),
   );
-  const carsCount = computed(() => vehicleAccounts.value.length);
 
   const assetsTotal = computed(() =>
     sumBaseBalance({ accounts: withoutOptedOutShares({ accounts: assetAccounts.value }) }),
@@ -93,11 +92,10 @@ export const useSidebarSectionTotals = () => {
 
   const { data: loans } = useLoans();
   const activeLoans = computed(() => partitionLoans({ loans: loans.value ?? [] }).active);
-  const loansCount = computed(() => activeLoans.value.length);
   // Loans are liabilities (negative balances), so this total reads red like the loan rows.
   const loansTotal = computed(() => sumBaseBalance({ accounts: activeLoans.value }));
 
-  const { sidebarSections } = useSidebarSections();
+  const { sidebarSections, sectionOrder } = useSidebarSections();
 
   // A failed load also leaves the lists empty, and must not read as "no accounts yet".
   const bankVisible = computed(
@@ -107,11 +105,29 @@ export const useSidebarSectionTotals = () => {
       accountGroups.value.length > 0 ||
       accountsWithoutGroups.value.length > 0,
   );
-  const showPortfolios = computed(() => sidebarSections.value.portfolios);
-  const venturesVisible = computed(() => sidebarSections.value.ventures && venturesCount.value > 0);
-  const carsVisible = computed(() => sidebarSections.value.vehicles && carsCount.value > 0);
-  const loansVisible = computed(() => sidebarSections.value.loans && loansCount.value > 0);
-  const assetsVisible = computed(() => sidebarSections.value.assets && assetAccounts.value.length > 0);
+  /** What each section's header shows: a base-currency total, or a count for ventures. */
+  const sectionSummaries = computed<
+    Record<SidebarSectionKey, { total?: GroupBaseTotal; isTotalLoading?: boolean; count?: number }>
+  >(() => ({
+    portfolios: { total: portfoliosTotal.value, isTotalLoading: isPortfoliosTotalLoading.value },
+    ventures: { count: venturesCount.value },
+    vehicles: { total: carsTotal.value },
+    assets: { total: assetsTotal.value },
+    loans: { total: loansTotal.value },
+  }));
+
+  // Portfolios shows even when empty; the other sections hide until they have something to list.
+  const hasContent = computed<Record<SidebarSectionKey, boolean>>(() => ({
+    portfolios: true,
+    ventures: venturesCount.value > 0,
+    vehicles: vehicleAccounts.value.length > 0,
+    assets: assetAccounts.value.length > 0,
+    loans: activeLoans.value.length > 0,
+  }));
+  /** The optional sections on display, in the user's order. Bank accounts always comes before them. */
+  const visibleSections = computed(() =>
+    sectionOrder.value.filter((key) => sidebarSections.value[key] && hasContent.value[key]),
+  );
 
   return {
     accountGroups,
@@ -121,17 +137,8 @@ export const useSidebarSectionTotals = () => {
     assetAccounts,
     baseCurrencyCode,
     bankAccountsTotal,
-    portfoliosTotal,
-    isPortfoliosTotalLoading,
-    venturesCount,
-    carsTotal,
-    assetsTotal,
-    loansTotal,
     bankVisible,
-    showPortfolios,
-    venturesVisible,
-    carsVisible,
-    assetsVisible,
-    loansVisible,
+    sectionSummaries,
+    visibleSections,
   };
 };

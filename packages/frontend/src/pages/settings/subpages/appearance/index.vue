@@ -75,49 +75,43 @@
 
     <CustomThemeDialog v-model:open="isCustomDialogOpen" :initial="colorTheme?.custom" @save="saveCustomTheme" />
 
-    <SettingsSection
-      setting-id="sidebar-sections"
-      :title="$t('settings.appearance.sidebar.title')"
-      :description="$t('settings.appearance.sidebar.description')"
-    >
-      <SettingRow :label="$t('sidebar.accountsView.bankAccounts')">
-        <ResponsiveTooltip :content="$t('settings.appearance.sidebar.alwaysVisibleTooltip')">
-          <span class="text-muted-foreground flex cursor-help items-center gap-2">
-            <InfoIcon class="size-4" />
-            <Switch :model-value="true" disabled />
-          </span>
-        </ResponsiveTooltip>
+    <SettingsSection :title="$t('settings.appearance.sidebar.title')">
+      <SettingRow
+        setting-id="sidebar-manage"
+        :label="$t('sidebar.manage.title')"
+        :description="$t('settings.appearance.sidebar.manageDescription')"
+      >
+        <Button variant="outline" size="sm" :aria-expanded="isSidebarEditorOpen" @click="toggleSidebarEditor">
+          <SlidersHorizontalIcon class="size-4" />
+          {{ $t('settings.appearance.sidebar.manageAction') }}
+        </Button>
       </SettingRow>
 
       <SettingRow
-        v-for="section in TOGGLEABLE_SIDEBAR_SECTIONS"
-        :key="section.key"
-        :setting-id="`sidebar-section-${section.key}`"
-        :label="$t(section.labelKey)"
+        setting-id="sidebar-hide-zero-balances"
+        label-id="sidebar-hide-zero-balances-label"
+        :label="$t('sidebar.settings.hideZeroBalances.label')"
+        :description="$t('sidebar.settings.hideZeroBalances.description')"
       >
         <Switch
-          :model-value="sidebarSections[section.key]"
-          :disabled="isUpdating"
-          @update:model-value="(v) => toggleSection(section.key, !!v)"
+          :model-value="hideZeroBalances"
+          :disabled="isUpdatingHideZeroBalances"
+          aria-labelledby="sidebar-hide-zero-balances-label"
+          @update:model-value="(v) => setHideZeroBalances(!!v)"
         />
       </SettingRow>
-    </SettingsSection>
 
-    <SettingsSection
-      setting-id="sidebar-navigation"
-      :title="$t('settings.appearance.sidebarNav.title')"
-      :description="$t('settings.appearance.sidebarNav.description')"
-    >
       <SettingRow
-        v-for="item in TOGGLEABLE_ACCOUNTS_NAV_CHILDREN"
-        :key="item.settingKey"
-        :setting-id="`sidebar-nav-${item.settingKey}`"
-        :label="$t(item.labelKey)"
+        v-if="sharedWithMeIds.size"
+        label-id="sidebar-include-shared-label"
+        :label="$t('sidebar.settings.includeSharedInTotal.label')"
+        :description="$t('sidebar.settings.includeSharedInTotal.description')"
       >
         <Switch
-          :model-value="userSettings?.sidebarNav?.[item.settingKey] !== false"
-          :disabled="isPatching"
-          @update:model-value="(v) => patch({ sidebarNav: { [item.settingKey]: !!v } })"
+          :model-value="includeSharedInTotal"
+          :disabled="isUpdatingIncludeShared"
+          aria-labelledby="sidebar-include-shared-label"
+          @update:model-value="(v) => setIncludeSharedInTotal(!!v)"
         />
       </SettingRow>
     </SettingsSection>
@@ -177,26 +171,33 @@ import {
   themePreference,
 } from '@/common/utils/color-theme';
 import { parseColorThemeSettings } from '@/common/utils/theme-palette';
-import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { Switch } from '@/components/lib/ui/switch';
-import { TOGGLEABLE_ACCOUNTS_NAV_CHILDREN } from '@/components/sidebar/nav-items';
+import { useHideZeroBalances } from '@/components/sidebar/accounts-view/helpers/use-hide-zero-balances';
+import { useIncludeSharedInTotal } from '@/components/sidebar/accounts-view/helpers/use-include-shared-in-total';
+import { useSidebarEditor } from '@/components/sidebar/use-sidebar-editor';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { isPayeeLogosEnabled } from '@/composable/use-payee-logos';
-import { TOGGLEABLE_SIDEBAR_SECTIONS, useSidebarSections } from '@/composable/use-sidebar-sections';
 import { useSupportButton } from '@/composable/use-support-button';
 import SettingRow from '@/pages/settings/components/setting-row.vue';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { type ColorThemeSettings, type CustomColorTheme, DEFAULT_COLOR_THEME } from '@bt/shared/types';
-import { InfoIcon, MonitorIcon, MoonStarIcon, SunIcon } from '@lucide/vue';
+import { MonitorIcon, MoonStarIcon, SlidersHorizontalIcon, SunIcon } from '@lucide/vue';
 import { type Component, computed, ref } from 'vue';
 
 import ColorThemeSelect from './color-theme-select.vue';
 import CustomThemeDialog from './custom-theme-dialog.vue';
 import QuickStartRow from './quick-start-row.vue';
 
-const { sidebarSections, toggleSection, isUpdating } = useSidebarSections();
+const { isOpen: isSidebarEditorOpen, toggle: toggleSidebarEditor } = useSidebarEditor();
+const { hideZeroBalances, setHideZeroBalances, isUpdating: isUpdatingHideZeroBalances } = useHideZeroBalances();
+const {
+  includeSharedInTotal,
+  sharedWithMeIds,
+  setIncludeSharedInTotal,
+  isUpdating: isUpdatingIncludeShared,
+} = useIncludeSharedInTotal();
 const {
   isSupportButtonAvailable,
   isSupportButtonVisible,

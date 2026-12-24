@@ -45,6 +45,8 @@ import {
   SORT_DIRECTIONS,
   type SavedPivotView,
   type SavedTransactionView,
+  type SidebarNavConfig,
+  type SidebarNavLayoutItem,
   type SidebarSectionsConfig,
   TRANSACTION_DATE_PRESETS,
   TRANSACTION_OPTIONAL_FIELDS,
@@ -300,13 +302,39 @@ const ZodColorThemeSchema = z.object({
   custom: ZodCustomColorThemeSchema.optional(),
 });
 
-// Optional links under the sidebar's Accounts nav group; each is visible when unset.
 // No `.default()`: the PATCH deep merge would write defaults over stored values.
 const ZodSidebarNavSchema = z.object({
-  loans: z.boolean().optional(),
-  investments: z.boolean().optional(),
-  venture: z.boolean().optional(),
+  dashboard: optionalFlag,
+  accountsList: optionalFlag,
+  loans: optionalFlag,
+  investments: optionalFlag,
+  venture: optionalFlag,
+  transactionsList: optionalFlag,
+  transactionGroups: optionalFlag,
+  optimizations: optionalFlag,
+  automations: optionalFlag,
+  calendar: optionalFlag,
+  budget: optionalFlag,
+  goals: optionalFlag,
+  trackers: optionalFlag,
+  recurringPayments: optionalFlag,
+  analytics: optionalFlag,
 });
+
+const SIDEBAR_NAV_LAYOUT_MAX_ITEMS = 50;
+
+// Plain strings, not an enum: removing a page from the menu would make every stored layout that
+// names it invalid, and the whole settings row is re-validated on each PATCH.
+const ZodSidebarNavLayoutIdSchema = z.string().min(1).max(64);
+const ZodSidebarNavLayoutSchema = z
+  .array(
+    z.object({
+      id: ZodSidebarNavLayoutIdSchema,
+      children: z.array(ZodSidebarNavLayoutIdSchema).max(SIDEBAR_NAV_LAYOUT_MAX_ITEMS).optional(),
+    }),
+  )
+  .max(SIDEBAR_NAV_LAYOUT_MAX_ITEMS);
+const ZodSidebarSectionsOrderSchema = z.array(ZodSidebarNavLayoutIdSchema).max(SIDEBAR_NAV_LAYOUT_MAX_ITEMS);
 
 const ZodColumnWidthSchema = z.object({ id: z.string(), widthPx: z.number().int().positive().max(5000) });
 
@@ -503,6 +531,8 @@ export const ZodSettingsSchema = z.object({
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: ZodSidebarSectionsSchema.optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
+  sidebarNavLayout: ZodSidebarNavLayoutSchema.optional(),
+  sidebarSectionsOrder: ZodSidebarSectionsOrderSchema.optional(),
   calendarLayers: ZodCalendarLayersSchema.optional(),
   ui: ZodUiSettingsSchema.optional(),
   import: ZodImportSettingsSchema.optional(),
@@ -598,6 +628,8 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
+  sidebarNavLayout: ZodSidebarNavLayoutSchema.optional(),
+  sidebarSectionsOrder: ZodSidebarSectionsOrderSchema.optional(),
   calendarLayers: ZodCalendarLayersSchema.optional(),
   ui: z
     .object({
@@ -745,6 +777,14 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
  */
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
+>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SidebarNavSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSidebarNavSchema>, SidebarNavConfig>>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SidebarNavLayoutSchemaIsInSync = Expect<
+  Equals<z.infer<typeof ZodSidebarNavLayoutSchema>, SidebarNavLayoutItem[]>
 >;
 
 /** @public exported only so the assertion isn't flagged as unused. */

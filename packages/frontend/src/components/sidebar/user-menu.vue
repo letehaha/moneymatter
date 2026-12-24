@@ -28,14 +28,18 @@ const isRealCommit = /^[0-9a-f]{40}$/.test(commitHash);
 </script>
 
 <template>
-  <div :class="cn('flex items-center gap-1', elevated && 'bg-card border-border rounded-md border pr-1.5')">
+  <div :class="cn('flex flex-col gap-1', elevated && 'bg-card border-border rounded-md border pt-1.5')">
+    <div v-if="$slots.actions" class="flex items-center gap-1 px-3">
+      <slot name="actions" />
+    </div>
+
     <Popover.Popover v-model:open="isOpen">
       <Popover.PopoverTrigger as-child>
         <button
           :class="
             cn(
               'hover:bg-hover flex items-center rounded-md transition-colors',
-              compact ? 'size-10 justify-center' : 'min-w-0 flex-1 gap-2 px-3 py-2 text-left',
+              compact ? 'size-10 justify-center' : 'w-full gap-2 px-3 py-2 text-left',
             )
           "
           :aria-label="compact ? (user?.email ?? undefined) : undefined"
@@ -113,8 +117,6 @@ const isRealCommit = /^[0-9a-f]{40}$/.test(commitHash);
         </UiButton>
       </Popover.PopoverContent>
     </Popover.Popover>
-
-    <slot name="trailing" />
   </div>
 
   <div v-if="config.isSelfHost && !compact" class="flex items-center justify-between gap-2 px-3 text-xs">

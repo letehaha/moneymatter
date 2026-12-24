@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside, Badge, Steps } from '@astrojs/starlight/components';
+import LoopingVideo from '~/components/looping-video.astro';
 import Screenshot from '~/components/screenshot.astro';
 
 This page walks through the options on the **General**, **Appearance** and **Language** settings pages and explains what each one changes in the rest of the app. At the end there's a short map of the other settings areas.
@@ -21,35 +22,51 @@ This page walks through the options on the **General**, **Appearance** and **Lan
 
 On a narrow screen, Settings first shows the list of pages. Use **Back to settings** to return to it.
 
-There's no Save button on these pages. Every change is saved as soon as you make it.
+There's no Save button on these pages. Every change is saved as soon as you make it, except in [**Customize sidebar**](#sidebar), which has its own **Save**.
 
 <Aside type="note" title="Which settings follow you to other devices">
-Almost everything here is saved to your account, so it's the same on every device you sign in on. The two exceptions are **Theme** and **Language**: they're remembered by the browser you set them in.
+Almost everything here is saved to your account, so it's the same on every device you sign in on. The two exceptions are **Color mode** and **Language**: they're remembered by the browser you set them in.
 </Aside>
 
 ## Appearance
 
 <Screenshot
   src="/screenshots/settings/appearance-settings.png"
-  alt="The Appearance settings page with the Theme buttons, the Sidebar sections switches and the Currency symbols switch."
-  hint="Open /settings/appearance at desktop width. Leave all sidebar section switches on and Use short currency symbols off. Crop to the Appearance card, from the Theme buttons down to Currency symbols."
+  alt="The Appearance settings page with the Color mode buttons, the Color theme picker, the Sidebar settings and the short currency symbols switch."
+  hint="Open /settings/appearance at desktop width. Leave Hide zero balances and Use short currency symbols off. Crop from the Color mode row down to Use short currency symbols."
 />
 
-### Theme
+### Color mode
 
 Choose **Light**, **Dark** or **System**. **System** follows your device's light or dark mode and switches along with it. **System** is the default.
 
 Your choice is remembered by this browser only, so a new browser or device starts on **System**.
 
-### Sidebar sections
+### Color theme
 
-Choose which sections appear in the sidebar. **Bank accounts** can't be turned off, and it appears once you have an account to list there. You can hide **Portfolios**, **Ventures**, **Vehicles**, **Assets** and **Loans** if you don't use them. All of them are shown by default.
+**Color theme** recolors the whole app. Pick a preset, or **Create your own** from an accent and a background. Turn on **Separate dark mode theme** to use one theme in light mode and another in dark mode. Unlike the color mode, your color theme is saved to your account.
 
-You can also change this from the sidebar itself: click the small gear button next to the **Accounts** heading in the sidebar (not the **Settings** button at the top right). That menu also has **Hide zero balances**, which hides accounts with a zero balance, and any group whose accounts are all at zero. If an account is shared with you, it also has **Include shared accounts in total**, which decides whether shared accounts count in the sidebar's **Bank accounts** total. When [**Include credit limits in balance**](#include-credit-limits-in-balance) is on, it checks the balance after the credit limit is subtracted.
+### Sidebar
 
-### Sidebar navigation
+Click **Customize** next to **Customize sidebar** to choose what the sidebar shows. The sliders button at the bottom of the sidebar opens it too. On a computer it opens next to the sidebar, which shows your changes as you make them. On a phone it opens as a dialog.
 
-Choose which pages appear under **Accounts** in the sidebar menu: **Loans**, **Investments** and **Venture**. **All accounts** is always there. All of them are shown by default.
+<LoopingVideo
+  src="/videos/settings/customize-sidebar.mp4"
+  label="The Customize sidebar panel open next to the sidebar, over the dashboard. Switching Groups off removes it from the sidebar. Dragging Investments out of the Accounts group puts it on its own line under Dashboard. In the Account list, Assets is dragged above Portfolios. After Save, the panel closes and the sidebar keeps the new arrangement."
+  width={1920}
+  height={1080}
+/>
+
+- **Menu** lists the pages. Drag a page to change its place, or drag it into or out of a group: for example, move **Investments** out of **Accounts** so it's always one click away. The groups **Accounts**, **Transactions** and **Planning** can be moved too, but not put inside each other.
+- The switch next to a page hides it from the menu, and the switch next to a group hides all of its pages. You can still open a hidden page by its address or from links elsewhere in the app.
+- **Account list** has a switch for each optional section below the menu: **Portfolios**, **Ventures**, **Vehicles**, **Assets** and **Loans**. Drag them to change their order. **Bank accounts** always comes first and can't be turned off. It appears once you have an account to list there.
+
+Your changes are kept only when you click **Save**. **Cancel** puts the sidebar back as it was. **Reset to default** brings back the original order with everything shown. The bar at the bottom of the screen on a phone always has the same four links.
+
+Two more switches are on the **Appearance** page itself:
+
+- **Hide zero balances** hides accounts with a zero balance, and any group whose accounts are all at zero, from the sidebar. It also applies to the dashboard's **Cash & accounts** widget. When [**Include credit limits in balance**](#include-credit-limits-in-balance) is on, it checks the balance after the credit limit is subtracted.
+- **Include shared accounts in total** decides whether accounts shared with you count in the sidebar's **Bank accounts** total. It's on by default, and you only see it when an account is shared with you.
 
 ### Currency symbols
 
@@ -65,6 +82,10 @@ Under **Transactions**, **Payee logos** shows a payee's logo instead of the cate
 
 On a [self-hosted](/getting-started/self-hosting/) install, the **Header** section has a **Support button** switch. It shows or hides the heart button at the top of the app, which opens a page where you can donate to MoneyMatter. It's on by default. The cloud version doesn't have this button.
 
+### Quick start guide
+
+Shows the Quick Start checklist: a panel on the right edge of the app on desktop, or a floating button on mobile. Turn it off to hide the checklist everywhere. You can turn it back on at any time. See [the Quick Start checklist](/getting-started/quick-start/#the-quick-start-checklist).
+
 ## Language
 
 Pick the language for the app. It switches right away.
@@ -74,7 +95,7 @@ Pick the language for the app. It switches right away.
 
 To fix a translation or help with a language, click **Contribute on Crowdin** in the **Missing or wrong translations?** box. You can also request a new language from the feature board linked there.
 
-Like the theme, your language is remembered by the browser. On a new browser or device, MoneyMatter starts in your browser's language if it's supported, otherwise in English. You can also pick a language on the sign-in and sign-up screens.
+Like the color mode, your language is remembered by the browser. On a new browser or device, MoneyMatter starts in your browser's language if it's supported, otherwise in English. You can also pick a language on the sign-in and sign-up screens.
 
 <Screenshot
   src="/screenshots/settings/language-settings.png"
@@ -169,10 +190,6 @@ Controls what the [Add Expense shortcut](/iphone/add-expense-shortcut/) on iPhon
 
 - **Show bank-connected accounts**: off by default, because transactions on bank-connected accounts arrive through sync. Turn it on to list them too.
 - **Hidden categories**: checked categories, with their subcategories, are hidden from the shortcut's category list.
-
-### Quick start guide
-
-Shows the Quick Start checklist: a panel on the right edge of the app on desktop, or a floating button on mobile. Turn it off to hide the checklist everywhere. You can turn it back on at any time. See [the Quick Start checklist](/getting-started/quick-start/#the-quick-start-checklist).
 
 ### Show upcoming transactions
 

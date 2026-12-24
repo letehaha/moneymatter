@@ -239,7 +239,8 @@ export function trackPageviews({ router }: { router: Router }): void {
     return;
   }
 
-  router.afterEach((to) => {
+  router.afterEach((to, _from, failure) => {
+    if (failure) return;
     posthog.capture('$pageview', {
       $current_url: window.location.href,
       $pathname: to.path,
