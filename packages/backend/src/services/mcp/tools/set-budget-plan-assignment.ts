@@ -30,15 +30,9 @@ export const setBudgetPlanAssignmentTool = defineTool({
       'true: from this period on, when the line would end a period below zero, the missing amount is assigned to it automatically (autoAssigned in the period view) and comes out of Ready to Assign. false: stop from this period on; earlier periods keep their cover. Refused in a period that has ended: set it in the current period or a later one. Omit to leave it unchanged',
     ),
   },
-  run: async ({ userId, args }) => {
+  validate: ({ args }) => {
     const { planId, periodId, lineId, ...body } = args;
-    return setAssignment({
-      userId,
-      planId,
-      periodId,
-      lineId,
-      ...setAssignmentBodySchema.parse(body),
-      timezone: await getUserTimezone({ userId }),
-    });
+    return { planId, periodId, lineId, ...setAssignmentBodySchema.parse(body) };
   },
+  run: async ({ userId, args }) => setAssignment({ userId, ...args, timezone: await getUserTimezone({ userId }) }),
 });

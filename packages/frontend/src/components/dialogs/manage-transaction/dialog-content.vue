@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import AccountLogo from '@/components/common/account-logo.vue';
 import CurrencyChip from '@/components/common/currency-chip.vue';
+import { provideChatPageContext } from '@/composable/chat/use-chat-page-context';
 import { getExchangeRatePair } from '@/api/currencies';
 import { loadTransactionById } from '@/api/transactions';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES, VUE_QUERY_CACHE_KEYS } from '@/common/const';
@@ -196,6 +197,9 @@ const isOpenedOnLoanLeg = computed(
 );
 const transaction = computed(() => (isOpenedOnLoanLeg.value ? props.oppositeTransaction : props.transaction));
 const oppositeTransaction = computed(() => (isOpenedOnLoanLeg.value ? props.transaction : props.oppositeTransaction));
+
+// While an existing transaction is open here, "this" in the chat means it, whatever page it opened from.
+provideChatPageContext(() => (transaction.value ? { focus: { kind: 'transaction', id: transaction.value.id } } : {}));
 
 const emit = defineEmits<{
   'close-modal': [];

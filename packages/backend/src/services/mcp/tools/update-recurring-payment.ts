@@ -42,10 +42,9 @@ export const updateRecurringPaymentTool = defineTool({
     ...recurringPaymentExtraInputs,
     isActive: shape.isActive.describe('Active state (prefer toggle_recurring_payment_active instead)'),
   },
-  run: ({ userId, args }) => {
+  validate: ({ args }) => {
     const { id, ...fields } = args;
-    const body = updateSubscriptionBodySchema.parse(fields);
-
-    return updateSubscription({ id, userId, ...body });
+    return { id, body: updateSubscriptionBodySchema.parse(fields) };
   },
+  run: ({ userId, args: { id, body } }) => updateSubscription({ id, userId, ...body }),
 });

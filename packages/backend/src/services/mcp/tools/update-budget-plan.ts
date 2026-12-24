@@ -38,9 +38,12 @@ export const updateBudgetPlanTool = defineTool({
       'The full list of category IDs (subtrees included) to leave out of the unbudgeted list. Their spending still lowers the pool. An empty array clears it',
     ),
   },
-  run: async ({ userId, args }) => {
+  validate: ({ args }) => {
     const { planId, ...patch } = args;
-    const details = await updatePlan({ userId, planId, ...updatePlanBodySchema.parse(patch) });
+    return { planId, ...updatePlanBodySchema.parse(patch) };
+  },
+  run: async ({ userId, args }) => {
+    const details = await updatePlan({ userId, ...args });
 
     return presentBudgetPlanDetails({ details });
   },

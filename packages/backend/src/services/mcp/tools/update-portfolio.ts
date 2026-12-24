@@ -25,11 +25,10 @@ export const updatePortfolioTool = defineTool({
       'New external http(s) URL for the institution portal (pass null to clear, omit to keep)',
     ),
   },
-  run: ({ userId, args }) => {
+  validate: ({ args }) => {
     // The either-or rule (at least one field) spans fields, so it runs on the REST body schema.
     const { portfolioId, ...fields } = args;
-    const body = updatePortfolioBodySchema.parse(fields);
-
-    return updatePortfolio({ userId, portfolioId, ...body });
+    return { portfolioId, ...updatePortfolioBodySchema.parse(fields) };
   },
+  run: ({ userId, args }) => updatePortfolio({ userId, ...args }),
 });

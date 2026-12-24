@@ -105,6 +105,16 @@ Generate the key pair once with `npx web-push@3.6.7 generate-vapid-keys`. Changi
 
 See [Plaid setup and Sandbox](https://docs.moneymatter.app/import/bank-connections/#plaid-for-self-hosted-moneymatter).
 
+## AI chat
+
+The in-app [Chat](https://docs.moneymatter.app/ai/chat/) needs no new environment variable: it uses the AI models users already set up in Settings → AI, and it ships in the published images.
+
+**Sandbox.** Calculations the chat runs (QuickJS in WebAssembly, in two worker threads) have no setting. Each run is capped at 64 MB of heap growth, 2 s of compute time and 5 s in total. The pool of two workers needs about 128 MB in normal use, and up to about 640 MB at the hard ceiling, which matters only on a very small server. Worker code is in `dist/sandbox-worker.js` of the backend image.
+
+**History and backups.** Conversations are deleted after the retention time each user picks (default 30 days) by a background job that runs on every install, offline ones included. They are not part of backups, and a restore removes them.
+
+**Operators.** Chat has no included server model. To offer one, add an entry for the `chat` feature to `FALLBACK_SERVER_MODELS` in `packages/backend/src/services/ai/resolution-ladder.ts` and rebuild; users with the operator AI feature then get it, with no other change.
+
 ## Frontend runtime (optional)
 
 Interpolated into the frontend container's `environment:` block. Change and

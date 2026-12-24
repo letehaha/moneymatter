@@ -15,11 +15,11 @@ import { z } from 'zod';
 import { defineTool } from '../define-tool';
 import { enforceUserRateLimit } from './helpers';
 
-// The REST schema defaults an omitted quote to USD; here it stays undefined so `run` can keep the saved one.
+// The REST schema defaults an omitted quote to USD; here it stays undefined so the tool can keep the saved one.
 const coingeckoInputSchema = coingeckoRateSourceConfigSchema.extend({ quoteCurrency: isoCurrencyCode().optional() });
 
 // The REST body is a union keyed by `rateSource`, which a tool's plain input shape cannot hold, so the
-// shape lists the fields and `run` parses them with the REST schema.
+// shape lists the fields and `validate` parses them with the REST schema.
 export const setCurrencyRateSourceTool = defineTool({
   name: 'set_currency_rate_source',
   toolset: 'currencies',
@@ -47,27 +47,30 @@ export const setCurrencyRateSourceTool = defineTool({
         'coingecko only: the logoUrl of the coin from search_coingecko_coins, stored as the currency logo; omit to keep the current one, null clears it. A logo that cannot be downloaded keeps the current one.',
       ),
   },
-  run: async ({ userId, args }) => {
+  validate: ({ args: { code, ...fields } }) => ({
+    code,
+    body: updateRateSourceBodySchema.parse(
+      Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
+    ),
+    // The parsed body holds the USD default, so `run` is told when the caller named no quote.
+    isQuoteOmitted: !!fields.config && 'coinId' in fields.config && !fields.config.quoteCurrency,
+  }),
+  run: async ({ userId, args: { code, body, isQuoteOmitted } }) => {
     await enforceUserRateLimit({ userId, limit: RATE_SOURCE_SAVE_LIMIT });
 
-    const { code, ...fields } = args;
-    if (
-      fields.rateSource === 'coingecko' &&
-      fields.config &&
-      'coinId' in fields.config &&
-      !fields.config.quoteCurrency
-    ) {
+    if (body.rateSource === 'coingecko' && isQuoteOmitted) {
       const saved = await getCurrency({ userId, currencyCode: code });
       const savedConfig =
         saved?.rateSource === 'coingecko' ? (saved.rateSourceConfig as CoingeckoRateSourceConfig) : null;
-      if (savedConfig?.coinId === fields.config.coinId) {
-        fields.config = { ...fields.config, quoteCurrency: savedConfig.quoteCurrency };
+      if (savedConfig?.coinId === body.config.coinId) {
+        return saveCurrencyRateSource({
+          userId,
+          code,
+          body: { ...body, config: { ...body.config, quoteCurrency: savedConfig.quoteCurrency } },
+        });
       }
     }
 
-    const body = updateRateSourceBodySchema.parse(
-      Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
-    );
     return saveCurrencyRateSource({ userId, code, body });
   },
 });

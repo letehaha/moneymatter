@@ -83,11 +83,12 @@ export const updateTransactionTool = defineTool({
     countPrincipalAsSpending: shape.countPrincipalAsSpending.describe('As in create_transaction'),
     loanInterest: shape.loanInterest.describe('Loan payment interest as in create_transaction; null clears it'),
   },
-  run: async ({ userId, args }) => {
+  validate: ({ args }) => {
     const { id, ...fields } = args;
     // The transfer, split and original-currency rules span fields, so they run on the REST body schema.
-    const body = updateTransactionBodySchema.parse(fields);
-
+    return { id, body: updateTransactionBodySchema.parse(fields) };
+  },
+  run: async ({ userId, args: { id, body } }) => {
     const result = await updateTransaction({
       id,
       userId,

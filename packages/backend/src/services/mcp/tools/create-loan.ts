@@ -41,8 +41,9 @@ export const createLoanTool = defineTool({
       "Category ID new payments to this loan get when saved without one; without it they get the user's default category",
     ),
   },
+  validate: ({ args }) => createLoanBodySchema.parse(args),
   run: async ({ userId, args }) => {
-    const loanDetails = await createLoan({ userId, ...createLoanBodySchema.parse(args) });
+    const loanDetails = await createLoan({ userId, ...args });
 
     // A just-created loan can't have payments yet.
     const loan = await toLoanView({ userId, loanDetails, isNew: true });

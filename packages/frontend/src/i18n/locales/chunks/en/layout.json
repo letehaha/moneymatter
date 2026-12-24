@@ -28,7 +28,8 @@
       "goals": "Goals"
     },
     "venture": "Venture",
-    "budget": "Budget"
+    "budget": "Budget",
+    "chat": "AI chat"
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
@@ -107,7 +108,8 @@
       "toggle": "Holiday mode",
       "playMusic": "Play music",
       "pauseMusic": "Pause music"
-    }
+    },
+    "chat": "Open AI chat"
   },
   "themeSelector": {
     "light": "Light",

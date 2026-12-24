@@ -17,8 +17,6 @@ export const updateCustomCurrencyTool = defineTool({
     code: currencyCode().describe('Code of the custom currency to update.'),
     ...updateCustomCurrencyBodyFields,
   },
-  run: ({ userId, args }) => {
-    const { code, ...body } = args;
-    return updateCustomCurrency({ userId, code, ...updateCustomCurrencyBodySchema.parse(body) });
-  },
+  validate: ({ args: { code, ...body } }) => ({ code, ...updateCustomCurrencyBodySchema.parse(body) }),
+  run: ({ userId, args }) => updateCustomCurrency({ userId, ...args }),
 });

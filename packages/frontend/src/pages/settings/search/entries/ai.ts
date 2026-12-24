@@ -1,4 +1,4 @@
-import { getAIFeatureDisplayInfo } from '@/common/const';
+import { CONFIGURABLE_AI_FEATURES, type ConfigurableAIFeature, getAIFeatureDisplayInfo } from '@/common/const';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { AI_FEATURE } from '@bt/shared/types';
 
@@ -6,7 +6,7 @@ import type { SettingsSearchEntry } from '../types';
 
 const page = 'ai';
 
-export const AI_FEATURE_SETTING_IDS: Record<AI_FEATURE, string> = {
+export const AI_FEATURE_SETTING_IDS: Record<ConfigurableAIFeature, string> = {
   [AI_FEATURE.categorization]: 'ai-feature-categorization',
   [AI_FEATURE.statementParsing]: 'ai-feature-statement-parsing',
   [AI_FEATURE.investmentTransactionsParsing]: 'ai-feature-investment-transactions-parsing',
@@ -30,7 +30,7 @@ const connectedAppsTab = {
 };
 
 export const AI_ENTRIES: SettingsSearchEntry[] = [
-  ...Object.values(AI_FEATURE).map((feature) => {
+  ...CONFIGURABLE_AI_FEATURES.map((feature) => {
     const { nameKey, descriptionKey } = getAIFeatureDisplayInfo({ feature });
     return { ...featuresTab, id: AI_FEATURE_SETTING_IDS[feature], labelKey: nameKey, descriptionKey };
   }),

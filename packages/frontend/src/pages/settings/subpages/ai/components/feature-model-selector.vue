@@ -24,7 +24,7 @@
 
       <template v-else>
         <ModelSelectorCard
-          v-for="status in featuresStatus"
+          v-for="status in configurableFeaturesStatus"
           :key="status.feature"
           :feature-status="status"
           :data-setting-id="AI_FEATURE_SETTING_IDS[status.feature]"
@@ -37,10 +37,13 @@
         </ModelSelectorCard>
       </template>
     </SettingsSection>
+
+    <ChatSettings />
   </div>
 </template>
 
 <script setup lang="ts">
+import { CONFIGURABLE_AI_FEATURES, type ConfigurableAIFeature } from '@/common/const';
 import { Button } from '@/components/lib/ui/button';
 import { useAiSettings } from '@/composable/data-queries/ai-settings';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
@@ -52,18 +55,20 @@ import { type Component, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import AiUsageMeterCard from './ai-usage-meter-card.vue';
+import ChatSettings from './features/chat-settings.vue';
 import CustomInstructions from './features/custom-instructions.vue';
 import ModelSelectorCard from './shared/model-selector-card.vue';
 
-const FEATURE_EXTRAS: Partial<Record<AI_FEATURE, Component>> = {
+const FEATURE_EXTRAS: Partial<Record<ConfigurableAIFeature, Component>> = {
   [AI_FEATURE.categorization]: CustomInstructions,
 };
 
 const route = useRoute();
-const { featuresStatus, isLoadingFeatures, featuresUnknown, isRefetchingFeatures, refetchFeatures } = useAiSettings();
+const { configurableFeaturesStatus, isLoadingFeatures, featuresUnknown, isRefetchingFeatures, refetchFeatures } =
+  useAiSettings();
 
-const openFeatures = ref(new Set<AI_FEATURE>());
-const setFeatureOpen = ({ feature, open }: { feature: AI_FEATURE; open: boolean }) => {
+const openFeatures = ref(new Set<ConfigurableAIFeature>());
+const setFeatureOpen = ({ feature, open }: { feature: ConfigurableAIFeature; open: boolean }) => {
   if (open) openFeatures.value.add(feature);
   else openFeatures.value.delete(feature);
 };
@@ -75,7 +80,7 @@ watch(
     const feature =
       target === AI_CUSTOM_INSTRUCTIONS_SETTING_ID
         ? AI_FEATURE.categorization
-        : Object.values(AI_FEATURE).find((value) => AI_FEATURE_SETTING_IDS[value] === target);
+        : CONFIGURABLE_AI_FEATURES.find((value) => AI_FEATURE_SETTING_IDS[value] === target);
     if (feature) setFeatureOpen({ feature, open: true });
   },
   { immediate: true },

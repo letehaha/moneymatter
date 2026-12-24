@@ -28,10 +28,9 @@ export const updateCategoryTool = defineTool({
       'true hides the category and its subcategories from category pickers and AI categorization; existing data keeps it. false brings it back, unless a parent is archived: then unarchive the parent',
     ),
   },
-  run: ({ userId, args }) => {
+  validate: ({ args }) => {
     const { categoryId, ...fields } = args;
-    const body = updateCategoryBodySchema.parse(fields);
-
-    return editCategory({ userId, categoryId, ...body });
+    return { categoryId, ...updateCategoryBodySchema.parse(fields) };
   },
+  run: ({ userId, args }) => editCategory({ userId, ...args }),
 });

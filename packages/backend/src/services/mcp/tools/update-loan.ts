@@ -51,9 +51,12 @@ export const updateLoanTool = defineTool({
       'true moves the past payments in the old default category to the new one, planned and trashed ones included; defaultCategoryPaymentsCount counts only the confirmed ones. Payments with another category stay. Requires defaultCategoryId',
     ),
   },
-  run: async ({ userId, args }) => {
+  validate: ({ args }) => {
     const { loanId, ...body } = args;
-    const loanDetails = await updateLoan({ userId, accountId: loanId, ...updateLoanBodySchema.parse(body) });
+    return { loanId, ...updateLoanBodySchema.parse(body) };
+  },
+  run: async ({ userId, args: { loanId, ...body } }) => {
+    const loanDetails = await updateLoan({ userId, accountId: loanId, ...body });
 
     const loan = await toLoanView({ userId, loanDetails });
     return presentLoan({ loan });

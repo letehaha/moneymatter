@@ -36,6 +36,13 @@ interface ModelLike {
 /** Fields that share the money column shape but hold no money amount. */
 const NON_MONEY_DECIMAL_FIELDS = ['InvestmentTransactions.quantity'];
 
+/** Token counters of the AI chat: whole numbers, not cents. */
+const NON_MONEY_BIGINT_FIELDS = [
+  'ChatThreads.inputTokens',
+  'ChatThreads.outputTokens',
+  'ChatThreads.cachedInputTokens',
+];
+
 const tableNameOf = (model: ModelLike): string => {
   const name = model.getTableName();
   return typeof name === 'string' ? name : name.tableName;
@@ -107,10 +114,10 @@ describe('MONEY_COLUMNS', () => {
     expect(declared.filter((entry) => !NON_MONEY_DECIMAL_FIELDS.includes(entry)).toSorted()).toEqual(listed.toSorted());
   });
 
-  it('leaves no field on BIGINT storage', async () => {
+  it('leaves no money field on BIGINT storage', async () => {
     const models = await loadModels();
 
-    expect(bigintFields({ models })).toEqual([]);
+    expect(bigintFields({ models }).toSorted()).toEqual(NON_MONEY_BIGINT_FIELDS.toSorted());
   });
 });
 
