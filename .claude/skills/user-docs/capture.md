@@ -54,6 +54,7 @@ Conventions:
 | Plus-only feature offering its day trial (Analytics, Watchlist)      | `mockEntitlements({ page, entitlements: ENTITLEMENTS.essentialNoTrials() })`                                                                                                                                       |
 | Pending share invitation, no dev "Email sending not configured" line | `mockInvitationEmailConfigured({ page })` (also shows the Resend button, as in production).                                                                                                                        |
 | Enable Banking consent expiring/expired                              | `mockEnableBankingConsent({ page, connectionId, daysLeft })` on the seeded SimpleFIN connection.                                                                                                                   |
+| Browser notifications on, two devices listed                         | `mockBrowserPush({ page })`                                                                                                                                                                                        |
 | Anything else unreachable                                            | Find the response the component reads (its store or `useQuery`), rewrite just that response with `page.route` → `route.fetch()` → `route.fulfill({ response, json })`. Add it to `mocks.mjs` if it will be reused. |
 
 ## Gotchas

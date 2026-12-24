@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const DAY = 86_400_000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY).toISOString();
 
@@ -140,4 +142,50 @@ export async function mockInvitationEmailConfigured({ page }) {
     for (const inv of body.response) inv.emailConfigured = true;
     await route.fulfill({ response: res, json: body });
   });
+}
+
+/**
+ * Presents this browser and an iPhone as subscribed to browser notifications. Headless Chromium has no push service
+ * and a dev server may have no push keys, so the config, the device list and the page's service worker are all faked.
+ */
+export async function mockBrowserPush({ page }) {
+  const key = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]);
+  const endpoint = 'https://push.example.com/docs';
+  const device = ({ id, deviceLabel, endpointHash }) => ({
+    id,
+    deviceLabel,
+    endpointHost: 'push.example.com',
+    endpointHash,
+    createdAt: daysFromNow(-20),
+    lastSeenAt: daysFromNow(0),
+    lastSuccessAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+    lastFailureAt: null,
+    failureCount: 0,
+  });
+  const reply = (url, response) => page.route(url, (route) => route.fulfill({ json: { status: 'success', response } }));
+
+  await reply(/\/api\/v1\/push\/config$/, { enabled: true, vapidPublicKey: key.toString('base64url') });
+  await reply(/\/api\/v1\/push\/subscriptions\/sync$/, { known: true });
+  await reply(/\/api\/v1\/push\/subscriptions$/, [
+    device({
+      id: 'docs-mac',
+      deviceLabel: 'Chrome on Mac',
+      endpointHash: createHash('sha256').update(endpoint).digest('hex').slice(0, 16),
+    }),
+    device({ id: 'docs-iphone', deviceLabel: 'Safari on iPhone (Home Screen)', endpointHash: '0'.repeat(16) }),
+  ]);
+  await page.addInitScript(
+    ({ bytes, endpoint }) => {
+      const subscription = { endpoint, options: { applicationServerKey: new Uint8Array(bytes).buffer } };
+      const registration = { active: {}, pushManager: { getSubscription: async () => subscription } };
+      const serviceWorker = Object.assign(new EventTarget(), {
+        ready: Promise.resolve(registration),
+        getRegistration: async () => registration,
+        register: async () => registration,
+      });
+      Object.defineProperty(navigator, 'serviceWorker', { value: serviceWorker });
+      Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    },
+    { bytes: [...key], endpoint },
+  );
 }

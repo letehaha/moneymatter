@@ -1,6 +1,6 @@
 ---
 title: Loans
-description: Track a mortgage, car loan, student loan or personal loan. Learn how the balance works, record and link payments, read the payoff projection, and see what a paid-off loan cost you.
+description: Track a mortgage, car loan, student loan or personal loan. Learn how the balance works, record and link payments, read the payoff plan, and see where your payments went.
 sidebar:
   order: 6
 ---
@@ -16,7 +16,7 @@ Loans only cover money you borrowed. Money you lent to someone else isn't a loan
 
 In the sidebar, open **Accounts** → **Loans**. The page lists your loans in three groups:
 
-- **Active loans** at the top, with a summary card above them: **Total outstanding**, how much principal you've repaid, your **Monthly obligation**, the **Avg APR** and the **Interest projected** until all of them are paid off.
+- **Active loans** at the top, with a summary card above them: **Total outstanding**, how much principal you've repaid, your **Monthly obligation**, the **Avg APR**, the **Interest projected** until all of them are paid off, and the **Debt-free** date.
 - **Paid off**: loans you've paid back in full. See [when a loan is paid off](#when-a-loan-is-paid-off).
 - **Archived**: loans you no longer track, collapsed. Click it to expand.
 
@@ -29,40 +29,48 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 <Steps>
 
 1. Open **Accounts** → **Loans** and click **Add loan**.
-2. Enter a **Loan name** and choose the **Loan type**: **Mortgage**, **Vehicle**, **Student** or **Personal**. The type only sets the icon and label.
-3. Choose the **Currency**.
-4. Enter the **Original principal**, the amount you borrowed, and the **Current outstanding balance**, what you owe today.
-5. Enter the **Interest rate (APR %)**.
-6. Optionally enter the **Term (months)**. The arrow at the end of the field opens **Common terms**, like 30 years.
-7. Set the **Start date**, the day you took out the loan.
-8. Optionally enter the **Planned monthly payment** (principal and interest only) and the **Minimum monthly payment** (what your lender requires).
-9. Optionally add the **Payment day of month**, what the loan is [**Secured by**](#link-a-loan-to-what-it-paid-for), the **Lender** and the **Account / loan number**.
-10. Click **Create loan**.
+2. **Basics**: pick the type (**Mortgage**, **Vehicle**, **Student** or **Personal**) and enter a **Loan name**. The type only sets the icon and label. If you track the house or the car, pick it under [**What does it pay for?**](#link-a-loan-to-what-it-paid-for)
+3. **Amount**: choose the **Currency**, then enter the **Original principal**, the amount you borrowed, and the **Current outstanding balance**, what you owe today.
+4. **Schedule**: enter the **Interest rate (APR %)** and set the **Start date**, the day you took out the loan. The other fields are optional.
+5. **Spending**: choose [how payments count](#how-loans-affect-your-stats) in your stats, and optionally the tags and category for them. **Add lender or account number** opens two more fields.
+6. Click **Create loan**.
 
 </Steps>
 
+**Continue** and **Back** move between the steps.
+
 <Screenshot
   src="/screenshots/accounts/add-loan-dialog.png"
-  alt="The Add a loan dialog filled in for a mortgage, with the loan name, type, currency, original principal, current outstanding balance, interest rate, term, start date, planned and minimum monthly payment fields, and the estimated minimum payment shown above the Minimum monthly payment field."
-  hint="Open /loans and click Add loan. Fill in: Loan name 'Home mortgage', Loan type Mortgage, Currency EUR, Original principal 250000, Current outstanding balance 212000, Interest rate 3.9, Term 360, Start date 5 years ago, Planned monthly payment 1200. Leave Minimum monthly payment empty so the estimate link shows above it. Crop to the dialog."
+  alt="The Schedule step of the Add a loan dialog, with the interest rate, term and start date under Loan terms, and the planned monthly payment, fixed monthly principal, minimum monthly payment and payment day under Your payments. The estimated minimum payment is shown above its field."
+  hint="Open /loans and click Add loan. Mortgage, Loan name 'Home mortgage', Continue. Currency USD, Original principal 250000, Current outstanding balance 226573.41, Continue. Interest rate 4.2, Term 360, Start date almost 5 years ago, Planned monthly payment 1240, Payment day 24. Leave Minimum monthly payment empty so the estimate link shows above it. Crop to the dialog."
+/>
+
+<Screenshot
+  src="/screenshots/accounts/add-loan-spending.png"
+  alt="The Spending step of the Add a loan dialog, asking How should payments count? with Count the whole payment selected, Count only the interest below it, each showing how much would count as spending, then Tags for payments and Payment category."
+  hint="Same values as the Schedule step, then click Continue. Crop to the dialog."
 />
 
 ### What the fields do
 
-- **Original principal** is used for the **Paid** progress: how much of it you've paid back so far.
+- **Original principal** is used for the progress bar: how much of it you've repaid so far.
 - **Current outstanding balance** is your starting point. Payments you record from now on lower it. See [how the balance works](#how-the-balance-works).
 - **Interest rate (APR %)** is the yearly rate. It's used to estimate interest and the payoff date. It can be between 0 and 99.9999.
 - **Term (months)** can be between 1 and 1200 months.
 - **Start date** is the day the debt begins to count in your net worth history. It doesn't change the current balance or the projection. It's today by default, so set it to the real date for a loan you took out earlier. It can't be in the future.
-- **Planned monthly payment** drives the [projection](#the-loan-page). Without it, MoneyMatter can't project a payoff date. Enter only the part that goes to the loan, principal and interest. If your lender also collects property tax, insurance or fees with the payment, leave them out, or the projection shows the loan paid off too early.
-- **Count principal as spending** is on by default, so the whole payment counts as spending. Turn it off to count only the interest and other charges. It's the starting value for each new payment, which you can change in the payment itself. See [how loans affect your stats](#how-loans-affect-your-stats).
-- **Minimum monthly payment** shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
+- **Planned monthly payment** drives the [payoff date](#the-loan-page). Without it, MoneyMatter can't project a payoff date. Enter only the part that goes to the loan, principal and interest. If your lender also collects property tax, insurance or fees with the payment, leave them out, or the projection shows the loan paid off too early.
+- **Fixed monthly principal** is for loans that pay off the same principal every month, like Swedish mortgages. Interest on the remaining balance comes on top. It's used instead of the planned payment.
+- **Minimum monthly payment**, what your lender requires, shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
+- **Payment day of month** gives your next payment its date.
+- **Count the whole payment** or **Count only the interest** is the starting value for each new payment. You can change it in the payment itself, where it's called **Count principal as spending**. See [how loans affect your stats](#how-loans-affect-your-stats).
+- **Tags for payments** are added to each new payment on this loan.
+- **Payment category** is the category for the loan's payments. Leave it empty to use your default category.
 
 If the current balance is higher than the original principal, you'll see a warning. That can be right, for example when unpaid interest was added to the loan, so it doesn't stop you from saving.
 
 ### Link a loan to what it paid for
 
-If you track the house or the car the loan paid for, pick it under **Secured by**. You can do it when you add the loan or later with **Edit**. The field appears once you have an [asset](/accounts/real-estate-and-valuables/) or a [vehicle](/accounts/vehicles/) of your own. Several loans can share one asset.
+If you track the house or the car the loan paid for, pick it under **What does it pay for?**. You can do it when you add the loan or later with **Edit**. There's something to pick once you have an [asset](/accounts/real-estate-and-valuables/) or a [vehicle](/accounts/vehicles/) of your own. Several loans can share one asset.
 
 A vehicle's page then shows a **Loans** card, in your base currency:
 
@@ -76,7 +84,7 @@ Archived loans aren't counted.
 
 Linking doesn't change your balances or your net worth. In the [FIRE planner](/stats/fire-planner/), a linked loan counts together with its asset or vehicle.
 
-To remove the link, clear **Secured by** with **Edit**. The link also goes away when you delete the asset or vehicle. The loan stays.
+To remove the link, click **Edit** and clear **What does it pay for?**. The link also goes away when you delete the asset or vehicle. The loan stays.
 
 ## How the balance works
 
@@ -84,7 +92,7 @@ This is the part that surprises people most, so it's worth a minute.
 
 **Only payments lower the balance.** MoneyMatter doesn't add interest to the balance each month. When you record a payment, its **Principal** comes off the balance. The rest of the payment (interest, and any tax, insurance or fees your lender collects with it) doesn't touch the balance. How much of the payment counts as spending is up to you: see [how loans affect your stats](#how-loans-affect-your-stats). If you don't split a payment, the whole amount counts as principal. Your lender's statement is always the real figure. When it drifts from MoneyMatter, [correct the balance](#correct-the-balance).
 
-**The balance is anchored to a date.** The balance you enter is what you owe on a specific day. That day is shown as **Balance as of** on the loan page. When you add a loan, it's the day you add it. When you correct the balance, it's the date you choose.
+**The balance is anchored to a date.** The balance you enter is what you owe on a specific day. That day is shown as **Balance as of** in the **Loan terms** on the loan page. When you add a loan, it's the day you add it. When you correct the balance, it's the date you choose.
 
 From that day on, every payment you record lowers the balance. Payments dated **before** that day are saved as history but don't change the balance, because the balance you entered already includes them.
 
@@ -108,42 +116,73 @@ A payment can't take the balance below zero. If a payment is larger than what yo
 
 Click a loan to open it. At the top are **Record payment** (for active loans), **Edit** and **More**.
 
-- **Summary** card: the loan's name, lender and type, the **Current balance**, the **APR**, **Original principal**, **Term**, **Start date**, **Payment day**, **Balance as of** and, if you entered them, the **Account number** and **Secured by**.
-- **Projection** card: how much you've **Paid** so far, your **Payoff date**, **Months remaining**, the **Total interest remaining**, and how your next payment splits into **Next month's interest** and **Next month's principal**. It's based on your **Planned payment**.
-- **Payoff projection** chart: see [below](#play-with-the-payoff-date).
-- **Recent payments**: the latest payments on the loan. Click **See all** for the full list, or click a payment to [edit it](#edit-unlink-or-delete-a-payment).
-- **Timeline**: changes to the rate, term and planned payment, balance corrections, notes, and the day the loan was paid off.
-
-On a narrow screen, the chart is folded into the **Projection** card. Click **Payoff projection** to open it.
-
-**Paid so far** splits what you've paid into **Principal**, **Interest** and **Other charges**. Payments with a principal but no interest yet are shown apart as **Not split yet**, so the interest total only holds figures you entered or saved. In the activity list, each payment shows its parts as coloured dots; hover them to see the labels. A payment with no interest yet shows **Add interest**, and one with no split at all shows **Add split**. Click it to fill in the parts.
-
 <Screenshot
   src="/screenshots/accounts/loan-detail-page.png"
-  alt="A loan page with the Summary card, the Projection card showing the paid percentage, payoff date and months remaining, the Payoff projection chart with minimum, planned and custom payment lines, the Recent payments list and the Timeline."
-  hint="Open /loans/:id for the 'Home mortgage' loan with a Minimum monthly payment of 1000 set, two payments recorded from the seeded Everyday Checking account (USD, so set Amount applied to loan to 1200 EUR), both dated today (the loan's Balance as of date, so they count), and one rate change made through Edit so the Timeline has an entry. Type 1500 into the chart's Custom payment field so the custom line differs from the planned one. Use a window at least 1300px wide so the two-column layout shows. Crop to the page content."
+  alt="A mortgage page with Principal left to pay and Paid so far at the top, the Activity tab listing an upcoming payment, a rate change and monthly payments below, and the Next payment, Payoff, Loan terms and Secured by cards on the right."
+  hint="Create a USD asset 'Flat on Main St' worth 375000 and a manual 'Joint Checking' account. Add 59 monthly 1450 USD expenses to it, the last one today. Create the 'Home mortgage' loan (250000 borrowed almost 5 years ago, 226573.41 outstanding, APR 4.2, term 360, planned payment 1240, minimum 1100, payment day = the payments' day, lender Chase, secured by the flat), link the expenses with their principal and interest, then change the APR to 3.9. Set the browser clock to tomorrow so the next payment is a month away. Dismiss the missing payments notice. Use a window at least 1300px wide so the two-column layout shows. Crop to the page content, down to the fourth payment."
 />
 
-### Projection warnings
+The top card shows **Principal left to pay** and how much of the loan you've repaid. Once the loan has payments, **Paid so far** splits what you've paid into **Principal**, **Interest** and **Other charges**. Payments with a principal but no interest yet are shown apart as **Not split yet**, so the interest total only holds figures you entered or saved.
 
-The **Projection** card warns you when it can't project a payoff:
+The cards on the right are:
 
-- **No planned payment set – projected payoff unavailable.** Add a **Planned monthly payment** with **Edit**.
-- **Planned payment doesn't cover monthly interest – loan would grow.** Your planned payment is less than one month's interest, so the loan would never be paid off.
+- **Next payment**: your planned payment, its date if the loan has a payment day, and roughly how much of it goes to principal and interest.
+- **Payoff**: a small chart of the balance so far and until it's paid off, the **Debt-free** date and the **Interest to come**. If the loan has a term and your balance is clearly off its **Original schedule**, the chart shows that too, with how much you're ahead or behind.
+- **Loan terms**: the **APR**, **Original principal**, **Term** and **Start date**. Click **See all** for the **Payment day**, **Balance as of** and **Account number**.
+- **Secured by**: the asset or vehicle linked to the loan, with your equity and the loan to value (**LTV**).
 
-The interest figures are estimates from the APR and the current balance. They're not what your lender charged.
+On a narrow screen, these cards become sections under the top card that you can open and close.
 
-### Play with the payoff date
+### Activity
 
-The **Payoff projection** chart shows how the balance goes down over time with up to three payments:
+The **Activity** tab lists the loan's payments and changes by month, newest first, with the next scheduled payment on top. Changes are new rates, terms and planned payments, balance corrections, notes, and the day the loan was paid off. Use **All**, **Payments** and **Changes** to filter the list.
+
+Each payment shows its parts as coloured dots; hover over them to see the labels. A payment with no interest yet shows **Add interest**, and one with no split at all shows **Add split**. Click it to fill in the parts. While there are such payments, the **Not split** filter shows only them.
+
+### Payoff plan
+
+The **Payoff plan** tab charts how the balance goes down over time with up to three payments:
 
 - **Minimum payment**, if you entered one (dashed line).
 - **Planned payment**.
 - **Custom payment**, which you type in the **Custom payment** field above the chart.
 
-Below the chart, each line shows its payoff date and total interest, compared with the planned payment, for example "2 yr 3 mo earlier". Try a bigger custom payment to see how much sooner you'd be debt-free.
+<Screenshot
+  src="/screenshots/accounts/loan-payoff-plan.png"
+  alt="The Payoff plan tab with 1500 in the Custom payment field, a chart with minimum, planned and custom payment lines and their payoff dates, and cards comparing the interest and payoff of the custom and minimum payments with the planned one."
+  hint="On the 'Home mortgage' page, open the Payoff plan tab and type 1500 into Custom payment. Crop to the card with the tabs."
+/>
 
-If you like the custom amount, click the button next to the field (**Apply as planned payment**) and confirm. It becomes your **Planned monthly payment**, and the change is added to the **Timeline**.
+Below the chart, the custom and minimum payments are compared with the planned one: how much more or less interest you'd pay, and how much earlier or later you'd finish. Try a bigger custom payment to see how much sooner you'd be debt-free.
+
+If you like the custom amount, click the button next to the field (**Apply as planned payment**) and confirm. It becomes your **Planned monthly payment**, and the change is added to **Activity**.
+
+For a loan with a **Fixed monthly principal**, the field is called **Monthly principal** and changes that amount instead.
+
+The interest figures are estimates from the APR and the current balance. They're not what your lender charged.
+
+### History
+
+The **History** tab shows how your payments split into principal, interest and other charges over time.
+
+<Screenshot
+  src="/screenshots/accounts/loan-history.png"
+  alt="The History tab with Bars selected and a bar for each month of the year split into principal, interest and other charges, a Rate mark over December, and notes under the chart on how each part changed."
+  hint="On the 'Home mortgage' page, open the History tab and keep Bars. Crop to the card with the tabs."
+/>
+
+- **Bars** stacks the parts of each payment. A mark shows when the rate went up or down.
+- **Trends** draws a separate line for each part.
+- Pick the period with **YTD**, **1Y**, **All** or **Custom**. Older loans also get **3Y**, **5Y** and **10Y**. Longer periods show the monthly average by quarter or year.
+
+The lines under the chart say how much each part has changed, and how many payments aren't split yet.
+
+### Projection warnings
+
+The **Next payment** and **Payoff** cards tell you when there's nothing to project:
+
+- **No planned payment set – projected payoff unavailable.** Add a **Planned monthly payment** with **Edit**.
+- **Planned payment doesn't cover monthly interest – loan would grow.** Your planned payment is less than one month's interest, so the loan would never be paid off.
 
 ## Record a payment
 
@@ -159,20 +198,20 @@ Use this for payments from a manual account.
 2. Choose the account the money comes from under **From account**.
 3. Enter the **Amount**.
 4. If the account is in the loan's currency, check the **Where this payment went** panel:
-   - **Principal** is the part of the payment that lowers the loan. If the loan has a planned monthly payment and an APR, it's filled in as the planned payment minus this month's estimated interest. Otherwise it equals the amount.
+   - **Principal** is the part of the payment that lowers the loan. If the loan has a planned monthly payment, it's filled in as the payment minus this month's estimated interest. If your payment also covers tax, insurance or fees, lower the principal by that much, because anything above the planned payment is treated as an extra payment on the loan. With a fixed monthly principal, that amount is filled in. Without either, it equals the amount.
    - **Interest** is filled in with this month's estimated interest when the loan has an APR, marked **Estimate** until you change it. Copy the real figure from your lender's statement. Leave it empty if you don't know it.
    - **Other** is what's left: escrow, insurance and fees. You can't type it. Principal and interest can't add up to more than the amount.
 5. If the account is in the loan's currency, check **Count principal as spending**. It starts with the loan's setting.
 6. If the account is in a different currency than the loan, check **Amount applied to loan** instead. It's filled in at today's exchange rate. Change it if your bank used a different rate. Payments in another currency can't be split into principal, interest and other charges: all of it lowers the loan.
-7. Set the date. It can't be in the future.
+7. Check the **Category** and the date. The date can't be in the future.
 8. Click **Record**.
 
 </Steps>
 
 <Screenshot
   src="/screenshots/accounts/record-loan-payment.png"
-  alt="The Record payment dialog with Paying to showing the loan, the From account picker, the hint about synced accounts, the Amount field in the account's currency, the Amount applied to loan field in the loan's currency, and the date field."
-  hint="Open /loans/:id for the 'Home mortgage' loan and click Record payment. Choose the seeded Everyday Checking account (USD) under From account, enter the USD amount and set Amount applied to loan to 1200 (EUR). Keep today's date. Crop to the dialog."
+  alt="The Record payment dialog with Paying to showing the loan, the From account picker, the hint about synced accounts, the Amount, the Where this payment went panel split into principal, estimated interest and other, Count principal as spending, the category and the date."
+  hint="Open the 'Home mortgage' page and click Record payment. Choose Joint Checking (USD) under From account, enter 1450 and set Principal to 505.09 so 210 is left in Other. Crop to the dialog."
 />
 
 The payment is recorded as a transfer: an expense on your account and a payment on the loan.
@@ -209,7 +248,7 @@ If you already recorded the payment as an expense, or your bank imported it:
 
 Only an expense can become a loan payment. Income can't.
 
-Both ways start with the loan's **Count principal as spending** setting, which you can change for the payment in the same window.
+Both ways start with the loan's setting for [how payments count](#how-loans-affect-your-stats). To change it for this payment, use **Count principal as spending** in the same window.
 
 ### Link previous payments
 
@@ -220,15 +259,15 @@ To turn many existing expenses into loan payments at once, for example a year of
 1. Open the loan and click **Link payments** next to the **Activity** filters. It is also under **More**. If the loan started well before its first linked payment, a **Paid this loan before you added it?** notice above the activity offers the same; **Not now** hides it for that loan.
 2. The list shows all your expenses, newest first. Use the filters to narrow it down, for example by date, account or payee.
 3. Select the payments that belong to this loan.
-4. Each selected payment in the loan's currency gets a **Principal** field, with an estimate above it. If the loan has a planned monthly payment, the estimate is the planned payment minus that month's interest on the balance at the time. Without one, it's the payment's full amount. Click the estimate to use it, or **Apply estimate to all** to fill every row. Once a row has a principal and the loan has an APR, the line under it shows the interest that will be saved with it, one month's interest on the balance at the time, and the other charges left.
+4. Each selected payment in the loan's currency gets a **Principal** field, with an estimate above it. The estimate works like the one in [**Record payment**](#from-the-loan-page), with that month's interest on the balance at the time. Payments dated before the **Balance as of** date get no estimate. Click the estimate to use it, or **Apply estimate to all** to fill every row. Once a row has a principal and the loan has an APR, the line under it shows the interest that will be saved with it, one month's interest on the balance at the time, and the other charges left.
 5. Click **Link** with the number you selected. Until every payment dated on or after the **Balance as of** date has a principal, the button asks you to fill them in.
 
 </Steps>
 
 <Screenshot
   src="/screenshots/accounts/link-previous-payments.png"
-  alt="The Link previous payments dialog listing expenses with three of them selected, a warning that two of the selected payments are dated before the balance anchor, and the Link 3 button."
-  hint="Before capturing, add four 1317 USD expenses (about 1200 EUR) to Everyday Checking with the note 'Mortgage', dated 3 months ago, 2 months ago, 1 month ago and today, all after the loan's start date. Open /loans/:id for 'Home mortgage', click More → Link previous payments, set Filters → Amount from to 1000 so the list shows the large expenses, and select today's Mortgage expense plus two older ones so the history-only warning shows. Crop to the dialog."
+  alt="The Link previous payments dialog listing mortgage payments with three of them selected, a warning that two are dated before the loan's balance anchor, a Principal field under each selected payment with an estimate on the first, and the Link 3 button."
+  hint="Before linking the expenses to the 'Home mortgage' loan, open it and click Link payments. In Filters, search for 'Mortgage payment'. Select today's expense and the two before it, so the history-only warning shows, and enter 446.99 as the first one's Principal. Crop to the dialog."
 />
 
 Each selected expense becomes a loan payment. Amounts in another currency are converted at the rate on each payment's date.
@@ -239,7 +278,7 @@ Payments dated before the loan's **Balance as of** date are linked as history on
 
 ## Edit, unlink or delete a payment
 
-**From the loan's page**, click the payment to open the **Edit loan payment** dialog.
+**From the loan's page**, click the payment in **Activity** to open the **Edit loan payment** dialog.
 
 - To change the account, amount or date, edit the fields and click **Save**.
 - **Unlink** keeps the transaction as a regular expense on your account but removes it from the loan. The loan balance is recalculated.
@@ -255,7 +294,7 @@ When your lender's statement shows a different balance, correct it in MoneyMatte
 
 1. Open the loan and click **Edit**.
 2. Change the **Current outstanding balance**.
-3. A **Balance as of** field appears. Set the date of the statement. It's today by default, and can't be earlier than the loan's start date or in the future.
+3. Set **Balance as of** to the date of the statement. It's today by default, and can't be earlier than the loan's start date or in the future.
 4. Click **Save changes**.
 
 </Steps>
@@ -268,34 +307,38 @@ The balance you enter counts as what you owed at the start of the **Balance as o
 
 If payments recorded after the new date add up to more than the corrected balance, the correction is rejected. Check the date or the amount.
 
-Every correction is added to the **Timeline** as "Outstanding balance corrected from … to …". No transaction is created, so your spending doesn't change.
+Every correction is added to **Activity** as "Outstanding balance corrected from … to …". No transaction is created, so your spending doesn't change.
 
 ## Edit a loan
 
-Click **Edit** on the loan page to change the **Loan name**, the balance, **Interest rate (APR %)**, **Term (months)**, **Start date**, the planned and minimum payments, the payment day, the **Lender** and the **Account / loan number**. Click **Save changes**.
+Click **Edit** on the loan page to change the **Loan name**, the balance, **Interest rate (APR %)**, **Term (months)**, **Start date**, the planned and minimum payments, the fixed principal, the payment day, how payments count, their tags and category, the **Lender** and the **Account / loan number**. Click **Save changes**.
 
-Changes to the rate, term and planned payment are added to the **Timeline**.
+Changes to the rate, term and planned payment are added to **Activity**.
 
-When you change **Count principal as spending** on a loan that already has payments in its currency, MoneyMatter asks whether to apply it to them too: click **Apply to N payments**, or **Only new payments** to leave them as they are. This covers payments from your own accounts; payments someone else makes from their account start with the setting on and keep their own choice. Payments that were never split count as all principal, so with the setting off they leave your spending entirely. Give them a **Principal** in **Edit loan payment** to count their interest again.
+When you change how payments count (**Count the whole payment** or **Count only the interest**) on a loan that already has payments in its currency, MoneyMatter asks whether to apply it to them too: click **Apply to N payments**, or **Only new payments** to leave them as they are. This covers payments from your own accounts; payments someone else makes from their account start with the setting on and keep their own choice. Payments that were never split count as all principal, so with **Count only the interest** they leave your spending entirely. Give them a **Principal** in **Edit loan payment** to count their interest again.
 
-The **Loan type**, **Currency** and **Original principal** can't be changed after the loan is added.
+When you change the **Payment category**, MoneyMatter asks whether to move past payments that are still in the old one. Payments you categorized yourself stay as they are.
+
+The loan's type, **Currency** and **Original principal** can't be changed after the loan is added.
 
 To change the loan's logo, click the logo next to its name on the loan page (**Change logo**).
 
 ## When a loan is paid off
 
-When your payments bring the balance to zero, the loan moves to the **Paid off** section of the **Loans** page and its page changes:
+When your payments bring the balance to zero, the loan moves to the **Paid off** section of the **Loans** page. Its row there shows how much you **Repaid**, the **Interest paid (est.)**, and when the loan was **Opened** and **Closed**.
 
-- A banner says the loan was paid off in full, with how long it took and how much you repaid. If you paid it off before the end of the term, it shows how many months early.
-- **What this loan cost** shows the **Total cost**, split into **Principal** and **Interest (est.)**, and the effective cost as a percentage of what you borrowed. MoneyMatter records payments as principal only, so the interest is an estimate from the loan's schedule.
-- **Balance journey** charts your actual balance over time against the original schedule.
+The loan's own page changes too:
+
+- The top card says **Paid off**, with the date, how long it took and, if you finished before the end of the term, how many months early.
+- **Paid so far** shows what the loan cost you, split into principal, interest and other charges.
+- The **Payoff plan** tab and the **Next payment** and **Payoff** cards are gone.
 
 The **Record payment** button is hidden on a paid-off loan. You can still record a late correction from **More** → **Record payment**. If you delete or change a payment and the loan owes money again, it moves back to the active loans.
 
 <Screenshot
   src="/screenshots/accounts/loan-paid-off.png"
-  alt="A paid-off loan page with the 'paid off in full' banner, the What this loan cost card with total cost, principal and estimated interest, and the Balance journey chart."
-  hint="Create a small Personal loan (EUR, principal 3000, outstanding 1000, APR 8, term 12, start date 10 months ago, planned payment 500). Record two 500 EUR payments from Everyday Checking dated today. Open /loans/:id for that loan. Crop to the page content."
+  alt="A paid-off loan's page with Paid off, the date, how long it took and 3 months early, Paid so far split into principal, interest and other charges, the Activity list with Loan paid off, and the Loan terms card."
+  hint="Create a 'Personal loan' (USD, principal 3000 taken 9 months ago, outstanding 297.58, APR 8, term 12, planned payment 350). Link nine monthly expenses from Joint Checking with their principal and interest, the last one today for 299.56. Open its page. Crop to the page content, down to the fourth payment."
 />
 
 ## Archive, exclude or delete a loan
@@ -304,12 +347,12 @@ All three are in the **More** menu on the loan page.
 
 - **Exclude from stats** keeps the loan out of your net worth, charts and reports, without archiving it. Toggle it off to count the loan again.
 - **Archive** moves the loan to the **Archived** section of the **Loans** page and hides it from the sidebar and account pickers. **Also exclude from statistics** is ticked by default. Use it for a loan you stopped tracking, for example one you refinanced. To bring it back, open it and click **Restore**.
-- **Delete** removes the loan and its timeline for good. You can only delete a loan with no payments. Delete or [unlink](#edit-unlink-or-delete-a-payment) its payments first.
+- **Delete** removes the loan and its history for good. You can only delete a loan with no payments. Delete or [unlink](#edit-unlink-or-delete-a-payment) its payments first.
 
 ## How loans affect your stats
 
 - **The payment counts as spending.** Unlike other transfers, the expense on your account counts in your spending and cash flow reports, budgets and trackers. Paying off debt is money leaving your pocket.
-- **Unless you leave the principal out.** With **Count principal as spending** off, only the interest and other charges count as spending. The principal isn't a cost: it moves money from your account into owing less, so your net worth doesn't change. In the cash flow diagram it shows as **Debt paydown** next to your savings. Payments in another currency always count in full, because they can't be split.
+- **Unless you leave the principal out.** If you choose **Count only the interest**, or turn **Count principal as spending** off in a payment, only the interest and other charges count as spending. The principal isn't a cost: it moves money from your account into owing less, so your net worth doesn't change. In the cash flow diagram it shows as **Debt paydown** next to your savings. Payments in another currency always count in full, because they can't be split.
 - **Interest always lowers what you saved.** In **Net worth drivers** and **Contributions**, a payment's interest and other charges count against **Saved**, and its principal doesn't, whatever the setting.
 - **The loan side doesn't count as income.** It only lowers what you owe.
 - **Loans are a liability in your net worth.** By default, the dashboard's **Net worth** and **Balance trend** widgets subtract what you owe on your loans, starting from each loan's **Start date**. Turn **Loans** off in a widget's settings to leave them out. See [dashboard](/stats/dashboard/).
@@ -319,7 +362,7 @@ All three are in the **More** menu on the loan page.
 
 - **Loans don't take transactions directly.** Their balance only changes through payments and corrections, so you can't add an expense or income to a loan, or plan a future payment on one.
 - **Only you see your loans on the Loans page.** If someone shares a loan account with you, you can open it from **Shared with me** on the **Accounts** page, but it isn't listed under **Loans**.
-- **Notes on the timeline** can be added through an AI assistant connected over MCP. See [connect Claude or ChatGPT](/ai/connect-claude-chatgpt-mcp/).
+- **Notes** in **Activity** can be added through an AI assistant connected over MCP. See [connect Claude or ChatGPT](/ai/connect-claude-chatgpt-mcp/).
 
 ## Related
 
