@@ -127,7 +127,7 @@ const rowKey = (index: number) => {
 };
 
 // Transaction detail dialog (Dialog on desktop, Drawer on mobile).
-const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
 // Scroll / virtualizer setup
 const scrollContainer = useScrollAreaContainer(props.scrollAreaId);
@@ -362,7 +362,7 @@ watchEffect(() => {
       </div>
     </template>
 
-    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile" :is-compact="isCompactDialog">
+    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile">
       <ManageTransactionDialogContent v-bind="dialogProps" @close-modal="closeDialog" />
     </TransactionDetailsModal>
 

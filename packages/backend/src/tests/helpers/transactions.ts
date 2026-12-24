@@ -122,7 +122,11 @@ interface UpdateTransactionBasePayload {
     | 'paymentLegs'
     | 'linkedAssetId'
     | 'loanInterest'
+    | 'categoryId'
+    | 'note'
   > & {
+    categoryId?: string | null;
+    note?: string | null;
     externalUrl?: string | null;
     externalReference?: string | null;
     location?: TransactionLocation | null;

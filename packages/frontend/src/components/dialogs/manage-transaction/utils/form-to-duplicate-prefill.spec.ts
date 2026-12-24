@@ -229,7 +229,24 @@ describe('formToDuplicatePrefill for transfers', () => {
       excludeFromStats: false,
       originalAmount: null,
       originalCurrency: null,
+      payeeId: 'p1',
+      transferCategory: null,
     });
+  });
+
+  it('copies what is set for each side, without the link, reference and place of the original', () => {
+    const form = createTransferForm({
+      toSide: {
+        note: 'to',
+        payeeId: null,
+        externalUrl: 'https://a.b',
+        externalReference: 'r',
+        latitude: 1,
+        longitude: 2,
+      },
+    });
+
+    expect(formToDuplicatePrefill({ form, now: NOW }).toSide).toEqual({ note: 'to', payeeId: null });
   });
 
   it('keeps the excludeFromStats flag', () => {
@@ -247,13 +264,12 @@ describe('formToDuplicatePrefill for transfers', () => {
     expect(form.tagIds).toEqual(['t1', 't2']);
   });
 
-  it('leaves out category, payee, planned flag, splits, refund links, external refs and location', () => {
+  it('leaves out the expense category, planned flag, splits, refund links, external refs and location', () => {
     const prefill = formToDuplicatePrefill({ form: createTransferForm(), now: NOW });
 
     for (const key of [
       'category',
       'categoryUserTouched',
-      'payeeId',
       'isPlanned',
       'splits',
       'refundsTx',

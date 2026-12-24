@@ -183,14 +183,17 @@ The payment is recorded as a transfer: an expense on your account and a payment 
 
 <Steps>
 
-1. Click **Add transaction** and select the **Transfer** tab.
-2. Enter the **Amount** and pick the account the money comes from in **From account**.
-3. In the **Where the money goes** panel, choose **Loan** and pick the loan in **To loan**.
-4. Click **Create**.
+1. Click **Add transaction** and keep the **Expense** tab.
+2. Enter the **Amount** and pick the account the money comes from in **Account**.
+3. Under **More options**, click **Loan payment** in the **Add** row and pick the loan in **Loan**.
+4. Check how the payment is divided. **Principal** is the part that lowers the loan, **Interest** is what the lender charged, and the rest is shown as **Other**. If the loan has an interest rate, MoneyMatter fills in an estimate that you can change.
+5. Click **Apply**, then **Create**.
 
 </Steps>
 
-If you choose **Account** instead of **Loan** and pick a loan from the list, it's still recorded as a loan payment.
+If the account is in a different currency than the loan, you enter **Amount applied to loan** instead of the principal and interest.
+
+**Loan payment** isn't offered on an expense that's planned, split across categories, paid from several accounts, linked to a refund, vehicle or asset, or has an original amount, nor on an account someone shared with you.
 
 ### From an existing expense
 
@@ -198,15 +201,15 @@ If you already recorded the payment as an expense, or your bank imported it:
 
 <Steps>
 
-1. Open the expense and select the **Transfer** tab.
-2. In the **Where the money goes** panel, choose **Loan** and pick the loan in **To loan**.
+1. Open the expense and click **Loan payment** in the **Add** row under **More options**.
+2. Pick the loan in **Loan**, check **Principal** and **Interest**, and click **Apply**.
 3. Click **Edit**.
 
 </Steps>
 
 Only an expense can become a loan payment. Income can't.
 
-The Add transaction form and an existing expense count the whole amount as principal, and take the loan's **Count principal as spending** setting. With that setting off, the whole payment leaves your spending until you split it. To split it, click the payment to open **Edit loan payment** and change its **Principal** and **Interest**.
+Both ways start with the loan's **Count principal as spending** setting, which you can change for the payment in the same window.
 
 ### Link previous payments
 
@@ -230,17 +233,19 @@ To turn many existing expenses into loan payments at once, for example a year of
 
 Each selected expense becomes a loan payment. Amounts in another currency are converted at the rate on each payment's date.
 
-An expense split between categories can't be linked: a loan payment is a transfer, and a transfer has no categories. The dialog greys it out. Remove its splits first if it's a loan payment.
+An expense split between categories can't be linked, because a loan payment can't be split. The dialog greys it out. Remove its splits first if it's a loan payment.
 
 Payments dated before the loan's **Balance as of** date are linked as history only, and the dialog warns you how many there are. To count them toward the balance, click **Change the balance date** in the warning and [correct the balance](#correct-the-balance) with an earlier statement. The **Balance as of** date can't be earlier than the **Start date**, so move that back too if needed. If the payments that count add up to more than you owe, you're asked to confirm with **Link anyway**. The loan is then paid off, and the extra isn't credited to the loan.
 
 ## Edit, unlink or delete a payment
 
-Click a loan payment anywhere it appears: in **Recent payments**, in your transaction lists or on the account it was paid from. It opens the **Edit loan payment** dialog instead of the usual transaction form.
+**From the loan's page**, click the payment to open the **Edit loan payment** dialog.
 
 - To change the account, amount or date, edit the fields and click **Save**.
 - **Unlink** keeps the transaction as a regular expense on your account but removes it from the loan. The loan balance is recalculated.
 - **Delete** moves both sides of the payment to [Trash](/transactions/add-and-edit/#delete-a-transaction), and the loan balance goes back up. You can restore it from Trash for 30 days.
+
+**From a transaction list or the account it was paid from**, the payment opens in **Edit transaction** like any other expense. The loan is in the **Loan payment** field under **More options**: click it to change the loan, **Principal** or **Interest**, or click the cross (**Remove loan payment**) to make it a regular expense. Click **Edit** to save. **Delete** works the same as above.
 
 ## Correct the balance
 

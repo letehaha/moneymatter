@@ -1,4 +1,4 @@
-import { type ExtractedInvoice, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { type ExtractedInvoice, type RecordId, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { buildInvoiceTransactionPatch } from './invoice-transaction-patch';
@@ -20,6 +20,7 @@ const emptyTransaction = {
   originalAmount: null,
   currencyCode: 'USD',
   transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+  transferId: '' as RecordId,
 };
 
 describe('buildInvoiceTransactionPatch', () => {
@@ -65,6 +66,22 @@ describe('buildInvoiceTransactionPatch', () => {
     expect(patch.originalAmount).toBeUndefined();
     expect(patch.originalCurrencyCode).toBeUndefined();
     expect(patch.externalReference).toBe('R0024817395');
+  });
+
+  it('keeps the other side of a transfer as it is', () => {
+    const transaction = {
+      ...emptyTransaction,
+      transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      transferId: 'transfer-1' as RecordId,
+    };
+
+    expect(buildInvoiceTransactionPatch({ invoice, transaction }).oppositeLeg).toEqual({});
+    expect(
+      buildInvoiceTransactionPatch({
+        invoice: { ...invoice, invoiceNumber: null, invoiceUrl: null },
+        transaction,
+      }),
+    ).toEqual({});
   });
 
   it('truncates an over-long invoice number to the column length', () => {

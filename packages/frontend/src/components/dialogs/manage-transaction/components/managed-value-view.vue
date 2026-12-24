@@ -8,7 +8,6 @@ import { useAccountsStore } from '@/stores';
 import type { TransactionModel } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
-import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
@@ -25,13 +24,11 @@ const isValuationRow = computed(() => isValuation({ transaction: props.transacti
 const copyKeys = computed(() =>
   isValuationRow.value
     ? {
-        title: 'dialogs.manageTransaction.valuationLinked.title',
         description: 'dialogs.manageTransaction.valuationLinked.description',
         editHint: 'dialogs.manageTransaction.valuationLinked.editHint',
         cta: 'dialogs.manageTransaction.valuationLinked.openAccount',
       }
     : {
-        title: 'dialogs.manageTransaction.vehicleLinked.title',
         description: 'dialogs.manageTransaction.vehicleLinked.description',
         editHint: 'dialogs.manageTransaction.vehicleLinked.editHint',
         cta: 'dialogs.manageTransaction.vehicleLinked.openVehicle',
@@ -58,37 +55,20 @@ const ctaRoute = computed(() => {
 </script>
 
 <template>
-  <div class="rounded-t-xl">
-    <div class="bg-app-transfer-color h-3 rounded-t-lg" />
-    <div class="mb-4 flex items-center justify-between px-6 py-3">
-      <DialogTitle>
-        <span class="text-2xl">
-          {{ $t(copyKeys.title) }}
-        </span>
-      </DialogTitle>
-
-      <DialogClose>
-        <Button variant="ghost" @click="emit('close-modal')">
-          {{ $t('dialogs.manageTransaction.form.closeButton') }}
-        </Button>
-      </DialogClose>
+  <div>
+    <div class="bg-muted/30 border-border rounded-lg border p-4">
+      <p class="text-sm">
+        {{ $t(copyKeys.description, { name: accountName }) }}
+      </p>
+      <p class="text-muted-foreground mt-2 text-sm">
+        {{ $t(copyKeys.editHint) }}
+      </p>
     </div>
 
-    <div class="px-6 pb-6">
-      <div class="bg-muted/30 border-border rounded-lg border p-4">
-        <p class="text-sm">
-          {{ $t(copyKeys.description, { name: accountName }) }}
-        </p>
-        <p class="text-muted-foreground mt-2 text-sm">
-          {{ $t(copyKeys.editHint) }}
-        </p>
-      </div>
-
-      <Button as-child variant="outline" class="mt-4 w-full">
-        <RouterLink :to="ctaRoute" @click="emit('close-modal')">
-          {{ $t(copyKeys.cta, { name: accountName }) }}
-        </RouterLink>
-      </Button>
-    </div>
+    <Button as-child variant="outline" class="mt-4 w-full">
+      <RouterLink :to="ctaRoute" @click="emit('close-modal')">
+        {{ $t(copyKeys.cta, { name: accountName }) }}
+      </RouterLink>
+    </Button>
   </div>
 </template>

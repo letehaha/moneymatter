@@ -66,6 +66,10 @@ export interface UI_FORM_STRUCT {
   /** The portfolio's recorded cash already includes this money, so linking must not add it again. */
   portfolioCashAlreadyReflected?: boolean;
   category: FormattedCategory | null;
+  /** Optional category of a transfer; `category` is what the row gets as an expense or income. */
+  transferCategory?: FormattedCategory | null;
+  /** The "To" side's values of the fields set for each side; the rest are the same on both sides. */
+  toSide?: TransferSideValues;
   time: Date;
   paymentType: VerbosePaymentType | null;
   note?: string;
@@ -104,6 +108,26 @@ export interface UI_FORM_STRUCT {
   paymentLegs?: FormPaymentLeg[];
 }
 
+/** The account the money leaves (`from`) and the one it reaches (`to`). */
+export type TransferSide = 'from' | 'to';
+
+/** Details each side of a transfer can have its own value of. */
+export type TransferSideValues = Partial<
+  Pick<
+    UI_FORM_STRUCT,
+    | 'paymentType'
+    | 'transferCategory'
+    | 'payeeId'
+    | 'note'
+    | 'tagIds'
+    | 'externalUrl'
+    | 'externalReference'
+    | 'latitude'
+    | 'longitude'
+    | 'excludeFromStats'
+  >
+>;
+
 /** Amounts stay null while a loan is chosen but its values are pending. */
 export type FormLoanPayment =
   | {
@@ -125,6 +149,8 @@ export type TransactionPrefill = Pick<UI_FORM_STRUCT, 'type' | 'account' | 'amou
     Pick<
       UI_FORM_STRUCT,
       | 'category'
+      | 'transferCategory'
+      | 'toSide'
       | 'payeeId'
       | 'tagIds'
       | 'paymentType'

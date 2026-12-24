@@ -128,6 +128,17 @@ describe('Editing a transaction re-runs subscription rule matching', () => {
     await helpers.updateTransaction({ id: tx.id, payload: { categoryId: otherCategory.id }, raw: true });
     expect(await linkedTxIds({ subscriptionId: sub.id })).not.toContain(tx.id);
 
+    // Money moved into a portfolio pays no subscription, whatever its note says.
+    const portfolio = await helpers.createPortfolio({ payload: helpers.buildPortfolioPayload(), raw: true });
+    const portfolioTx = await createUnmatchedRow({ accountId: account.id });
+    await helpers.linkTransactionToPortfolio({
+      transactionId: portfolioTx.id,
+      payload: { portfolioId: portfolio.id },
+      raw: true,
+    });
+    await helpers.updateTransaction({ id: portfolioTx.id, payload: { note: 'Apple Music' }, raw: true });
+    expect(await linkedTxIds({ subscriptionId: sub.id })).not.toContain(portfolioTx.id);
+
     await helpers.updateTransaction({ id: tx.id, payload: { note: 'Apple Music renewal' }, raw: true });
     expect(await linkedTxIds({ subscriptionId: sub.id })).toContain(tx.id);
   });

@@ -317,6 +317,22 @@ export type PaymentLegInput =
 
 export const MAX_PAYMENT_LEGS = 4;
 
+/**
+ * The other side's own details on a two-leg transfer. Sending the object, even empty, stops the
+ * main side's details from being copied onto it; a field left out keeps what that side has.
+ */
+export interface OppositeLegDetails {
+  note?: string | null;
+  externalUrl?: string | null;
+  externalReference?: string | null;
+  location?: TransactionLocation | null;
+  paymentType?: TransactionModel['paymentType'];
+  categoryId?: RecordId | null;
+  payeeId?: RecordId | null;
+  tagIds?: string[] | null;
+  excludeFromStats?: boolean;
+}
+
 /** A purchase a refund pays back. `amount` is the share of the refund; omitted means the whole refund. */
 export interface RefundTargetInput {
   txId: RecordId;
@@ -379,6 +395,8 @@ export interface CreateTransactionBody {
   /** Any ISO 4217 code; it does not have to be connected to the user. */
   originalCurrencyCode?: string;
   paymentLegs?: PaymentLegInput[];
+  /** Two-leg transfers only; refused with `destinationTransactionId`. */
+  oppositeLeg?: OppositeLegDetails;
 }
 
 export interface UpdateTransactionBody {
@@ -395,7 +413,8 @@ export interface UpdateTransactionBody {
   paymentType?: TransactionModel['paymentType'];
   accountId?: TransactionModel['accountId'];
   destinationAccountId?: TransactionModel['accountId'];
-  categoryId?: TransactionModel['categoryId'];
+  /** `null` clears the category, on a two-leg transfer only. */
+  categoryId?: TransactionModel['categoryId'] | null;
   transferNature?: TransactionModel['transferNature'];
   // Pass tx id if you want to mark which tx it refunds
   refundsTxId?: RecordId | null;
@@ -433,6 +452,8 @@ export interface UpdateTransactionBody {
   originalCurrencyCode?: string | null;
   /** Replaces the payment's other accounts; `null` or `[]` turns it back into a single-account row. */
   paymentLegs?: PaymentLegInput[] | null;
+  /** Two-leg transfers only; refused with `destinationTransactionId`. */
+  oppositeLeg?: OppositeLegDetails;
 }
 
 export const BULK_UPDATE_TAG_MODES = ['add', 'replace', 'remove'] as const;

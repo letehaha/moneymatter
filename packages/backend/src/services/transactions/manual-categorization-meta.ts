@@ -9,10 +9,10 @@ export function buildManualCategorizationMeta({
   categoryId,
   defaultCategoryId,
 }: {
-  categoryId: string;
+  categoryId: string | null;
   defaultCategoryId: string | null;
 }): CategorizationMeta | null {
-  if (defaultCategoryId && categoryId === defaultCategoryId) return null;
+  if (!categoryId || categoryId === defaultCategoryId) return null;
 
   return { source: CATEGORIZATION_SOURCE.manual, categorizedAt: new Date().toISOString() };
 }

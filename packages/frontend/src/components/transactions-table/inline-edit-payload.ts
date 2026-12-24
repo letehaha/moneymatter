@@ -1,4 +1,10 @@
-import type { RecordId, TagModel, TransactionModel, UpdateTransactionBody } from '@bt/shared/types';
+import {
+  type RecordId,
+  type TagModel,
+  type TransactionModel,
+  type UpdateTransactionBody,
+  isTwoLegTransfer,
+} from '@bt/shared/types';
 import { startOfMinute } from 'date-fns';
 import { toRaw } from 'vue';
 
@@ -43,6 +49,23 @@ export const buildInlineEditBody = ({
   }
 };
 
+/** A transfer's note is copied to its other side, so an edit opts out unless both are known to hold the same note. */
+export const keepOtherSideNote = ({
+  body,
+  tx,
+  oppositeTx,
+}: {
+  body: UpdateTransactionBody;
+  tx: TransactionModel;
+  oppositeTx: TransactionModel | undefined;
+}): UpdateTransactionBody =>
+  body.note !== undefined &&
+  isTwoLegTransfer(tx.transferNature) &&
+  tx.transferId &&
+  (!oppositeTx || (oppositeTx.note ?? '') !== (tx.note ?? ''))
+    ? { ...body, oppositeLeg: {} }
+    : body;
+
 // The date input has no seconds; comparing them would flag an untouched date as changed.
 const toComparable = ({ time, tagIds, ...rest }: UpdateTransactionBody) => ({
   ...rest,
@@ -83,7 +106,7 @@ export const buildInlineEditPreview = ({
 
   if (body.time !== undefined) preview.time = new Date(body.time);
   if (body.accountId !== undefined) preview.accountId = body.accountId;
-  if (body.categoryId !== undefined) preview.categoryId = body.categoryId;
+  if (body.categoryId) preview.categoryId = body.categoryId;
   if (body.payeeId !== undefined) preview.payeeId = body.payeeId;
   if (body.amount !== undefined) preview.amount = body.amount;
   if (body.note !== undefined) preview.note = body.note;

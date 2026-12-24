@@ -287,7 +287,7 @@
 
     <BulkActionDialogs :actions="bulkActions" />
 
-    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobileMode" :is-compact="isCompactDialog">
+    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobileMode">
       <ManageTransactionDialogContent v-bind="dialogProps" @close-modal="closeDialog" />
     </TransactionDetailsModal>
   </div>
@@ -348,6 +348,7 @@ import {
 } from './columns';
 import InlineCellEditor from './inline-cell-editor.vue';
 import type { ClaimedCellMode, InlineEditableColumn } from './inline-cell-mode';
+import { keepOtherSideNote } from './inline-edit-payload';
 import TableLoaderRow from './table-loader-row.vue';
 import TransactionTableRow from './transaction-table-row.vue';
 import { inlineCellKey, useInlineTransactionEdit } from './use-inline-transaction-edit';
@@ -413,7 +414,7 @@ const columnCount = computed(() => props.visibleColumns.length + 2);
 const { byId: payeeById } = usePayeeLookup();
 
 // Transaction detail dialog
-const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
 // Selection, eligibility, bulk mutations and dialog state — shared with the list view.
 const bulkActions = useBulkTransactionActions({
@@ -595,11 +596,16 @@ const openCellEditor = ({
 
 const saveCellEdit = async (body: UpdateTransactionBody) => {
   if (!editTarget.value) return;
-  const { tx, column, label } = editTarget.value;
+  const { tx, oppositeTx, column, label } = editTarget.value;
   const key = inlineCellKey({ txId: tx.id, column });
   closeCellEditor();
   const currentTx = displayTransactions.value.find((item) => item.id === tx.id) ?? tx;
-  await save({ tx: currentTx, column, columnLabel: label, body });
+  await save({
+    tx: currentTx,
+    column,
+    columnLabel: label,
+    body: keepOtherSideNote({ body, tx: currentTx, oppositeTx }),
+  });
   // The refetch remounts the row, which drops focus.
   refocusCell({ key });
 };

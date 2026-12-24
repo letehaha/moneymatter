@@ -44,6 +44,7 @@ const ACCOUNT_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '33333333-3333-4333-8333-333333333333';
 const TAG_ID = '44444444-4444-4444-8444-444444444444';
 const LOCATION = { latitude: 52.5, longitude: 13.4 };
+const OPPOSITE_LEG = { note: 'other side', categoryId: CATEGORY_ID, payeeId: null, tagIds: [TAG_ID] };
 
 const create = jest.mocked(createTransaction);
 const update = jest.mocked(updateTransaction);
@@ -124,6 +125,7 @@ describe('create_transaction', () => {
         excludeFromStats: true,
         linkedAssetId: ID,
         countPrincipalAsSpending: false,
+        oppositeLeg: OPPOSITE_LEG,
       },
       WRITE,
     );
@@ -137,6 +139,7 @@ describe('create_transaction', () => {
         excludeFromStats: true,
         linkedAssetId: ID,
         countPrincipalAsSpending: false,
+        oppositeLeg: OPPOSITE_LEG,
       }),
     );
   });
@@ -199,6 +202,7 @@ describe('update_transaction', () => {
         linkedAssetId: ID,
         excludeFromAssetTotals: true,
         countPrincipalAsSpending: false,
+        oppositeLeg: OPPOSITE_LEG,
       },
       WRITE,
     );
@@ -214,6 +218,7 @@ describe('update_transaction', () => {
         linkedAssetId: ID,
         excludeFromAssetTotals: true,
         countPrincipalAsSpending: false,
+        oppositeLeg: OPPOSITE_LEG,
       }),
     );
   });

@@ -29,7 +29,14 @@
         </label>
 
         <PlannedIndicator v-if="!isPlannedRow" compact hide-confirmed :transaction="tx" />
-        <ExcludeFromStatsIndicator compact :transaction="tx" />
+        <ExcludeFromStatsIndicator
+          v-if="excludedLeg"
+          compact
+          :transaction="excludedLeg"
+          :account-name="
+            isOneSideExcluded ? (tx.excludeFromStats ? accountFrom?.name : transferDestinationName) : undefined
+          "
+        />
       </div>
     </td>
 
@@ -66,6 +73,12 @@
         <div class="flex items-center gap-1.5">
           <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
           <span class="truncate">{{ accountFrom?.name }}</span>
+          <ExcludeFromStatsIndicator
+            v-if="isOneSideExcluded"
+            compact
+            :transaction="tx"
+            :account-name="accountFrom?.name"
+          />
           <PaymentIndicator :transaction="tx" />
           <template v-if="isTwoLegTransferRow">
             <ArrowRightIcon :size="13" :class="['shrink-0 opacity-60', ownLegIsIncome && 'rotate-180']" />
@@ -75,6 +88,12 @@
               class="size-5 shrink-0"
             />
             <span class="truncate">{{ transferDestinationName }}</span>
+            <ExcludeFromStatsIndicator
+              v-if="oppositeTx && isOneSideExcluded"
+              compact
+              :transaction="oppositeTx"
+              :account-name="transferDestinationName"
+            />
           </template>
           <i18n-t
             v-else-if="isValuation({ transaction: tx })"
@@ -409,6 +428,16 @@ const isPlannedRow = computed(() => props.tx.isPlanned);
 const isPlanExpired = computed(() => isPlannedRow.value && isPlanMatchWindowExpired({ time: props.tx.time }));
 
 const { data: oppositeTx } = useOppositeTxRecord(() => props.tx);
+
+const isOneSideExcluded = computed(
+  () => isTwoLegTransferRow.value && !!props.tx.excludeFromStats !== !!oppositeTx.value?.excludeFromStats,
+);
+// One marker for the whole row, unless the account column can say which side of a transfer is excluded.
+const excludedLeg = computed(() => {
+  const hasAccountColumn = props.visibleColumns.some((column) => column.id === TABLE_COLUMN.account);
+  if (isOneSideExcluded.value && hasAccountColumn) return undefined;
+  return props.tx.excludeFromStats ? props.tx : (oppositeTx.value ?? undefined);
+});
 
 const portfolioLinkId = computed(() => (isPortfolioLinked.value ? props.tx.id : undefined));
 const { data: portfolioLinkData } = useTransactionPortfolioLink(portfolioLinkId);

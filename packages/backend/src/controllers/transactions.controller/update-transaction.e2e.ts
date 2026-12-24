@@ -1,4 +1,14 @@
-import { ACCOUNT_TYPES, type RecordId, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_TYPES,
+  PAYMENT_TYPES,
+  type RecordId,
+  TRANSACTION_TRANSFER_NATURE,
+  TRANSACTION_TYPES,
+  VEHICLE_CLASS,
+  asDecimal,
+} from '@bt/shared/types';
+import { VENTURE_CASH_FLOW_MODE, VENTURE_EVENT_TYPE } from '@bt/shared/types/venture';
 import { faker } from '@faker-js/faker';
 import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
@@ -6,7 +16,7 @@ import { ERROR_CODES } from '@js/errors';
 import Transactions from '@models/transactions.model';
 import { EXTERNAL_ACCOUNT_RESTRICTED_UPDATION_FIELDS } from '@services/transactions/update-transaction';
 import * as helpers from '@tests/helpers';
-import { subDays } from 'date-fns';
+import { format, subDays } from 'date-fns';
 
 describe('Update transaction controller', () => {
   it('should reject negative amount', async () => {
@@ -1149,9 +1159,9 @@ describe('Update transaction controller', () => {
     });
   });
 
-  describe('portfolio-linked transaction protection', () => {
-    it('should reject updating a transaction linked to a portfolio', async () => {
-      const account = await helpers.createAccount({ raw: true });
+  describe('rows whose money is managed elsewhere', () => {
+    it('takes only detail edits on portfolio, venture, vehicle and valuation rows, and any edit after an unlink', async () => {
+      const { account: foreignAccount } = await helpers.createAccountWithNewCurrency({ currency: 'EUR' });
       const portfolio = await helpers.createPortfolio({
         payload: helpers.buildPortfolioPayload({ name: 'Test Portfolio' }),
         raw: true,
@@ -1159,7 +1169,7 @@ describe('Update transaction controller', () => {
 
       const [tx] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
-          accountId: account.id,
+          accountId: foreignAccount.id,
           amount: 100,
           transactionType: TRANSACTION_TYPES.expense,
         }),
@@ -1172,22 +1182,57 @@ describe('Update transaction controller', () => {
         raw: true,
       });
 
-      const result = await helpers.updateTransaction({
-        id: tx.id,
-        payload: { note: 'trying to edit' },
-      });
+      const linkedTx = (await helpers.getTransactionById({ id: tx.id, raw: true }))!;
+      const tag = await helpers.createTag({ payload: helpers.buildTagPayload(), raw: true });
+      const category = await helpers.addCustomCategory({ name: 'Investing', color: '#00FF00', raw: true });
+      const payee = await helpers.createPayee({ payload: helpers.buildPayeePayload(), raw: true });
 
-      expect(result.statusCode).toBe(ERROR_CODES.ValidationError);
-    });
-
-    it('should allow updating after unlinking from portfolio', async () => {
-      const account = await helpers.createAccount({ raw: true });
-      const portfolio = await helpers.createPortfolio({
-        payload: helpers.buildPortfolioPayload({ name: 'Test Portfolio' }),
+      // A rate changed after the link must not reach the stored reference amount.
+      await helpers.updateUserCurrency({ currency: { currencyCode: 'EUR', liveRateUpdate: false }, raw: true });
+      await helpers.editCurrencyExchangeRate({
+        pairs: [
+          { baseCode: 'EUR', quoteCode: global.BASE_CURRENCY.code, rate: 8 },
+          { baseCode: global.BASE_CURRENCY.code, quoteCode: 'EUR', rate: 0.125 },
+        ],
         raw: true,
       });
+      expect(linkedTx.refAmount).not.toBe(800);
 
-      const [tx] = await helpers.createTransaction({
+      for (const payload of [
+        { amount: 200 },
+        { time: new Date().toISOString() },
+        { transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer, note: 'trying to edit' },
+        { oppositeLeg: { note: 'no other side' } },
+      ]) {
+        const refused = await helpers.updateTransaction({ id: tx.id, payload });
+        expect(refused.statusCode).toBe(ERROR_CODES.ValidationError);
+      }
+
+      const details = {
+        note: 'Q2 top-up',
+        externalUrl: 'https://broker.example/1',
+        externalReference: 'ref-1',
+        location: { latitude: 1, longitude: 2 },
+        paymentType: PAYMENT_TYPES.cash,
+        categoryId: category.id,
+        payeeId: payee.id,
+        payeeLocked: false,
+        excludeFromStats: true,
+      };
+      const edited = await helpers.updateTransaction({ id: tx.id, payload: { ...details, tagIds: [tag.id] } });
+      expect(edited.statusCode).toBe(200);
+
+      const editedTx = (await helpers.getTransactionById({ id: tx.id, raw: true }))!;
+      expect(editedTx).toMatchObject({
+        ...details,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio,
+        amount: linkedTx.amount,
+        refAmount: linkedTx.refAmount,
+      });
+      expect(editedTx.tags?.map(({ id }) => id)).toEqual([tag.id]);
+
+      const account = await helpers.createAccount({ raw: true });
+      const [ventureTx] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
           accountId: account.id,
           amount: 100,
@@ -1195,26 +1240,87 @@ describe('Update transaction controller', () => {
         }),
         raw: true,
       });
+      const deal = await helpers.createVentureDeal({
+        payload: { currencyCode: global.BASE_CURRENCY.code, principal: '100', entryFeePct: '0' },
+        raw: true,
+      });
+      const event = await helpers.createVentureEvent({
+        dealId: deal.id,
+        payload: {
+          type: VENTURE_EVENT_TYPE.initial_investment,
+          eventDate: deal.investmentDate,
+          cashFlowMode: VENTURE_CASH_FLOW_MODE.linked,
+          transactionIds: [ventureTx.id],
+        },
+      });
+      expect(event.statusCode).toBe(200);
 
-      await helpers.linkTransactionToPortfolio({
-        transactionId: tx.id,
-        payload: { portfolioId: portfolio.id },
+      const vehicle = await helpers.createVehicle({
+        name: 'Car',
+        currencyCode: 'USD',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        vehicleClass: VEHICLE_CLASS.sedan,
+        purchasePrice: 20000,
+        purchaseDate: format(subDays(new Date(), 100), 'yyyy-MM-dd'),
+        raw: true,
+      });
+      const { transaction: vehicleTx } = await helpers.overrideVehicleValue({
+        id: vehicle.id,
+        accountId: vehicle.accountId,
+        targetValue: 15000,
+      });
+
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 1000 }),
+        raw: true,
+      });
+      const { transaction: valuationTx } = await helpers.balanceAdjustment({
+        id: asset.id,
+        payload: { targetBalance: asDecimal(1500) },
         raw: true,
       });
 
-      await helpers.unlinkTransactionFromPortfolio({
-        transactionId: tx.id,
-        raw: true,
-      });
+      const balanceOf = async (id: string) =>
+        (await helpers.getAccounts()).find((item) => item.id === id)!.currentBalance;
+      const balancesBefore = await Promise.all([vehicle.accountId, asset.id].map(balanceOf));
 
+      for (const id of [ventureTx.id, vehicleTx!.id, valuationTx!.id]) {
+        const before = (await helpers.getTransactionById({ id, raw: true }))!;
+        const response = await helpers.updateTransaction({
+          id,
+          payload: { note: 'why', externalReference: 'ref-1' },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(await helpers.getTransactionById({ id, raw: true })).toMatchObject({
+          note: 'why',
+          externalReference: 'ref-1',
+          amount: before.amount,
+          refAmount: before.refAmount,
+          time: before.time,
+          transferNature: before.transferNature,
+        });
+      }
+      expect(await Promise.all([vehicle.accountId, asset.id].map(balanceOf))).toEqual(balancesBefore);
+
+      const refused = await helpers.updateTransaction({ id: ventureTx.id, payload: { amount: 200 } });
+      expect(refused.statusCode).toBe(ERROR_CODES.ValidationError);
+
+      await helpers.unlinkTransactionFromPortfolio({ transactionId: tx.id, raw: true });
+      const afterUnlink = await helpers.updateTransaction({ id: tx.id, payload: { amount: 200 } });
+      expect(afterUnlink.statusCode).toBe(200);
       const [updatedTx] = await helpers.updateTransaction({
         id: tx.id,
         payload: { note: 'edited after unlink' },
         raw: true,
       });
-
       expect(updatedTx.note).toBe('edited after unlink');
-    });
+      expect(await helpers.getTransactionById({ id: tx.id, raw: true })).toMatchObject({
+        amount: 200,
+        refAmount: 1600,
+      });
+    }, 60_000);
   });
 
   describe('orphaned transfer leg', () => {

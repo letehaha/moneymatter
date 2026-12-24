@@ -1832,7 +1832,7 @@ export interface UpdateTransactionByIdParams {
   transactionType?: TRANSACTION_TYPES;
   paymentType?: PAYMENT_TYPES;
   accountId?: string;
-  categoryId?: string;
+  categoryId?: string | null;
   /** Moving a row between accounts moves it between account types; the hooks read this one. */
   accountType?: ACCOUNT_TYPES;
   currencyCode?: string;

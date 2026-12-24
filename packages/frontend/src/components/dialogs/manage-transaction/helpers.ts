@@ -19,8 +19,9 @@ import {
   TransactionModel,
 } from '@bt/shared/types';
 
-import { FORM_TYPES, type FormLoanPayment, type FormSplit, UI_FORM_STRUCT } from './types';
+import { FORM_TYPES, type FormLoanPayment, type FormSplit, type TransferSideValues, UI_FORM_STRUCT } from './types';
 import { hasPaymentParts, paymentPartsToFormLegs } from './utils/payment-legs';
+import { buildSideValues, getPairSides } from './utils/transfer-sides';
 
 export const getDestinationAccount = ({
   isRecordPinned,
@@ -155,7 +156,7 @@ export const canDeleteTransaction = ({
 
 export const isLoanLinkRemoved = ({ form }: { form: UI_FORM_STRUCT }): boolean => form.loan?.kind === 'removed';
 
-export const getFormLoanPayment = ({ form }: { form: UI_FORM_STRUCT }): FormLoanPayment | null =>
+export const getFormLoanPayment = ({ form }: { form: Pick<UI_FORM_STRUCT, 'type' | 'loan'> }): FormLoanPayment | null =>
   form.type === FORM_TYPES.expense && form.loan && form.loan.kind !== 'removed' ? form.loan : null;
 
 export const getTransferLoanPayment = ({
@@ -273,26 +274,31 @@ export const prepopulateForm = (params: {
       categories[transaction.categoryId] ??
       getInitialCategory({ categories: formattedCategories });
 
+    const toSideValues = ({ tx }: { tx: TransactionModel }): TransferSideValues => ({
+      paymentType: VERBOSE_PAYMENT_TYPES.find((item) => item.value === tx.paymentType),
+      // `undefined` when the caller's list doesn't hold it: `null` would clear the stored one on save.
+      transferCategory: tx.categoryId == null ? null : formattedCategoriesMap[tx.categoryId],
+      payeeId: tx.payeeId ?? null,
+      note: tx.note ?? undefined,
+      externalUrl: tx.externalUrl ?? undefined,
+      externalReference: tx.externalReference ?? undefined,
+      latitude: tx.location?.latitude,
+      longitude: tx.location?.longitude,
+      tagIds: tx.tags?.map((tag) => tag.id as string) ?? [],
+      excludeFromStats: Boolean(tx.excludeFromStats),
+    });
+
     const initialFormValues = {
+      ...toSideValues({ tx: transaction }),
       type: getFormTypeFromTransaction(transaction),
       category: resolvedCategory,
       time: new Date(transaction.time),
-      paymentType: VERBOSE_PAYMENT_TYPES.find((item) => item.value === transaction.paymentType),
-      note: transaction.note ?? undefined,
-      externalUrl: transaction.externalUrl ?? undefined,
-      externalReference: transaction.externalReference ?? undefined,
-      latitude: transaction.location?.latitude,
-      longitude: transaction.location?.longitude,
       refundedByTxs: undefined,
       refundsTx: undefined,
-      // Extract tag IDs from transaction tags if present
-      tagIds: transaction.tags?.map((tag) => tag.id as string) ?? [],
-      payeeId: transaction.payeeId ?? null,
       // Existing tx has a categoryId already, so treat the picker as user-touched
       // to prevent later Payee selections from silently overwriting it.
       categoryUserTouched: transaction.categoryId !== null && transaction.categoryId !== undefined,
       isPlanned: Boolean(transaction.isPlanned),
-      excludeFromStats: Boolean(transaction.excludeFromStats),
       linkedAssetId: transaction.linkedAssetId ?? null,
       originalAmount: transaction.originalAmount ?? null,
       originalCurrency: transaction.originalCurrencyCode
@@ -320,6 +326,8 @@ export const prepopulateForm = (params: {
         accounts,
       });
     }
+
+    const { from, to } = getPairSides({ transaction, oppositeTransaction });
 
     if (loanPayment) {
       const { loanLeg, loanAccount } = loanPayment;
@@ -353,22 +361,23 @@ export const prepopulateForm = (params: {
         initialFormValues.toAccount = OUT_OF_WALLET_ACCOUNT_MOCK;
       }
     } else {
-      // The form maps "amount/account" to the source (expense) side and
-      // "targetAmount/toAccount" to the destination (income) side. When the primary
-      // `transaction` is the income side (typical for external income transfers),
-      // the source is the opposite transaction — flip the assignment accordingly so
-      // the form-data layout doesn't depend on which side the caller treats as primary.
-      const isTxIncome = transaction.transactionType === TRANSACTION_TYPES.income;
-      const sourceTx = isTxIncome && oppositeTransaction ? oppositeTransaction : transaction;
+      initialFormValues.amount = from.amount;
+      initialFormValues.account = accounts[from.accountId]!;
 
-      initialFormValues.amount = sourceTx.amount;
-      initialFormValues.account = accounts[sourceTx.accountId]!;
-
-      if (oppositeTransaction) {
-        const destinationTx = isTxIncome ? transaction : oppositeTransaction;
-        initialFormValues.toAccount = accounts[destinationTx.accountId]!;
-        initialFormValues.targetAmount = destinationTx.amount;
+      if (to) {
+        initialFormValues.toAccount = accounts[to.accountId]!;
+        initialFormValues.targetAmount = to.amount;
       }
+    }
+    if (to && isTwoLegTransfer(transaction.transferNature)) {
+      Object.assign(
+        initialFormValues,
+        buildSideValues({
+          form: initialFormValues,
+          from: toSideValues({ tx: from }),
+          to: toSideValues({ tx: to }),
+        }),
+      );
     }
     return initialFormValues;
   }

@@ -52,6 +52,7 @@ export default createController(schema, async ({ user, params, body }) => {
     originalAmount,
     originalCurrencyCode,
     paymentLegs,
+    oppositeLeg,
   } = body;
   const { id: userId } = user;
 
@@ -108,6 +109,7 @@ export default createController(schema, async ({ user, params, body }) => {
       excludeFromStats,
       excludeFromAssetTotals,
       countPrincipalAsSpending,
+      oppositeLeg,
     }),
     // payeeId can be null to clear the link, so don't strip undefined here.
     ...(payeeId !== undefined ? { payeeId } : {}),

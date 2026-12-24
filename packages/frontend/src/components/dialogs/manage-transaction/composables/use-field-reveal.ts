@@ -10,14 +10,23 @@ import {
   PaperclipIcon,
   TagIcon,
   Undo2Icon,
+  UserIcon,
 } from '@lucide/vue';
 import { type Component, type MaybeRefOrGetter, computed, ref, toValue, watchEffect } from 'vue';
 
 import type { UI_FORM_STRUCT } from '../types';
+import { type SideField, hasSideValue } from '../utils/transfer-sides';
 
-export type MountableField = TransactionOptionalField | 'tags' | 'attachments' | 'linkedAsset' | 'excludeFromStats';
+export type MountableField =
+  | TransactionOptionalField
+  | 'payee'
+  | 'tags'
+  | 'attachments'
+  | 'linkedAsset'
+  | 'excludeFromStats';
 
 const FIELD_CHIPS = {
+  payee: { icon: UserIcon, labelKey: 'dialogs.manageTransaction.form.payeeLabel' },
   tags: { icon: TagIcon, labelKey: 'dialogs.manageTransaction.form.tagsLabel' },
   attachments: { icon: PaperclipIcon, labelKey: 'dialogs.manageTransaction.form.attachments.label' },
   externalUrl: { icon: LinkIcon, labelKey: 'dialogs.manageTransaction.form.externalUrlLabel' },
@@ -45,7 +54,9 @@ export const useFieldReveal = ({
   hasPendingAttachments,
   isMobileView,
   isSavedTransaction,
-  isTransferTx,
+  isOriginalAmountAvailable,
+  isPayeeAvailable,
+  isStatsExclusionAvailable,
   isAttachmentsAvailable,
   isRefundAvailable,
   isRefundLinked,
@@ -61,7 +72,10 @@ export const useFieldReveal = ({
   hasPendingAttachments: MaybeRefOrGetter<boolean>;
   isMobileView: MaybeRefOrGetter<boolean>;
   isSavedTransaction: MaybeRefOrGetter<boolean>;
-  isTransferTx: MaybeRefOrGetter<boolean>;
+  isOriginalAmountAvailable: MaybeRefOrGetter<boolean>;
+  /** False where the payee has its own place outside the optional fields. */
+  isPayeeAvailable: MaybeRefOrGetter<boolean>;
+  isStatsExclusionAvailable: MaybeRefOrGetter<boolean>;
   isAttachmentsAvailable: MaybeRefOrGetter<boolean>;
   isRefundAvailable: MaybeRefOrGetter<boolean>;
   isRefundLinked: MaybeRefOrGetter<boolean>;
@@ -79,16 +93,18 @@ export const useFieldReveal = ({
   // A field that once held a value stays mounted, so clearing it never pulls the field away mid-edit.
   watchEffect(() => {
     const values = toValue(form);
+    const hasOnAnySide = ({ field }: { field: SideField }) => hasSideValue({ form: values, field });
     const hasValue: Record<MountableField, boolean> = {
-      tags: !!values.tagIds?.length,
+      payee: hasOnAnySide({ field: 'payee' }),
+      tags: hasOnAnySide({ field: 'tags' }),
       attachments: toValue(hasPendingAttachments),
-      externalUrl: !!values.externalUrl,
-      externalReference: !!values.externalReference,
-      location: values.latitude != null || values.longitude != null,
+      externalUrl: hasOnAnySide({ field: 'externalUrl' }),
+      externalReference: hasOnAnySide({ field: 'externalReference' }),
+      location: hasOnAnySide({ field: 'location' }),
       originalAmount: values.originalAmount != null || !!values.originalCurrency,
       linkedAsset: !!values.linkedAssetId,
       // A linked row reveals the switch without turning it on.
-      excludeFromStats: !!values.excludeFromStats || !!values.linkedAssetId,
+      excludeFromStats: hasOnAnySide({ field: 'excludeFromStats' }) || !!values.linkedAssetId,
     };
     for (const field of MOUNTABLE_FIELDS) if (hasValue[field]) mounted.value.add(field);
   });
@@ -96,6 +112,7 @@ export const useFieldReveal = ({
   const shown = computed<Record<MountableField, boolean>>(() => {
     const isMounted = (field: MountableField) => mounted.value.has(field);
     return {
+      payee: isMounted('payee'),
       tags: !toValue(isMobileView) || isMounted('tags'),
       // A saved row's attachment count is only known once the section itself fetches it.
       attachments: !toValue(isMobileView) || toValue(isSavedTransaction) || isMounted('attachments'),
@@ -104,7 +121,7 @@ export const useFieldReveal = ({
       location: isMounted('location'),
       originalAmount: isMounted('originalAmount'),
       linkedAsset: isMounted('linkedAsset'),
-      excludeFromStats: isMounted('excludeFromStats'),
+      excludeFromStats: toValue(isStatsExclusionAvailable) && isMounted('excludeFromStats'),
     };
   });
 
@@ -118,14 +135,15 @@ export const useFieldReveal = ({
 
   const chips = computed(() => {
     const isOffered: Record<MountableField, boolean> = {
+      payee: toValue(isPayeeAvailable),
       tags: true,
       attachments: toValue(isAttachmentsAvailable),
       externalUrl: isOptionalFieldEnabled('externalUrl'),
       externalReference: isOptionalFieldEnabled('externalReference'),
       location: isOptionalFieldEnabled('location'),
-      originalAmount: isOptionalFieldEnabled('originalAmount') && !toValue(isTransferTx) && !toValue(isLoanSet),
+      originalAmount: isOptionalFieldEnabled('originalAmount') && toValue(isOriginalAmountAvailable),
       linkedAsset: toValue(isLinkedAssetAvailable),
-      excludeFromStats: true,
+      excludeFromStats: toValue(isStatsExclusionAvailable),
     };
     const result: AddFieldChip[] = MOUNTABLE_FIELDS.filter((field) => isOffered[field] && !shown.value[field]).map(
       (field) => ({ key: field, ...FIELD_CHIPS[field], onClick: () => mount({ field }) }),

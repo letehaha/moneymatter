@@ -20,12 +20,10 @@ import * as Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
 import LoanDetails from '@models/loan-details.model';
 import Payees from '@models/payees.model';
-import Tags from '@models/tags.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { getOwnedUserDefaultCategoryId } from '@services/categories/owned-category';
-import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
 import { applyLoanPaymentTags } from '@services/loans/apply-loan-payment-tags';
@@ -54,10 +52,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { withTransaction } from '../common/with-transaction';
 import { createSingleRefund } from '../tx-refunds/create-single-refund.service';
 import { assertLinkedAssetAllowed } from './assert-linked-asset-allowed';
+import { resolveOppositeLegFields } from './opposite-leg';
 import { syncPaymentLegs } from './payment-legs';
 import { tryMergeIntoManual, tryMergeIntoPlanned } from './planned-matching';
 import { assertPlannedCreateAllowed } from './planned-matching/assert-planned-invariants';
 import { roundPositiveAmount } from './round-positive-amount';
+import { setTransactionTags } from './set-transaction-tags';
 import { manageSplits } from './splits';
 import { linkTransactions } from './transactions-linking';
 import type { CreateTransactionParams, UpdateTransactionParams } from './types';
@@ -247,6 +247,9 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
       message: t({ key: 'transactions.transferToLoanRequiresLoanDestination' }),
     });
   }
+  if (isLoanDestination && creationParams.oppositeLeg?.categoryId === null) {
+    throw new ValidationError({ message: t({ key: 'transactions.categoryRequired' }) });
+  }
   const isSameCurrencyLoanPayment = isLoanDestination && destAccount.currencyCode === baseTransaction.currencyCode;
   const destinationAmount = await roundPositiveAmount({
     money: requestedDestinationAmount,
@@ -329,6 +332,20 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     }
   }
 
+  const { oppositeLeg } = creationParams;
+  const ownFields =
+    oppositeLeg &&
+    (await resolveOppositeLegFields({
+      details: oppositeLeg,
+      ownerUserId: destOwnerUserId,
+      otherOwnerUserId: userId,
+    }));
+  if (ownFields) {
+    // A loan leg always has a category, so one left out still falls back to the loan's default.
+    oppositeCategoryId =
+      (ownFields.categoryId as RecordId | null | undefined) ?? (isLoanDestination ? oppositeCategoryId : null);
+  }
+
   const transferId = uuidv4();
 
   let baseTx = await Transactions.updateTransactionById({
@@ -385,19 +402,26 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     baseTx = result.baseTransaction;
   }
 
+  const copiedFields = {
+    note: baseTransaction.note,
+    externalUrl: baseTransaction.externalUrl,
+    externalReference: baseTransaction.externalReference,
+    location: baseTransaction.location,
+    // Not `isCrossUser`: it compares the row's creator, who may be a share recipient on the base account.
+    // The caller always owns the base account here, so owning the destination means one owner for both legs.
+    excludeFromStats: destAccess.isOwner && baseTransaction.excludeFromStats,
+  };
+
   const oppositeTx = await Transactions.createTransaction({
     userId: destOwnerUserId,
     definitionOwnerUserId: destOwnerUserId,
     amount: destinationAmount,
     refAmount: oppositeRefAmount,
-    note: baseTransaction.note,
-    externalUrl: baseTransaction.externalUrl,
-    externalReference: baseTransaction.externalReference,
-    location: baseTransaction.location,
+    ...(ownFields ? { ...ownFields, note: ownFields.note ?? undefined } : copiedFields),
     time: new Date(baseTransaction.time),
     transactionType:
       transactionType === TRANSACTION_TYPES.income ? TRANSACTION_TYPES.expense : TRANSACTION_TYPES.income,
-    paymentType: destDefaultPaymentType ?? baseTransaction.paymentType,
+    paymentType: ownFields?.paymentType ?? destDefaultPaymentType ?? baseTransaction.paymentType,
     accountId: destinationAccountId,
     categoryId: oppositeCategoryId ?? undefined,
     accountType: ACCOUNT_TYPES.system,
@@ -406,9 +430,6 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     transferNature: oppositeTransferNature,
     transferId,
     interestAmount,
-    // Not `isCrossUser`: it compares the row's creator, who may be a share recipient on the base account.
-    // The caller always owns the base account here, so owning the destination means one owner for both legs.
-    excludeFromStats: destAccess.isOwner && baseTransaction.excludeFromStats,
     // `externalData` is a shared namespace, not import-only metadata — a synced row's
     // `balance`/`entryReference` or the balance-adjustment flag must NOT cross to the
     // opposite leg (bank sync reads the newest row's `balance` as authoritative, so
@@ -420,6 +441,10 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
         ? { importDetails: baseTransaction.externalData.importDetails }
         : undefined,
   });
+
+  if (oppositeLeg?.tagIds?.length) {
+    await setTransactionTags({ transaction: oppositeTx!, tagIds: oppositeLeg.tagIds, userId });
+  }
 
   return { baseTx, oppositeTx: oppositeTx! };
 };
@@ -447,6 +472,7 @@ export const createTransaction = withTransaction(
     applyAutomations = false,
     importSource,
     paymentLegs,
+    oppositeLeg,
     ...payload
   }: CreateTransactionParams): Promise<CreateTxResult> => {
     if (applyAutomations) payload.externalData = { ...payload.externalData, applyAutomations: true };
@@ -493,6 +519,9 @@ export const createTransaction = withTransaction(
       }
       if (payload.loanInterest != null && (!isTwoLegTransfer(transferNature) || destinationTransactionId)) {
         throw new ValidationError({ message: t({ key: 'transactions.loanInterestNotLoanPayment' }) });
+      }
+      if (oppositeLeg && (!isTwoLegTransfer(transferNature) || destinationTransactionId)) {
+        throw new ValidationError({ message: t({ key: 'transactions.oppositeLegNotAllowed' }) });
       }
 
       // Account-scoped auth: owners pass; recipients need `write`. The returned
@@ -763,6 +792,7 @@ export const createTransaction = withTransaction(
               transferNature,
               time: payload.time ?? new Date(),
               ...payload,
+              oppositeLeg,
             },
             baseTransaction!,
           ]);
@@ -785,24 +815,8 @@ export const createTransaction = withTransaction(
         });
       }
 
-      // Handle tags for the transaction
-      if (tagIds && tagIds.length > 0) {
-        // Validate that all tagIds belong to the current user
-        const userTags = await Tags.findAll({
-          where: { userId, id: tagIds },
-          attributes: ['id'],
-        });
-
-        if (userTags.length !== tagIds.length) {
-          throw new ValidationError({
-            message: t({ key: 'transactions.invalidTagIds' }),
-          });
-        }
-
-        await baseTransaction!.$set('tags', tagIds);
-
-        // Emit event for real-time reminders check (handled by event listener)
-        eventBus.emit(DOMAIN_EVENTS.TRANSACTIONS_TAGGED, { tagIds, userId });
+      if (tagIds?.length) {
+        await setTransactionTags({ transaction: baseTransaction!, tagIds, userId });
       }
 
       // After the tag write above, which replaces the row's tag set.

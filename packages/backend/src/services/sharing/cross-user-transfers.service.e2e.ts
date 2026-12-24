@@ -147,6 +147,41 @@ describe('Cross-user transfer (household membership)', () => {
       expect(single.statusCode).toBe(200);
       expect(await recipientFlag()).toBe(false);
 
+      // The other side takes only its owner's categories and payees, not the caller's.
+      const foreignCategory = await helpers.updateTransaction({
+        id: baseTx.id,
+        payload: { oppositeLeg: { categoryId: baseTx.categoryId } },
+      });
+      expect(foreignCategory.statusCode).toBe(404);
+      const callerPayee = await helpers.createPayee({ payload: helpers.buildPayeePayload(), raw: true });
+      const foreignPayee = await helpers.updateTransaction({
+        id: baseTx.id,
+        payload: { oppositeLeg: { payeeId: callerPayee.id } },
+      });
+      expect(foreignPayee.statusCode).toBe(404);
+
+      // Nor can the caller exclude the recipient's side from the recipient's stats.
+      const foreignExclusion = await helpers.updateTransaction({
+        id: baseTx.id,
+        payload: { oppositeLeg: { excludeFromStats: true } },
+      });
+      expect(foreignExclusion.statusCode).toBe(422);
+      const foreignExclusionOnCreate = await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({
+            accountId: sourceAccount.id,
+            amount: 10,
+            transactionType: TRANSACTION_TYPES.expense,
+          }),
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAmount: 10,
+          destinationAccountId: destAccount.id,
+          oppositeLeg: { excludeFromStats: true },
+        },
+      });
+      expect(foreignExclusionOnCreate.statusCode).toBe(422);
+      expect(await recipientFlag()).toBe(false);
+
       const bulk = await helpers.bulkUpdateTransactions({
         payload: { transactionIds: [baseTx.id], excludeFromStats: true },
         raw: true,

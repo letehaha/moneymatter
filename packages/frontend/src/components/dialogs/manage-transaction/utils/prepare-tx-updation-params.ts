@@ -5,10 +5,10 @@ import {
   TRANSACTION_TYPES,
   TransactionModel,
   isTwoLegTransfer,
-  type RecordId,
   type UpdateTransactionBody,
   type SplitInput,
 } from '@bt/shared/types';
+import { pick } from 'lodash-es';
 
 import {
   getDestinationAccount,
@@ -26,6 +26,14 @@ import { type FormLoanPayment, type FormSplit, type RefundWithSplit, UI_FORM_STR
 import { resolvePaymentLegsUpdate } from './payment-legs';
 import { toRefundsTargets } from './refund-shares';
 import { resolveFormLocation } from './resolve-form-location';
+import {
+  buildOppositeLeg,
+  getBaseSide,
+  getChangedDetails,
+  getSplittableFields,
+  isStoredPair,
+  resolveSideForm,
+} from './transfer-sides';
 
 /**
  * Converts form splits to API split format for updates.
@@ -135,14 +143,28 @@ export const prepareTxUpdationParams = ({
   isCurrenciesDifferent: boolean;
   isOriginalRefundsOverriden: boolean;
 }) => {
-  const { amount, note, time, type: formTxType, paymentType, account, category } = form;
-  // Untouched field stays out of the payload; an emptied one is sent as `null` to clear it.
-  const externalFields: Pick<Parameters<typeof editTransaction>[0], 'externalUrl' | 'externalReference' | 'location'> =
+  const { amount, time, type: formTxType, account, category } = form;
+  const baseSide = getBaseSide({ transaction, isRecordBankLocked });
+  // `form` holds the "From" side's details, while the edited row can be the "To" side.
+  const baseForm = resolveSideForm({ form, side: baseSide });
+  const { paymentType } = baseForm;
+  const isPair = isStoredPair({ transaction });
+  const changedDetails = getChangedDetails({ values: baseForm, transaction });
+  // `undefined` reads as untouched, but combining the sides can also leave it where this row holds a value.
+  const note = baseForm.note ?? (isPair && changedDetails.note === null ? '' : undefined);
+  let externalFields: Pick<Parameters<typeof editTransaction>[0], 'externalUrl' | 'externalReference' | 'location'> =
     {};
-  if (form.externalUrl !== undefined) externalFields.externalUrl = form.externalUrl.trim() || null;
-  if (form.externalReference !== undefined) externalFields.externalReference = form.externalReference.trim() || null;
-  const location = resolveFormLocation(form);
-  if (location !== undefined) externalFields.location = location;
+  if (isPair) {
+    externalFields = pick(changedDetails, ['externalUrl', 'externalReference', 'location']);
+  } else {
+    // Untouched field stays out of the payload; an emptied one is sent as `null` to clear it.
+    if (baseForm.externalUrl !== undefined) externalFields.externalUrl = baseForm.externalUrl.trim() || null;
+    if (baseForm.externalReference !== undefined) {
+      externalFields.externalReference = baseForm.externalReference.trim() || null;
+    }
+    const location = resolveFormLocation(baseForm);
+    if (location !== undefined) externalFields.location = location;
+  }
 
   const accountId = account?.id ?? undefined;
   const loanPayment = isTransferTx ? null : getFormLoanPayment({ form });
@@ -340,29 +362,8 @@ export const prepareTxUpdationParams = ({
     if (paymentLegs !== undefined) editionParams.paymentLegs = paymentLegs;
   }
 
-  // Handle tag IDs - compare original tags with form tags to detect changes
-  const originalTagIds = transaction.tags?.map((t) => t.id) ?? [];
-  const formTagIds = form.tagIds ?? [];
-
-  // Check if tags have changed
-  const tagsChanged =
-    originalTagIds.length !== formTagIds.length ||
-    !originalTagIds.every((id) => formTagIds.includes(id as unknown as string)) ||
-    !formTagIds.every((id) => originalTagIds.includes(id as unknown as RecordId));
-
-  if (tagsChanged) {
-    // Send empty array to clear tags, or the new array of tag IDs
-    editionParams.tagIds = formTagIds.length > 0 ? formTagIds : [];
-  }
-
-  // Payee delta — manual changes (assign new, clear, or leave alone). When the
-  // user touches the field the backend update path stamps `payeeLocked = true`
-  // unconditionally, so we only forward the id (or null).
-  const originalPayeeId = transaction.payeeId ?? null;
-  const formPayeeId = form.payeeId ?? null;
-  if (originalPayeeId !== formPayeeId) {
-    editionParams.payeeId = formPayeeId as RecordId | null;
-  }
+  // Delta only: an unrelated edit must not lock the payee or re-assert the flag.
+  Object.assign(editionParams, pick(changedDetails, ['tagIds', 'payeeId', 'excludeFromStats']));
 
   // Delta only: an unrelated edit must not re-assert the flag, and the backend
   // rejects `isPlanned: true` on rows that can't hold it.
@@ -371,10 +372,17 @@ export const prepareTxUpdationParams = ({
     editionParams.isPlanned = formIsPlanned;
   }
 
-  // Delta only: an unrelated edit must not re-assert the flag.
-  const formExcludeFromStats = Boolean(form.excludeFromStats);
-  if (formExcludeFromStats !== Boolean(transaction.excludeFromStats)) {
-    editionParams.excludeFromStats = formExcludeFromStats;
+  if (!linkedTransaction) {
+    if (getSplittableFields({ form }).includes('category') && changedDetails.categoryId !== undefined) {
+      editionParams.categoryId = changedDetails.categoryId;
+    }
+    const oppositeLeg = buildOppositeLeg({
+      form,
+      side: baseSide === 'from' ? 'to' : 'from',
+      transaction,
+      oppositeTransaction,
+    });
+    if (oppositeLeg) editionParams.oppositeLeg = oppositeLeg;
   }
 
   return editionParams;

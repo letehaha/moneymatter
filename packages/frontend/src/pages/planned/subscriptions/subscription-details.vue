@@ -474,7 +474,7 @@ const isPeriodActionPending = computed(
 
 // Open the transaction linked to a period in the canonical manage-transaction dialog.
 const isMobileView = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
-const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, handleRecordClick, closeDialog } = useManageTransactionDialog();
 const isOpeningTransaction = ref(false);
 
 async function openTransaction({ transactionId }: { transactionId: string }) {
@@ -1145,7 +1145,7 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
     <SubscriptionMarkPaidDialog ref="markPaidRef" @paid="invalidateQueries" />
 
     <!-- Linked-transaction detail dialog -->
-    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobileView" :is-compact="isCompactDialog">
+    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobileView">
       <ManageTransactionDialogContent v-bind="dialogProps" @close-modal="closeDialog" />
     </TransactionDetailsModal>
   </div>

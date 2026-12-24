@@ -74,7 +74,7 @@ describe('excludeFromStats on the transaction write path', () => {
     expect((await helpers.getTransactionById({ id: tx.id, raw: true }))?.excludeFromStats).toBe(true);
   }, 30_000);
 
-  it('keeps the flag the same on both legs of a transfer', async () => {
+  it('copies the flag onto the other leg of a transfer, except when linking existing rows', async () => {
     const account = await helpers.createAccount({ raw: true });
     const destination = await helpers.createAccount({ raw: true });
 
@@ -134,7 +134,7 @@ describe('excludeFromStats on the transaction write path', () => {
     });
 
     await helpers.linkTransactions({ payload: { ids: [[plainExpense.id, flaggedIncome.id]] }, raw: true });
-    expect(await flagsOf({ ids: [plainExpense.id, flaggedIncome.id] })).toEqual([true, true]);
+    expect(await flagsOf({ ids: [plainExpense.id, flaggedIncome.id] })).toEqual([false, true]);
 
     const loan = await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
     const { cashLeg, loanLeg } = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 10 });

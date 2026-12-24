@@ -94,10 +94,22 @@
           <div class="flex min-w-0 items-center gap-1.5 text-sm tracking-wider">
             <AccountLogo v-if="transferFromAccount" :account="transferFromAccount" class="size-5 shrink-0" />
             <span class="truncate">{{ transferFromAccount?.name }}</span>
+            <ExcludeFromStatsIndicator
+              v-if="transferSourceLeg"
+              :transaction="transferSourceLeg"
+              :account-name="transferFromAccount?.name"
+              compact
+            />
             <ArrowRight :size="14" class="shrink-0 opacity-60" />
             <HandCoinsIcon v-if="isLoanDestination" :size="14" class="text-app-transfer-color shrink-0" />
             <AccountLogo v-if="transferToAccount" :account="transferToAccount" class="size-5 shrink-0" />
             <span class="truncate">{{ transferToAccount?.name }}</span>
+            <ExcludeFromStatsIndicator
+              v-if="transferDestinationLeg"
+              :transaction="transferDestinationLeg"
+              :account-name="transferToAccount?.name"
+              compact
+            />
           </div>
           <!-- Too narrow for one line: amounts drop under the accounts. -->
           <div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm @lg/tx-record:hidden">
@@ -127,6 +139,12 @@
               <span class="line-clamp-1 text-sm font-medium tracking-wide">
                 {{ transferFromAccount?.name }}
               </span>
+              <ExcludeFromStatsIndicator
+                v-if="transferSourceLeg"
+                :transaction="transferSourceLeg"
+                :account-name="transferFromAccount?.name"
+                compact
+              />
             </div>
             <ArrowRight :size="14" class="shrink-0 opacity-60" />
             <HandCoinsIcon v-if="isLoanDestination" :size="14" class="text-app-transfer-color shrink-0" />
@@ -135,6 +153,12 @@
               <span class="line-clamp-1 text-sm font-medium tracking-wide">
                 {{ transferToAccount?.name }}
               </span>
+              <ExcludeFromStatsIndicator
+                v-if="transferDestinationLeg"
+                :transaction="transferDestinationLeg"
+                :account-name="transferToAccount?.name"
+                compact
+              />
             </div>
           </div>
           <!-- Show both amounts on bottom with better spacing and typography -->
@@ -175,6 +199,7 @@
               </span>
               <DeletedBadge v-if="linkTarget.isDeleted" />
             </template>
+            <ExcludeFromStatsIndicator :transaction="transaction" compact />
           </div>
         </template>
         <template v-else-if="isValuationRow">
@@ -199,6 +224,7 @@
             <ArrowRight :size="14" :class="['shrink-0 opacity-60', ownLegIsIncome && 'rotate-180']" />
             <AccountLogo v-if="accountTo" :account="accountTo" class="size-5 shrink-0" />
             <span class="line-clamp-1">{{ transferToLabel }}</span>
+            <ExcludeFromStatsIndicator :transaction="transaction" compact />
           </div>
         </template>
         <template v-else>

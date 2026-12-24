@@ -8,7 +8,9 @@ const setup = ({
   form = {},
   isMobileView = true,
   isSavedTransaction = false,
-  isTransferTx = false,
+  isOriginalAmountAvailable = true,
+  isPayeeAvailable = false,
+  isStatsExclusionAvailable = true,
   isRefundAvailable = true,
   isRefundLinked = false,
   isLinkedAssetAvailable = true,
@@ -19,7 +21,9 @@ const setup = ({
   form?: Partial<UI_FORM_STRUCT>;
   isMobileView?: boolean;
   isSavedTransaction?: boolean;
-  isTransferTx?: boolean;
+  isOriginalAmountAvailable?: boolean;
+  isPayeeAvailable?: boolean;
+  isStatsExclusionAvailable?: boolean;
   isRefundAvailable?: boolean;
   isRefundLinked?: boolean;
   isLinkedAssetAvailable?: boolean;
@@ -35,7 +39,9 @@ const setup = ({
     hasPendingAttachments: false,
     isMobileView,
     isSavedTransaction,
-    isTransferTx,
+    isOriginalAmountAvailable,
+    isPayeeAvailable,
+    isStatsExclusionAvailable,
     isAttachmentsAvailable: true,
     isRefundAvailable,
     isRefundLinked,
@@ -94,8 +100,8 @@ describe('useFieldReveal', () => {
     expect(shown.value.location).toBe(true);
   });
 
-  it('offers the excludeFromStats chip on transfers', () => {
-    const { chipKeys, shown } = setup({ isTransferTx: true });
+  it('offers the excludeFromStats chip on an empty form', () => {
+    const { chipKeys, shown } = setup();
     expect(chipKeys()).toContain('excludeFromStats');
     expect(shown.value.excludeFromStats).toBe(false);
   });
@@ -127,12 +133,29 @@ describe('useFieldReveal', () => {
     expect(shown.value.excludeFromStats).toBe(true);
   });
 
-  it('offers no originalAmount chip on transfers', () => {
-    expect(setup({ isTransferTx: true }).chipKeys()).not.toContain('originalAmount');
+  it('offers originalAmount, payee and stats exclusion only where they apply', () => {
+    expect(setup({ isOriginalAmountAvailable: false }).chipKeys()).not.toContain('originalAmount');
+    expect(setup({ isPayeeAvailable: true }).chipKeys()[0]).toBe('payee');
+
+    const { chipKeys, shown } = setup({ isStatsExclusionAvailable: false, form: { excludeFromStats: true } });
+    expect(chipKeys()).not.toContain('excludeFromStats');
+    expect(shown.value.excludeFromStats).toBe(false);
   });
 
-  it('offers no originalAmount chip on a loan payment', () => {
-    expect(setup({ isLoanSet: true }).chipKeys()).not.toContain('originalAmount');
+  it('shows a field only the "To" side has a value for', () => {
+    const { shown } = setup({
+      form: {
+        toSide: { payeeId: 'payee', tagIds: ['tag'], externalUrl: 'https://a.b', latitude: 1, excludeFromStats: true },
+      },
+    });
+    expect(shown.value).toMatchObject({
+      payee: true,
+      tags: true,
+      externalUrl: true,
+      externalReference: false,
+      location: true,
+      excludeFromStats: true,
+    });
   });
 
   it('shows an already excluded transaction without offering the chip', () => {

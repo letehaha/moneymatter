@@ -4,9 +4,9 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { i18n } from '@/i18n';
 import { captureException } from '@/lib/sentry';
 import { useAccountsStore } from '@/stores';
-import { isTwoLegTransfer, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import { isTwoLegTransfer, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 interface DialogProps {
   transaction: TransactionModel | undefined;
@@ -18,7 +18,6 @@ interface DialogProps {
  * - Open/close state
  * - Transaction + opposite transaction props (for transfers)
  * - Transfer normalization (determines which side is primary vs opposite)
- * - Compact dialog detection (for portfolio transfers)
  */
 export function useManageTransactionDialog() {
   const { accountsRecord } = storeToRefs(useAccountsStore());
@@ -29,12 +28,6 @@ export function useManageTransactionDialog() {
     transaction: undefined,
     oppositeTransaction: undefined,
   });
-
-  const isCompactDialog = computed(() =>
-    [TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio, TRANSACTION_TRANSFER_NATURE.transfer_to_venture].includes(
-      dialogProps.value.transaction?.transferNature as TRANSACTION_TRANSFER_NATURE,
-    ),
-  );
 
   // A leg whose amount and date the bank owns. The dialog opens on such a leg so the form locks it;
   // a manual leg is not one, so its transfer opens on the expense leg like a manual pair.
@@ -98,18 +91,18 @@ export function useManageTransactionDialog() {
   // Bumped on every click, so a slow partner fetch never replaces a dialog opened by a later click.
   let latestClickId = 0;
 
-  // The form fills a loan payment from both legs, so a row clicked before its partner loaded fetches it first.
-  const openWithLoanLeg = async ({ tx }: { tx: TransactionModel }) => {
+  // The form shows and saves the details of both legs, so a row clicked before its partner loaded fetches it first.
+  const openWithOppositeLeg = async ({ tx }: { tx: TransactionModel }) => {
     const clickId = latestClickId;
     let oppositeTx: TransactionModel | undefined;
     try {
       const legs = await loadTransactionsByTransferId(tx.transferId!);
-      // A leg the caller can't read is left out; the form then shows its loan-unavailable notice.
+      // A leg the caller can't read is left out; the form then keeps that side's details as they are.
       oppositeTx = legs.find((leg) => leg.id !== tx.id);
     } catch (error) {
       if (clickId !== latestClickId) return;
-      addErrorNotification(i18n.global.t('dialogs.manageTransaction.loanPayment.loadLegError'));
-      captureException({ error, context: { source: 'openWithLoanLeg', transactionId: tx.id } });
+      addErrorNotification(i18n.global.t('dialogs.manageTransaction.oppositeLegLoadError'));
+      captureException({ error, context: { source: 'openWithOppositeLeg', transactionId: tx.id } });
       return;
     }
     if (clickId === latestClickId) openDialog({ baseTx: tx, oppositeTx });
@@ -124,8 +117,8 @@ export function useManageTransactionDialog() {
       void openPaymentMain({ mainId: baseTx.paymentParentId });
       return;
     }
-    if (baseTx.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan && !oppositeTx && baseTx.transferId) {
-      void openWithLoanLeg({ tx: baseTx });
+    if (isTwoLegTransfer(baseTx.transferNature) && !oppositeTx && baseTx.transferId) {
+      void openWithOppositeLeg({ tx: baseTx });
       return;
     }
     openDialog({ baseTx, oppositeTx });
@@ -138,7 +131,6 @@ export function useManageTransactionDialog() {
   return {
     isDialogVisible,
     dialogProps,
-    isCompactDialog,
     handleRecordClick,
     closeDialog,
   };

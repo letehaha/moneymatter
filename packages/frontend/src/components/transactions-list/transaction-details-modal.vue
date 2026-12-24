@@ -11,8 +11,6 @@ defineProps<{
    * instead of being computed inside.
    */
   mobile: boolean;
-  /** Compact (max-w-lg) desktop dialog instead of the full-width editor. */
-  isCompact?: boolean;
 }>();
 </script>
 
@@ -28,10 +26,7 @@ defineProps<{
   </Drawer.Drawer>
 
   <Dialog.Dialog v-else v-model:open="open">
-    <Dialog.DialogContent
-      custom-close
-      :class="['max-h-[90dvh] w-full overflow-hidden p-0', isCompact ? 'max-w-lg' : 'max-w-225']"
-    >
+    <Dialog.DialogContent custom-close class="max-h-[90dvh] w-full max-w-225 overflow-hidden p-0">
       <Dialog.DialogTitle class="sr-only">{{ $t('transactions.list.detailsTitle') }}</Dialog.DialogTitle>
       <Dialog.DialogDescription class="sr-only">{{
         $t('transactions.list.detailsDescription')

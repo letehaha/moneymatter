@@ -665,7 +665,7 @@ const selectLowBalance = ({ entry }: { entry: LowBalanceForecastEntry }) => {
   goToDay({ dayKey: entry.date });
 };
 
-const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, handleRecordClick, closeDialog } = useManageTransactionDialog();
 const markPaidDialogRef = ref<InstanceType<typeof SubscriptionMarkPaidDialog> | null>(null);
 const invalidateSubscriptionQueries = useInvalidateSubscriptionQueries();
 const transactionChangeKey = [VUE_QUERY_GLOBAL_PREFIXES.transactionChange];
@@ -1349,7 +1349,7 @@ const addTransactionOnDay = () => {
 
       <ActionConfirmDialog v-model:open="isConfirmOpen" :confirmation="pendingConfirmation" @confirm="runConfirmed" />
 
-      <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile" :is-compact="isCompactDialog">
+      <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile">
         <ManageTransactionDialogContent v-bind="dialogProps" @close-modal="closeDialog" />
       </TransactionDetailsModal>
     </div>
