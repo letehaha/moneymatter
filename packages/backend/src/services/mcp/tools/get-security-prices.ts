@@ -49,7 +49,7 @@ export const getSecurityPricesTool = defineTool({
     securityId: recordId()
       .optional()
       .describe(
-        'Security ID (from get_portfolio_holdings, create_holding, or a search_securities result that carries one). Give this or symbol with providerName',
+        'Security ID (from get_portfolio_holdings, create_holding, list_custom_securities, or a search_securities result that carries one). Give this or symbol with providerName',
       ),
     symbol: z
       .string()

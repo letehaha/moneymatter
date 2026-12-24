@@ -297,6 +297,7 @@ Portfolios, holdings, securities, investment transactions and portfolio transfer
 
 | Tool                                | Purpose                                                                                                                                                                                                                                                                    |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_custom_security`            | Create a custom investment: a security no market lists, such as a private fund, employer stock or a local bond, private to the user (`finance:write`, Custom investments feature)                                                                                          |
 | `create_holding`                    | Add a security to a portfolio, so investment transactions can be recorded against it (`finance:write`)                                                                                                                                                                     |
 | `create_investment_transaction`     | Record a new investment transaction (buy, sell, dividend, fee, etc.) in a portfolio (`finance:write`)                                                                                                                                                                      |
 | `create_portfolio_cash_transaction` | Record a direct cash deposit into or withdrawal from an investment portfolio without touching any regular account — no bank transaction is created (`finance:write`)                                                                                                       |
@@ -317,9 +318,11 @@ Portfolios, holdings, securities, investment transactions and portfolio transfer
 | `get_portfolios`                    | List the user's investment portfolios                                                                                                                                                                                                                                      |
 | `get_security_prices`               | Stored closing prices of one security, found by securityId or by symbol with providerName (a security that is stored, even without a holding; not found otherwise), oldest first, each with the date, the close, when it was recorded and its source, as { prices, total } |
 | `link_transaction_to_portfolio`     | Link an existing regular transaction to an investment portfolio as a cash transfer (`finance:write`)                                                                                                                                                                       |
+| `list_custom_securities`            | List the user's custom investments (securities they defined themselves, which search_securities does not return)                                                                                                                                                           |
 | `list_portfolio_transfers`          | Cash movement history of a portfolio: account↔portfolio transfers, direct deposits/withdrawals, linked bank transactions, and currency exchanges                                                                                                                           |
 | `restore_portfolio`                 | Restore a portfolio that was deleted without force, with its holdings, transactions and cash balances (`finance:write`)                                                                                                                                                    |
 | `search_securities`                 | Search for securities (stocks, ETFs, crypto, etc.) by ticker symbol or company name                                                                                                                                                                                        |
+| `set_custom_security_prices`        | Upload prices of a custom investment, one per day, for one day or a whole history (`finance:write`)                                                                                                                                                                        |
 | `set_portfolio_transfer_adjustment` | Flag a portfolio transfer as an adjustment, or clear the flag (`finance:write`)                                                                                                                                                                                            |
 | `transfer_account_to_portfolio`     | Move cash from a regular account into an investment portfolio (`finance:write`)                                                                                                                                                                                            |
 | `transfer_between_portfolios`       | Move cash from one portfolio to another, in one currency (`finance:write`)                                                                                                                                                                                                 |
@@ -510,6 +513,11 @@ multi-currency data.
   the `securityId` that `create_investment_transaction` needs. A known security is
   added with its `securityId` alone. `delete_holding` removes a holding with no
   quantity left; `force` also deletes its transactions.
+- Something no market lists (a private fund, employer stock) is a custom
+  investment: `create_custom_security` defines it, `create_holding` adds it with the
+  returned `id` as `securityId`, and `set_custom_security_prices` uploads its prices,
+  one per day. It never gets market prices, and each price applies until the next
+  one. `search_securities` does not return it; `list_custom_securities` does.
 - A venture event's cash is a set of bank transactions in the event's currency
   (their sum may differ from `lpNetAmount` by transfer fees): `link_transactions_to_venture_event`
   adds them, `replace_venture_event_links` swaps the whole set, and

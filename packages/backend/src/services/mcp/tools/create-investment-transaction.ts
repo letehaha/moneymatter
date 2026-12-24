@@ -16,7 +16,9 @@ export const createInvestmentTransactionTool = defineTool({
     'Record a new investment transaction (buy, sell, dividend, fee, etc.) in a portfolio. The security must already exist in the portfolio as a holding — call search_securities to resolve a ticker to a securityId, then ensure a holding exists. quantity, price, and fees are decimal strings (e.g. "10.5", "150.00", "0.00"). For a trade settled in another currency add the settlement* fields.',
   input: {
     portfolioId: shape.portfolioId.describe('Portfolio ID (from get_portfolios)'),
-    securityId: shape.securityId.describe('Security ID — resolve via search_securities first'),
+    securityId: shape.securityId.describe(
+      'Security ID — resolve via search_securities first, or list_custom_securities for a custom investment',
+    ),
     category: shape.category.describe('Transaction type: buy, sell, dividend, transfer, tax, fee, cancel, or other'),
     date: shape.date.describe(
       'When the trade occurred. Accepts a date-only value (ISO 8601, e.g. "2024-03-15") or a full datetime (e.g. "2024-03-15T09:30:00.000Z"); date-only is stored at UTC midnight.',

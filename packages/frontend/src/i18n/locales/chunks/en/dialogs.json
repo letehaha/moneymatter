@@ -970,7 +970,9 @@
         "placeholder": "Enter the price of one unit",
         "dateLabel": "Price date",
         "replaceNote": "This date already has a price of {price}. Saving replaces it.",
-        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+        "replaceUnknownNote": "If this date already has a price, it will be replaced.",
+        "aiNote": "Don't want to type prices? {link}",
+        "aiNoteLink": "Connect Claude or ChatGPT"
       },
       "errors": {
         "price": "Enter a price from 0 to 9,999,999,999",

@@ -131,6 +131,13 @@ describe('Custom securities', () => {
     expect(await helpers.updateCustomSecurity({ id, payload: monogram, raw: true })).toMatchObject(logo);
     expect(await helpers.isLogoImageStored({ id: logoImageId! })).toBe(false);
 
+    const uploaded = await helpers.updateCustomSecurity({ id, payload: { logoImage: PNG_1X1_DATA_URL }, raw: true });
+    expect(uploaded).toMatchObject({ logoInitials: null, logoImageId: expect.any(String) });
+    const removed = await helpers.updateCustomSecurity({ id, payload: { logoImage: null }, raw: true });
+    expect(removed.logoImageId).toBeNull();
+    expect(await helpers.isLogoImageStored({ id: uploaded.logoImageId! })).toBe(false);
+    await helpers.updateCustomSecurity({ id, payload: monogram, raw: true });
+
     const portfolio = await helpers.createPortfolio({ payload: { name: 'Private' }, raw: true });
     await helpers.createHolding({ payload: { portfolioId: portfolio.id, securityId: id }, raw: true });
     await helpers.createInvestmentTransaction({
