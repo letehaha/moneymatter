@@ -3,6 +3,7 @@ import { WATCHLIST_LIMITS, type RecordId, type WatchlistItemModel, type Watchlis
 import {
   buildLayoutPayload,
   distanceToTargetPercent,
+  formatPercentPoints,
   isPriceInputInvalid,
   layoutStateFrom,
   rangePositionPercent,
@@ -133,5 +134,23 @@ describe('isPriceInputInvalid', () => {
     expect(isPriceInputInvalid({ value: WATCHLIST_LIMITS.priceBelow - 1 })).toBe(false);
     expect(isPriceInputInvalid({ value: WATCHLIST_LIMITS.priceBelow })).toBe(true);
     expect(priceInputToDecimal({ value: WATCHLIST_LIMITS.priceBelow })).toBeNull();
+  });
+});
+
+describe('formatPercentPoints', () => {
+  it('formats percent points with two decimals, and takes number format options', () => {
+    expect(formatPercentPoints({ value: 1.2, options: { locale: 'en-US' } })).toBe('1.20%');
+    expect(formatPercentPoints({ value: 1.234, options: { locale: 'en-US', signDisplay: 'exceptZero' } })).toBe(
+      '+1.23%',
+    );
+    expect(formatPercentPoints({ value: -0.5, options: { locale: 'en-US', signDisplay: 'exceptZero' } })).toBe(
+      '-0.50%',
+    );
+    expect(
+      formatPercentPoints({
+        value: 4.26,
+        options: { locale: 'en-US', minimumFractionDigits: 1, maximumFractionDigits: 1 },
+      }),
+    ).toBe('4.3%');
   });
 });

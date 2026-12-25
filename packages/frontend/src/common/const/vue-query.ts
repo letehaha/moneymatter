@@ -235,6 +235,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   portfolioValueHistory: [securityPriceChange, 'portfolio-value-history'] as const,
   portfolioAnalytics: [securityPriceChange, 'portfolio-analytics'] as const,
   portfolioWatchlist: [securityPriceChange, 'portfolio-watchlist'] as const,
+  trackedSecurities: [securityPriceChange, 'tracked-securities'] as const,
   portfolioBalances: [securityPriceChange, 'portfolio-balances'] as const,
   transactionPortfolioLink: [transactionChange, 'transaction-portfolio-link'] as const,
 

@@ -371,6 +371,9 @@
       "tooManySections": "Список спостереження може мати не більше {{max}} розділів",
       "tooManyAlerts": "Цінний папір у списку спостереження може мати не більше {{max}} сповіщень"
     },
+    "trackedSecurities": {
+      "tooMany": "Максимум відстежуваних цінних паперів: {{max}}."
+    },
     "watchlistAlert": {
       "closeAbove": "{{symbol}} закрився вище {{price}} {{currency}}",
       "closeBelow": "{{symbol}} закрився нижче {{price}} {{currency}}",

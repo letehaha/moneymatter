@@ -1511,9 +1511,13 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       }
     }, 30000);
 
-    it('round-trips the watchlist with its sections, items, alerts and watch-only securities', async () => {
+    it('round-trips the watchlist with its sections, items, alerts and watch-only securities, and tracked securities', async () => {
       const portfolio = await helpers.createPortfolio({ payload: { name: 'Watching' }, raw: true });
-      const [security] = await helpers.seedSecurities([{ symbol: 'WTCH', name: 'Watched Corp' }]);
+      const [security, tracked] = await helpers.seedSecurities([
+        { symbol: 'WTCH', name: 'Watched Corp' },
+        { symbol: 'TRKD', name: 'Tracked Corp' },
+      ]);
+      await helpers.trackSecurity({ payload: { securityId: tracked!.id }, raw: true });
       const section = await helpers.createWatchlistSection({ portfolioId: portfolio.id, name: 'Ideas', raw: true });
       const item = await helpers.createWatchlistItem({
         portfolioId: portfolio.id,
@@ -1527,13 +1531,15 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
         raw: true,
       });
       const before = await helpers.getWatchlist({ portfolioId: portfolio.id, raw: true });
+      const trackedBefore = await helpers.getTrackedSecurities({ raw: true });
+      expect(trackedBefore.map((row) => row.security.id)).toEqual([tracked!.id]);
 
       const first = await exportArchive();
       const firstArchive = helpers.parseBackupArchive({ buffer: first.buffer });
       const references = JSON.parse(firstArchive.files.get('reference/securities.json')!.toString('utf8')) as {
         id: string;
       }[];
-      expect(references.map((row) => row.id)).toContain(security!.id);
+      expect(references.map((row) => row.id)).toEqual(expect.arrayContaining([security!.id, tracked!.id]));
 
       const restore = await helpers.restoreBackup({ fileContent: first.base64 });
       expect(restore.statusCode).toBe(200);
@@ -1542,9 +1548,10 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect(foreignReferenceWarnings(status)).toEqual([]);
 
       expect(await helpers.getWatchlist({ portfolioId: portfolio.id, raw: true })).toEqual(before);
+      expect(await helpers.getTrackedSecurities({ raw: true })).toEqual(trackedBefore);
 
       const secondArchive = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
-      for (const name of ['watchlist-sections', 'watchlist-items', 'watchlist-alerts']) {
+      for (const name of ['watchlist-sections', 'watchlist-items', 'watchlist-alerts', 'tracked-securities']) {
         expect({ name, rows: helpers.canonicalBackupRows({ rows: secondArchive.readData({ name }) }) }).toEqual({
           name,
           rows: helpers.canonicalBackupRows({ rows: firstArchive.readData({ name }) }),

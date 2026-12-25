@@ -121,6 +121,8 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   'POST /api/v1/investments/portfolios/:id/watchlist/items/:itemId/alerts',
   'PATCH /api/v1/investments/portfolios/:id/watchlist/items/:itemId/alerts/:alertId',
   'DELETE /api/v1/investments/portfolios/:id/watchlist/items/:itemId/alerts/:alertId',
+  'POST /api/v1/investments/tracked-securities',
+  'DELETE /api/v1/investments/tracked-securities/:securityId',
 
   // Attachments are files on a transaction; they touch no amounts.
   'DELETE /api/v1/attachments/:id',

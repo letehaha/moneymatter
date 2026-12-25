@@ -46,6 +46,7 @@ const EXPECTED_GUARDED_COLUMNS: Record<string, string[]> = {
   'subscription-transactions': ['subscriptionId', 'transactionId'],
   subscriptions: ['accountId', 'categoryId', 'payeeId'],
   'tag-reminders': ['tagId'],
+  'tracked-securities': ['securityId'],
   'tracker-categories': ['categoryId', 'trackerId'],
   'tracker-line-categories': ['categoryId', 'lineId'],
   'tracker-lines': ['trackerId'],

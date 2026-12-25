@@ -47,6 +47,11 @@ import bulkUploadPricesController from '@controllers/investments/securities/bulk
 import getAllSecurities from '@controllers/investments/securities/get-all.controller';
 import getPriceUploadInfoController from '@controllers/investments/securities/get-price-upload-info.controller';
 import searchSecuritiesController from '@controllers/investments/securities/search.controller';
+import {
+  listTrackedSecuritiesController,
+  trackSecurityController,
+  untrackSecurityController,
+} from '@controllers/investments/tracked-securities.controller';
 import createInvestmentTransactionController from '@controllers/investments/transactions/create-tx.controller';
 import deleteInvestmentTransactionController from '@controllers/investments/transactions/delete-tx.controller';
 import getTransactionsController from '@controllers/investments/transactions/get-transactions.controller';
@@ -110,6 +115,10 @@ router.delete('/portfolios/:id/watchlist/items/:itemId', watchlistGate, deleteWa
 router.post('/portfolios/:id/watchlist/items/:itemId/alerts', watchlistGate, createWatchlistAlertController);
 router.patch('/portfolios/:id/watchlist/items/:itemId/alerts/:alertId', watchlistGate, updateWatchlistAlertController);
 router.delete('/portfolios/:id/watchlist/items/:itemId/alerts/:alertId', watchlistGate, deleteWatchlistAlertController);
+
+router.get('/tracked-securities', watchlistGate, listTrackedSecuritiesController);
+router.post('/tracked-securities', watchlistGate, trackSecurityController);
+router.delete('/tracked-securities/:securityId', watchlistGate, untrackSecurityController);
 
 // Test-only cash seeding: writes `PortfolioBalances` directly, bypassing the
 // InvestmentTransaction/PortfolioTransfers audit trail. Production cash moves

@@ -39,6 +39,7 @@ import PortfoliosModel from './investments/portfolios.model';
 import SecuritiesModel from './investments/securities.model';
 import SecurityCurrencyCacheModel from './investments/security-currency-cache.model';
 import SecurityPricingModel from './investments/security-pricing.model';
+import TrackedSecuritiesModel from './investments/tracked-securities.model';
 import WatchlistAlertsModel from './investments/watchlist-alerts.model';
 import WatchlistItemsModel from './investments/watchlist-items.model';
 import WatchlistSectionsModel from './investments/watchlist-sections.model';
@@ -157,6 +158,7 @@ const models = [
   WatchlistSectionsModel,
   WatchlistItemsModel,
   WatchlistAlertsModel,
+  TrackedSecuritiesModel,
   PortfolioBalancesModel,
   PortfolioTransfersModel,
   SubscriptionsModel,

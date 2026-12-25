@@ -1,3 +1,4 @@
+import { toLocalNumber } from '@/js/helpers/formatters';
 import {
   WATCHLIST_LIMITS,
   type RecordId,
@@ -70,3 +71,12 @@ export const priceInputToDecimal = ({ value }: { value: string | number | null }
   const parsed = toPriceNumber({ value });
   return parsed === null ? null : toDecimalString({ value: parsed });
 };
+
+/** Percent points as text, two decimals unless `options` says otherwise: `1.2` → `1.20%`. */
+export const formatPercentPoints = ({
+  value,
+  options = {},
+}: {
+  value: number;
+  options?: Parameters<typeof toLocalNumber>[1];
+}) => `${toLocalNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2, ...options })}%`;

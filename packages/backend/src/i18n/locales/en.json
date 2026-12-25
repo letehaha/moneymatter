@@ -365,6 +365,9 @@
       "tooManySections": "A watchlist can have at most {{max}} sections",
       "tooManyAlerts": "A watchlist security can have at most {{max}} alerts"
     },
+    "trackedSecurities": {
+      "tooMany": "You can track up to {{max}} securities."
+    },
     "watchlistAlert": {
       "closeAbove": "{{symbol}} closed above {{price}} {{currency}}",
       "closeBelow": "{{symbol}} closed below {{price}} {{currency}}",

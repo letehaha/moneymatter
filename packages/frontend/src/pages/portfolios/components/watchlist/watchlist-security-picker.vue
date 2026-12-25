@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { searchSecurities } from '@/api/securities';
-import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import ResponsivePopover from '@/components/common/responsive-popover.vue';
 import SecurityLogo from '@/components/common/security-logo.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
@@ -8,15 +6,12 @@ import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { controlMinHeight } from '@/components/lib/ui/control-size';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import { useSecuritySearch } from '@/composable/use-security-search';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { cn } from '@/lib/utils';
 import type { SecuritySearchResultFormatted } from '@bt/shared/types/investments';
 import { ChevronDownIcon, SearchIcon } from '@lucide/vue';
-import { useQuery } from '@tanstack/vue-query';
-import { refDebounced } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
-
-const SEARCH_DEBOUNCE_MS = 300;
+import { ref, watch } from 'vue';
 
 const props = defineProps<{ portfolioId: string }>();
 const selected = defineModel<SecuritySearchResultFormatted | null>({ required: true });
@@ -24,25 +19,16 @@ const selected = defineModel<SecuritySearchResultFormatted | null>({ required: t
 const isMobile = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
 
 const isOpen = ref(false);
-const searchTerm = ref('');
-const debouncedTerm = refDebounced(
-  computed(() => searchTerm.value.trim()),
-  SEARCH_DEBOUNCE_MS,
-);
+const {
+  searchTerm,
+  results,
+  error: searchError,
+  isSearching,
+} = useSecuritySearch({ isOpen, portfolioId: () => props.portfolioId });
 
 watch(isOpen, (open) => {
   if (open) searchTerm.value = '';
 });
-
-const searchQuery = useQuery({
-  queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.securitySearch, debouncedTerm.value, props.portfolioId] as const),
-  queryFn: () => searchSecurities({ query: debouncedTerm.value, portfolioId: props.portfolioId }),
-  enabled: () => isOpen.value && debouncedTerm.value.length >= 1,
-});
-const results = computed(() => searchQuery.data.value ?? []);
-const isSearching = computed(
-  () => !!searchTerm.value.trim() && (searchTerm.value.trim() !== debouncedTerm.value || searchQuery.isFetching.value),
-);
 
 const pick = (result: SecuritySearchResultFormatted) => {
   selected.value = result;
@@ -117,7 +103,7 @@ const pick = (result: SecuritySearchResultFormatted) => {
             </div>
           </ScrollArea>
           <div
-            v-else-if="searchQuery.error.value"
+            v-else-if="searchError"
             class="text-destructive-text flex h-full items-center justify-center p-4 text-center text-sm"
           >
             {{ $t('dialogs.addSymbols.searchError') }}

@@ -19,6 +19,7 @@ import SpendingPaceSkeleton from './skeletons/spending-pace-skeleton.vue';
 import SubscriptionsOverviewSkeleton from './skeletons/subscriptions-overview-skeleton.vue';
 import TagAnalysisSkeleton from './skeletons/tag-analysis-skeleton.vue';
 import TaxesSkeleton from './skeletons/taxes-skeleton.vue';
+import TrackedSecuritiesSkeleton from './skeletons/tracked-securities-skeleton.vue';
 import TrackersSkeleton from './skeletons/trackers-skeleton.vue';
 
 interface WidgetConfigOption {
@@ -231,6 +232,16 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       Promise.all([import('@/components/widgets/goals-widget/index.vue'), ensureChunkLoaded('pages/goals')]).then(
         ([component]) => component,
       ),
+    needsPeriod: false,
+  },
+  'tracked-securities': {
+    id: 'tracked-securities',
+    skeleton: TrackedSecuritiesSkeleton,
+    name: 'dashboard.widgets.registry.trackedSecurities.name',
+    description: 'dashboard.widgets.registry.trackedSecurities.description',
+    defaultW: 4,
+    defaultH: 6,
+    component: () => import('@/components/widgets/tracked-securities-widget/index.vue'),
     needsPeriod: false,
   },
   [FIRE_WIDGET_ID]: {
