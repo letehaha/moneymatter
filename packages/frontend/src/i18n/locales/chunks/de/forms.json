@@ -414,7 +414,7 @@
       "searchPlaceholder": "Suchen...",
       "sharedOwnerNotice": "Kategorien von {owner} werden angezeigt",
       "unlistedNotice": "Suche nach einer beliebigen Kategorie",
-      "archivedGroup": "Archived",
+      "archivedGroup": "Archiviert",
       "sharedOwnerNoticeTooltip": "Transaktionen auf einem geteilten Konto verwenden immer die Kategorien des Eigentümers. Alles, was du hier speicherst, wird unter dem Satz von {owner} abgelegt, damit ihr beide einheitliche Summen seht.",
       "sharedOwnerCategoriesLoadError": "Kategorien für das geteilte Konto konnten nicht geladen werden. Bitte versuche es erneut."
     },
@@ -448,7 +448,7 @@
       "excludingMany": "{n} Kategorien ausgeschlossen"
     },
     "accountMultiSelect": {
-      "title": "Accounts",
+      "title": "Konten",
       "ungrouped": "Nicht gruppiert"
     },
     "tagSelect": {

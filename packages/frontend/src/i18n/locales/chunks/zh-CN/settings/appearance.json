@@ -66,12 +66,8 @@
       },
       "sidebar": {
         "title": "侧边栏部分",
-        "description": "选择在侧边栏中显示哪些部分。",
-        "alwaysVisibleTooltip": "该部分总是可见。"
-      },
-      "sidebarNav": {
-        "title": "侧边栏导航",
-        "description": "选择在侧边栏导航账户下面显示的页面。"
+        "manageAction": "Customize",
+        "manageDescription": "Reorder pages and choose what the sidebar shows."
       },
       "header": {
         "title": "标题列",

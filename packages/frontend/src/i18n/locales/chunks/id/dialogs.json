@@ -83,6 +83,7 @@
       "detailsTitle": "Detail Transaksi",
       "title": "Kelola transaksi",
       "description": "Buat atau sunting transaksi",
+      "oppositeLegLoadError": "Couldn't load the other side of this transfer. Try again.",
       "linkSection": {
         "linkButton": "Tautkan transaksi yang ada",
         "title": "Tautkan transaksi yang ada",
@@ -202,6 +203,14 @@
         "portfolioCashAlreadyReflectedHint": "Mencatat transfer untuk riwayat kontribusi tanpa menambahkan kas ke portofolio. Gunakan ini untuk transaksi lama saat portofolio disiapkan dengan saldo yang berlaku saat ini.",
         "selectPortfolioPlaceholder": "Pilih portofolio",
         "noPortfoliosExist": "Tidak ada portofolio",
+        "sides": {
+          "split": "Set for each side",
+          "merge": "Same for both sides",
+          "attachmentsDiffer": "Each side has different files. Make the files match to combine them.",
+          "bankPaymentType": "The bank sets this side's payment type, so the sides can't be combined.",
+          "splitFieldAriaLabel": "{field}: set for each side",
+          "excludeFromStatsAriaLabel": "Exclude from stats: {account}"
+        },
         "validation": {
           "required": "Bidang ini wajib diisi",
           "minValue": "Jumlah harus lebih besar dari nol",
@@ -214,6 +223,7 @@
         },
         "attachments": {
           "label": "Attachments",
+          "sideTitle": "Attachments for {account}",
           "loading": "Loading attachments…",
           "listLoadFailed": "Couldn't load attachments. Close and reopen this dialog to try again.",
           "hint": "Up to {max} files, {size} each. JPEG, PNG, WebP or PDF.",
@@ -526,7 +536,6 @@
         "removeLabel": "Remove loan payment",
         "removedText": "Removed. Saving makes this a plain expense again.",
         "undo": "Undo",
-        "loadLegError": "Couldn't open this loan payment. Try again.",
         "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
         "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
         "loanPlaceholder": "Select a loan",
@@ -961,7 +970,9 @@
         "placeholder": "Enter the price of one unit",
         "dateLabel": "Price date",
         "replaceNote": "This date already has a price of {price}. Saving replaces it.",
-        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+        "replaceUnknownNote": "If this date already has a price, it will be replaced.",
+        "aiNote": "Don't want to type prices? {link}",
+        "aiNoteLink": "Connect Claude or ChatGPT"
       },
       "errors": {
         "price": "Enter a price from 0 to 9,999,999,999",

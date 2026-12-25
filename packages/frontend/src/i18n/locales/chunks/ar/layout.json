@@ -35,13 +35,19 @@
     "expand": "توسيع الشريط الجانبي",
     "hideAmounts": "Hide amounts",
     "resize": "Resize sidebar",
+    "manage": {
+      "title": "Customize sidebar",
+      "description": "Drag pages to reorder them or to move them in and out of groups.",
+      "menu": "Menu",
+      "accountSections": "Account list",
+      "emptyGroup": "Drop pages here",
+      "reset": "Reset to default",
+      "saved": "Sidebar saved",
+      "loadFailed": "Couldn't load the sidebar editor. Try again.",
+      "expandGroup": "Expand {group}",
+      "collapseGroup": "Collapse {group}"
+    },
     "settings": {
-      "title": "الإعدادات",
-      "sections": {
-        "label": "الأقسام الجانبية",
-        "description": "اختر الأقسام التي تظهر في الشريط الجانبي.",
-        "alwaysVisibleTooltip": "هذا القسم مرئي دائما."
-      },
       "hideZeroBalances": {
         "label": "إخفاء الأرصدة الصفرية",
         "description": "إخفاء الحسابات والمجموعات برصيد صفري"

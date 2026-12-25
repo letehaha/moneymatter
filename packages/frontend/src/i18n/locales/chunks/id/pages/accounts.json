@@ -32,6 +32,8 @@
     "noBanksConnected": "Belum ada bank yang terhubung — hubungkan satu untuk menyinkronkan saldo secara otomatis.",
     "reconnect": "Hubungkan Kembali",
     "manageConnection": "Kelola koneksi",
+    "managedBadge": "Managed",
+    "managedHint": "Connected through MoneyMatter, without a provider account of your own",
     "accountsCount": "{count} akun | {count} akun",
     "inGroupSubtitle": "di {name}",
     "sort": {
@@ -49,7 +51,8 @@
     "status": {
       "active": "Aktif",
       "expiringSoon": "Segera Kedaluwarsa",
-      "expired": "Kedaluwarsa"
+      "expired": "Kedaluwarsa",
+      "stopped": "Not syncing"
     }
   }
 }

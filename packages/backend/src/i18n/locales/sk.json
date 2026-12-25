@@ -84,6 +84,9 @@
     "unmatchNotAllowed": "Spárovanie možno zrušiť len pri transakcii zlúčenej s transakciou z banky.",
     "unmatchSyncRunning": "Tento účet sa synchronizuje s bankou. Skúste to znova po dokončení synchronizácie.",
     "oppositeLegOnBankAccount": "Druhá strana tohto prevodu je na účte prepojenom s bankou, preto tu táto zmena nie je povolená.",
+    "oppositeLegNotAllowed": "Podrobnosti druhej strany je možné nastaviť len pri prevode medzi dvoma účtami.",
+    "oppositeLegExclusionNotAllowed": "Vylúčiť druhú stranu prevodu zo štatistík môže len vlastník druhého účtu.",
+    "categoryRequired": "Táto transakcia musí mať kategóriu.",
     "bothRefundFieldsNotAllowed": "Nemožno použiť súčasne „refundedByTxIds\" aj „refundsTargets\". Vyberte jedno z nich, prosím.",
     "oppositeTransactionNotFound": "Opačnú transakciu na aktualizáciu sa nepodarilo nájsť",
     "transactionIdNotExist": "Transakcia so zadaným id neexistuje!",
@@ -105,7 +108,7 @@
     "linkValuationNotAllowed": "Ocenenie sa nedá prepojiť ako prevod.",
     "valuationReadonlyFields": "Sumu, typ, účet, dátum a plánovaný stav ocenenia nie je možné zmeniť. Namiesto toho nastavte hodnotu k jeho dátumu znova.",
     "invalidTagIds": "Jedno alebo viac ID značiek je neplatných, alebo nepatrí tomuto používateľovi",
-    "cannotEditPortfolioLinkedTransaction": "Transakciu prepojenú s portfóliom nemožno upraviť. Najprv ju odpojte.",
+    "cannotEditPortfolioLinkedTransaction": "Sumu, dátum, typ a účet transakcie prepojenej s investíciou nie je možné zmeniť. Najprv zrušte prepojenie.",
     "refFieldsRequiredForTransferToPortfolio": "Pri prevodoch do portfólia musia byť nastavené referenčná mena a referenčná suma.",
     "vehicleAccountReadonly": "Tento účet sleduje vozidlo. Jeho hodnotu možno zmeniť len na stránke vozidla.",
     "assetAccountReadonly": "Majetok neprijíma príjmy, výdavky ani prevody. Jeho hodnota sa mení len cez Nastaviť hodnotu.",
@@ -504,7 +507,18 @@
       "invalidCredentialsFormat": "Neplatný formát prístupových údajov Synci: vyžaduje sa API token.",
       "rateLimited": "Dosiahli ste limit požiadaviek Synci. Skúste to znova o minútu, prosím.",
       "accountNoExternalId": "Tento účet Synci nemá externé ID a nedá sa synchronizovať.",
-      "accountNotFound": "Účet Synci sa nenašiel. Skontrolujte, či v Synci stále existuje a či k nemu má váš API token prístup."
+      "accountNotFound": "Účet Synci sa nenašiel. Skontrolujte, či v Synci stále existuje a či k nemu má váš API token prístup.",
+      "managedUnavailable": "Synchronizácia s bankou momentálne nie je dostupná. Skúste to znova neskôr.",
+      "managedEmailConflict": "Synchronizáciu s bankou sa pre váš účet nepodarilo nastaviť. Kontaktujte podporu.",
+      "managedPlanEnded": "Váš plán nezahŕňa synchronizáciu s bankou. Ak ju chcete používať, prejdite na Premium.",
+      "managedTrialRemoved": {
+        "title": "Skúšobné obdobie synchronizácie s bankou sa skončilo",
+        "message": "Bankové prepojenie sme odstránili. Vaše účty a transakcie tu zostali a transakcie môžete naďalej pridávať manuálne. Ak chcete banku znova prepojiť, prejdite na Premium."
+      },
+      "managedReconnect": "Túto synchronizáciu s bankou je potrebné znova nastaviť. Otvorte ju a znova prepojte svoje banky.",
+      "managedCleanupFailed": "Vaše bankové prepojenia sa nepodarilo odstrániť, preto sa nič nezmazalo. Skúste to znova o niekoľko minút.",
+      "managedConnectionName": "Synchronizácia s bankou",
+      "managedAccountNotShared": "Tento účet už nie je zdieľaný s MoneyMatter. Ak ho chcete znova zdieľať, otvorte bankové prepojenie a vyberte „Pridať alebo spravovať banky“, prípadne zrušte prepojenie účtu."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Neplatný formát prístupových údajov pre Walutomat. API kľúč aj súkromný kľúč sú povinné.",
@@ -1080,6 +1094,11 @@
     "coveredByLifetime": "Váš doživotný plán už obsahuje všetko, čo je v tomto darčeku. Kód môžete odovzdať niekomu inému.",
     "cancelAppStoreFirst": "Vaše predplatné sa obnovuje cez App Store. Vypnite automatické obnovovanie v nastaveniach Apple ID a potom uplatnite darček. Začne platiť po skončení vášho zaplateného obdobia.",
     "checkoutBlocked": "Máte darčekové predplatné do {{date}}. Predplatiť si môžete po jeho skončení."
+  },
+  "billing": {
+    "premiumUnavailable": "Premium momentálne nie je možné kúpiť.",
+    "higherPlanActive": "Máte plán {{plan}}, ktorý sa stále obnovuje. Najprv zrušte plán {{plan}} a potom to skúste znova.",
+    "bankTrialUnavailable": "Skúšobné obdobie synchronizácie s bankou nie je pre váš účet dostupné."
   },
   "sharing": {
     "permissions": {

@@ -56,11 +56,11 @@
   "categories": {
     "notFound": "Kategorie mit der angegebenen ID existiert nicht.",
     "systemCannotBeMoved": "Systemkategorien können nicht verschoben werden.",
-    "systemCannotBeArchived": "System categories can't be archived.",
+    "systemCannotBeArchived": "Systemkategorien können nicht archiviert werden.",
     "parentNotFound": "Kategorie mit dieser parentId existiert nicht.",
     "systemParentForbidden": "Systemkategorien können nicht als übergeordnete Kategorie verwendet werden.",
     "defaultCannotBeDeleted": "Diese Kategorie enthält nicht kategorisierte Transaktionen und kann nicht gelöscht werden.",
-    "defaultCannotBeArchived": "The default category can't be archived or be under an archived category. Choose another default category.",
+    "defaultCannotBeArchived": "Die Standardkategorie kann nicht archiviert werden und nicht unter einer archivierten Kategorie liegen. Wähle eine andere Standardkategorie.",
     "ownParent": "Eine Kategorie kann nicht ihre eigene übergeordnete Kategorie sein.",
     "underOwnSubcategory": "Eine Kategorie kann nicht unter ihre eigene Unterkategorie verschoben werden.",
     "nestingTooDeep": "Kategorien können nicht tiefer als {{max}} Ebenen verschachtelt werden."
@@ -84,6 +84,9 @@
     "unmatchNotAllowed": "Nur eine Buchung, die mit einer Buchung deiner Bank zusammengeführt wurde, kann wieder getrennt werden.",
     "unmatchSyncRunning": "Dieses Konto wird gerade mit deiner Bank synchronisiert. Versuche es erneut, wenn die Synchronisierung abgeschlossen ist.",
     "oppositeLegOnBankAccount": "Die Gegenseite dieser Umbuchung wurde von deiner Bank synchronisiert, daher ist diese Änderung dort nicht zulässig.",
+    "oppositeLegNotAllowed": "Details for the other side can only be set on a transfer between two accounts.",
+    "oppositeLegExclusionNotAllowed": "Only the owner of the other account can exclude its side from stats.",
+    "categoryRequired": "This transaction needs a category.",
     "bothRefundFieldsNotAllowed": "Du kannst nicht gleichzeitig \"refundedByTxIds\" und \"refundsTargets\" verwenden. Bitte entscheide dich für eines von beiden.",
     "oppositeTransactionNotFound": "Gegenbuchung zum Aktualisieren wurde nicht gefunden",
     "transactionIdNotExist": "Transaktion mit der angegebenen ID existiert nicht!",
@@ -372,11 +375,11 @@
       "digestSubject": "{{count}} Watchlist-Benachrichtigungen ausgelöst"
     },
     "customSecurity": {
-      "symbolTaken": "You already have a custom investment with the ticker {{symbol}}.",
-      "tooMany": "You can have at most {{max}} custom investments.",
-      "inUse": "This investment is used in: {{portfolios}}. Remove it from these portfolios first, including the ones in the trash.",
-      "priceNotFound": "There is no price for this date.",
-      "importCurrencyMismatch": "This custom investment is in {{securityCurrency}}, but the imported trades are in {{holdingCurrency}}."
+      "symbolTaken": "Du hast bereits ein eigenes Investment mit dem Ticker {{symbol}}.",
+      "tooMany": "Du kannst maximal {{max}} eigene Investments anlegen.",
+      "inUse": "Dieses Investment wird verwendet in: {{portfolios}}. Entferne es zuerst aus diesen Portfolios – einschließlich derer im Papierkorb.",
+      "priceNotFound": "Für dieses Datum liegt kein Kurs vor.",
+      "importCurrencyMismatch": "Dieses eigene Investment läuft in {{securityCurrency}}, aber die importierten Trades sind in {{holdingCurrency}}."
     }
   },
   "landingFaq": {
@@ -504,7 +507,18 @@
       "invalidCredentialsFormat": "Ungültiges Format der Synci-Zugangsdaten: Ein API-Token ist erforderlich.",
       "rateLimited": "Rate-Limit von Synci erreicht. Bitte versuche es in einer Minute erneut.",
       "accountNoExternalId": "Dieses Synci-Konto hat keine externe ID und kann nicht synchronisiert werden.",
-      "accountNotFound": "Synci-Konto nicht gefunden. Prüfe, ob es in Synci noch existiert und dein API-Token Zugriff darauf hat."
+      "accountNotFound": "Synci-Konto nicht gefunden. Prüfe, ob es in Synci noch existiert und dein API-Token Zugriff darauf hat.",
+      "managedUnavailable": "Bank sync isn't available right now. Try again later.",
+      "managedEmailConflict": "We couldn't set up bank sync for your account. Contact support.",
+      "managedPlanEnded": "Your plan doesn't include bank sync. Upgrade to Premium to use it.",
+      "managedTrialRemoved": {
+        "title": "Your bank sync trial has ended",
+        "message": "We removed the bank connection. Your accounts and transactions are still here, and you can keep adding transactions yourself. Upgrade to Premium to connect your bank again."
+      },
+      "managedReconnect": "This bank sync needs to be set up again. Open it and reconnect your banks.",
+      "managedCleanupFailed": "We couldn't remove your bank connections, so nothing was deleted. Try again in a few minutes.",
+      "managedConnectionName": "Bank sync",
+      "managedAccountNotShared": "This account is no longer shared with MoneyMatter. Open the bank connection and choose \"Add or manage banks\" to share it again, or unlink the account."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Ungültiges Format der Walutomat-Zugangsdaten. API-Schlüssel und privater Schlüssel sind erforderlich.",
@@ -1081,6 +1095,11 @@
     "cancelAppStoreFirst": "Dein Abo verlängert sich über den App Store. Deaktiviere die automatische Verlängerung in deinen Apple-ID-Einstellungen und löse dann das Geschenk ein. Es startet, wenn dein bezahlter Zeitraum endet.",
     "checkoutBlocked": "Du hast bis zum {{date}} ein Geschenk-Abo. Du kannst ein Abo abschließen, sobald es endet."
   },
+  "billing": {
+    "premiumUnavailable": "Premium isn't available to buy right now.",
+    "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again.",
+    "bankTrialUnavailable": "The bank sync trial isn't available on your account."
+  },
   "sharing": {
     "permissions": {
       "read": "Nur anzeigen",
@@ -1095,7 +1114,7 @@
     "alreadyCompleted": "Die Einrichtung wurde bereits abgeschlossen."
   },
   "calendar": {
-    "accountNotSupported": "Archived, loan, vehicle and asset accounts are not supported in the balance forecast"
+    "accountNotSupported": "Archivierte Konten, Kredit-, Fahrzeug- und Vermögenskonten werden in der Saldenprognose nicht unterstützt"
   },
   "emails": {
     "footer": {

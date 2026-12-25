@@ -1,160 +1,160 @@
 {
   "calendar": {
-    "title": "Calendar",
+    "title": "Kalender",
     "nav": {
-      "previousMonth": "Previous month",
-      "nextMonth": "Next month",
-      "previousWeek": "Previous week",
-      "nextWeek": "Next week",
-      "today": "Today"
+      "previousMonth": "Vorheriger Monat",
+      "nextMonth": "Nächster Monat",
+      "previousWeek": "Vorherige Woche",
+      "nextWeek": "Nächste Woche",
+      "today": "Heute"
     },
     "scope": {
-      "allAccounts": "All accounts",
-      "accounts": "{count} account | {count} accounts"
+      "allAccounts": "Heute",
+      "accounts": "{count} Konto | {count} Konten"
     },
     "attention": {
-      "trigger": "{count} needs attention | {count} need attention",
-      "lowBalanceTitle": "Low balance",
-      "lowBalance": "{account} may go below 0 on {date} · after {name} {amount}"
+      "trigger": "{count} erfordert Aufmerksamkeit | {count} erfordern Aufmerksamkeit",
+      "lowBalanceTitle": "Niedriger Kontostand",
+      "lowBalance": "{account} könnte am {date} unter 0 fallen · nach {name} {amount}"
     },
     "groups": {
-      "overdue": "Overdue"
+      "overdue": "Überfällig"
     },
     "item": {
-      "overdueSince": "Overdue since {date}",
-      "transferTargetPayment": "{name} payment",
-      "transferTargetIncome": "From {name}"
+      "overdueSince": "Überfällig seit {date}",
+      "transferTargetPayment": "{name}-Zahlung",
+      "transferTargetIncome": "Von {name}"
     },
     "grid": {
-      "more": "+{count} more",
-      "itemsCount": "No items | {count} item | {count} items",
-      "trackersCount": "{count} tracker | {count} trackers",
-      "hasOverdue": "Overdue",
-      "showWeek": "Show week",
-      "showMonth": "Show month",
-      "balance": "Balance",
-      "expectedBalance": "Expected balance"
+      "more": "+{count} weitere",
+      "itemsCount": "Keine Einträge | {count} Eintrag | {count} Einträge",
+      "trackersCount": "{count} Tracker | {count} Tracker",
+      "hasOverdue": "Überfällig",
+      "showWeek": "Woche anzeigen",
+      "showMonth": "Monat anzeigen",
+      "balance": "Saldo",
+      "expectedBalance": "Erwarteter Saldo"
     },
     "summary": {
-      "income": "In",
-      "expense": "Out",
-      "toCome": "To come",
-      "net": "Net so far",
-      "planned": "Still planned",
-      "monthEnd": "Balance at month end"
+      "income": "Ein",
+      "expense": "Aus",
+      "toCome": "Noch offen",
+      "net": "Netto bisher",
+      "planned": "Noch geplant",
+      "monthEnd": "Saldo zum Monatsende"
     },
     "feed": {
-      "loadMore": "Show later days",
-      "loadEarlier": "Show earlier days",
-      "loadEarlierError": "Earlier days couldn't load"
+      "loadMore": "Spätere Tage anzeigen",
+      "loadEarlier": "Frühere Tage anzeigen",
+      "loadEarlierError": "Frühere Tage konnten nicht geladen werden"
     },
     "panel": {
-      "today": "Today",
-      "inDays": "in {count} day | in {count} days",
-      "daysAgo": "{count} day ago | {count} days ago",
-      "balanceAtEndOfDay": "Balance at end of day · {scope}",
-      "expectedBalance": "Expected balance after this day · {scope}",
-      "dayTotal": "Day total",
-      "empty": "Nothing on this day",
-      "addTransaction": "Add transaction on this day",
-      "toggle": "Day details",
-      "open": "Open day details",
-      "collapse": "Collapse day details",
-      "resize": "Resize day details"
+      "today": "Heute",
+      "inDays": "in {count} Tag | in {count} Tagen",
+      "daysAgo": "vor {count} Tag | vor {count} Tagen",
+      "balanceAtEndOfDay": "Saldo am Tagesende · {scope}",
+      "expectedBalance": "Erwarteter Saldo nach diesem Tag · {scope}",
+      "dayTotal": "Tagessumme",
+      "empty": "Nichts an diesem Tag",
+      "addTransaction": "Transaktion an diesem Tag hinzufügen",
+      "toggle": "Tagesdetails",
+      "open": "Tagesdetails öffnen",
+      "collapse": "Tagesdetails einklappen",
+      "resize": "Tagesdetails anpassen"
     },
     "actions": {
-      "markPaid": "Mark as paid",
-      "skip": "Skip",
-      "link": "Link transaction",
-      "openDetails": "Open details",
-      "openRecurring": "Open recurring payment"
+      "markPaid": "Als bezahlt markieren",
+      "skip": "Überspringen",
+      "link": "Transaktion verknüpfen",
+      "openDetails": "Details öffnen",
+      "openRecurring": "Wiederkehrende Zahlung öffnen"
     },
     "confirm": {
       "markPaid": {
-        "title": "Mark as paid?",
-        "description": "{name} ({amount}) becomes a regular transaction.",
-        "dateChange": "Its date changes to today.",
-        "balanceChange": "The account balance updates."
+        "title": "Als bezahlt markieren?",
+        "description": "{name} ({amount}) wird zu einer regulären Transaktion.",
+        "dateChange": "Das Datum wird auf heute geändert.",
+        "balanceChange": "Der Kontostand wird aktualisiert."
       },
       "skip": {
-        "title": "Skip this payment?",
-        "description": "{name}, due {date}, is marked as skipped. No transaction is recorded, and later payments stay on schedule.",
-        "installment": "It counts as one of the plan's payments. If it's the last one, the plan ends.",
-        "undo": "To undo this, open the recurring payment and revert it there.",
-        "action": "Skip payment"
+        "title": "Diese Zahlung überspringen?",
+        "description": "{name} (fällig am {date}) wird als übersprungen markiert. Es wird keine Transaktion erfasst, spätere Zahlungen bleiben im Zeitplan.",
+        "installment": "Zählt als eine der Planzahlungen. Ist es die letzte, endet der Plan.",
+        "undo": "Zum Rückgängigmachen die wiederkehrende Zahlung öffnen und dort zurücksetzen.",
+        "action": "Zahlung überspringen"
       },
       "link": {
-        "title": "Link this transaction?",
-        "description": "The {amount} transaction from {transactionDate} is saved as the payment for {name}, due {date}.",
-        "effect": "The payment is marked as paid. No new transaction is created, but this one may get the recurring payment's payee and tags.",
-        "pick": "Choose the transaction that matches {name}, due {date}. You confirm before it's linked."
+        "title": "Diese Transaktion verknüpfen?",
+        "description": "Die Transaktion über {amount} vom {transactionDate} wird als Zahlung für {name} (fällig am {date}) gespeichert.",
+        "effect": "Die Zahlung wird als bezahlt markiert. Es wird keine neue Transaktion angelegt, sie kann aber Empfänger und Tags der wiederkehrenden Zahlung übernehmen.",
+        "pick": "Wähle die passende Transaktion für {name} (fällig am {date}). Du bestätigst vor dem Verknüpfen."
       }
     },
     "notifications": {
-      "periodSkipped": "Payment skipped",
-      "skipFailed": "Couldn't skip the payment",
-      "transactionLinked": "Transaction linked",
-      "linkFailed": "Couldn't link the transaction",
-      "transferLoadFailed": "Couldn't load the other side of this transfer"
+      "periodSkipped": "Zahlung übersprungen",
+      "skipFailed": "Zahlung konnte nicht übersprungen werden",
+      "transactionLinked": "Transaktion verknüpft",
+      "linkFailed": "Transaktion konnte nicht verknüpft werden",
+      "transferLoadFailed": "Gegenseite dieser Umbuchung konnte nicht geladen werden"
     },
     "empty": {
-      "title": "No accounts to show",
-      "description": "The calendar works with your regular cash accounts. Add one to see your spending, upcoming payments and balance forecast.",
-      "action": "Go to accounts"
+      "title": "Keine Konten vorhanden",
+      "description": "Der Kalender nutzt deine regulären Giro-/Barkonten. Füge eines hinzu, um Ausgaben, anstehende Zahlungen und die Saldenprognose zu sehen.",
+      "action": "Zu den Konten"
     },
-    "loadError": "Couldn't load the calendar",
-    "truncatedHint": "Some months have too many transactions to load, so totals and the list may be incomplete.",
-    "excludedAccountsHint": "{count} account left out of the total: no exchange rate | {count} accounts left out of the total: no exchange rate",
-    "secondaryLoadError": "Some upcoming items or warnings couldn't load",
+    "loadError": "Kalender konnte nicht geladen werden",
+    "truncatedHint": "In manchen Monaten sind zu viele Transaktionen vorhanden, daher sind Summen und Liste ggf. unvollständig.",
+    "excludedAccountsHint": "{count} Konto aus der Summe ausgeschlossen: kein Wechselkurs | {count} Konten aus der Summe ausgeschlossen: kein Wechselkurs",
+    "secondaryLoadError": "Einige anstehende Einträge oder Warnungen konnten nicht geladen werden",
     "settings": {
-      "title": "Calendar settings",
-      "money": "Money",
-      "events": "Events",
+      "title": "Kalendereinstellungen",
+      "money": "Finanzen",
+      "events": "Ereignisse",
       "layers": {
         "pastTransactions": {
-          "label": "Past transactions"
+          "label": "Vergangene Transaktionen"
         },
         "recurringPayments": {
-          "label": "Recurring payments"
+          "label": "Wiederkehrende Zahlungen"
         },
         "plannedPayments": {
-          "label": "Planned payments"
+          "label": "Geplante Zahlungen"
         },
         "expectedBalance": {
-          "label": "Expected balance",
-          "hint": "Shown when accounts are picked"
+          "label": "Erwarteter Saldo",
+          "hint": "Wird angezeigt, wenn Konten ausgewählt sind"
         },
         "lowBalanceWarnings": {
-          "label": "Low-balance warnings"
+          "label": "Warnungen bei niedrigem Saldo"
         },
         "goalDeadlines": {
-          "label": "Goal deadlines"
+          "label": "Zielfristen"
         },
         "trackers": {
-          "label": "Trackers",
-          "hint": "Drawn across their date range"
+          "label": "Tracker",
+          "hint": "Über ihren Zeitraum angezeigt"
         },
         "reminders": {
-          "label": "Reminders",
-          "hint": "Weekly, monthly, quarterly and yearly tag reminders"
+          "label": "Erinnerungen",
+          "hint": "Wöchentliche, monatliche, vierteljährliche und jährliche Tag-Erinnerungen"
         }
       },
       "dividends": {
-        "label": "Dividends",
-        "hint": "Coming with dividend tracking",
-        "soon": "Soon"
+        "label": "Dividenden",
+        "hint": "Folgt mit dem Dividenden-Tracking",
+        "soon": "Bald"
       },
-      "savedNote": "Saved to your account, so it applies on every device."
+      "savedNote": "In deinem Konto gespeichert und gilt auf jedem Gerät."
     },
     "events": {
-      "goalDeadline": "Goal deadline",
-      "goalDeadlineProgress": "Goal deadline · {percent}% saved",
+      "goalDeadline": "Zielfrist",
+      "goalDeadlineProgress": "Zielfrist · {percent} % gespart",
       "tracker": "Tracker · {range}",
       "reminder": {
-        "weekly": "Weekly tag reminder",
-        "monthly": "Monthly tag reminder",
-        "quarterly": "Quarterly tag reminder",
-        "yearly": "Yearly tag reminder"
+        "weekly": "Wöchentliche Tag-Erinnerung",
+        "monthly": "Monatliche Tag-Erinnerung",
+        "quarterly": "Vierteljährliche Tag-Erinnerung",
+        "yearly": "Jährliche Tag-Erinnerung"
       }
     }
   }

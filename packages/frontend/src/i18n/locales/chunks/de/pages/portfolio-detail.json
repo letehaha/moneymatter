@@ -168,8 +168,8 @@
       },
       "closedPositions": "Geschlossene Positionen ({count})",
       "stalePrice": "Letzter verfügbarer Kurs. Marktwert und Gewinne können veraltet sein.",
-      "valuedAtCost": "At cost",
-      "valuedAtCostHint": "This security has no price yet, so the holding is valued at what you paid for it.",
+      "valuedAtCost": "Zum Kaufpreis",
+      "valuedAtCostHint": "Für dieses Wertpapier liegt noch kein Kurs vor, daher wird der Bestand mit dem Kaufpreis bewertet.",
       "deleteHolding": {
         "ariaLabel": "Position löschen",
         "title": "Position löschen",
@@ -445,8 +445,8 @@
     "backToPortfolio": "Zurück zum Portfolio",
     "loadError": "Diese Position konnte nicht geladen werden.",
     "manualPrice": {
-      "badge": "Manual price",
-      "manage": "Manage custom investment"
+      "badge": "Manueller Kurs",
+      "manage": "Eigenes Investment verwalten"
     },
     "sections": {
       "transactions": "Transaktionen",

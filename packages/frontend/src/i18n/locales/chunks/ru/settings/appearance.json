@@ -66,12 +66,8 @@
       },
       "sidebar": {
         "title": "Разделы боковой панели",
-        "description": "Выберите разделы, отображаемые на боковой панели.",
-        "alwaysVisibleTooltip": "Этот раздел отображается всегда."
-      },
-      "sidebarNav": {
-        "title": "Sidebar navigation",
-        "description": "Pick which pages appear under Accounts in the sidebar navigation."
+        "manageAction": "Customize",
+        "manageDescription": "Reorder pages and choose what the sidebar shows."
       },
       "header": {
         "title": "Верхняя панель",

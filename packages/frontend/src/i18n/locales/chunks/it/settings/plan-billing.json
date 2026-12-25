@@ -50,7 +50,7 @@
         "lifetime": "{plan} · a vita",
         "lifetimeMeta": "Tutto ciò che è incluso in Plus. Nessun rinnovo, nessuna carta registrata.",
         "lifetimePurchaseMeta": "Nessun rinnovo, nessuna carta registrata.",
-        "earlyAdopterNote": "Grazie per essere arrivati presto. Tutto ciò che Plus include oggi è tuo a vita. Le funzioni aggiunte da qui in poi, e tutto ciò che ha un costo per utente, appartengono ai piani a pagamento. Le vuoi? Sconto del 50% su qualsiasi piano, per sempre, applicato automaticamente al checkout.",
+        "earlyAdopterNote": "Grazie per essere arrivati presto. Tutto ciò che Plus include oggi è tuo a vita. Le funzioni aggiunte da qui in poi, e tutto ciò che ha un costo per utente, appartengono ai piani a pagamento. Le vuoi? Sconto del 50% su Essential e Plus, per sempre, applicato automaticamente al checkout.",
         "seats": "1 posto nel Nucleo Familiare | {count} posti nel Nucleo Familiare",
         "subscription": "{tier} · {cycle}",
         "trial": "{count} giorno rimanente nella prova | {count} giorni rimanenti nella prova",
@@ -103,7 +103,8 @@
         "viaAppStore": "Le modifiche al piano avvengono nell'App Store",
         "billedToday": "Addebito oggi. Annullabile in qualsiasi momento.",
         "earlyAdopter": "Sconto del 50% a vita, applicato al checkout",
-        "afterGift": "Disponibile al termine del regalo il {date}"
+        "afterGift": "Disponibile al termine del regalo il {date}",
+        "webOnly": "Disponibile sul web al termine dell'abbonamento App Store."
       },
       "gift": {
         "title": "Riscatta un codice regalo",
@@ -165,12 +166,13 @@
         "premium": {
           "name": "Premium",
           "tagline": "Sincronizzazione bancaria gestita da noi. Pianificata: aiutaci a darle priorità.",
+          "taglineOnSale": "Sincronizzazione bancaria gestita da noi.",
           "priceTba": "Prezzo da annunciare",
           "priceNote": "Il prezzo verrà definito una volta noti i costi della sincronizzazione bancaria.",
           "features": {
             "everythingInPlus": "Tutto ciò che è incluso in Plus",
-            "builtInBankSync": "Sincronizzazione bancaria integrata nell'app, senza profili di terze parti da configurare",
-            "realtimePrices": "Prezzi dei titoli in tempo reale",
+            "builtInBankSync": "Sincronizzazione bancaria integrata nell'app: 2 banche incluse con conti illimitati, senza profili di terze parti da configurare",
+            "realtimePrices": "Prezzi dei titoli in tempo reale (in arrivo)",
             "higherAiCap": "Funzioni IA con la nostra chiave, limite più alto",
             "seats": "10 posti nel Nucleo Familiare"
           }

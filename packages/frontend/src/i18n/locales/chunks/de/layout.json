@@ -12,7 +12,7 @@
     "analytics": "Analysen",
     "optimizations": "Optimierungen",
     "automations": "Automatisierungen",
-    "calendar": "Calendar",
+    "calendar": "Kalender",
     "accountDetails": "Kontodetails",
     "helpAndDocs": "Hilfe & Dokumentation",
     "community": "Community",
@@ -35,13 +35,19 @@
     "expand": "Seitenleiste aufklappen",
     "hideAmounts": "Beträge ausblenden",
     "resize": "Seitenleiste anpassen",
+    "manage": {
+      "title": "Customize sidebar",
+      "description": "Drag pages to reorder them or to move them in and out of groups.",
+      "menu": "Menu",
+      "accountSections": "Account list",
+      "emptyGroup": "Drop pages here",
+      "reset": "Reset to default",
+      "saved": "Sidebar saved",
+      "loadFailed": "Couldn't load the sidebar editor. Try again.",
+      "expandGroup": "Expand {group}",
+      "collapseGroup": "Collapse {group}"
+    },
     "settings": {
-      "title": "Einstellungen",
-      "sections": {
-        "label": "Abschnitte der Seitenleiste",
-        "description": "Wähle aus, welche Abschnitte in der Seitenleiste angezeigt werden.",
-        "alwaysVisibleTooltip": "Dieser Abschnitt ist immer sichtbar."
-      },
       "hideZeroBalances": {
         "label": "Null-Salden ausblenden",
         "description": "Konten und Gruppen mit einem Saldo von null ausblenden"
@@ -55,7 +61,7 @@
       "title": "Konten",
       "bankAccounts": "Bankkonten",
       "newAccount": "Neues Konto",
-      "addAccounts": "Add accounts",
+      "addAccounts": "Konten hinzufügen",
       "newAccountsGroup": "Neue Kontengruppe",
       "portfolios": "Portfolios",
       "newPortfolio": "Neues Portfolio",

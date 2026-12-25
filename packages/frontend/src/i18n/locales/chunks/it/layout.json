@@ -35,13 +35,19 @@
     "expand": "Mostra barra laterale",
     "hideAmounts": "Nascondi importi",
     "resize": "Ridimensionare la barra laterale",
+    "manage": {
+      "title": "Personalizzare la barra laterale",
+      "description": "Trascinare le pagine per riordinarle o per spostarle dentro e fuori dai gruppi.",
+      "menu": "Menu",
+      "accountSections": "Elenco dei conti",
+      "emptyGroup": "Rilasciare qui le pagine",
+      "reset": "Ripristina predefiniti",
+      "saved": "Barra laterale salvata",
+      "loadFailed": "Impossibile caricare l'editor della barra laterale. Riprovare.",
+      "expandGroup": "Espandi {group}",
+      "collapseGroup": "Comprimi {group}"
+    },
     "settings": {
-      "title": "Impostazioni",
-      "sections": {
-        "label": "Sezioni della barra laterale",
-        "description": "Seleziona quali sezioni appaiono nella barra laterale.",
-        "alwaysVisibleTooltip": "Questa sezione è sempre visibile."
-      },
       "hideZeroBalances": {
         "label": "Nascondi saldi a zero",
         "description": "Nascondi conti e gruppi con un saldo a zero"

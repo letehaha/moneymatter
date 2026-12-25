@@ -103,7 +103,8 @@
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Thanh toán ngay hôm nay. Có thể hủy bất cứ lúc nào.",
         "earlyAdopter": "Giảm 50% trọn đời, tự động áp dụng khi thanh toán",
-        "afterGift": "Available after your gift ends on {date}"
+        "afterGift": "Available after your gift ends on {date}",
+        "webOnly": "Available on the web after your App Store subscription ends."
       },
       "gift": {
         "title": "Redeem a gift code",
@@ -165,6 +166,7 @@
         "premium": {
           "name": "Premium",
           "tagline": "Đồng bộ ngân hàng do chúng tôi vận hành. Đang lên kế hoạch — hãy giúp chúng tôi ưu tiên tính năng này.",
+          "taglineOnSale": "Bank sync we run for you.",
           "priceTba": "Giá sẽ được công bố sau",
           "priceNote": "Giá sẽ được xác định sau khi biết chi phí đồng bộ ngân hàng.",
           "features": {
