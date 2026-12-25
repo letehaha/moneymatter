@@ -83,6 +83,7 @@
       "detailsTitle": "Dettagli della transazione",
       "title": "Gestione della transazione",
       "description": "Creare o modificare una transazione",
+      "oppositeLegLoadError": "Impossibile caricare l'altro lato di questo trasferimento. Riprovare.",
       "linkSection": {
         "linkButton": "Collega l'altro lato",
         "title": "Trovare l'altro lato di questo trasferimento",
@@ -202,6 +203,14 @@
         "portfolioCashAlreadyReflectedHint": "Registra il trasferimento nello storico dei contributi senza aggiungere liquidità al portafoglio. Usare per transazioni passate, quando il portafoglio è stato creato con il saldo attuale.",
         "selectPortfolioPlaceholder": "Selezionare il portafoglio",
         "noPortfoliosExist": "Nessun portafoglio esistente",
+        "sides": {
+          "split": "Distinto per ogni lato",
+          "merge": "Uguale per entrambi i lati",
+          "attachmentsDiffer": "Ogni lato ha file diversi. Rendere uguali i file per unirli.",
+          "bankPaymentType": "Il tipo di pagamento di questo lato è impostato dalla banca, quindi i lati non possono essere uniti.",
+          "splitFieldAriaLabel": "{field}: distinto per ogni lato",
+          "excludeFromStatsAriaLabel": "Escludere dalle statistiche: {account}"
+        },
         "validation": {
           "required": "Questo campo è obbligatorio",
           "minValue": "L'importo deve essere 0 o maggiore",
@@ -214,6 +223,7 @@
         },
         "attachments": {
           "label": "Allegati",
+          "sideTitle": "Allegati di {account}",
           "loading": "Caricamento degli allegati…",
           "listLoadFailed": "Impossibile caricare gli allegati. Chiudere e riaprire questa finestra per riprovare.",
           "hint": "Fino a {max} file, {size} ciascuno. JPEG, PNG, WebP o PDF.",
@@ -526,7 +536,6 @@
         "removeLabel": "Rimuovi pagamento prestito",
         "removedText": "Rimosso. Al salvataggio tornerà a essere una normale spesa.",
         "undo": "Annulla",
-        "loadLegError": "Impossibile aprire questo pagamento del prestito. Riprovare.",
         "loanUnavailable": "Il prestito associato a questo pagamento non è accessibile, quindi non è possibile modificarlo qui.",
         "unlinkedEditFailed": "Il collegamento al prestito è stato rimosso, ma le altre modifiche non sono state salvate.",
         "loanPlaceholder": "Selezionare un prestito",
@@ -961,7 +970,9 @@
         "placeholder": "Inserire il prezzo di un'unità",
         "dateLabel": "Data del prezzo",
         "replaceNote": "Per questa data esiste già un prezzo di {price}. Salvando verrà sostituito.",
-        "replaceUnknownNote": "Se per questa data esiste già un prezzo, verrà sostituito."
+        "replaceUnknownNote": "Se per questa data esiste già un prezzo, verrà sostituito.",
+        "aiNote": "Non si vogliono digitare i prezzi? {link}",
+        "aiNoteLink": "Collegare Claude o ChatGPT"
       },
       "errors": {
         "price": "Inserire un prezzo da 0 a 9.999.999.999",

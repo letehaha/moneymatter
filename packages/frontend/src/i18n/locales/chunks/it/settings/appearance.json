@@ -65,13 +65,9 @@
         }
       },
       "sidebar": {
-        "title": "Sezioni della barra laterale",
-        "description": "Scegliere quali sezioni mostrare nella barra laterale.",
-        "alwaysVisibleTooltip": "Questa sezione è sempre visibile."
-      },
-      "sidebarNav": {
-        "title": "Navigazione della barra laterale",
-        "description": "Scegliere quali pagine compaiono sotto Conti nella barra laterale."
+        "title": "Barra laterale",
+        "manageAction": "Personalizza",
+        "manageDescription": "Riordinare le pagine e scegliere cosa mostrare nella barra laterale."
       },
       "header": {
         "title": "Intestazione",

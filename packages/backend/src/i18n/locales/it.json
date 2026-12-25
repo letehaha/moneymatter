@@ -84,6 +84,9 @@
     "unmatchNotAllowed": "È possibile annullare l'abbinamento solo di una transazione unita a una della banca.",
     "unmatchSyncRunning": "Questo conto è in fase di sincronizzazione con la banca. Riprovare al termine della sincronizzazione.",
     "oppositeLegOnBankAccount": "L'altro lato di questo trasferimento è stato sincronizzato dalla banca, quindi lì questa modifica non è consentita.",
+    "oppositeLegNotAllowed": "I dettagli dell'altro lato possono essere impostati solo su un trasferimento tra due conti.",
+    "oppositeLegExclusionNotAllowed": "Solo il proprietario dell'altro conto può escluderne il lato dalle statistiche.",
+    "categoryRequired": "Questa transazione richiede una categoria.",
     "bothRefundFieldsNotAllowed": "Non è possibile usare contemporaneamente \"refundedByTxIds\" e \"refundsTargets\". Sceglierne uno.",
     "oppositeTransactionNotFound": "Impossibile trovare la transazione complementare per effettuare un aggiornamento",
     "transactionIdNotExist": "La transazione con l'ID indicato non esiste.",
@@ -105,7 +108,7 @@
     "linkValuationNotAllowed": "Una valutazione non può essere collegata come trasferimento.",
     "valuationReadonlyFields": "Importo, tipo, conto, data e stato pianificato di una valutazione non possono essere modificati. Impostare di nuovo il valore per quella data.",
     "invalidTagIds": "Uno o più ID di etichetta non sono validi o non appartengono a questo utente",
-    "cannotEditPortfolioLinkedTransaction": "Impossibile modificare una transazione collegata a un portafoglio. Scollegarla prima.",
+    "cannotEditPortfolioLinkedTransaction": "L'importo, la data, il tipo e il conto di una transazione collegata a un investimento non possono essere modificati. Scollegarla prima.",
     "refFieldsRequiredForTransferToPortfolio": "Per i trasferimenti verso un portafoglio è necessario impostare valuta e importo di riferimento.",
     "vehicleAccountReadonly": "Questo conto monitora un veicolo. Il suo valore può essere modificato solo dalla pagina del veicolo.",
     "assetAccountReadonly": "Un asset non accetta entrate, uscite o trasferimenti. Il suo valore cambia solo tramite Imposta il valore.",
@@ -504,7 +507,18 @@
       "invalidCredentialsFormat": "Formato delle credenziali Synci non valido: è richiesto un token API.",
       "rateLimited": "Limite di richieste di Synci raggiunto. Riprovare tra un minuto.",
       "accountNoExternalId": "Questo conto Synci non ha un ID esterno e non può essere sincronizzato.",
-      "accountNotFound": "Conto Synci non trovato. Verificare che esista ancora in Synci e che il token API vi abbia accesso."
+      "accountNotFound": "Conto Synci non trovato. Verificare che esista ancora in Synci e che il token API vi abbia accesso.",
+      "managedUnavailable": "La sincronizzazione bancaria non è disponibile al momento. Riprovare più tardi.",
+      "managedEmailConflict": "Impossibile configurare la sincronizzazione bancaria per questo profilo. Contattare l'assistenza.",
+      "managedPlanEnded": "Il piano non include la sincronizzazione bancaria. Passare a Premium per utilizzarla.",
+      "managedTrialRemoved": {
+        "title": "La prova della sincronizzazione bancaria è terminata",
+        "message": "La connessione bancaria è stata rimossa. Conti e transazioni sono ancora qui ed è possibile continuare ad aggiungere transazioni manualmente. Passare a Premium per collegare di nuovo la banca."
+      },
+      "managedReconnect": "Questa sincronizzazione bancaria deve essere configurata di nuovo. Aprirla e ricollegare le banche.",
+      "managedCleanupFailed": "Impossibile rimuovere le connessioni bancarie, quindi non è stato eliminato nulla. Riprovare tra qualche minuto.",
+      "managedConnectionName": "Sincronizzazione bancaria",
+      "managedAccountNotShared": "Questo conto non è più condiviso con MoneyMatter. Aprire la connessione bancaria e scegliere \"Aggiungi o gestisci banche\" per condividerlo di nuovo, oppure scollegare il conto."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Formato delle credenziali Walutomat non valido. Sono obbligatorie la chiave API e la chiave privata.",
@@ -1080,6 +1094,11 @@
     "coveredByLifetime": "Il piano lifetime include già tutto ciò che offre questo regalo. È possibile passare il codice a qualcun altro.",
     "cancelAppStoreFirst": "L'abbonamento si rinnova tramite l'App Store. Disattivare il rinnovo automatico nelle impostazioni dell'ID Apple, poi riscattare il regalo. Inizierà al termine del periodo già pagato.",
     "checkoutBlocked": "È attivo un abbonamento in regalo fino al {{date}}. Sarà possibile abbonarsi al suo termine."
+  },
+  "billing": {
+    "premiumUnavailable": "Premium non è acquistabile al momento.",
+    "higherPlanActive": "Il piano attivo è {{plan}}, che si rinnova ancora. Annullare prima {{plan}}, poi riprovare.",
+    "bankTrialUnavailable": "La prova della sincronizzazione bancaria non è disponibile per questo profilo."
   },
   "sharing": {
     "permissions": {

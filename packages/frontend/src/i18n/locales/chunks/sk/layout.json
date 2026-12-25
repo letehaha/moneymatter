@@ -35,13 +35,19 @@
     "expand": "Otvoriť bočný panel",
     "hideAmounts": "Skryť sumy",
     "resize": "Zmeniť veľkosť bočného panela",
+    "manage": {
+      "title": "Prispôsobiť bočný panel",
+      "description": "Presúvaním stránok zmeníte ich poradie alebo ich pridáte do skupín a vyberiete z nich.",
+      "menu": "Menu",
+      "accountSections": "Zoznam účtov",
+      "emptyGroup": "Presuňte stránky sem",
+      "reset": "Obnoviť predvolené",
+      "saved": "Bočný panel bol uložený",
+      "loadFailed": "Editor bočného panela sa nepodarilo načítať. Skúste to znova.",
+      "expandGroup": "Rozbaliť {group}",
+      "collapseGroup": "Zbaliť {group}"
+    },
     "settings": {
-      "title": "Nastavenia",
-      "sections": {
-        "label": "Sekcie bočného panela",
-        "description": "Vyberte, ktoré sekcie sa majú zobrazovať v bočnom paneli.",
-        "alwaysVisibleTooltip": "Táto sekcia je vždy viditeľná."
-      },
       "hideZeroBalances": {
         "label": "Skryť nulové zostatky",
         "description": "Skryť účty a skupiny s nulovým zostatkom"

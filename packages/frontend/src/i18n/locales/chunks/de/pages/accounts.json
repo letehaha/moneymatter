@@ -32,6 +32,8 @@
     "noBanksConnected": "Noch keine Banken verbunden – Verbinde eine, um Kontostände automatisch zu synchronisieren.",
     "reconnect": "Erneut verbinden",
     "manageConnection": "Verbindung verwalten",
+    "managedBadge": "Managed",
+    "managedHint": "Connected through MoneyMatter, without a provider account of your own",
     "accountsCount": "{count} Konto | {count} Konten",
     "inGroupSubtitle": "in {name}",
     "sort": {
@@ -49,7 +51,8 @@
     "status": {
       "active": "Aktiv",
       "expiringSoon": "Läuft bald ab",
-      "expired": "Abgelaufen"
+      "expired": "Abgelaufen",
+      "stopped": "Not syncing"
     }
   }
 }

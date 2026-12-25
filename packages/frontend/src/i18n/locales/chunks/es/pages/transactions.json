@@ -212,7 +212,8 @@
     },
     "excludeFromStats": {
       "label": "Excluir de las estadísticas",
-      "tooltip": "Mantiene esta transacción fuera de los informes analíticos, widgets del tablero, planes de presupuesto y rastreadores. Todavía cuenta para su saldo y permanece en la lista de transacciones."
+      "tooltip": "Mantiene esta transacción fuera de los informes analíticos, widgets del tablero, planes de presupuesto y rastreadores. Todavía cuenta para su saldo y permanece en la lista de transacciones.",
+      "sideTooltip": "The {account} side is excluded from stats"
     },
     "planned": {
       "label": "Planificada",

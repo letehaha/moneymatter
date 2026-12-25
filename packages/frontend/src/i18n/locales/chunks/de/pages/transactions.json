@@ -212,7 +212,8 @@
     },
     "excludeFromStats": {
       "label": "Von Statistiken ausgeschlossen",
-      "tooltip": "Wird aus Berichten, Dashboard-Widgets, Budgetplänen und Trackern herausgehalten. Zählt weiterhin zu deinem Saldo und bleibt in der Transaktionsliste."
+      "tooltip": "Wird aus Berichten, Dashboard-Widgets, Budgetplänen und Trackern herausgehalten. Zählt weiterhin zu deinem Saldo und bleibt in der Transaktionsliste.",
+      "sideTooltip": "The {account} side is excluded from stats"
     },
     "planned": {
       "label": "Geplant",

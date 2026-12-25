@@ -212,7 +212,8 @@
     },
     "excludeFromStats": {
       "label": "Vylúčené zo štatistík",
-      "tooltip": "Nezahŕňa sa do reportov, widgetov na nástenke, rozpočtov a sledovačov. Stále sa započítava do zostatku a zostáva v zozname transakcií."
+      "tooltip": "Nezahŕňa sa do reportov, widgetov na nástenke, rozpočtov a sledovačov. Stále sa započítava do zostatku a zostáva v zozname transakcií.",
+      "sideTooltip": "Strana prevodu na účte {account} je vylúčená zo štatistík"
     },
     "planned": {
       "label": "Naplánované",

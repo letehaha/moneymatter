@@ -35,13 +35,19 @@
     "expand": "Expandir barra lateral",
     "hideAmounts": "Hide amounts",
     "resize": "Redimensionar barra lateral",
+    "manage": {
+      "title": "Customize sidebar",
+      "description": "Drag pages to reorder them or to move them in and out of groups.",
+      "menu": "Menu",
+      "accountSections": "Account list",
+      "emptyGroup": "Drop pages here",
+      "reset": "Reset to default",
+      "saved": "Sidebar saved",
+      "loadFailed": "Couldn't load the sidebar editor. Try again.",
+      "expandGroup": "Expand {group}",
+      "collapseGroup": "Collapse {group}"
+    },
     "settings": {
-      "title": "Ajustes",
-      "sections": {
-        "label": "Secciones de la barra lateral",
-        "description": "Elija qué secciones aparecen en la barra lateral.",
-        "alwaysVisibleTooltip": "Esta sección siempre es visible."
-      },
       "hideZeroBalances": {
         "label": "Ocultar saldos cero",
         "description": "Oculte cuentas y grupos con saldo cero"

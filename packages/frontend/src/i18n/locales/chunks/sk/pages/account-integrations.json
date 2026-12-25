@@ -2,10 +2,15 @@
   "pages": {
     "integrations": {
       "addDialog": {
-        "titleSelect": "Pridať integráciu",
+        "titleSelect": "Pripojiť banku",
         "titleConnect": "Pripojiť {provider}",
         "selectProviderHint": "Kde bankujete? Vyberte región a zobrazia sa dostupné možnosti.",
-        "betaBadge": "Beta"
+        "betaBadge": "Beta",
+        "notConnectedTitle": "Žiadna banka nebola prepojená",
+        "notConnectedDescription": "Prepojenie ste nedokončili. Kedykoľvek môžete začať znova.",
+        "trialStartedTitle": "Vaša bezplatná skúšobná verzia sa začala",
+        "trialStartedDescription": "Zostáva jeden krok: prepojte svoju banku.",
+        "loadFailed": "Zoznam bánk sa nepodarilo načítať."
       },
       "providers": {
         "monobank": {
@@ -221,8 +226,8 @@
       },
       "common": {
         "selectAll": "Vybrať všetko",
-        "availableLabel": "Dostupné",
-        "clearAll": "Zrušiť výber",
+        "accountsToAdd": "Účty na pridanie",
+        "selectedCount": "{selected} z {total}",
         "noCurrencyBadge": "Bez meny",
         "currencyPicker": {
           "placeholder": "Vyberte menu",
@@ -277,6 +282,66 @@
         },
         "renewConsentButton": "Obnoviť v Synci",
         "consentExpired": "Platnosť súhlasu pre banku vypršala. Ak chcete pokračovať v synchronizácii, obnovte ho v Synci."
+      },
+      "managed": {
+        "title": "Prepojenie nastavíme za vás",
+        "description": "Funguje len s bankami v EÚ a Spojenom kráľovstve",
+        "tabManaged": "Banky v EÚ a Spojenom kráľovstve",
+        "tabOwn": "Iné banky a služby",
+        "premiumBadge": "Premium",
+        "trialBadge": "Zadarmo na {days} dní, {count} banka | Zadarmo na {days} dní, {count} banky | Zadarmo na {days} dní, {count} bánk",
+        "openFailed": "Stránku banky sa nepodarilo otvoriť. Skúste to znova.",
+        "connectFailed": "Vaša banka nebola prepojená. Skúste to znova.",
+        "manageBanks": "Pridať alebo spravovať banky",
+        "trialEnds": {
+          "month": "Vaše bezplatné skúšobné obdobie sa končí {date}. Potom bude Premium pokračovať za {price} mesačne a vaša banka zostane prepojená.",
+          "year": "Vaše bezplatné skúšobné obdobie sa končí {date}. Potom bude Premium pokračovať za {price} ročne a vaša banka zostane prepojená."
+        },
+        "trialCanceled": "Skúšobné obdobie synchronizácie s bankou sa končí {date}. Potom sa synchronizácia zastaví a bankové prepojenie sa odstráni. Vaše účty a transakcie zostanú zachované.",
+        "planEnded": "Synchronizácia sa zastavila, pretože váš plán už nezahŕňa synchronizáciu s bankou. Ak chcete, aby vaše banky zostali prepojené, prejdite na vyšší plán pred {date}. Vaše účty a transakcie zostanú zachované v každom prípade.",
+        "planEndedSoon": "Synchronizácia sa zastavila, pretože sa skončil váš prístup k synchronizácii s bankou. Bankové prepojenie sa čoskoro odstráni. Vaše účty a transakcie zostanú zachované.",
+        "restored": "Túto synchronizáciu s bankou je potrebné znova nastaviť. Ak chcete pokračovať v synchronizácii, znova prepojte svoje banky.",
+        "includedBadge": "Zahrnuté vo vašom pláne",
+        "connectButton": "Pripojte svoju banku",
+        "startTrialButton": "Spustiť skúšobnú verziu zdarma",
+        "trialNote": {
+          "month": "Vyžaduje sa karta. Po skúšobnom období {price} mesačne, zrušiť môžete kedykoľvek.",
+          "year": "Vyžaduje sa karta. Po skúšobnom období {price} ročne, zrušiť môžete kedykoľvek."
+        },
+        "cycle": {
+          "month": "Mesačne",
+          "year": "Ročne"
+        },
+        "yearlySavings": "Pri ročnej platbe ušetríte {amount}",
+        "trialStarting": "Spúšťa sa skúšobné obdobie…",
+        "trialDelayed": "Trvá to dlhšie než zvyčajne. O minútu obnovte stránku.",
+        "checkoutFailed": "Platobnú stránku sa nepodarilo otvoriť. Skúste to znova.",
+        "bankLimit": "Najviac {count} banka | Najviac {count} banky | Najviac {count} bánk",
+        "premiumNote": "Zahrnuté v Premium, najviac {count} banka | Zahrnuté v Premium, najviac {count} banky | Zahrnuté v Premium, najviac {count} bánk",
+        "finishTitle": "Dokončite prepojenie banky",
+        "steps": {
+          "card": {
+            "title": "Pridajte kartu",
+            "description": "{days} deň neplatíte nič. | {days} dni neplatíte nič. | {days} dní neplatíte nič."
+          },
+          "pick": {
+            "title": "Vyberte svoju banku v Synci",
+            "description": "Synci je náš partner pre bankové prepojenia. Nepotrebujete tam účet."
+          },
+          "approve": {
+            "title": "Schváľte prístup vo svojej banke",
+            "description": "Prihlásite sa priamo na stránke svojej banky."
+          },
+          "choose": {
+            "title": "Vyberte účty, ktoré chcete pridať",
+            "description": "Na tento krok sa vrátite do MoneyMatter."
+          }
+        },
+        "elsewhere": {
+          "title": "Banka v inej krajine?",
+          "description": "Prepojte ju cez službu ako Lunch Flow alebo SimpleFIN.",
+          "action": "Zobraziť ďalšie možnosti"
+        }
       },
       "walutomat": {
         "help": {
@@ -421,7 +486,7 @@
           "sessionExpired": "Vaša relácia vypršala. Ak chcete pokračovať, obnovte bankové pripojenie, prosím.",
           "loadFailed": "Dostupné účty sa nepodarilo načítať. Skúste to znova, prosím.",
           "noAdditionalAccounts": "Nie sú dostupné žiadne ďalšie účty na pripojenie.",
-          "connectSelectedButton": "Pripojiť vybrané účty ({count})",
+          "connectSelectedButton": "Prepojiť {count} účet | Prepojiť {count} účty | Prepojiť {count} účtov",
           "selectAccountsButton": "Vyberte účty",
           "alreadyConnected": "Už pripojené",
           "creditLimitMeta": "Limit {amount}"
@@ -462,7 +527,7 @@
         },
         "editName": {
           "title": "Upraviť pripojenie",
-          "description": "Upravte zobrazovaný názov alebo odkaz na portál inštitúcie pre toto pripojenie.",
+          "description": "Upravte názov, logo alebo odkaz na portál inštitúcie pre toto prepojenie.",
           "label": "Názov pripojenia",
           "externalUrlLabel": "Externá URL (voliteľná)",
           "externalUrlPlaceholder": "https://spojenie.priklad.com",

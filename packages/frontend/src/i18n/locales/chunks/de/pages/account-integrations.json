@@ -5,7 +5,12 @@
         "titleSelect": "Integration hinzufügen",
         "titleConnect": "{provider} verbinden",
         "selectProviderHint": "Wo hast du dein Konto? Wähle eine Region, um zu sehen, was dort funktioniert.",
-        "betaBadge": "Beta"
+        "betaBadge": "Beta",
+        "notConnectedTitle": "No bank was connected",
+        "notConnectedDescription": "You left before finishing. You can start again any time.",
+        "trialStartedTitle": "Your free trial has started",
+        "trialStartedDescription": "One step left: connect your bank.",
+        "loadFailed": "We couldn't load the list of banks."
       },
       "providers": {
         "monobank": {
@@ -221,8 +226,8 @@
       },
       "common": {
         "selectAll": "Alles auswählen",
-        "availableLabel": "Verfügbar",
-        "clearAll": "Auswahl aufheben",
+        "accountsToAdd": "Accounts to add",
+        "selectedCount": "{selected} of {total}",
         "noCurrencyBadge": "Keine Währung",
         "currencyPicker": {
           "placeholder": "Währung wählen",
@@ -277,6 +282,66 @@
         },
         "renewConsentButton": "In Synci erneuern",
         "consentExpired": "Die Zustimmung einer Bank ist abgelaufen. Erneuere sie in Synci, um die Synchronisierung fortzusetzen."
+      },
+      "managed": {
+        "title": "We set up the connection for you",
+        "description": "Works with banks in the EU and UK only",
+        "tabManaged": "EU & UK banks",
+        "tabOwn": "Other banks & services",
+        "premiumBadge": "Premium",
+        "trialBadge": "Free for {days} days, {count} bank | Free for {days} days, {count} banks",
+        "openFailed": "Couldn't open the bank page. Try again.",
+        "connectFailed": "Your bank wasn't connected. Try again.",
+        "manageBanks": "Add or manage banks",
+        "trialEnds": {
+          "month": "Your free trial ends on {date}. After that, Premium continues at {price} a month and your bank stays connected.",
+          "year": "Your free trial ends on {date}. After that, Premium continues at {price} a year and your bank stays connected."
+        },
+        "trialCanceled": "Your bank sync trial ends on {date}. After that, syncing stops and the bank connection is removed. Your accounts and transactions stay.",
+        "planEnded": "Syncing stopped because your plan no longer includes bank sync. Upgrade before {date} to keep your banks connected. Your accounts and transactions stay either way.",
+        "planEndedSoon": "Syncing stopped because your access to bank sync ended. The bank connection will be removed soon. Your accounts and transactions stay.",
+        "restored": "This bank sync needs to be set up again. Reconnect your banks to continue syncing.",
+        "includedBadge": "Included in your plan",
+        "connectButton": "Connect your bank",
+        "startTrialButton": "Start free trial",
+        "trialNote": {
+          "month": "Card required. {price} a month after the trial, cancel any time.",
+          "year": "Card required. {price} a year after the trial, cancel any time."
+        },
+        "cycle": {
+          "month": "Monthly",
+          "year": "Yearly"
+        },
+        "yearlySavings": "Save {amount} with yearly",
+        "trialStarting": "Starting your trial…",
+        "trialDelayed": "This is taking longer than usual. Refresh the page in a minute.",
+        "checkoutFailed": "Couldn't open the checkout page. Try again.",
+        "bankLimit": "Up to {count} bank | Up to {count} banks",
+        "premiumNote": "Included in Premium, up to {count} bank | Included in Premium, up to {count} banks",
+        "finishTitle": "Finish connecting your bank",
+        "steps": {
+          "card": {
+            "title": "Add your card",
+            "description": "You pay nothing for {days} day. | You pay nothing for {days} days."
+          },
+          "pick": {
+            "title": "Pick your bank on Synci",
+            "description": "Synci is our bank connection partner. You don't need an account there."
+          },
+          "approve": {
+            "title": "Approve access at your bank",
+            "description": "You log in on your bank's own page."
+          },
+          "choose": {
+            "title": "Choose which accounts to add",
+            "description": "You come back to MoneyMatter for this step."
+          }
+        },
+        "elsewhere": {
+          "title": "Bank in another country?",
+          "description": "Connect it through a service like Lunch Flow or SimpleFIN.",
+          "action": "See other options"
+        }
       },
       "walutomat": {
         "help": {

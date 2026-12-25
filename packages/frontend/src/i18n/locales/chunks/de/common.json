@@ -28,8 +28,8 @@
       "retry": "Erneut versuchen",
       "copyInviteLink": "Einladungslink kopieren",
       "moveTo": "Verschieben nach…",
-      "archive": "Archive",
-      "unarchive": "Unarchive",
+      "archive": "Archivieren",
+      "unarchive": "Archivierung aufheben",
       "learnMore": "Mehr erfahren",
       "undo": "Rückgängig",
       "more": "Mehr"
@@ -77,7 +77,7 @@
       "email": "E-Mail",
       "password": "Passwort",
       "system": "System",
-      "archived": "Archived",
+      "archived": "Archiviert",
       "unknown": "Unbekannt",
       "total": "Gesamt"
     },
@@ -215,7 +215,7 @@
     "outOfWallet": "Extern",
     "dateSelector": {
       "dialogTitle": "Datumsbereich",
-      "pickDate": "Pick a date",
+      "pickDate": "Datum wählen",
       "dueDate": "Fälligkeitsdatum",
       "quickSelect": "Schnellauswahl",
       "apply": "Anwenden",

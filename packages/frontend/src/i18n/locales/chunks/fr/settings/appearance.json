@@ -66,12 +66,8 @@
       },
       "sidebar": {
         "title": "Sections de la barre latérale",
-        "description": "Sélectionnez les sections à afficher dans la barre latérale.",
-        "alwaysVisibleTooltip": "Cette section est toujours visible."
-      },
-      "sidebarNav": {
-        "title": "Navigation latérale",
-        "description": "Sélectionnez les pages à afficher sous Comptes dans la barre latérale."
+        "manageAction": "Customize",
+        "manageDescription": "Reorder pages and choose what the sidebar shows."
       },
       "header": {
         "title": "En-tête",
