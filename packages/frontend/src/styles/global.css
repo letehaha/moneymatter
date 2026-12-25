@@ -97,6 +97,14 @@
   --color-app-savings-color: var(--app-savings-color);
   --color-automation-when: var(--automation-when);
 
+  /* Icon circles for the kinds of review items, always under a white icon. */
+  --color-review-transfer: rgb(47 123 224);
+  --color-review-payment: rgb(132 83 214);
+  --color-review-category: rgb(11 138 128);
+  --color-review-tag: rgb(208 47 120);
+  --color-review-payee: rgb(217 86 15);
+  --color-review-synced: rgb(111 109 102);
+
   --color-heart: var(--heart);
 
   --color-holiday-tree: var(--holiday-tree);

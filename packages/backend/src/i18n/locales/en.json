@@ -1121,5 +1121,8 @@
       "notificationSettings": "Notification settings",
       "help": "Help"
     }
+  },
+  "review": {
+    "itemNotFound": "This has changed since you opened it. Check it and save again."
   }
 }

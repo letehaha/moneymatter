@@ -7,6 +7,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { DEFAULT_NAV_TREE, type SidebarNavItem } from './nav-tree';
+import ReviewNavBadge from './review-nav-badge.vue';
 import { useSidebarNavCollapse } from './use-nav-collapse';
 import { useSidebarNav } from './use-sidebar-nav';
 
@@ -98,6 +99,7 @@ watch(
             >
               <component :is="child.icon" :class="[navIconBase, child.isActive && navIconActive]" />
               <span>{{ $t(child.labelKey) }}</span>
+              <ReviewNavBadge v-if="child.id === 'review'" />
             </ui-button>
           </router-link>
         </div>
@@ -113,6 +115,7 @@ watch(
       >
         <component :is="item.icon" :class="[navIconBase, item.isActive && navIconActive]" />
         <span :class="{ 'max-sm:hidden': bottomNav }">{{ $t(item.labelKey) }}</span>
+        <ReviewNavBadge v-if="item.id === 'review'" />
       </ui-button>
     </router-link>
   </template>

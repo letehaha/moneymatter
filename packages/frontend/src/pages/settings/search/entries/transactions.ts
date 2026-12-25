@@ -58,6 +58,48 @@ export const TRANSACTIONS_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.general.defaultPaymentType.description',
   },
   {
+    id: 'review',
+    page,
+    labelKey: 'settings.general.review.label',
+    descriptionKey: 'settings.general.review.description',
+  },
+  {
+    id: 'review-uncategorized',
+    page,
+    labelKey: 'settings.general.review.uncategorized.label',
+    descriptionKey: 'settings.general.review.uncategorized.description',
+  },
+  {
+    id: 'review-new-payees',
+    page,
+    labelKey: 'settings.general.review.newPayees.label',
+    descriptionKey: 'settings.general.review.newPayees.description',
+  },
+  {
+    id: 'review-transfers',
+    page,
+    labelKey: 'settings.general.review.transfers.label',
+    descriptionKey: 'settings.general.review.transfers.description',
+  },
+  {
+    id: 'review-asset-payments',
+    page,
+    labelKey: 'settings.general.review.assetPayments.label',
+    descriptionKey: 'settings.general.review.assetPayments.description',
+  },
+  {
+    id: 'review-all-synced',
+    page,
+    labelKey: 'settings.general.review.allSynced.label',
+    descriptionKey: 'settings.general.review.allSynced.description',
+  },
+  {
+    id: 'review-required-tags',
+    page,
+    labelKey: 'settings.general.review.requiredTags.label',
+    descriptionKey: 'settings.general.review.requiredTags.description',
+  },
+  {
     id: 'transaction-fields',
     page,
     labelKey: 'settings.general.transactionFields.label',

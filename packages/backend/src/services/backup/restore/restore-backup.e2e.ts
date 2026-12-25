@@ -1106,6 +1106,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
         patch: {
           fire: { spendingExcludedCategoryIds: [category.id], returnIndicatorId: `portfolio:${portfolio.id}` },
           ios: { addExpense: { showBankAccounts: true, excludedCategoryIds: [category.id, generateRandomRecordId()] } },
+          review: { allSynced: true, requiredTagIds: [tag.id, generateRandomRecordId()] },
           categoryOrder: {
             [CATEGORY_ORDER_ROOT_KEY]: [category.id],
             [category.id]: [category.id, generateRandomRecordId()],
@@ -1155,9 +1156,10 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           expect(targetPayee!.id).not.toBe(payee.id);
           expect(targetTracker!.id).not.toBe(tracker.id);
 
-          const { fire, fireHistory, incomeCategoryIds, categoryOrder, savedTransactionViews, ios } =
+          const { fire, fireHistory, incomeCategoryIds, categoryOrder, savedTransactionViews, ios, review } =
             await helpers.getUserSettings({ raw: true });
           expect(ios?.addExpense).toStrictEqual({ showBankAccounts: true, excludedCategoryIds: [targetCategory!.id] });
+          expect(review).toStrictEqual({ allSynced: true, requiredTagIds: [targetTag!.id] });
           expect(categoryOrder).toStrictEqual({
             [CATEGORY_ORDER_ROOT_KEY]: [targetCategory!.id],
             [targetCategory!.id]: [targetCategory!.id],

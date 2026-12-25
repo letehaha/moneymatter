@@ -732,6 +732,11 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
     reason:
       "Device-bound push endpoints and keys tied to one browser profile and this instance's VAPID key; restored elsewhere they would push to dead or foreign devices.",
   },
+  {
+    model: models.ReviewItems,
+    reason:
+      'Prompts about recent rows, not data the user entered. A restore starts with an empty queue, and later syncs fill it with new rows.',
+  },
 ];
 
 const unresolved = [...BACKUP_TABLES, ...REFERENCE_TABLES, ...BACKUP_EXCLUDED].filter((t) => !t.model);

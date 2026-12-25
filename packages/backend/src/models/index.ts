@@ -52,6 +52,7 @@ import PayeesModel from './payees.model';
 import PushSubscriptionsModel from './push-subscriptions.model';
 import RefundTransactionsModel from './refund-transactions.model';
 import ResourceSharesModel from './resource-shares.model';
+import ReviewItemsModel from './review-items.model';
 import ShareInvitationsModel from './share-invitations.model';
 import SignupLedgerModel from './signup-ledger.model';
 import SubscriptionCandidatesModel from './subscription-candidates.model';
@@ -198,6 +199,7 @@ const models = [
   UserActiveDaysModel,
   UserFeedbackEmailsModel,
   PushSubscriptionsModel,
+  ReviewItemsModel,
 ];
 
 const sequelize = new Sequelize({

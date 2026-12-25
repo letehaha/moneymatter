@@ -6,6 +6,7 @@
     "investments": "Інвестиції",
     "loans": "Кредити",
     "allTransactions": "Всі транзакції",
+    "review": "Перевірка",
     "transactions": "Транзакції",
     "transactionGroups": "Групи",
     "trash": "Смітник",
@@ -113,7 +114,8 @@
       "toggle": "Святковий режим",
       "playMusic": "Увімкнути музику",
       "pauseMusic": "Призупинити музику"
-    }
+    },
+    "reviewCount": "Перевірка: {count} елемент | Перевірка: {count} елементи | Перевірка: {count} елементів"
   },
   "themeSelector": {
     "light": "Світла",

@@ -1,0 +1,62 @@
+{
+  "review": {
+    "title": "Review",
+    "settings": "Review settings",
+    "tabs": {
+      "all": "All",
+      "transfers": "Transfers",
+      "payments": "Payments",
+      "uncategorized": "Uncategorized",
+      "missingTags": "Missing tags",
+      "newPayees": "New payees",
+      "synced": "Just synced"
+    },
+    "empty": {
+      "title": "Nothing to review",
+      "description": "New transactions and payees that need your attention show up here."
+    },
+    "select": "Select",
+    "skip": "Skip",
+    "skipCount": "Skip {count} selected",
+    "skipAll": "Skip all",
+    "reject": "Reject",
+    "category": "Category",
+    "categoryQuestion": "Choose a category",
+    "tagQuestion": "Choose a tag",
+    "nothingToAnswer": "Nothing is missing here. Press Done once you have seen it.",
+    "resizeList": "Resize the list",
+    "bulk": {
+      "description": "Skipping removes them from this list. Nothing about them changes."
+    },
+    "skipAllConfirm": {
+      "title": "Skip everything in this list?",
+      "description": "The items leave the list. Your transactions and payees stay as they are."
+    },
+    "transfer": {
+      "question": "Is this the other side of the transfer?",
+      "confirmHint": "{action} keeps them as one transfer.",
+      "rejectHint": "{action} splits them into two transactions.",
+      "daysApart": "{count} day apart | {count} days apart"
+    },
+    "payment": {
+      "question": "Is this a payment for {name}?",
+      "confirmLoanHint": "{action} links it and lowers what you owe.",
+      "confirmAssetHint": "{action} links it to this asset.",
+      "rejectHint": "{action} keeps it as a normal expense.",
+      "leftToPay": "{amount} left to pay"
+    },
+    "payee": {
+      "question": "Keep as a new payee?",
+      "confirmHint": "{action} keeps the payee.",
+      "rejectHint": "{action} deletes it and never adds it again.\nTransactions stay.",
+      "categoryQuestion": "Assign a default category for the payee (optional)",
+      "transactions": "{count} transaction | {count} transactions"
+    },
+    "errors": {
+      "load": "Couldn't load the review list",
+      "dismiss": "Couldn't skip. Try again.",
+      "save": "Couldn't save. Try again.",
+      "otherSide": "Couldn't load the other side of this transfer."
+    }
+  }
+}

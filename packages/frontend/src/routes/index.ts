@@ -282,6 +282,15 @@ const routes: RouteRecordRaw[] = [
         meta: { navItem: 'transactionsList', i18nChunks: ['pages/transactions'] },
       },
       {
+        path: '/transactions/review',
+        name: ROUTES_NAMES.review,
+        component: () => import('@/pages/review/index.vue'),
+        meta: {
+          navItem: 'review',
+          i18nChunks: ['pages/review', 'pages/transactions', 'pages/loans'],
+        },
+      },
+      {
         path: '/calendar',
         name: ROUTES_NAMES.calendar,
         component: () => import('@/pages/calendar/index.vue'),

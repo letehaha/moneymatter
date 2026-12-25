@@ -114,7 +114,7 @@ const linkTransfersInTransaction = withTransaction(
     try {
       await lockTransferLinking({ userId });
 
-      for (const id of await linkCrossProviderTransfers({ userId, counterpartIds: transactionIds })) {
+      for (const id of await linkCrossProviderTransfers({ userId, syncedIds: transactionIds })) {
         consumed.add(id);
       }
 

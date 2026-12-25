@@ -4084,5 +4084,12 @@
     "definition": "To enter a gift code and start the gifted plan.",
     "translatable": true,
     "uk": "активувати"
+  },
+  {
+    "term": "Review",
+    "partOfSpeech": "noun",
+    "definition": "Name of the page listing new transactions and payees that wait for the user to check them. Not a user rating or a code review.",
+    "translatable": true,
+    "uk": "Перевірка"
   }
 ]

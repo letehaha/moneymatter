@@ -1,11 +1,12 @@
 import type { RecordId } from '@bt/shared/types';
-import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, REVIEW_ITEM_TYPE, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import Accounts from '@models/accounts.model';
 import Transactions from '@models/transactions.model';
 import * as helpers from '@tests/helpers';
 import { getMockedWalutomatHistory } from '@tests/mocks/walutomat/data';
 import { getWalutomatBalancesMock, getWalutomatHistoryMock } from '@tests/mocks/walutomat/mock-api';
+import { subDays } from 'date-fns';
 
 import type { Currency, HistoryItem } from './api-client';
 
@@ -132,7 +133,7 @@ function buildPayinHistoryItem({
 
 describe('Walutomat Cross-Provider PAYIN/PAYOUT Linking', () => {
   it('should auto-link PAYOUT to matching income in another account (by IBAN)', async () => {
-    const txTime = new Date('2026-02-27T12:00:00Z');
+    const txTime = subDays(new Date(), 1);
     const amount = 1000;
 
     // Step 1: Create an external bank account with the destination IBAN
@@ -147,7 +148,7 @@ describe('Walutomat Cross-Provider PAYIN/PAYOUT Linking', () => {
       accountId: bankAccount.id,
       amount,
       transactionType: TRANSACTION_TYPES.income,
-      time: new Date('2026-02-28T10:00:00Z'), // Arrives 1 day later
+      time: new Date(), // Arrives 1 day later
     });
 
     // Step 3: Connect Walutomat and sync with a PAYOUT to the same IBAN
@@ -177,6 +178,22 @@ describe('Walutomat Cross-Provider PAYIN/PAYOUT Linking', () => {
     expect(walutomatTx!.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.common_transfer);
     expect(updatedBankTx!.transferId).toBeTruthy();
     expect(updatedBankTx!.transferId).toBe(walutomatTx!.transferId);
+
+    const inReview = await helpers.getReviewEntries({ type: REVIEW_ITEM_TYPE.transferMatch, raw: true });
+    expect(inReview.map((entry) => entry.kind === 'transaction' && entry.transaction.id)).toEqual([walutomatTx!.id]);
+
+    // A pair the user rejects stays split through later syncs.
+    await helpers.saveReviewAnswers({
+      payload: { itemIds: inReview[0]!.items.map((item) => item.id), answers: { transfer: 'reject' } },
+      raw: true,
+    });
+    await helpers.bankDataProviders.syncTransactionsForAccount({
+      connectionId,
+      accountId: walutomatTx!.accountId,
+      raw: true,
+    });
+    expect((await Transactions.findByPk(bankTx.id))!.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+    expect(await helpers.getReviewEntries({ type: REVIEW_ITEM_TYPE.transferMatch, raw: true })).toEqual([]);
   });
 
   it('should auto-link PAYIN to matching expense in another account (by IBAN)', async () => {

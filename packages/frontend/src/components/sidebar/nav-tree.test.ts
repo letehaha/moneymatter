@@ -36,7 +36,10 @@ describe('resolveNavTree', () => {
       { id: 'investments' },
       { id: 'planned', children: ['goals', 'dashboard'] },
       { id: 'budget' },
-      { id: 'transactions', children: ['automations', 'transactionsList', 'transactionGroups', 'optimizations'] },
+      {
+        id: 'transactions',
+        children: ['automations', 'transactionsList', 'transactionGroups', 'review', 'optimizations'],
+      },
       { id: 'accounts', children: ['venture', 'accountsList', 'loans', 'trackers', 'recurringPayments'] },
       { id: 'analytics' },
       { id: 'calendar' },
@@ -59,7 +62,7 @@ describe('resolveNavTree', () => {
       { id: 'accounts', children: ['venture', 'accountsList', 'loans', 'investments'] },
       {
         id: 'transactions',
-        children: ['transactionsList', 'transactionGroups', 'optimizations', 'automations'],
+        children: ['transactionsList', 'review', 'transactionGroups', 'optimizations', 'automations'],
       },
       { id: 'calendar' },
       { id: 'planned', children: ['budget', 'trackers', 'recurringPayments'] },

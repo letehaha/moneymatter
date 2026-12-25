@@ -1,6 +1,8 @@
+import { REVIEW_ITEM_TYPE } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
 import PayeeAliases from '@models/payee-aliases.model';
 import Payees from '@models/payees.model';
+import ReviewItems from '@models/review-items.model';
 import { findTransactions, updateTransactions } from '@models/transactions-query';
 import { enqueueLogoResolutionAfterCommit } from '@services/brand-logos';
 import { syncLegsOfMains } from '@services/transactions/payment-legs';
@@ -211,6 +213,9 @@ export const resolvePayeeForRawMerchant = withTransaction(
         payeeId: payee.id,
         rawName: trimmed,
         normalizedName: normalizedQuery,
+      });
+      await ReviewItems.bulkCreate([{ userId, type: REVIEW_ITEM_TYPE.newPayee, payeeId: payee.id }], {
+        ignoreDuplicates: true,
       });
       // A plan must never carry a payee it did not name itself, so the write states it too —
       // a row can turn into a plan between the scan above and this update.

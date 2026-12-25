@@ -13,6 +13,7 @@ export * from './tags';
 export * from './payees';
 export * from './transactions';
 export * from './transaction-groups';
+export * from './review';
 
 export * from './categorization';
 export * from './transaction-automations';
