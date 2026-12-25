@@ -12,6 +12,7 @@ import ImportBatchAccountEffects from '@models/import-batch-account-effects.mode
 import ImportBatches from '@models/import-batches.model';
 import { countTransactions, findTransactions, updateTransactions } from '@models/transactions-query';
 import { trashedWhere } from '@models/transactions-query/deletion-where';
+import { IMPORT_BATCH_ID_SQL } from '@models/transactions-query/where-builders';
 import * as Transactions from '@models/transactions.model';
 import { deleteAccountById } from '@services/accounts.service';
 import { absorbBalanceAdjustment } from '@services/accounts/absorb-balance-adjustment';
@@ -173,7 +174,7 @@ const readUndoTargets = async ({
     paranoid: false,
     where: {
       ...trashedWhere,
-      [Op.and]: [sequelizeWhere(literal(`"Transactions"."externalData"->'importDetails'->>'batchId'`), stamp)],
+      [Op.and]: [sequelizeWhere(literal(IMPORT_BATCH_ID_SQL), stamp)],
     },
     attributes: ['id', 'transferId', 'transferNature'],
   });

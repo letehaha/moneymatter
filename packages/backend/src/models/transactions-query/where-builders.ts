@@ -77,3 +77,9 @@ export const callerFrame = ({ probe, ignoreFile }: { probe: Error; ignoreFile: s
 
   return frames.find((frame) => !frame.includes(ignoreFile))?.trim() ?? 'unknown caller';
 };
+
+/**
+ * Written exactly as the index on the batch id is, or the planner skips it. Sequelize's dotted-key
+ * shorthand compiles to `#>>` and misses the index.
+ */
+export const IMPORT_BATCH_ID_SQL = `"Transactions"."externalData"->'importDetails'->>'batchId'`;

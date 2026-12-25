@@ -5,6 +5,7 @@ import { connection } from '@models/connection';
 import Payees from '@models/payees.model';
 import ReviewItems from '@models/review-items.model';
 import { findTransactions } from '@models/transactions-query';
+import { IMPORT_BATCH_ID_SQL } from '@models/transactions-query/where-builders';
 import type Transactions from '@models/transactions.model';
 import { getConnectedDayStart } from '@services/accounts/seam';
 import { isDeadlockError, retryOnDeadlock } from '@services/common/retry-on-deadlock';
@@ -23,17 +24,25 @@ const TRANSACTION_ITEM_TYPES = [
   REVIEW_ITEM_TYPE.syncedTransaction,
 ];
 
-interface EnqueueParams {
-  userId: number;
+interface CreatedRows {
   /** Rows a sync, a file import or an MCP client just created. */
-  transactionIds?: string[];
-  /** Every row stamped with this `importDetails.batchId`, for an importer that keeps no list of what it created. */
-  batchId?: string;
+  transactionIds: string[];
   /** Both sides of every transfer the sync linked by itself. */
   autoLinkedIds?: ReadonlySet<string>;
   /** The rows were just split from a rejected transfer: asked about at any age, and not as newly synced. */
   isSplit?: boolean;
+  batchId?: never;
 }
+
+interface ImportBatch {
+  /** Every row stamped with this `importDetails.batchId`, for an importer that keeps no list of what it created. */
+  batchId: string;
+  transactionIds?: never;
+  autoLinkedIds?: never;
+  isSplit?: never;
+}
+
+type EnqueueParams = { userId: number } & (CreatedRows | ImportBatch);
 
 /** What a bank had before the account was connected arrives with the connection, not as news. */
 const isBankHistory = ({ accountType, account, time }: Transactions) => {
@@ -49,25 +58,21 @@ const enqueue = async ({ userId, transactionIds = [], batchId, autoLinkedIds = n
     access: { accountOwner: userId },
     balanceAdjustments: 'exclude',
     completeness: 'all',
-    where: {
-      [Op.or]: [
-        { id: { [Op.in]: transactionIds }, time: { [Op.gte]: oldestAllowed } },
-        { id: { [Op.in]: [...autoLinkedIds] } },
-        ...(batchId
-          ? [
-              {
-                [Op.and]: [
-                  // Written as the index on the batch id is, or the planner skips it.
-                  sequelizeWhere(literal(`"Transactions"."externalData"->'importDetails'->>'batchId'`), batchId),
-                  // A plan the import confirmed carries the stamp too, and it is the user's own row.
-                  literal(`"Transactions"."externalData"->'plannedMerge' IS NULL`),
-                  { time: { [Op.gte]: oldestAllowed } },
-                ],
-              },
-            ]
-          : []),
-      ],
-    },
+    where: batchId
+      ? {
+          [Op.and]: [
+            sequelizeWhere(literal(IMPORT_BATCH_ID_SQL), batchId),
+            // A plan the import confirmed carries the stamp too, and it is the user's own row.
+            literal(`"Transactions"."externalData"->'plannedMerge' IS NULL`),
+            { time: { [Op.gte]: oldestAllowed } },
+          ],
+        }
+      : {
+          [Op.or]: [
+            { id: { [Op.in]: transactionIds }, time: { [Op.gte]: oldestAllowed } },
+            { id: { [Op.in]: [...autoLinkedIds] } },
+          ],
+        },
     include: [
       { model: Payees, attributes: ['name'], required: false },
       { model: Accounts, attributes: ['externalData'] },
@@ -75,8 +80,8 @@ const enqueue = async ({ userId, transactionIds = [], batchId, autoLinkedIds = n
   });
   const isNews = (tx: Transactions) => tx.time >= oldestAllowed && !isBankHistory(tx);
   const created = new Set(transactionIds);
-  // A row found neither by its id nor as a linked side came with the import batch.
-  const isCreated = (tx: Transactions) => created.has(tx.id) || (!!batchId && !autoLinkedIds.has(tx.id));
+  // Every row an import batch finds is its own.
+  const isCreated = (tx: Transactions) => !!batchId || created.has(tx.id);
   const transactions = rows.filter((tx) => isCreated(tx) && isNews(tx));
 
   const linkedSides = groupBy(
