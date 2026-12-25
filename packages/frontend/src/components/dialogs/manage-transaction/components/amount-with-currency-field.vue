@@ -121,7 +121,7 @@ const hintDate = computed(() => (props.suggestedDate ? format(props.suggestedDat
         :size="size"
         :placeholder="$t('dialogs.manageTransaction.form.originalCurrencyTriggerEmpty')"
         :trigger-aria-label="$t('dialogs.manageTransaction.form.originalCurrencyLabel')"
-        trigger-class="border-input hover:text-foreground data-placeholder:text-muted-foreground w-auto gap-1 rounded-none border-0 border-l bg-transparent px-2.5 focus:ring-0 focus:ring-offset-0"
+        trigger-class="border-input hover:text-foreground w-auto gap-1 rounded-none border-0 border-l bg-transparent px-2.5 focus:ring-0 focus:ring-offset-0"
         class="flex shrink-0 items-center"
         @update:model-value="onCurrencyUpdate"
       />

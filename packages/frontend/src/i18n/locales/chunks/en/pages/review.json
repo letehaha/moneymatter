@@ -25,6 +25,7 @@
     "category": "Category",
     "categoryQuestion": "Choose a category",
     "tagQuestion": "Choose a tag",
+    "tagPlaceholder": "Pick a tag",
     "nothingToAnswer": "Nothing is missing here. Press Done once you have seen it.",
     "resizeList": "Resize the list",
     "bulk": {

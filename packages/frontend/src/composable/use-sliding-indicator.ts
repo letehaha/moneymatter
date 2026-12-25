@@ -5,7 +5,7 @@ const SLIDE_MS = 200;
 const INDICATOR_ATTR = 'data-sliding-indicator';
 /** The pill's look, for elements that show the same active state without sliding. */
 export const SLIDING_PILL_SURFACE =
-  'border-border bg-card dark:border-input dark:bg-secondary shadow-sm dark:shadow-none';
+  'border-border bg-card dark:border-input dark:bg-secondary shadow-sm dark:shadow-none hover:bg-card dark:hover:bg-secondary';
 const SIDES = ['top', 'left', 'width', 'height'] as const;
 
 interface IndicatorRect {

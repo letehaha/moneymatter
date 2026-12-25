@@ -32,6 +32,7 @@ import ReviewAccountRecord from './review-account-record.vue';
 import ReviewEntryRecord from './review-entry-record.vue';
 import ReviewPanel from './review-panel.vue';
 import ReviewQuestion from './review-question.vue';
+import ReviewTagOption from './review-tag-option.vue';
 import ReviewVerdict from './review-verdict.vue';
 
 const props = defineProps<{
@@ -42,7 +43,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ open: [[tx: TransactionModel, oppositeTx: TransactionModel | undefined]] }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const getAccountName = useAccountName();
 const { accountsRecord } = storeToRefs(useAccountsStore());
 const { formattedCategories } = storeToRefs(useCategoriesStore());
@@ -80,10 +81,6 @@ const leftToPay = computed(() => {
 });
 const paymentQuestion = computed(() =>
   t('review.payment.question', { name: getAccountName({ accountId: paymentAccount.value?.id }) }),
-);
-
-const tagNames = computed(() =>
-  new Intl.ListFormat(locale.value, { type: 'disjunction' }).format(props.requiredTags.map(({ name }) => name)),
 );
 
 const overpay = ref<LoanPaymentOverpayDetails | null>(null);
@@ -193,10 +190,13 @@ const submit = async ({ confirmOverpay }: { confirmOverpay?: boolean } = {}) => 
         value-key="id"
         clearable
         :disabled="isBusy || !requiredTags.length"
-        :placeholder="tagNames"
+        :placeholder="$t('review.tagPlaceholder')"
         :trigger-aria-label="$t('review.tagQuestion')"
         @update:model-value="(tag) => (answers.tagId = tag?.id)"
-      />
+      >
+        <template #trigger="{ item }"><ReviewTagOption :tag="item" /></template>
+        <template #item="{ item }"><ReviewTagOption :tag="item" /></template>
+      </SelectField>
     </ReviewQuestion>
   </ReviewPanel>
 
