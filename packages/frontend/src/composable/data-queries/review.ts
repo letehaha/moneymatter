@@ -1,4 +1,4 @@
-import { dismissReviewItems, loadReviewEntries, loadReviewSummary } from '@/api/review';
+import { dismissReviewItems, loadReviewEntries, loadReviewSubjectIds, loadReviewSummary } from '@/api/review';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { useInvalidatingMutation } from '@/composable/data-queries/use-invalidating-mutation';
 import type { ReviewItemType } from '@bt/shared/types';
@@ -12,6 +12,14 @@ export const useReviewSummary = ({ enabled = true }: { enabled?: MaybeRefOrGette
     queryKey: VUE_QUERY_CACHE_KEYS.reviewSummary,
     queryFn: loadReviewSummary,
     enabled,
+  });
+
+/** Ids of the transactions and payees that wait for review. */
+export const useReviewSubjectIds = () =>
+  useQuery({
+    queryKey: VUE_QUERY_CACHE_KEYS.reviewSubjects,
+    queryFn: loadReviewSubjectIds,
+    select: (ids) => new Set(ids),
   });
 
 export const useReviewEntries = ({ type }: { type: MaybeRefOrGetter<ReviewItemType | undefined> }) =>

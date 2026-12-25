@@ -32,6 +32,7 @@ import { createNamedTagsIfNeeded } from '@services/import-export/core/resolve/cr
 import { excludeSkippedAccounts } from '@services/import-export/core/resolve/exclude-skipped-accounts';
 import { signedRowContribution } from '@services/import-export/core/signed-row-contribution';
 import { applyPayeeDefaultTags } from '@services/payees/apply-default-tags';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions';
 import { selectAccountsWithPlannedRows } from '@services/transactions/planned-matching';
 import { v4 as uuidv4 } from 'uuid';
@@ -550,6 +551,8 @@ async function executeBudgetBakersWalletImportImpl({
   });
   summary.accountBalanceChanges.push(...accountBalanceChanges);
   summary.errors.push(...balanceErrors);
+
+  await enqueueTransactionsForReview({ userId, batchId: importDetails.batchId });
 
   return summary;
 }

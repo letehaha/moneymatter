@@ -531,7 +531,9 @@ const ZodReviewSettingsSchema = z.object({
   uncategorized: z.boolean().optional(),
   assetPayments: z.boolean().optional(),
   transfers: z.boolean().optional(),
-  allSynced: z.boolean().optional(),
+  checkBankSync: z.boolean().optional(),
+  checkImports: z.boolean().optional(),
+  checkMcp: z.boolean().optional(),
   requiredTagIds: z.array(z.uuid()).max(REVIEW_MAX_REQUIRED_TAGS).optional(),
 });
 

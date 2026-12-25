@@ -19,18 +19,23 @@ import { deletePayeeAndIgnoreFuture, updatePayee } from '@services/payees';
 import { addTransactionsToTag } from '@services/tags/transaction-tags';
 import { unlinkTransferTransactions } from '@services/transactions/transactions-linking/unlink-transfer-transactions';
 import { updateTransaction } from '@services/transactions/update-transaction';
-import { QueryTypes } from 'sequelize';
+import { Op, QueryTypes } from 'sequelize';
 
 import { buildActiveItemsQuery } from './active-items';
 import { enqueueTransactionsForReview } from './enqueue-transactions';
 
 /** Unknown ids are skipped: another tab may have dismissed them already. */
-export const dismissReviewItems = async ({ userId, selection }: { userId: number; selection: ReviewDismissBody }) => {
-  const filter =
-    'itemIds' in selection ? { id: selection.itemIds } : selection.type ? { type: selection.type } : undefined;
-
-  return { dismissedCount: await ReviewItems.destroy({ where: { userId, ...filter } }) };
+const toDismissFilter = ({ selection }: { selection: ReviewDismissBody }) => {
+  if ('itemIds' in selection) return { id: selection.itemIds };
+  if ('subjectIds' in selection) {
+    return { [Op.or]: [{ transactionId: selection.subjectIds }, { payeeId: selection.subjectIds }] };
+  }
+  return selection.type ? { type: selection.type } : {};
 };
+
+export const dismissReviewItems = async ({ userId, selection }: { userId: number; selection: ReviewDismissBody }) => ({
+  dismissedCount: await ReviewItems.destroy({ where: { userId, ...toDismissFilter({ selection }) } }),
+});
 
 const linkPayment = async ({
   userId,

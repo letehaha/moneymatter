@@ -1,4 +1,11 @@
-import type { ReviewDismissBody, ReviewEntry, ReviewItemType, ReviewSaveBody, ReviewSummary } from '@bt/shared/types';
+import type {
+  RecordId,
+  ReviewDismissBody,
+  ReviewEntry,
+  ReviewItemType,
+  ReviewSaveBody,
+  ReviewSummary,
+} from '@bt/shared/types';
 import type { TransactionApiResponse } from '@root/serializers/transactions.serializer';
 import type { dismissReviewItems as apiDismissReviewItems } from '@services/review/resolve-items';
 
@@ -20,6 +27,10 @@ export async function getReviewEntries<R extends boolean | undefined = undefined
 
 export async function getReviewSummary<R extends boolean | undefined = undefined>({ raw }: { raw?: R } = {}) {
   return makeRequest<ReviewSummary, R>({ method: 'get', url: '/review/summary', raw });
+}
+
+export async function getReviewSubjectIds<R extends boolean | undefined = undefined>({ raw }: { raw?: R } = {}) {
+  return makeRequest<RecordId[], R>({ method: 'get', url: '/review/subjects', raw });
 }
 
 export async function dismissReviewItems<R extends boolean | undefined = undefined>({

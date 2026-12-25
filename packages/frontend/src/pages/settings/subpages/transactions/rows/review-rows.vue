@@ -1,6 +1,6 @@
 <template>
   <SettingRow
-    v-for="toggle in TOGGLES"
+    v-for="toggle in QUESTION_TOGGLES"
     :key="toggle.key"
     :setting-id="toggle.settingId"
     :label-id="`${toggle.settingId}-label`"
@@ -30,6 +30,28 @@
       />
     </div>
   </SettingRow>
+
+  <SettingRow
+    setting-id="review-check-all"
+    label-id="review-check-all-label"
+    :label="$t('settings.general.review.checkAll.label')"
+    :description="$t('settings.general.review.checkAll.description')"
+  />
+  <SettingRow
+    v-for="toggle in SOURCE_TOGGLES"
+    :key="toggle.key"
+    :setting-id="toggle.settingId"
+    :label-id="`${toggle.settingId}-label`"
+    class="pl-8"
+    :label="$t(`settings.general.review.${toggle.key}.label`)"
+  >
+    <Switch
+      :model-value="userSettings?.review?.[toggle.key] ?? REVIEW_SETTINGS_DEFAULTS[toggle.key]"
+      :aria-labelledby="`review-check-all-label ${toggle.settingId}-label`"
+      :disabled="isPatching || !userSettings"
+      @update:model-value="(value) => patchReview({ [toggle.key]: value })"
+    />
+  </SettingRow>
 </template>
 
 <script setup lang="ts">
@@ -45,12 +67,16 @@ import { REVIEW_MAX_REQUIRED_TAGS, REVIEW_SETTINGS_DEFAULTS, type ReviewSettings
 import { useQueryClient } from '@tanstack/vue-query';
 import { useI18n } from 'vue-i18n';
 
-const TOGGLES = [
+const QUESTION_TOGGLES = [
   { key: 'uncategorized', settingId: 'review-uncategorized' },
   { key: 'newPayees', settingId: 'review-new-payees' },
   { key: 'transfers', settingId: 'review-transfers' },
   { key: 'assetPayments', settingId: 'review-asset-payments' },
-  { key: 'allSynced', settingId: 'review-all-synced' },
+] as const;
+const SOURCE_TOGGLES = [
+  { key: 'checkBankSync', settingId: 'review-check-bank-sync' },
+  { key: 'checkImports', settingId: 'review-check-imports' },
+  { key: 'checkMcp', settingId: 'review-check-mcp' },
 ] as const;
 
 const { t } = useI18n();

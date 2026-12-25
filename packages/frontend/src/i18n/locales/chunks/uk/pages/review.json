@@ -9,7 +9,7 @@
       "uncategorized": "Без категорії",
       "missingTags": "Бракує тегів",
       "newPayees": "Нові отримувачі",
-      "synced": "Щойно синхронізовані"
+      "synced": "Щойно додані"
     },
     "empty": {
       "title": "Нічого перевіряти",
@@ -20,6 +20,8 @@
     "skipCount": "Пропустити вибрані: {count}",
     "skipAll": "Пропустити всі",
     "reject": "Відхилити",
+    "markReviewed": "Позначити як перевірене",
+    "waiting": "Очікує перевірки",
     "category": "Категорія",
     "categoryQuestion": "Виберіть категорію",
     "tagQuestion": "Виберіть тег",

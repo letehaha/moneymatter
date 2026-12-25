@@ -1219,6 +1219,32 @@ describe('Budget Bakers Wallet import into an account with a bank seam', () => {
           initialBalance: 1000,
         });
         expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(seamBefore);
+
+        // A row that confirms a plan is the user's own, so only the other one is queued for review.
+        await helpers.patchUserSettings({ patch: { review: { checkImports: true } }, raw: true });
+        await helpers.createPlannedTransaction({
+          payload: {
+            accountId: walletAccount.id,
+            categoryId: await helpers.getUserDefaultCategoryId(),
+            amount: 45,
+            time: walletDate({ daysAgo: 1 }),
+          },
+          raw: true,
+        });
+        await helpers.dismissReviewItems({ payload: { all: true }, raw: true });
+        const confirming = await importWallet({
+          rows: [
+            { account: 'Wallet', amount: 45, type: 'Expense', date: walletDate({ daysAgo: 1 }) },
+            { account: 'Wallet', amount: 46, type: 'Expense', date: walletDate({ daysAgo: 0 }) },
+          ],
+          accountMapping: { Wallet: { action: 'link-existing', accountId: walletAccount.id } },
+        });
+        expect(confirming).toMatchObject({ merged: 1, transactionsImported: 1, errors: [] });
+        expect(
+          (await helpers.getReviewEntries({ raw: true })).map((entry) =>
+            entry.kind === 'transaction' ? entry.transaction.amount : entry.payee.name,
+          ),
+        ).toEqual([46]);
       },
     });
   });

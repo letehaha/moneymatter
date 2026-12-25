@@ -13,7 +13,7 @@ import { paginationFields } from '@controllers/helpers/pagination';
 import { serializePayeeWithStats } from '@controllers/payees/serializer';
 import { serializeTransaction, type TransactionApiResponse } from '@root/serializers/transactions.serializer';
 import { attachTransactionCurrencyMeta } from '@services/currencies/effective-currency';
-import { getReviewEntries, getReviewSummary } from '@services/review/get-review';
+import { getReviewEntries, getReviewSubjectIds, getReviewSummary } from '@services/review/get-review';
 import { dismissReviewItems, saveReviewAnswers } from '@services/review/resolve-items';
 import { z } from 'zod';
 
@@ -45,9 +45,14 @@ export const reviewSummary = createController(z.object({}), async ({ user }) => 
   data: await getReviewSummary({ userId: user.id }),
 }));
 
+export const reviewSubjects = createController(z.object({}), async ({ user }) => ({
+  data: await getReviewSubjectIds({ userId: user.id }),
+}));
+
 const dismissSchema = z.object({
   body: z.union([
     z.strictObject({ itemIds: uniqueRecordIds({ min: 1, max: REVIEW_DISMISS_MAX_ITEMS }) }),
+    z.strictObject({ subjectIds: uniqueRecordIds({ min: 1, max: REVIEW_DISMISS_MAX_ITEMS }) }),
     z.strictObject({ all: z.literal(true), type: z.enum(REVIEW_ITEM_TYPE).optional() }),
   ]),
 });

@@ -12,7 +12,7 @@ import { runInSavepoint } from '@services/common/run-in-savepoint';
 import { isTransactionActive } from '@services/common/with-transaction';
 import { subDays } from 'date-fns';
 import groupBy from 'lodash/groupBy';
-import { Op } from 'sequelize';
+import { Op, literal, where as sequelizeWhere } from 'sequelize';
 
 import { MAX_TRANSACTION_AGE_DAYS, buildActiveItemsQuery } from './active-items';
 import { suggestAssetPayments } from './suggest-asset-payments';
@@ -25,8 +25,10 @@ const TRANSACTION_ITEM_TYPES = [
 
 interface EnqueueParams {
   userId: number;
-  /** Rows a sync or a file import just created. */
-  transactionIds: string[];
+  /** Rows a sync, a file import or an MCP client just created. */
+  transactionIds?: string[];
+  /** Every row stamped with this `importDetails.batchId`, for an importer that keeps no list of what it created. */
+  batchId?: string;
   /** Both sides of every transfer the sync linked by itself. */
   autoLinkedIds?: ReadonlySet<string>;
   /** The rows were just split from a rejected transfer: asked about at any age, and not as newly synced. */
@@ -39,7 +41,7 @@ const isBankHistory = ({ accountType, account, time }: Transactions) => {
   return connectedDay !== null && time < connectedDay;
 };
 
-const enqueue = async ({ userId, transactionIds, autoLinkedIds = new Set(), isSplit }: EnqueueParams) => {
+const enqueue = async ({ userId, transactionIds = [], batchId, autoLinkedIds = new Set(), isSplit }: EnqueueParams) => {
   const oldestAllowed = isSplit ? new Date(0) : subDays(new Date(), MAX_TRANSACTION_AGE_DAYS);
   const itemTypes = TRANSACTION_ITEM_TYPES.filter((type) => !isSplit || type !== REVIEW_ITEM_TYPE.syncedTransaction);
   const rows = await findTransactions({
@@ -51,6 +53,19 @@ const enqueue = async ({ userId, transactionIds, autoLinkedIds = new Set(), isSp
       [Op.or]: [
         { id: { [Op.in]: transactionIds }, time: { [Op.gte]: oldestAllowed } },
         { id: { [Op.in]: [...autoLinkedIds] } },
+        ...(batchId
+          ? [
+              {
+                [Op.and]: [
+                  // Written as the index on the batch id is, or the planner skips it.
+                  sequelizeWhere(literal(`"Transactions"."externalData"->'importDetails'->>'batchId'`), batchId),
+                  // A plan the import confirmed carries the stamp too, and it is the user's own row.
+                  literal(`"Transactions"."externalData"->'plannedMerge' IS NULL`),
+                  { time: { [Op.gte]: oldestAllowed } },
+                ],
+              },
+            ]
+          : []),
       ],
     },
     include: [
@@ -60,7 +75,9 @@ const enqueue = async ({ userId, transactionIds, autoLinkedIds = new Set(), isSp
   });
   const isNews = (tx: Transactions) => tx.time >= oldestAllowed && !isBankHistory(tx);
   const created = new Set(transactionIds);
-  const transactions = rows.filter((tx) => created.has(tx.id) && isNews(tx));
+  // A row found neither by its id nor as a linked side came with the import batch.
+  const isCreated = (tx: Transactions) => created.has(tx.id) || (!!batchId && !autoLinkedIds.has(tx.id));
+  const transactions = rows.filter((tx) => isCreated(tx) && isNews(tx));
 
   const linkedSides = groupBy(
     rows.filter((tx) => autoLinkedIds.has(tx.id)),
@@ -110,20 +127,16 @@ const deleteResolvedItems = async ({ userId }: { userId: number }) => {
 };
 
 /** A failure is logged and never fails the sync or the import. */
-export const enqueueTransactionsForReview = async ({
-  userId,
-  transactionIds,
-  autoLinkedIds,
-  isSplit,
-}: EnqueueParams): Promise<void> => {
-  if (!transactionIds.length && !autoLinkedIds?.size) return;
+export const enqueueTransactionsForReview = async (params: EnqueueParams): Promise<void> => {
+  const { userId, transactionIds, batchId, autoLinkedIds } = params;
+  if (!transactionIds?.length && !autoLinkedIds?.size && !batchId) return;
 
   try {
     // Inside a caller's transaction, a failed statement would otherwise abort it.
     await retryOnDeadlock({
       fn: () =>
         runInSavepoint(async () => {
-          await enqueue({ userId, transactionIds, autoLinkedIds, isSplit });
+          await enqueue(params);
           await deleteResolvedItems({ userId });
         }),
     });
@@ -132,7 +145,13 @@ export const enqueueTransactionsForReview = async ({
     if (isDeadlockError(error) && isTransactionActive()) throw error;
     logger.error(
       { message: 'Queueing transactions for review failed', error: error as Error },
-      { code: 'REVIEW_ENQUEUE_FAILED', userId, transactionIds, autoLinkedIds: [...(autoLinkedIds ?? [])] },
+      {
+        code: 'REVIEW_ENQUEUE_FAILED',
+        userId,
+        transactionIds,
+        batchId,
+        autoLinkedIds: [...(autoLinkedIds ?? [])],
+      },
     );
   }
 };

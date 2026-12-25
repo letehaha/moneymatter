@@ -1,5 +1,6 @@
 import {
   ACCOUNT_STATUSES,
+  ACCOUNT_TYPES,
   API_ERROR_CODES,
   asDecimal,
   type RecordId,
@@ -16,9 +17,11 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import ReviewItems from '@models/review-items.model';
+import type { TransactionApiResponse } from '@root/serializers/transactions.serializer';
 import type { LunchFlowApiTransaction } from '@services/bank-data-providers/lunchflow/types';
 import * as helpers from '@tests/helpers';
 import type { ErrorResponse } from '@tests/helpers/common';
+import * as mcpHelpers from '@tests/helpers/mcp';
 import { getLunchFlowBalanceMock, getLunchFlowTransactionsMock } from '@tests/mocks/lunchflow/mock-api';
 import { format, subDays } from 'date-fns';
 
@@ -104,6 +107,7 @@ const { newPayee, uncategorized, missingTags, assetPayment, transferMatch, synce
 describe('Review queue', () => {
   it('fills from a bank sync, clears as rows are fixed elsewhere, and stays private and dismissible', async () => {
     expect(await queue()).toEqual([]);
+    expect(await helpers.getReviewSubjectIds({ raw: true })).toEqual([]);
     expect(await helpers.getReviewSummary({ raw: true })).toEqual({
       total: 0,
       byType: {
@@ -122,7 +126,7 @@ describe('Review queue', () => {
       ),
     );
     await helpers.patchUserSettings({
-      patch: { review: { allSynced: true, requiredTagIds: [need!.id, want!.id] } },
+      patch: { review: { checkBankSync: true, requiredTagIds: [need!.id, want!.id] } },
       raw: true,
     });
 
@@ -149,6 +153,11 @@ describe('Review queue', () => {
       ['Corner Shop', expense],
     ]);
     expect(full).toContainEqual(['payee: Corner Shop', [newPayee]]);
+    // One id per entry, however many items it has, and payees count too.
+    const entryIds = (await helpers.getReviewEntries({ raw: true })).map((entry) =>
+      entry.kind === 'transaction' ? entry.transaction.id : entry.payee.id,
+    );
+    expect((await helpers.getReviewSubjectIds({ raw: true })).toSorted()).toEqual(entryIds.toSorted());
     expect(await helpers.getReviewSummary({ raw: true })).toEqual({
       total: 5,
       byType: {
@@ -199,9 +208,12 @@ describe('Review queue', () => {
       fn: async () => {
         expect(await queue()).toEqual([]);
         expect((await helpers.getReviewSummary({ raw: true })).total).toBe(0);
+        expect(await helpers.getReviewSubjectIds({ raw: true })).toEqual([]);
         expect(await helpers.dismissReviewItems({ payload: { itemIds: [itemId] }, raw: true })).toEqual({
           dismissedCount: 0,
         });
+        const subjectIds = [coffee.transaction.id as RecordId];
+        expect(await helpers.dismissReviewItems({ payload: { subjectIds }, raw: true })).toEqual({ dismissedCount: 0 });
         expect(await helpers.dismissReviewItems({ payload: { all: true }, raw: true })).toEqual({ dismissedCount: 0 });
         expect((await save({ items: coffee.items, answers: { tagId: want!.id } })).statusCode).toBe(
           ERROR_CODES.NotFoundError,
@@ -271,7 +283,7 @@ describe('Review queue', () => {
 
     // Deleted tags and switched-off checks stop flagging rows that are already queued.
     await Promise.all([need!, want!].map((tag) => helpers.deleteTag({ id: tag.id })));
-    await helpers.patchUserSettings({ patch: { review: { allSynced: false } }, raw: true });
+    await helpers.patchUserSettings({ patch: { review: { checkBankSync: false } }, raw: true });
     expect((await helpers.getReviewSummary({ raw: true })).byType).toMatchObject({
       [uncategorized]: 2,
       [missingTags]: 0,
@@ -311,11 +323,23 @@ describe('Review queue', () => {
     expect((await save({ items: kept.items, answers: keep })).statusCode).toBe(200);
     expect(await queue({ type: newPayee })).toEqual([]);
     expect((await helpers.getPayeeById({ id: kept.payee.id, raw: true })).defaultCategoryId).toBe(groceries.id);
+
+    // Dismissing a payee entry keeps the payee.
+    const kiosk = [-6, -7].map((amount) => feedRow({ merchant: 'Kiosk', amount }));
+    await sync([...transactions, newcomer, ...repeats, ...kiosk]);
+    expect(await queue({ type: newPayee })).toEqual([['payee: Kiosk', [newPayee]]]);
+    const { payee: dismissed } = await payeeEntry();
+    await helpers.dismissReviewItems({ payload: { subjectIds: [dismissed.id] }, raw: true });
+    expect(await queue({ type: newPayee })).toEqual([]);
+    expect((await helpers.getPayeeById({ id: dismissed.id, raw: true })).name).toBe('Kiosk');
   }, 30_000);
 
   it('suggests loan and vehicle payments and links them only on confirm', async () => {
     const tag = await helpers.createTag({ payload: helpers.buildTagPayload(), raw: true });
-    await helpers.patchUserSettings({ patch: { review: { allSynced: true, requiredTagIds: [tag.id] } }, raw: true });
+    await helpers.patchUserSettings({
+      patch: { review: { checkBankSync: true, requiredTagIds: [tag.id] } },
+      raw: true,
+    });
     const loan = await helpers.createLoan({
       payload: helpers.buildCreateLoanPayload({ initialBalance: 1000, lenderName: 'Chase' }),
       raw: true,
@@ -490,7 +514,7 @@ describe('Review queue', () => {
 
   it('asks to confirm transfers a sync linked, and queues imported files', async () => {
     await helpers.patchUserSettings({
-      patch: { matchTransfersWithManualAccounts: true, review: { allSynced: true } },
+      patch: { matchTransfersWithManualAccounts: true, review: { checkBankSync: true, checkImports: true } },
       raw: true,
     });
     const cash = await helpers.createAccount({
@@ -619,5 +643,148 @@ describe('Review queue', () => {
     });
     expect(imported).toBe(3);
     expect(await queue()).toEqual([['Imported today', [syncedTransaction, uncategorized]]]);
-  }, 30_000);
+
+    // With its source switched off, a row stays only for what it is missing.
+    await helpers.patchUserSettings({ patch: { review: { checkImports: false } }, raw: true });
+    expect(await queue()).toEqual([['Imported today', [uncategorized]]]);
+
+    // What an MCP client adds waits to be seen by default, even with nothing missing.
+    const token = await mcpHelpers.createTestMcpBearerToken({ scopes: ['finance:read', 'finance:write'] });
+    const createOverMcp = async (args: Record<string, unknown>) => {
+      const res = await mcpHelpers.callMcpTool({ token, name: 'create_transaction', args });
+      const { result } = mcpHelpers.readMcpMessage({ res });
+      expect(result).not.toHaveProperty('isError', true);
+      const [content] = result!.content as { text: string }[];
+      return JSON.parse(content!.text) as TransactionApiResponse[];
+    };
+    await createOverMcp({
+      accountId: cash.id,
+      amount: 7,
+      transactionType: expense,
+      transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+      categoryId: groceries.id,
+      note: 'From AI',
+    });
+    expect(await queue()).toEqual([
+      ['From AI', [syncedTransaction]],
+      ['Imported today', [uncategorized]],
+    ]);
+    const fromAi = await entryOf({ note: 'From AI' });
+    const importedToday = await entryOf({ note: 'Imported today' });
+    expect((await helpers.getReviewSubjectIds({ raw: true })).toSorted()).toEqual(
+      [fromAi.transaction.id, importedToday.transaction.id].toSorted(),
+    );
+
+    await helpers.patchUserSettings({ patch: { review: { checkMcp: false } }, raw: true });
+    expect(await helpers.getReviewSubjectIds({ raw: true })).toEqual([importedToday.transaction.id]);
+    await helpers.patchUserSettings({ patch: { review: { checkMcp: true } }, raw: true });
+
+    // Marking a transaction reviewed clears everything about it, and nothing else.
+    await helpers.dismissReviewItems({ payload: { subjectIds: [fromAi.transaction.id as RecordId] }, raw: true });
+    expect(await queue()).toEqual([['Imported today', [uncategorized]]]);
+    expect((await helpers.dismissReviewItems({ payload: { subjectIds: [] } })).statusCode).toBe(
+      ERROR_CODES.ValidationError,
+    );
+
+    // A transfer from an MCP client is one entry, on its outgoing side.
+    const wallet = await helpers.createAccount({
+      payload: { ...helpers.buildAccountPayload(), currencyCode: 'USD' },
+      raw: true,
+    });
+    const [outgoing, incoming] = await createOverMcp({
+      accountId: cash.id,
+      amount: 70,
+      transactionType: expense,
+      transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      destinationAccountId: wallet.id,
+      destinationAmount: 70,
+      note: 'AI transfer',
+    });
+    expect((await queue()).toSorted()).toEqual([
+      ['AI transfer', [syncedTransaction, uncategorized]],
+      ['Imported today', [uncategorized]],
+    ]);
+    const waiting = await helpers.getReviewSubjectIds({ raw: true });
+    expect(waiting).toContain(outgoing!.id);
+    expect(waiting).not.toContain(incoming!.id);
+    const bothSides = [outgoing!.id, incoming!.id] as RecordId[];
+    await helpers.dismissReviewItems({ payload: { subjectIds: bothSides }, raw: true });
+    expect(await queue()).toEqual([['Imported today', [uncategorized]]]);
+
+    const itemTypesOf = async ({ id }: { id: string }) =>
+      (await helpers.getReviewEntries({ raw: true }))
+        .find((entry) => entry.kind === 'transaction' && entry.transaction.id === id)
+        ?.items.map((item) => item.type)
+        .toSorted() ?? [];
+
+    const handTyped = (await helpers.getTransactions({ accountIds: [cash.id], raw: true })).find(
+      (tx) => tx.note === 'Cash 500',
+    )!;
+    await createOverMcp({
+      accountId: wallet.id,
+      amount: 500,
+      transactionType: income,
+      transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      destinationTransactionId: handTyped.id,
+    });
+    expect(await natureOf(handTyped)).toBe(TRANSACTION_TRANSFER_NATURE.common_transfer);
+    const linkedRowItems = await itemTypesOf(handTyped);
+
+    await helpers.patchUserSettings({ patch: { review: { checkBankSync: false, checkMcp: true } }, raw: true });
+    const [aiBankRow] = await createOverMcp({
+      accountId: right.transaction.accountId,
+      amount: 7.77,
+      transactionType: expense,
+      transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+      categoryId: groceries.id,
+      note: 'AI bank row',
+    });
+    expect(await itemTypesOf(aiBankRow!)).toEqual([syncedTransaction]);
+    transactions.push(feedRow({ merchant: 'AI bank row', amount: -7.77 }));
+    await sync(transactions);
+    expect((await helpers.getTransactions({ raw: true })).filter((tx) => +tx.amount === 7.77)).toEqual([
+      expect.objectContaining({ id: aiBankRow!.id, accountType: ACCOUNT_TYPES.lunchflow }),
+    ]);
+
+    // Linking to the user's own row doesn't make it news, and a bank confirming an MCP row doesn't review it.
+    expect({
+      linkedRowIsNews: linkedRowItems.includes(syncedTransaction),
+      confirmedRowItems: await itemTypesOf(aiBankRow!),
+    }).toEqual({ linkedRowIsNews: false, confirmedRowItems: [syncedTransaction] });
+
+    // An imported row follows the file import switch even after the bank confirms it.
+    const bankAccountId = right.transaction.accountId;
+    const waitingItems = [syncedTransaction, uncategorized];
+    await helpers.patchUserSettings({
+      patch: { review: { checkImports: true, checkBankSync: false, checkMcp: false } },
+      raw: true,
+    });
+    await helpers.runCsvImport({
+      accountId: bankAccountId,
+      currencyCode: 'USD',
+      extraRows: [`${new Date().toISOString().slice(0, 10)},8.88,Imported bank row,,A,USD,expense`],
+    });
+    const { transaction: importedBankRow } = await entryOf({ note: 'Imported bank row' });
+    expect(await itemTypesOf(importedBankRow)).toEqual(waitingItems);
+    transactions.push(feedRow({ merchant: 'Imported bank row', amount: -8.88 }));
+    await sync(transactions);
+    expect((await helpers.getTransactions({ raw: true })).filter((tx) => +tx.amount === 8.88)).toEqual([
+      expect.objectContaining({ id: importedBankRow.id, accountType: ACCOUNT_TYPES.lunchflow }),
+    ]);
+    expect(await itemTypesOf(importedBankRow)).toEqual(waitingItems);
+
+    // A synced row follows the bank sync switch even after its account is unlinked.
+    await helpers.patchUserSettings({
+      patch: { review: { checkBankSync: true, checkImports: false, checkMcp: false } },
+      raw: true,
+    });
+    transactions.push(feedRow({ merchant: 'Before unlink', amount: -9.99 }));
+    await sync(transactions);
+    const { transaction: syncedRow } = await entryOf({ note: 'Before unlink' });
+    expect(await itemTypesOf(syncedRow)).toEqual(waitingItems);
+    expect((await helpers.unlinkAccountFromBankConnection({ id: bankAccountId, raw: false })).statusCode).toBe(200);
+    expect(await itemTypesOf(syncedRow)).toEqual(waitingItems);
+    await helpers.patchUserSettings({ patch: { review: { checkBankSync: false } }, raw: true });
+    expect(await itemTypesOf(syncedRow)).toEqual([uncategorized]);
+  }, 45_000);
 });

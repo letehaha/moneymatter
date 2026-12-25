@@ -114,7 +114,7 @@
       },
       "review": {
         "label": "Review",
-        "description": "Choose what lands in the review list after a bank sync or a file import.",
+        "description": "Choose what lands in the review list when new transactions arrive.",
         "successNotification": "Review settings saved",
         "uncategorized": {
           "label": "Uncategorized transactions",
@@ -132,9 +132,18 @@
           "label": "Matched transfers",
           "description": "Transfers between your accounts that were linked automatically. When this is off, transfers don't show up in the review at all."
         },
-        "allSynced": {
-          "label": "Every new transaction",
-          "description": "Check each transaction that comes from your bank or a file."
+        "checkAll": {
+          "label": "Check every new transaction",
+          "description": "Transactions from these sources wait in the review list even when nothing is missing."
+        },
+        "checkBankSync": {
+          "label": "Bank sync"
+        },
+        "checkImports": {
+          "label": "File imports (CSV, AI, OFX, etc.)"
+        },
+        "checkMcp": {
+          "label": "AI assistants (MCP)"
         },
         "requiredTags": {
           "label": "Required tags",

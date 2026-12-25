@@ -87,6 +87,18 @@ export const getReviewEntries = async ({
   });
 };
 
+// ponytail: returns the whole queue; filter by ids when queues outgrow one response.
+/** Every transaction and payee with an open item. A transfer is listed by its outgoing side only. */
+export const getReviewSubjectIds = async ({ userId }: { userId: number }): Promise<RecordId[]> => {
+  const { sql, replacements } = await buildActiveItemsQuery({ userId });
+
+  const rows: { subjectId: RecordId }[] = await connection.sequelize.query(
+    `SELECT DISTINCT ${SUBJECT_ID} AS "subjectId" ${sql}`,
+    { type: QueryTypes.SELECT, replacements },
+  );
+  return rows.map((row) => row.subjectId);
+};
+
 export const getReviewSummary = async ({ userId }: { userId: number }): Promise<ReviewSummary> => {
   const { sql, replacements } = await buildActiveItemsQuery({ userId });
 

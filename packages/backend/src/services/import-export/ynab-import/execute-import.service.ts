@@ -16,6 +16,7 @@ import Payees from '@models/payees.model';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
 import { normalizePayeeName } from '@services/payees/normalize-name';
 import { createPayee } from '@services/payees/payees.service';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions';
 import { Op } from 'sequelize';
 import { v4 as uuidv4 } from 'uuid';
@@ -337,6 +338,8 @@ async function executeYnabImportImpl({
   // imported via the transactions loop above. Used by the wizard's results
   // screen to nudge users toward manual cleanup if their YNAB had splits.
   summary.splitsDetected = parsed.detectedSplitCount;
+
+  await enqueueTransactionsForReview({ userId, batchId });
 
   return summary;
 }

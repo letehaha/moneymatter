@@ -16,6 +16,19 @@ export const MAX_TRANSACTION_AGE_DAYS = 30;
 
 const REVIEWED_TRANSFER_SQL = `(:transfers AND t."transferNature" = '${TRANSACTION_TRANSFER_NATURE.common_transfer}' AND t."transactionType" = 'expense')`;
 
+/**
+ * A file import stamps its rows and a bank sync owns the account type; only MCP queues any other row.
+ * A row keeps its source after the bank confirms it (`manualMatch.original` holds its own data) or
+ * after its bank account is unlinked (`originalSource`). After both it counts as a bank row.
+ */
+const CHECKED_SOURCE_SQL = `(CASE
+  WHEN t."externalData"->'importDetails' IS NOT NULL
+    OR t."externalData"#>'{manualMatch,original,externalData,importDetails}' IS NOT NULL THEN :checkImports
+  WHEN t."externalData"->'originalSource' IS NOT NULL
+    OR (t."accountType" <> '${ACCOUNT_TYPES.system}' AND t."externalData"->'manualMatch' IS NULL) THEN :checkBankSync
+  ELSE :checkMcp
+END)`;
+
 const getReviewConfig = async ({ userId }: { userId: number }) => {
   const { review = {} } = await getUserSettings({ userId });
 
@@ -58,7 +71,7 @@ export const buildActiveItemsQuery = async ({ userId }: { userId: number }) => {
           ))
       ))
       OR (t.id IS NOT NULL AND t."paymentParentId" IS NULL AND (
-        (ri.type = '${REVIEW_ITEM_TYPE.syncedTransaction}' AND :allSynced
+        (ri.type = '${REVIEW_ITEM_TYPE.syncedTransaction}' AND ${CHECKED_SOURCE_SQL}
           AND (t."transferNature" NOT IN ('${TRANSACTION_TRANSFER_NATURE.common_transfer}', '${TRANSACTION_TRANSFER_NATURE.transfer_to_loan}')
             OR ${REVIEWED_TRANSFER_SQL}))
         OR (ri.type = '${REVIEW_ITEM_TYPE.transferMatch}' AND ${REVIEWED_TRANSFER_SQL})

@@ -173,6 +173,7 @@
                       <span class="text-foreground truncate text-sm font-medium">
                         {{ list[virtualRow.index]!.name }}
                       </span>
+                      <ReviewWaitingIcon v-if="reviewSubjectIds?.has(list[virtualRow.index]!.id)" />
                       <span class="ml-auto flex shrink-0 flex-col items-end leading-tight">
                         <span
                           class="text-base font-medium tabular-nums"
@@ -207,6 +208,7 @@
                       class="size-7 shrink-0"
                     />
                     <span class="truncate font-medium">{{ list[virtualRow.index]!.name }}</span>
+                    <ReviewWaitingIcon v-if="reviewSubjectIds?.has(list[virtualRow.index]!.id)" />
                   </div>
                   <span class="text-right tabular-nums">
                     {{ list[virtualRow.index]!.stats?.transactionCount ?? 0 }}
@@ -262,6 +264,7 @@ import {
 } from '@/components/common/dropdown-menu';
 import { useBaseCurrency } from '@/composable/data-queries/currencies';
 import { useInfinitePayees } from '@/composable/data-queries/payees';
+import { useReviewSubjectIds } from '@/composable/data-queries/review';
 import { useShiftMultiSelect } from '@/composable/shift-multi-select';
 import { useScrollAreaContainer } from '@/composable/scroll-area-container';
 import { useVirtualizerScrollMemory } from '@/composable/use-virtualizer-scroll-memory';
@@ -284,6 +287,7 @@ import { RouterLink } from 'vue-router';
 import CategoryDisplay from './category-display.vue';
 import BrandLogo from '@/components/common/brand-logo.vue';
 import { toEntityLogoDisplayProps } from '@/components/common/logo-selection';
+import ReviewWaitingIcon from '@/components/common/review-waiting-icon.vue';
 import TagsIndicator from '@/components/common/tags-indicator.vue';
 import PayeeRowSkeleton from './payee-row-skeleton.vue';
 import PayeesBulkActions from './payees-bulk-actions.vue';
@@ -345,6 +349,8 @@ const { list, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useI
   sortBy,
   sortDir,
 });
+
+const { data: reviewSubjectIds } = useReviewSubjectIds();
 
 const wrapperRef = ref<HTMLElement | null>(null);
 const { width: wrapperWidth } = useElementSize(wrapperRef);

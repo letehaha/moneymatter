@@ -24,8 +24,10 @@ export interface ReviewSettings {
   assetPayments?: boolean;
   /** Confirm transfers a sync linked by itself. Off keeps transfers out of the queue altogether. */
   transfers?: boolean;
-  /** Every transaction from a bank sync or a CSV, OFX or statement import waits for a manual check. */
-  allSynced?: boolean;
+  /** Every transaction from this source waits for a manual check, even when nothing about it is missing. */
+  checkBankSync?: boolean;
+  checkImports?: boolean;
+  checkMcp?: boolean;
   /** An expense carrying none of these tags needs a review. Empty or unset turns the check off. */
   requiredTagIds?: string[];
 }
@@ -35,7 +37,9 @@ export const REVIEW_SETTINGS_DEFAULTS = {
   uncategorized: true,
   assetPayments: true,
   transfers: true,
-  allSynced: false,
+  checkBankSync: false,
+  checkImports: false,
+  checkMcp: true,
 } as const satisfies Required<Omit<ReviewSettings, 'requiredTagIds'>>;
 
 export interface ReviewListQuery {
@@ -78,7 +82,11 @@ export interface ReviewSaveBody {
   confirmOverpay?: boolean;
 }
 
-export type ReviewDismissBody = { itemIds: RecordId[] } | { all: true; type?: ReviewItemType };
+/** `subjectIds` are transactions and payees: everything waiting about them is dismissed. */
+export type ReviewDismissBody =
+  | { itemIds: RecordId[] }
+  | { subjectIds: RecordId[] }
+  | { all: true; type?: ReviewItemType };
 
 export type ReviewItem =
   | {

@@ -21,8 +21,9 @@ const routes: RouteRecordRaw[] = [
       // Layout chunks loaded for all dashboard pages. `pages/payees` is in here
       // because PayeeSelectField / the New Payee dialog can be reached from any
       // route via the transaction-create dialog; loading it lazily races the
-      // first render and leaves option labels stuck on raw keys.
-      i18nChunks: ['layout', 'dialogs', 'forms', 'errors', 'pages/payees'],
+      // first render and leaves option labels stuck on raw keys. `pages/review`
+      // is here for the review icons in that dialog and on the payee pages.
+      i18nChunks: ['layout', 'dialogs', 'forms', 'errors', 'pages/payees', 'pages/review'],
     },
     children: [
       {

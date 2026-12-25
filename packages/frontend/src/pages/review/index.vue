@@ -150,9 +150,15 @@ const mutationCount = useIsMutating({ mutationKey: VUE_QUERY_CACHE_KEYS.review }
 const isSaving = computed(() => mutationCount.value > 0);
 
 const dismiss = useDismissReviewItems();
+// Inside a tab only that tab's questions go, the way "Skip all" does it.
 const skipSelected = () =>
   dismiss.mutate(
-    { itemIds: selectedEntries.value.flatMap((entry) => entry.items.map((item) => item.id)) },
+    {
+      itemIds: selectedEntries.value
+        .flatMap((entry) => entry.items)
+        .filter((item) => !activeType.value || item.type === activeType.value)
+        .map((item) => item.id),
+    },
     { onSuccess: stopSelecting },
   );
 

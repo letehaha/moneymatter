@@ -88,10 +88,28 @@ export const TRANSACTIONS_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.general.review.assetPayments.description',
   },
   {
-    id: 'review-all-synced',
+    id: 'review-check-all',
     page,
-    labelKey: 'settings.general.review.allSynced.label',
-    descriptionKey: 'settings.general.review.allSynced.description',
+    labelKey: 'settings.general.review.checkAll.label',
+    descriptionKey: 'settings.general.review.checkAll.description',
+  },
+  {
+    id: 'review-check-bank-sync',
+    page,
+    labelKey: 'settings.general.review.checkBankSync.label',
+    descriptionKey: 'settings.general.review.checkAll.description',
+  },
+  {
+    id: 'review-check-imports',
+    page,
+    labelKey: 'settings.general.review.checkImports.label',
+    descriptionKey: 'settings.general.review.checkAll.description',
+  },
+  {
+    id: 'review-check-mcp',
+    page,
+    labelKey: 'settings.general.review.checkMcp.label',
+    descriptionKey: 'settings.general.review.checkAll.description',
   },
   {
     id: 'review-required-tags',

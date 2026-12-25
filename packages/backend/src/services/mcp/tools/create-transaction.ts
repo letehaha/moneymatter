@@ -5,6 +5,7 @@ import {
   createTransactionBodyShape as shape,
 } from '@controllers/transactions.controller/schemas';
 import { deserializeCreateTransaction, serializeTransactionTuple } from '@root/serializers';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions/create-transaction';
 import { z } from 'zod';
 
@@ -104,6 +105,9 @@ export const createTransactionTool = defineTool({
     const params = deserializeCreateTransaction(body, userId);
 
     const result = await createTransaction({ ...params, rawMerchantName: merchantName });
+    // A row linked through `destinationTransactionId` was already there, so only the new side is news.
+    const created = body.destinationTransactionId ? result.slice(0, 1) : result;
+    await enqueueTransactionsForReview({ userId, transactionIds: created.flatMap((tx) => tx?.id ?? []) });
     return serializeTransactionTuple(result);
   },
 });

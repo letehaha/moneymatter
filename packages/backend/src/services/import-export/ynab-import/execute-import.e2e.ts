@@ -3,10 +3,15 @@ import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
 import { expectYnabImportCompleted, waitForYnabImportCompletion } from '@tests/helpers/import-export';
 import { asUser, signUpSecondUser } from '@tests/helpers/share';
+import { format } from 'date-fns';
 
 describe('Execute YNAB import endpoint', () => {
   it('imports a multi-currency fixture end to end and persists every entity', async () => {
-    const fileContent = helpers.loadYnabFixture('register-basic.csv');
+    // One row is dated today, so the review queue has something new enough to take.
+    const fileContent = helpers
+      .loadYnabFixture('register-basic.csv')
+      .replace('06/02/2026', format(new Date(), 'MM/dd/yyyy'));
+    await helpers.patchUserSettings({ patch: { review: { checkImports: true } }, raw: true });
 
     // Parse once just to capture the YNAB account names — they are the keys
     // the wizard wires the per-account currency picker against.
@@ -84,6 +89,9 @@ describe('Execute YNAB import endpoint', () => {
     // "look at the transfer" UX uses this exact route.
     const linkedPair = await helpers.getTransactionsByTransferId({ transferId: legA!.transferId!, raw: true });
     expect(linkedPair).toHaveLength(2);
+
+    const waiting = await helpers.getReviewEntries({ raw: true });
+    expect(waiting.map((entry) => entry.kind === 'transaction' && entry.transaction.note)).toEqual(['Electric bill']);
   });
 
   it('undoing the import removes every batch transaction and every account it created', async () => {

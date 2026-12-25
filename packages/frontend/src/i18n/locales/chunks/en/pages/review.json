@@ -9,7 +9,7 @@
       "uncategorized": "Uncategorized",
       "missingTags": "Missing tags",
       "newPayees": "New payees",
-      "synced": "Just synced"
+      "synced": "Just added"
     },
     "empty": {
       "title": "Nothing to review",
@@ -20,6 +20,8 @@
     "skipCount": "Skip {count} selected",
     "skipAll": "Skip all",
     "reject": "Reject",
+    "markReviewed": "Mark as reviewed",
+    "waiting": "Waiting for review",
     "category": "Category",
     "categoryQuestion": "Choose a category",
     "tagQuestion": "Choose a tag",

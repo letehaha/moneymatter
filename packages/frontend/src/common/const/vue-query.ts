@@ -361,6 +361,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   review,
   reviewSummary: [...review, 'summary'] as const,
+  reviewSubjects: [...review, 'subjects'] as const,
   // append the item type when using
   reviewEntries: [...review, 'entries'] as const,
 
