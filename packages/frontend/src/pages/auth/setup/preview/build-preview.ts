@@ -2,7 +2,8 @@ import { SETUP_BASE_WIDGETS, buildSetupPlan } from '@bt/shared/onboarding-setup/
 import type { SetupAnswers, SetupSidebarVisibility, SetupTagSet } from '@bt/shared/types';
 
 export type PreviewSection = 'portfolios' | 'ventures' | 'vehicles' | 'assets' | 'loans';
-export type PreviewNavLink = 'loans' | 'investments' | 'venture';
+export const PREVIEW_NAV_LINKS = ['loans', 'investments', 'venture'] as const;
+export type PreviewNavLink = (typeof PREVIEW_NAV_LINKS)[number];
 export type PreviewFocus = 'all' | 'dashboard' | 'sidebar' | 'tags';
 
 export interface PreviewState {

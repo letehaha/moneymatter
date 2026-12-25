@@ -106,7 +106,7 @@ const hasScanned = ref(false);
 const hasNextPage = computed(() => !lastScanUsedAi.value && allItems.value.length < totalCount.value);
 
 // Manage transaction dialog
-const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
 // Re-scan when the edit dialog closes (user may have edited amount/date)
 watch(isDialogVisible, (visible) => {
@@ -672,10 +672,7 @@ function handleTransactionClick(tx: TransactionModel, oppositeTx: TransactionMod
     </template>
     <template v-else>
       <Dialog.Dialog v-model:open="isDialogVisible">
-        <Dialog.DialogContent
-          custom-close
-          :class="cn('max-h-[90dvh] w-full overflow-hidden p-0', isCompactDialog ? 'max-w-lg' : 'max-w-225')"
-        >
+        <Dialog.DialogContent custom-close class="max-h-[90dvh] w-full max-w-225 overflow-hidden p-0">
           <Dialog.DialogTitle class="sr-only">{{ $t('transactions.list.detailsTitle') }}</Dialog.DialogTitle>
           <Dialog.DialogDescription class="sr-only">{{
             $t('transactions.list.detailsDescription')

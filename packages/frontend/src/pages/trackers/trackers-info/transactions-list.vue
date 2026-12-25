@@ -144,7 +144,7 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
   getItemKey: (index) => flatTransactions.value[index]?.id ?? `loader-${index}`,
 });
 
-const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
 const relink = useMutation({
   mutationFn: ({ transactionIds }: { transactionIds: string[] }) =>
@@ -371,7 +371,7 @@ const handleUnlink = () =>
       />
     </div>
 
-    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile" :is-compact="isCompactDialog">
+    <TransactionDetailsModal v-model:open="isDialogVisible" :mobile="isMobile">
       <ManageTransactionDialogContent v-bind="dialogProps" @close-modal="closeDialog" />
     </TransactionDetailsModal>
   </div>

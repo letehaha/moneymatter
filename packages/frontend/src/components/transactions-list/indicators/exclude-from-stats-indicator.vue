@@ -10,12 +10,16 @@
               'border-border text-muted-foreground',
             )
           "
-          :aria-label="t('transactions.excludeFromStats.label')"
+          role="img"
+          :aria-label="label"
         >
           <EyeOffIcon :class="compact ? 'size-3.5' : 'size-4'" />
         </div>
       </TooltipTrigger>
-      <TooltipContent>{{ t('transactions.excludeFromStats.tooltip') }}</TooltipContent>
+      <TooltipContent class="max-w-72">
+        <p v-if="accountName" class="font-medium">{{ label }}</p>
+        <p>{{ t('transactions.excludeFromStats.tooltip') }}</p>
+      </TooltipContent>
     </Tooltip>
   </TooltipProvider>
 </template>
@@ -25,16 +29,25 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils';
 import { TransactionModel } from '@bt/shared/types';
 import { EyeOffIcon } from '@lucide/vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     transaction: TransactionModel;
     /** Icon-only rendering. */
     compact?: boolean;
+    /** Set on one side of a transfer, to say which side is excluded. */
+    accountName?: string;
   }>(),
-  { compact: false },
+  { compact: false, accountName: undefined },
+);
+
+const label = computed(() =>
+  props.accountName
+    ? t('transactions.excludeFromStats.sideTooltip', { account: props.accountName })
+    : t('transactions.excludeFromStats.label'),
 );
 </script>

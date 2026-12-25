@@ -278,10 +278,11 @@ describe('Securities Daily Sync Service (via API Endpoint)', () => {
   });
 
   describe('Watchlist securities', () => {
-    it('syncs securities on a live watchlist and skips those of a portfolio in the trash', async () => {
-      const [watched, trashedWatch] = await helpers.seedSecurities([
+    it('syncs securities on a live watchlist or tracked on the dashboard, and skips those of a portfolio in the trash', async () => {
+      const [watched, trashedWatch, tracked] = await helpers.seedSecurities([
         { symbol: 'WTCH', name: 'Watched Corp', currencyCode: 'USD' },
         { symbol: 'TRSH', name: 'Trashed Corp', currencyCode: 'USD' },
+        { symbol: 'TRKD', name: 'Tracked Corp', currencyCode: 'USD' },
       ]);
       const trashedPortfolio = await helpers.createPortfolio({
         payload: helpers.buildPortfolioPayload({ name: 'Trashed' }),
@@ -293,10 +294,11 @@ describe('Securities Daily Sync Service (via API Endpoint)', () => {
         payload: { securityId: trashedWatch!.id },
       });
       await helpers.deletePortfolio({ portfolioId: trashedPortfolio.id });
+      await helpers.trackSecurity({ payload: { securityId: tracked!.id } });
 
       // Drain the backfills that adding to the watchlist started before snapshotting.
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const ids = [watched!.id, trashedWatch!.id];
+      const ids = [watched!.id, trashedWatch!.id, tracked!.id];
       await Securities.update({ pricingLastSyncedAt: null }, { where: { id: ids } });
       await SecurityPricing.destroy({ where: { securityId: ids } });
       mockedYahooChart.mockClear();
@@ -309,6 +311,7 @@ describe('Securities Daily Sync Service (via API Endpoint)', () => {
 
       const chartedSymbols = mockedYahooChart.mock.calls.map((call) => call[0]);
       expect(chartedSymbols).toContain('WTCH');
+      expect(chartedSymbols).toContain('TRKD');
       expect(chartedSymbols).not.toContain('TRSH');
       expect(await SecurityPricing.count({ where: { securityId: watched!.id } })).toBeGreaterThan(0);
       expect(await SecurityPricing.count({ where: { securityId: trashedWatch!.id } })).toBe(0);

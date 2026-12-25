@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { SIDEBAR_NAV_CHILDREN } from '@/components/sidebar/nav-items';
-import { TOGGLEABLE_SIDEBAR_SECTIONS } from '@/composable/use-sidebar-sections';
+import { SIDEBAR_NAV_GROUPS, SIDEBAR_NAV_PAGES } from '@/components/sidebar/nav-items';
+import { DEFAULT_NAV_TREE } from '@/components/sidebar/nav-tree';
+import { TOGGLEABLE_SIDEBAR_SECTIONS } from '@/components/sidebar/use-sidebar-sections';
 import { cn } from '@/lib/utils';
-import {
-  CalendarClockIcon,
-  CalendarDaysIcon,
-  ChartColumnIcon,
-  CreditCardIcon,
-  LayersIcon,
-  LayoutDashboardIcon,
-} from '@lucide/vue';
-import { type Component, computed } from 'vue';
+import { LayersIcon } from '@lucide/vue';
+import { computed } from 'vue';
 
-import type { PreviewNavLink, PreviewSection, PreviewState } from './build-preview';
+import { PREVIEW_NAV_LINKS, type PreviewNavLink, type PreviewSection, type PreviewState } from './build-preview';
 import PreviewAmount from './preview-amount.vue';
 
 const props = defineProps<{
@@ -31,33 +25,23 @@ const SECTION_SAMPLES: Record<PreviewSection, number> = {
   loans: -13200,
 };
 
-interface NavRow {
-  labelKey: string;
-  icon: Component;
-  child?: boolean;
-  active?: boolean;
-  link?: PreviewNavLink;
-}
+const isOptionalLink = (id: string): id is PreviewNavLink => PREVIEW_NAV_LINKS.some((link) => link === id);
 
-const navRows = computed(() => {
-  const rows: NavRow[] = [
-    { labelKey: 'navigation.dashboard', icon: LayoutDashboardIcon, active: true },
-    { labelKey: 'navigation.accounts', icon: LayersIcon },
-    ...SIDEBAR_NAV_CHILDREN.accounts.map((child) => ({
-      labelKey: child.labelKey,
-      icon: child.icon,
-      child: true,
-      link: 'settingKey' in child ? child.settingKey : undefined,
+const navRows = computed(() =>
+  DEFAULT_NAV_TREE.flatMap((node) => [
+    { id: node.id, child: false, ...(node.children ? SIDEBAR_NAV_GROUPS[node.id] : SIDEBAR_NAV_PAGES[node.id]) },
+    // The answers only switch pages of this group, so the other groups stay closed.
+    ...(node.children && node.id === 'accounts'
+      ? node.children.map(({ id }) => ({ id, child: true, ...SIDEBAR_NAV_PAGES[id] }))
+      : []),
+  ])
+    .filter(({ id }) => !isOptionalLink(id) || props.shown.navLinks.includes(id))
+    .map((row) => ({
+      ...row,
+      active: row.id === 'dashboard',
+      ghost: isOptionalLink(row.id) && !props.committed.navLinks.includes(row.id),
     })),
-    { labelKey: 'navigation.transactions', icon: CreditCardIcon },
-    { labelKey: 'navigation.calendar', icon: CalendarDaysIcon },
-    { labelKey: 'navigation.planned.planned', icon: CalendarClockIcon },
-    { labelKey: 'navigation.analytics', icon: ChartColumnIcon },
-  ];
-  return rows
-    .filter((row) => !row.link || props.shown.navLinks.includes(row.link))
-    .map((row) => ({ ...row, ghost: !!row.link && !props.committed.navLinks.includes(row.link) }));
-});
+);
 
 const sections = computed(() =>
   TOGGLEABLE_SIDEBAR_SECTIONS.map((section) => ({
@@ -78,7 +62,7 @@ const sections = computed(() =>
     <div class="flex flex-col gap-px">
       <div
         v-for="row in navRows"
-        :key="row.labelKey"
+        :key="row.id"
         :class="
           cn(
             'flex h-7 items-center gap-2 rounded-lg border border-transparent px-2 text-[13px]',

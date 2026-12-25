@@ -6,7 +6,7 @@ import {
   isSupportedLocale,
   resolveLocale,
 } from '@bt/shared/i18n/locales';
-import { compile } from '@intlify/core-base';
+import { compile, registerMessageCompiler } from '@intlify/core-base';
 import { type I18n, type MessageCompiler, type MessageFunction, createI18n } from 'vue-i18n';
 import type { RouteLocationNormalized } from 'vue-router';
 
@@ -46,7 +46,7 @@ for (const [path, loader] of Object.entries(chunkModules)) {
 // A broken translation string (e.g. an unescaped "@", which vue-i18n reads as
 // special syntax) throws while rendering and takes the whole page down. Catch
 // that and show the raw text instead, so one bad string can't crash the app.
-export const resilientMessageCompiler: MessageCompiler = (message, context) => {
+const resilientMessageCompiler: MessageCompiler = (message, context) => {
   try {
     return compile(message, context);
   } catch (error) {
@@ -62,6 +62,9 @@ export const resilientMessageCompiler: MessageCompiler = (message, context) => {
     return renderRawText;
   }
 };
+
+// Registered here because passing it as the `messageCompiler` option logs an "experimental feature" warning.
+registerMessageCompiler(resilientMessageCompiler);
 
 const SLAVIC_PLURAL_INDEX: Record<string, number> = { one: 0, few: 1 };
 
@@ -85,7 +88,6 @@ export const i18n: I18n<any, {}, {}, string, false> = createI18n<{}, string, fal
   messages: {
     en: enCommon,
   },
-  messageCompiler: resilientMessageCompiler,
   pluralRules: Object.fromEntries(SLAVIC_LOCALES.map((locale) => [locale, createSlavicPluralRule({ locale })])),
   globalInjection: true,
   missingWarn: process.env.NODE_ENV === 'development',

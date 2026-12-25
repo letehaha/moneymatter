@@ -35,5 +35,5 @@ export const usePayeeLogos = createSharedComposable(() => {
   const getPayeeLogo = ({ payeeId }: { payeeId: RecordId | null | undefined }) =>
     resolvePayeeLogo({ enabled: enabled.value, payeeId, payeesById: byId.value });
 
-  return { getPayeeLogo };
+  return { getPayeeLogo, payeesById: byId };
 });

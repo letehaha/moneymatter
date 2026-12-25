@@ -44,6 +44,7 @@ const {
 
 const budgetPlans = [transactionChange, 'budget-plans'] as const;
 const goals = [transactionChange, 'goals'] as const;
+const review = [transactionChange, 'review'] as const;
 
 export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // auth
@@ -234,6 +235,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   portfolioValueHistory: [securityPriceChange, 'portfolio-value-history'] as const,
   portfolioAnalytics: [securityPriceChange, 'portfolio-analytics'] as const,
   portfolioWatchlist: [securityPriceChange, 'portfolio-watchlist'] as const,
+  trackedSecurities: [securityPriceChange, 'tracked-securities'] as const,
   portfolioBalances: [securityPriceChange, 'portfolio-balances'] as const,
   transactionPortfolioLink: [transactionChange, 'transaction-portfolio-link'] as const,
 
@@ -357,6 +359,12 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   payeeById: ['payee-by-id'] as const,
   payeesIgnoredNames: ['payees-ignored-names'] as const,
   payeeTransactionsDialog: [transactionChange, 'payee-tx-dialog'] as const,
+
+  review,
+  reviewSummary: [...review, 'summary'] as const,
+  reviewSubjects: [...review, 'subjects'] as const,
+  // append the item type when using
+  reviewEntries: [...review, 'entries'] as const,
 
   // brand logos – shared by payee + subscription logo pickers.
   // append the search term when using

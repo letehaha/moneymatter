@@ -117,7 +117,7 @@ flowchart LR
 | **Regular**          | Standalone single transaction. No links.                                                                     |
 | **Transfer**         | Two paired transactions sharing a `transferId`. One leg is `expense`, the other `income`.                    |
 | **Out-of-Wallet**    | One-legged "transfer" with no opposite — money leaving or entering the system without a counterpart account. |
-| **Portfolio-Linked** | Locked. Only the portfolio API can mutate. Only "Unlink from Portfolio" is allowed from the UI.              |
+| **Portfolio-Linked** | Amount, date, type and account are locked. Details (note, category, tags, …) stay editable.                  |
 
 ### 4.2 Regular ⇄ Transfer
 
@@ -147,7 +147,7 @@ stateDiagram-v2
     PortfolioLinked --> Regular: unlink from portfolio
 ```
 
-Portfolio-linked transactions cannot be created from the regular Edit dialog — only the portfolio API produces them. While linked, all edits are blocked. See [§7](#7-portfolio-linked-transactions).
+Portfolio-linked transactions cannot be created from the regular Edit dialog — only the portfolio API produces them. While linked, only the details can be edited (note, category, payee, tags, attachments, payment type, link, reference, location, stats exclusion); the amount, date, type and account can't. See [§7](#7-portfolio-linked-transactions).
 
 ### 4.5 Type axis (expense ⇄ income)
 
@@ -171,7 +171,7 @@ stateDiagram-v2
 | Transfer income leg   | `income`          | `common_transfer`       | Destination side of a paired transfer.            |
 | Out-of-wallet expense | `expense`         | `transfer_out_wallet`   | Money leaving the system, no destination account. |
 | Out-of-wallet income  | `income`          | `transfer_out_wallet`   | Money entering the system, no source account.     |
-| Portfolio-linked      | either            | `transfer_to_portfolio` | Locked. Only the portfolio API can mutate.        |
+| Portfolio-linked      | either            | `transfer_to_portfolio` | Only the details are editable.                    |
 
 In addition to the state, a transaction can carry one of the following **link tags** that further restrict editing:
 
@@ -187,7 +187,11 @@ In addition to the state, a transaction can carry one of the following **link ta
 
 ## 5. Transfers
 
-Transfers are the most complex state because they are **two transactions stitched together by a shared `transferId`**. Editing a transfer affects both legs simultaneously.
+Transfers are the most complex state because they are **two transactions stitched together by a shared `transferId`**. Editing the amount or date affects both legs simultaneously. Details follow the request:
+
+- With `oppositeLeg` in the payload (even `{}`) nothing is copied: each leg keeps its own details, and the other one gets only the fields listed there.
+- Without it, a leg created by the request copies the main leg's details, and on an existing pair only a detail the request changes is copied: note, payment type, link, reference, location, and also category and stats exclusion when both accounts have the same owner. A value resent unchanged is not copied.
+- Payee, tags and attachments are never copied.
 
 ### 5.1 Current behavior
 
@@ -228,7 +232,7 @@ The cleanest fix is to require an explicit **unlink** step before changing type 
 ```mermaid
 flowchart TD
     Start([User opens transfer leg]) --> Q1{What do they want to change?}
-    Q1 -->|Note, category,<br/>tags, payment type| Inline[Edit inline.<br/>Both legs see consistent changes.]
+    Q1 -->|Note, category,<br/>tags, payment type| Inline[Edit inline.<br/>Each leg can keep its own value.]
     Q1 -->|Amount, time, accounts| InlineTransfer[Edit via Transfer form.<br/>Both legs update together.]
     Q1 -->|Convert to regular<br/>expense or income| RequireUnlink[Require Unlink first.<br/>Then edit each leg independently.]
     RequireUnlink --> Unlinked[Two standalone transactions:<br/>original sides preserved]
@@ -265,22 +269,22 @@ There is no asymmetry concern here because there is no opposite leg to fight wit
 
 ## 7. Portfolio-Linked Transactions
 
-Any transaction with `transferNature === transfer_to_portfolio` is fully locked in the regular Edit dialog:
+Any transaction with `transferNature === transfer_to_portfolio` opens the Edit dialog with its money locked and its details editable:
 
 ```mermaid
 flowchart LR
     Open([Open transaction]) --> Check{transferNature is<br/>transfer_to_portfolio}
-    Check -->|Yes| Locked[Show Portfolio-Linked View<br/>Only Unlink is allowed]
+    Check -->|Yes| Locked[Show Portfolio-Linked View<br/>Details and Unlink only]
     Check -->|No| Normal[Regular Edit dialog]
     Locked -->|click Unlink| Confirm[Confirm and call<br/>unlinkTransactionFromPortfolio]
     Confirm --> Normal
 ```
 
-- The backend rejects any update payload on these rows with a `ValidationError` (`update-transaction.ts:92`).
-- The frontend swaps the dialog content out entirely (`dialog-content.vue:82`).
+- The backend rejects an update payload that holds anything outside `INVESTMENT_LINKED_EDITABLE_FIELDS` with a `ValidationError` (`update-transaction.ts`). Venture-linked rows follow the same rule.
+- The frontend shows the link in place of the amount, account and date fields, next to the usual details panel, and sends only changed details (`prepare-tx-details-params.ts`).
 - All changes to the underlying numbers must go through the portfolio API (buy/sell/dividend etc.) — those operations may then update the linked regular tx as a side effect.
 
-This state is intentionally the most restrictive. The end-user message should be: "This transaction is tied to a portfolio investment. To change it, edit the underlying investment, or unlink it from the portfolio first."
+The end-user message should be: "This transaction is tied to a portfolio investment. To change its amount or date, edit the underlying investment, or unlink it from the portfolio first."
 
 ---
 
@@ -353,7 +357,7 @@ flowchart LR
 The following are the rules I propose the app explicitly enforce, both to make behavior predictable and to make this document a useful end-user reference.
 
 1. **Type changes on a transfer require an explicit "Unlink" step.** The Edit dialog disables the Expense/Income tabs for transfer legs and surfaces "Unlink" as the primary action for state changes. (See [§5.3](#53-proposed-rule-always-unlink-first).)
-2. **Portfolio-linked transactions are read-only.** The only allowed action is "Unlink from Portfolio". All numeric edits go through the portfolio API.
+2. **Portfolio-linked transactions keep their money locked.** Their details are editable, and "Unlink from Portfolio" is the only state change. All numeric edits go through the portfolio API.
 3. **External-account transactions are read-mostly.** The only editable fields are note, category, tags, payment type. The type, amount, time, and account are locked.
 4. **Tracker-visible transactions are read-only.** A user who can see a transaction only because of a shared tracker cannot edit it.
 5. **Shared-account write recipients have a restricted toolkit.** They can edit fields, manage tags and splits, but cannot create/discard transfer links, link/unlink refunds, or move a transaction to a different account.
@@ -371,7 +375,7 @@ For engineers extending these rules, the canonical files are:
 | Bank row merged into a typed row, Unmatch     | `packages/backend/src/services/transactions/planned-matching/{manual-match,unmatch-transaction}.ts`              |
 | Transfer link/unlink                          | `packages/backend/src/services/transactions/link-transfer/`, `.../unlink-transfer/`                              |
 | External-account guard                        | `update-transaction.ts:51–84` (`validateTransaction`)                                                            |
-| Portfolio-link guard                          | `update-transaction.ts:92`                                                                                       |
+| Portfolio-link guard                          | `INVESTMENT_LINKED_EDITABLE_FIELDS` in `update-transaction.ts`                                                   |
 | Shared-access guards                          | `packages/backend/src/services/sharing/auth/authorize-account-write.service.ts`, `assertSharedWritePhase1Guards` |
 | Frontend Edit dialog                          | `packages/frontend/src/components/dialogs/manage-transaction/dialog-content.vue`                                 |
 | Type selector (the visible asymmetry surface) | `packages/frontend/src/components/dialogs/manage-transaction/components/type-selector.vue`                       |

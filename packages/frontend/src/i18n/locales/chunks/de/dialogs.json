@@ -83,6 +83,7 @@
       "detailsTitle": "Transaktionsdetails",
       "title": "Transaktion verwalten",
       "description": "Transaktion erstellen oder bearbeiten",
+      "oppositeLegLoadError": "Couldn't load the other side of this transfer. Try again.",
       "linkSection": {
         "linkButton": "Gegenbuchung verknüpfen",
         "title": "Finde die Gegenbuchung dieser Umbuchung",
@@ -202,6 +203,14 @@
         "portfolioCashAlreadyReflectedHint": "Erfasst die Umbuchung für die Einzahlungshistorie, ohne dem Portfolio Bargeld hinzuzufügen. Verwende dies für ältere Transaktionen, wenn das Portfolio bereits mit seinem aktuellen Kontostand eingerichtet wurde.",
         "selectPortfolioPlaceholder": "Portfolio auswählen",
         "noPortfoliosExist": "Keine Portfolios vorhanden",
+        "sides": {
+          "split": "Set for each side",
+          "merge": "Same for both sides",
+          "attachmentsDiffer": "Each side has different files. Make the files match to combine them.",
+          "bankPaymentType": "The bank sets this side's payment type, so the sides can't be combined.",
+          "splitFieldAriaLabel": "{field}: set for each side",
+          "excludeFromStatsAriaLabel": "Exclude from stats: {account}"
+        },
         "validation": {
           "required": "Dieses Feld ist erforderlich",
           "minValue": "Der Betrag muss 0 oder größer sein",
@@ -214,6 +223,7 @@
         },
         "attachments": {
           "label": "Anhänge",
+          "sideTitle": "Attachments for {account}",
           "loading": "Anhänge werden geladen…",
           "listLoadFailed": "Anhänge konnten nicht geladen werden. Schließe diesen Dialog und öffne ihn erneut, um es noch einmal zu versuchen.",
           "hint": "Bis zu {max} Dateien, jeweils {size}. JPEG, PNG, WebP oder PDF.",
@@ -526,7 +536,6 @@
         "removeLabel": "Kreditrückzahlung entfernen",
         "removedText": "Entfernt. Beim Speichern wird daraus wieder eine normale Ausgabe.",
         "undo": "Rückgängig",
-        "loadLegError": "Diese Kreditrückzahlung konnte nicht geöffnet werden. Versuche es erneut.",
         "loanUnavailable": "Der Kredit zu dieser Zahlung steht dir nicht zur Verfügung und kann hier nicht bearbeitet werden.",
         "unlinkedEditFailed": "Die Kreditverknüpfung wurde entfernt, aber deine übrigen Änderungen wurden nicht gespeichert.",
         "loanPlaceholder": "Kredit auswählen",
@@ -573,10 +582,10 @@
       },
       "cryptoProviderNotConfigured": "Krypto-Suche ist nicht verfügbar. Richte COINGECKO_API_KEY in deiner Umgebung ein, um sie zu aktivieren.",
       "custom": {
-        "heading": "Your custom investments",
-        "add": "Add custom investment",
-        "hint": "Not listed anywhere?",
-        "loadError": "Couldn't load your custom investments"
+        "heading": "Deine eigenen Investments",
+        "add": "Eigenes Investment hinzufügen",
+        "hint": "Nirgendwo gelistet?",
+        "loadError": "Deine eigenen Investments konnten nicht geladen werden"
       }
     },
     "deleteInvestmentTransaction": {
@@ -936,47 +945,49 @@
     },
     "customInvestment": {
       "form": {
-        "createTitle": "Add custom investment",
-        "editTitle": "Edit custom investment",
-        "description": "For investments no market data provider lists. You enter the prices yourself.",
+        "createTitle": "Eigenes Investment hinzufügen",
+        "editTitle": "Eigenes Investment bearbeiten",
+        "description": "Für Investments, die kein Kursanbieter führt. Du trägst die Kurse selbst ein.",
         "symbolLabel": "Ticker",
-        "symbolPlaceholder": "e.g. MYFUND",
+        "symbolPlaceholder": "z.B. MEINFONDS",
         "nameLabel": "Name",
-        "namePlaceholder": "e.g. Private growth fund",
-        "typeLabel": "Type",
-        "typePlaceholder": "Select a type",
-        "currencyLabel": "Currency",
-        "currencyPlaceholder": "Select a currency",
-        "currencyFixedHint": "The currency can't be changed after creation.",
-        "exchangeLabel": "Exchange or platform (optional)",
-        "exchangePlaceholder": "e.g. Company stock plan",
-        "priceOptionalHint": "You can add a price later. Until then, holdings are valued at what you paid for them.",
-        "createButton": "Add investment"
+        "namePlaceholder": "z.B. Privater Wachstumsfonds",
+        "typeLabel": "Typ",
+        "typePlaceholder": "Typ auswählen",
+        "currencyLabel": "Währung",
+        "currencyPlaceholder": "Währung auswählen",
+        "currencyFixedHint": "Die Währung kann nach dem Anlegen nicht mehr geändert werden.",
+        "exchangeLabel": "Börse oder Plattform (optional)",
+        "exchangePlaceholder": "z.B. Mitarbeiteraktienplan",
+        "priceOptionalHint": "Du kannst einen Kurs später hinzufügen. Bis dahin werden Bestände mit dem Kaufpreis bewertet.",
+        "createButton": "Investment hinzufügen"
       },
       "price": {
-        "addTitle": "Update price",
-        "editTitle": "Edit price",
-        "label": "Price per unit ({currency})",
-        "labelNoCurrency": "Price per unit",
-        "placeholder": "Enter the price of one unit",
-        "dateLabel": "Price date",
-        "replaceNote": "This date already has a price of {price}. Saving replaces it.",
-        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+        "addTitle": "Kurs aktualisieren",
+        "editTitle": "Kurs bearbeiten",
+        "label": "Kurs pro Einheit ({currency})",
+        "labelNoCurrency": "Kurs pro Einheit",
+        "placeholder": "Kurs einer Einheit eingeben",
+        "dateLabel": "Kursdatum",
+        "replaceNote": "Für dieses Datum existiert bereits ein Kurs von {price}. Beim Speichern wird er ersetzt.",
+        "replaceUnknownNote": "Falls für dieses Datum bereits ein Kurs existiert, wird er ersetzt.",
+        "aiNote": "Don't want to type prices? {link}",
+        "aiNoteLink": "Connect Claude or ChatGPT"
       },
       "errors": {
-        "price": "Enter a price from 0 to 9,999,999,999",
-        "date": "Pick a date from January 1, 1970 to today"
+        "price": "Gib einen Kurs von 0 bis 9.999.999.999 ein",
+        "date": "Wähle ein Datum vom 1. Januar 1970 bis heute"
       },
       "notifications": {
-        "created": "Custom investment added",
-        "updated": "Custom investment updated",
-        "deleted": "Custom investment deleted",
-        "saveFailed": "Couldn't save the custom investment",
-        "deleteFailed": "Couldn't delete the custom investment",
-        "pricesSaved": "Prices saved",
-        "pricesSaveFailed": "Couldn't save the prices",
-        "priceDeleted": "Price deleted",
-        "priceDeleteFailed": "Couldn't delete the price"
+        "created": "Eigenes Investment hinzugefügt",
+        "updated": "Eigenes Investment aktualisiert",
+        "deleted": "Eigenes Investment gelöscht",
+        "saveFailed": "Eigenes Investment konnte nicht gespeichert werden",
+        "deleteFailed": "Eigenes Investment konnte nicht gelöscht werden",
+        "pricesSaved": "Kurse gespeichert",
+        "pricesSaveFailed": "Kurse konnten nicht gespeichert werden",
+        "priceDeleted": "Kurs gelöscht",
+        "priceDeleteFailed": "Kurs konnte nicht gelöscht werden"
       }
     }
   }

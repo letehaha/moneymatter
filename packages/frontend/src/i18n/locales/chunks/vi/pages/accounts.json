@@ -32,6 +32,8 @@
     "noBanksConnected": "Chưa kết nối ngân hàng nào — hãy kết nối một ngân hàng để tự động đồng bộ số dư.",
     "reconnect": "Kết nối lại",
     "manageConnection": "Quản lý kết nối",
+    "managedBadge": "Managed",
+    "managedHint": "Connected through MoneyMatter, without a provider account of your own",
     "accountsCount": "{count} tài khoản | {count} tài khoản",
     "inGroupSubtitle": "trong {name}",
     "sort": {
@@ -49,7 +51,8 @@
     "status": {
       "active": "Đang hoạt động",
       "expiringSoon": "Sắp hết hạn",
-      "expired": "Đã hết hạn"
+      "expired": "Đã hết hạn",
+      "stopped": "Not syncing"
     }
   }
 }

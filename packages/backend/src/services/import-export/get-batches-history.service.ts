@@ -3,10 +3,10 @@ import ImportBatchAccountEffects from '@models/import-batch-account-effects.mode
 import ImportBatches from '@models/import-batches.model';
 import { findTransactions } from '@models/transactions-query';
 import { trashedWhere } from '@models/transactions-query/deletion-where';
+import { IMPORT_BATCH_ID_SQL } from '@models/transactions-query/where-builders';
 import { type BatchLeg, findExternalTransferTwins } from '@services/import-export/delete-batch.service';
 import { Op, col, fn, literal } from 'sequelize';
 
-const BATCH_ID_EXPR = `"Transactions"."externalData"->'importDetails'->>'batchId'`;
 const SOURCE_EXPR = `"Transactions"."externalData"->'importDetails'->>'source'`;
 const IMPORTED_AT_EXPR = `"Transactions"."externalData"->'importDetails'->>'importedAt'`;
 
@@ -30,7 +30,7 @@ const stampedRowsFilter = ({ userId }: { userId: number }) =>
     completeness: 'all',
   }) as const;
 
-const stampedWhere = [literal(`${BATCH_ID_EXPR} IS NOT NULL`), { [Op.or]: [{ deletedAt: null }, trashedWhere] }];
+const stampedWhere = [literal(`${IMPORT_BATCH_ID_SQL} IS NOT NULL`), { [Op.or]: [{ deletedAt: null }, trashedWhere] }];
 
 /** Per batch, the transfer legs undo would unlink: their twin lies outside the batch. */
 const countLinkedTransfersByBatch = async ({ legs }: { legs: StampedLeg[] }) => {
@@ -67,7 +67,7 @@ export async function listBatchesHistory({
       ...stampedRowsFilter({ userId }),
       where: { [Op.and]: stampedWhere },
       attributes: [
-        [literal(BATCH_ID_EXPR), 'batchId'],
+        [literal(IMPORT_BATCH_ID_SQL), 'batchId'],
         // Identical on every row of a batch, so MIN/MAX just pick the shared value.
         [literal(`MIN(${SOURCE_EXPR})`), 'source'],
         // Kept as text: a timestamptz cast makes node-postgres return a JS Date while
@@ -87,7 +87,7 @@ export async function listBatchesHistory({
       where: {
         [Op.and]: [...stampedWhere, { transferId: { [Op.ne]: null } }],
       },
-      attributes: ['id', 'transferId', 'transferNature', [literal(BATCH_ID_EXPR), 'batchId'], 'deletedAt'],
+      attributes: ['id', 'transferId', 'transferNature', [literal(IMPORT_BATCH_ID_SQL), 'batchId'], 'deletedAt'],
       raw: true,
     }) as unknown as Promise<StampedLeg[]>,
   ]);

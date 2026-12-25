@@ -1,6 +1,9 @@
 import {
+  type Equals,
+  type Expect,
   ImportSource,
   MAX_PAYMENT_LEGS,
+  type OppositeLegDetails,
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
@@ -65,6 +68,26 @@ const transactionDetailFieldsSchema = {
   location: locationSchema.nullish(),
 };
 
+const noteSchema = () => z.string().max(1000, 'The string must not exceed 1000 characters.').nullish();
+const tagIdsSchema = () => z.array(recordId()).max(20, 'Maximum 20 tags allowed');
+
+const oppositeLegSchema = z
+  .object({
+    note: noteSchema(),
+    ...transactionDetailFieldsSchema,
+    paymentType: z.enum(PAYMENT_TYPES).optional(),
+    categoryId: clearableRecordId(),
+    payeeId: clearableRecordId(),
+    tagIds: tagIdsSchema().nullish(),
+    excludeFromStats: z.boolean().optional(),
+  })
+  .strict();
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type OppositeLegSchemaKeysAreInSync = Expect<
+  Equals<keyof z.infer<typeof oppositeLegSchema>, keyof OppositeLegDetails>
+>;
+
 const refundsTargetsSchema = z
   .array(
     z.object({
@@ -81,7 +104,7 @@ const refundsTargetsSchema = z
 export const createTransactionBodyShape = {
   amount: nonNegativeAmountSchema(),
   commissionRate: positiveAmountSchema().optional(),
-  note: z.string().max(1000, 'The string must not exceed 1000 characters.').nullish(),
+  note: noteSchema(),
   ...transactionDetailFieldsSchema,
   time: transactionTimeSchema().optional(),
   transactionType: z.enum(TRANSACTION_TYPES),
@@ -97,7 +120,7 @@ export const createTransactionBodyShape = {
   refundForAmount: positiveAmountSchema().optional(),
   refundsTargets: refundsTargetsSchema.optional(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').optional(),
-  tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional(),
+  tagIds: tagIdsSchema().optional(),
   payeeId: clearableRecordId(),
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional().default(false),
@@ -111,6 +134,7 @@ export const createTransactionBodyShape = {
   originalAmount: nonNegativeAmountSchema().optional(),
   originalCurrencyCode: currencyCode().optional(),
   paymentLegs: paymentLegsSchema.optional(),
+  oppositeLeg: oppositeLegSchema.optional(),
 };
 
 export const createTransactionBodySchema = z
@@ -235,7 +259,7 @@ export const createTransactionBodySchema = z
 export const updateTransactionBodyShape = {
   amount: nonNegativeAmountSchema().optional(),
   destinationAmount: nonNegativeAmountSchema().optional(),
-  note: z.string().max(1000, 'The string must not exceed 1000 characters.').nullish(),
+  note: noteSchema(),
   ...transactionDetailFieldsSchema,
   time: transactionTimeSchema().optional(),
   transactionType: z.enum(TRANSACTION_TYPES).optional(),
@@ -243,7 +267,7 @@ export const updateTransactionBodyShape = {
   accountId: recordId().optional(),
   destinationAccountId: recordId().optional(),
   destinationTransactionId: recordId().optional(),
-  categoryId: recordId().optional(),
+  categoryId: clearableRecordId(),
   transferNature: z.enum(TRANSACTION_TRANSFER_NATURE).optional(),
   refundedByTxIds: z
     .array(z.union([recordId(), z.object({ txId: recordId(), amount: positiveAmountSchema().nullish() })]))
@@ -252,7 +276,7 @@ export const updateTransactionBodyShape = {
   refundsSplitId: recordId().nullish(),
   refundsTargets: refundsTargetsSchema.nullish(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').nullish(),
-  tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').nullish(),
+  tagIds: tagIdsSchema().nullish(),
   payeeId: clearableRecordId(),
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional(),
@@ -264,6 +288,7 @@ export const updateTransactionBodyShape = {
   originalAmount: nonNegativeAmountSchema().nullable().optional(),
   originalCurrencyCode: currencyCode().nullable().optional(),
   paymentLegs: paymentLegsSchema.nullish(),
+  oppositeLeg: oppositeLegSchema.optional(),
 };
 
 export const updateTransactionBodySchema = z

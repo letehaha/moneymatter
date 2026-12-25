@@ -263,11 +263,17 @@ export const usePayee = ({
   });
 };
 
+export const PAYEES_SCOPE_KEYS = [
+  VUE_QUERY_CACHE_KEYS.payeesList,
+  VUE_QUERY_CACHE_KEYS.payeesLookup,
+  VUE_QUERY_CACHE_KEYS.payeesByAccount,
+  VUE_QUERY_CACHE_KEYS.payeeById,
+];
+
 export const invalidatePayeesScope = (queryClient: ReturnType<typeof useQueryClient>) => {
-  queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.payeesList });
-  queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.payeesLookup });
-  queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.payeesByAccount });
-  queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.payeeById });
+  [...PAYEES_SCOPE_KEYS, VUE_QUERY_CACHE_KEYS.review].forEach((queryKey) =>
+    queryClient.invalidateQueries({ queryKey }),
+  );
 };
 
 export const useCreatePayee = () => {

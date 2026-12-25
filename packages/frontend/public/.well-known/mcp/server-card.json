@@ -912,6 +912,11 @@
       "description": "Update a transaction template. Requires finance:write scope."
     },
     {
+      "name": "create_custom_security",
+      "toolset": "investments",
+      "description": "Create a custom investment: a security no market lists, such as a private fund, employer stock or a local bond, private to the user. Requires finance:write scope."
+    },
+    {
       "name": "create_holding",
       "toolset": "investments",
       "description": "Add a security to a portfolio, so investment transactions can be recorded against it. Requires finance:write scope."
@@ -1012,6 +1017,11 @@
       "description": "Link an existing regular transaction to an investment portfolio as a cash transfer. Requires finance:write scope."
     },
     {
+      "name": "list_custom_securities",
+      "toolset": "investments",
+      "description": "List the user's custom investments (securities they defined themselves, which search_securities does not return)."
+    },
+    {
       "name": "list_portfolio_transfers",
       "toolset": "investments",
       "description": "Cash movement history of a portfolio: account↔portfolio transfers, direct deposits/withdrawals, linked bank transactions, and currency exchanges."
@@ -1025,6 +1035,11 @@
       "name": "search_securities",
       "toolset": "investments",
       "description": "Search for securities (stocks, ETFs, crypto, etc.) by ticker symbol or company name."
+    },
+    {
+      "name": "set_custom_security_prices",
+      "toolset": "investments",
+      "description": "Upload prices of a custom investment, one per day, for one day or a whole history. Requires finance:write scope."
     },
     {
       "name": "set_portfolio_transfer_adjustment",

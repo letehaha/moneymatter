@@ -1,7 +1,13 @@
-import { editTransaction } from '@/api';
+import { createTransaction, editTransaction } from '@/api';
+import { uploadTransactionAttachment } from '@/api/attachments';
+import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
 import { TRANSACTION_TRANSFER_NATURE, type TransactionModel } from '@bt/shared/types';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
-import { buildSystemTransferExpenseTransaction, buildSystemTransferOppositeTransaction } from '@tests/mocks';
+import {
+  buildSystemExpenseTransaction,
+  buildSystemTransferExpenseTransaction,
+  buildSystemTransferOppositeTransaction,
+} from '@tests/mocks';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent } from 'vue';
 
@@ -64,7 +70,7 @@ const mountSubmit = () => {
         oppositeTransaction: loanLeg as TransactionModel,
       })
       .catch(() => undefined);
-  return { onSuccess, submitLinkRemoval };
+  return { mutation, onSuccess, submitLinkRemoval };
 };
 
 describe('useSubmitTransaction loan link removal', () => {
@@ -111,5 +117,74 @@ describe('useSubmitTransaction loan link removal', () => {
     expect(addErrorNotification).toHaveBeenCalledOnce();
     expect(addErrorNotification).toHaveBeenCalledWith('dialogs.manageTransaction.loanPayment.unlinkedEditFailed');
     expect(onSuccess).toHaveBeenCalledOnce();
+  });
+});
+
+describe('useSubmitTransaction details-only rows', () => {
+  it('sends only the edited detail', async () => {
+    vi.clearAllMocks();
+    vi.mocked(editTransaction).mockResolvedValue(undefined);
+    const transaction = buildSystemExpenseTransaction({ note: 'old' });
+    const { mutation } = mountSubmit();
+
+    await mutation.mutateAsync({
+      form: {
+        type: FORM_TYPES.expense,
+        amount: 999,
+        time: new Date(0),
+        account: null,
+        note: 'new',
+        paymentType: VERBOSE_PAYMENT_TYPES.find((item) => item.value === transaction.paymentType),
+      } as UI_FORM_STRUCT,
+      isFormCreation: false,
+      isTransferTx: false,
+      isCurrenciesDifferent: false,
+      isOriginalRefundsOverriden: false,
+      isRecordBankLocked: false,
+      isDetailsOnly: true,
+      transaction,
+    });
+
+    expect(editTransaction).toHaveBeenCalledOnce();
+    expect(editTransaction).toHaveBeenCalledWith({ txId: transaction.id, note: 'new' });
+  });
+});
+
+describe('useSubmitTransaction attachments of a new transfer', () => {
+  const shared = new File(['a'], 'a.pdf');
+  const own = new File(['b'], 'b.pdf');
+
+  it.each([
+    ['the same files to both sides', undefined, [shared]],
+    ['each side its own files', [own], [own]],
+    ['nothing to a side left empty', [], []],
+  ])('uploads %s', async (_, pendingToSideAttachments, expectedToFiles) => {
+    vi.clearAllMocks();
+    vi.mocked(createTransaction).mockResolvedValue([cashLeg, loanLeg]);
+    const { mutation } = mountSubmit();
+
+    await mutation.mutateAsync({
+      form: {
+        type: FORM_TYPES.transfer,
+        amount: 1,
+        time: new Date(),
+        account: { id: 'from' },
+        toAccount: { id: 'to' },
+        paymentType: VERBOSE_PAYMENT_TYPES[0],
+      } as UI_FORM_STRUCT,
+      isFormCreation: true,
+      isTransferTx: true,
+      isCurrenciesDifferent: false,
+      isOriginalRefundsOverriden: false,
+      isRecordBankLocked: false,
+      pendingAttachments: [shared],
+      pendingToSideAttachments,
+    });
+
+    const uploads = vi.mocked(uploadTransactionAttachment).mock.calls.map(([params]) => params);
+    expect(uploads).toEqual([
+      { transactionId: cashLeg.id, file: shared },
+      ...expectedToFiles.map((file) => ({ transactionId: loanLeg.id, file })),
+    ]);
   });
 });

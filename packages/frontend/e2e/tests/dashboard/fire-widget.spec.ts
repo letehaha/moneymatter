@@ -124,7 +124,7 @@ async function expectPickedStyle({ page, style }: { page: Page; style: 'Ring' | 
 
 async function openDashboard({ page }: { page: Page }) {
   await page.goto('/dashboard');
-  await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Customize', exact: true })).toBeVisible({ timeout: 15_000 });
 }
 
 async function expectRingDesign({ page, size }: { page: Page; size: 1 | 2 }) {
@@ -417,7 +417,7 @@ test.describe('FIRE progress widget', () => {
     const monthsIn = ({ text }: { text: string }) => parseDuration({ text: text.match(new RegExp(DURATION))![0] });
 
     await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Customize', exact: true })).toBeVisible({ timeout: 15_000 });
     const widget = fireWidget({ page });
     const ring = widget.getByRole('img', { name: /of Lean FIRE target reached/ });
     const expectRing = async () => {

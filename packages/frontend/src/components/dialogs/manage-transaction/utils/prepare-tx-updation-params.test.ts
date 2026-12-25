@@ -28,16 +28,28 @@ const buildBaseFormMock = (
   transaction: TransactionModel,
 ): Pick<
   UI_FORM_STRUCT,
-  'time' | 'note' | 'paymentType' | 'refundedByTxs' | 'category' | 'refundsTx' | 'originalCurrency'
+  'time' | 'note' | 'paymentType' | 'refundedByTxs' | 'category' | 'transferCategory' | 'refundsTx' | 'originalCurrency'
 > => ({
   time: transaction.time,
   note: undefined,
   paymentType: VERBOSE_PAYMENT_TYPES.find((i) => i.value === transaction.paymentType) ?? null,
   refundedByTxs: undefined,
   category: undefined as unknown as UI_FORM_STRUCT['category'],
+  transferCategory: null,
   refundsTx: undefined,
   originalCurrency: null,
 });
+
+const EMPTY_OPPOSITE_LEG = {
+  note: null,
+  externalUrl: null,
+  externalReference: null,
+  location: null,
+  categoryId: null,
+  payeeId: null,
+  tagIds: [],
+  excludeFromStats: false,
+};
 
 describe('prepareTxUpdationParams', () => {
   let sourceAccount: ReturnType<typeof getUahAccount>;
@@ -154,6 +166,8 @@ describe('prepareTxUpdationParams', () => {
         transactionType: TRANSACTION_TYPES.expense,
         paymentType: transactionMock.paymentType,
         transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        categoryId: null,
+        oppositeLeg: {},
       });
     });
   });
@@ -228,7 +242,7 @@ describe('prepareTxUpdationParams', () => {
       expect(result.destinationAccountId).toBe(loanAccount.id);
     });
 
-    it('sends the category of a loan payment and none for a plain transfer', () => {
+    it('sends the expense category of a loan payment, and never as the one of a plain transfer', () => {
       const category = USER_CATEGORIES[0]!;
       const loanPaymentTx = buildSystemTransferExpenseTransaction({
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
@@ -263,7 +277,7 @@ describe('prepareTxUpdationParams', () => {
         form: buildForm({ toAccount: getUah2Account() as AccountModel }),
         transaction: buildSystemTransferExpenseTransaction(),
       });
-      expect(plainResult).not.toHaveProperty('categoryId');
+      expect(plainResult.categoryId).toBeNull();
     });
 
     it('omits destinationAmount on a same-currency loan payment so the backend keeps its principal', () => {
@@ -858,6 +872,8 @@ describe('prepareTxUpdationParams', () => {
         transactionType: TRANSACTION_TYPES.expense,
         paymentType: incomeTx.paymentType,
         transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        categoryId: null,
+        oppositeLeg: { ...EMPTY_OPPOSITE_LEG, paymentType: incomeTx.paymentType },
       });
     });
 

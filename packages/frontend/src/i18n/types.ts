@@ -49,6 +49,7 @@ const I18N_CHUNKS = [
   'pages/shared-with-me',
   'pages/household',
   'pages/payees',
+  'pages/review',
   // Settings subpages
   'settings/index',
   'settings/categories',

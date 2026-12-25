@@ -15,6 +15,7 @@ import {
   useCustomPriceRules,
 } from '@/composable/use-custom-price-rules';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { ROUTES_NAMES } from '@/routes/constants';
 import type { CustomSecurityModel, CustomSecurityPriceInput } from '@bt/shared/types/investments';
 import { computed, ref, watch } from 'vue';
 
@@ -107,6 +108,21 @@ const save = async () => {
       <Callout v-else-if="!editedPrice && !prices">
         {{ $t('dialogs.customInvestment.price.replaceUnknownNote') }}
       </Callout>
+      <i18n-t
+        v-if="!editedPrice"
+        keypath="dialogs.customInvestment.price.aiNote"
+        tag="p"
+        class="text-muted-foreground text-sm"
+      >
+        <template #link>
+          <RouterLink
+            :to="{ name: ROUTES_NAMES.settingsAiConnectedApps }"
+            class="text-primary-text underline-offset-4 hover:underline"
+          >
+            {{ $t('dialogs.customInvestment.price.aiNoteLink') }}
+          </RouterLink>
+        </template>
+      </i18n-t>
     </form>
 
     <template #footer>

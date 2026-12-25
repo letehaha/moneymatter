@@ -46,6 +46,7 @@ export const ROUTES_NAMES = Object.freeze({
   transactions: `${ROUTER_LAYOUTS.dashboard}.transactions`,
   transactionGroups: `${ROUTER_LAYOUTS.dashboard}.transaction-groups`,
   transactionsTrash: `${ROUTER_LAYOUTS.dashboard}.transactions.trash`,
+  review: `${ROUTER_LAYOUTS.dashboard}.transactions.review`,
   calendar: `${ROUTER_LAYOUTS.dashboard}.calendar`,
   optimizations: `${ROUTER_LAYOUTS.dashboard}.optimizations`,
   optimizationsTransfers: `${ROUTER_LAYOUTS.dashboard}.optimizations.transfers`,

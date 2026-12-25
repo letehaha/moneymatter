@@ -344,20 +344,6 @@ describe('Patch user settings', () => {
     expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
   });
 
-  it('persists includeSharedAccountsInSidebarTotal and rejects a non-boolean', async () => {
-    expect((await helpers.getUserSettings({ raw: true })).includeSharedAccountsInSidebarTotal).toBeUndefined();
-
-    const patched = await helpers.patchUserSettings({
-      raw: true,
-      patch: { includeSharedAccountsInSidebarTotal: false },
-    });
-    expect(patched.includeSharedAccountsInSidebarTotal).toBe(false);
-
-    const rejected = await helpers.patchUserSettings({ patch: { includeSharedAccountsInSidebarTotal: 'no' } });
-    expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
-    expect((await helpers.getUserSettings({ raw: true })).includeSharedAccountsInSidebarTotal).toBe(false);
-  });
-
   it('persists ui.transactionForm.mapPicker and rejects a non-boolean', async () => {
     const patched = await helpers.patchUserSettings({
       raw: true,
@@ -385,7 +371,19 @@ describe('Patch user settings', () => {
     expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
   });
 
-  it('persists sidebarNav per key, leaves unset keys absent, rejects a non-boolean', async () => {
+  it('persists sidebar and calendar switches per key and the nav layout whole, rejecting bad values', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).includeSharedAccountsInSidebarTotal).toBeUndefined();
+
+    const totals = await helpers.patchUserSettings({
+      raw: true,
+      patch: { includeSharedAccountsInSidebarTotal: false },
+    });
+    expect(totals.includeSharedAccountsInSidebarTotal).toBe(false);
+
+    const badTotals = await helpers.patchUserSettings({ patch: { includeSharedAccountsInSidebarTotal: 'no' } });
+    expect(badTotals.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).includeSharedAccountsInSidebarTotal).toBe(false);
+
     await helpers.patchUserSettings({ raw: true, patch: { sidebarNav: { venture: false } } });
     const patched = await helpers.patchUserSettings({ raw: true, patch: { sidebarNav: { loans: false } } });
     expect(patched.sidebarNav).toStrictEqual({ venture: false, loans: false });
@@ -393,16 +391,39 @@ describe('Patch user settings', () => {
     const rejected = await helpers.patchUserSettings({ patch: { sidebarNav: { venture: 'no' } } });
     expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
     expect((await helpers.getUserSettings({ raw: true })).sidebarNav).toStrictEqual({ venture: false, loans: false });
-  });
 
-  it('persists sidebarSections and calendarLayers switches one at a time and rejects a bad one', async () => {
+    // An id the app no longer knows must stay storable, or it would fail every later patch.
+    const layout = [{ id: 'retired-page' }, { id: 'accounts', children: ['loans'] }, { id: 'budget' }];
+    await helpers.patchUserSettings({ raw: true, patch: { sidebarNavLayout: layout } });
+    const unrelated = await helpers.patchUserSettings({ raw: true, patch: { sidebarNav: { loans: false } } });
+    expect(unrelated.sidebarNavLayout).toStrictEqual(layout);
+
+    const reordered = await helpers.patchUserSettings({ raw: true, patch: { sidebarNavLayout: layout.slice(1) } });
+    expect(reordered.sidebarNavLayout).toStrictEqual(layout.slice(1));
+    expect(reordered.sidebarNav).toStrictEqual({ venture: false, loans: false });
+
+    const reset = await helpers.patchUserSettings({ raw: true, patch: { sidebarNavLayout: [] } });
+    expect(reset.sidebarNavLayout).toStrictEqual([]);
+
+    const badLayout = await helpers.patchUserSettings({ patch: { sidebarNavLayout: [{ children: ['loans'] }] } });
+    expect(badLayout.statusCode).toBe(ERROR_CODES.ValidationError);
+
     await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { loans: false } } });
-    const patched = await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { assets: false } } });
-    expect(patched.sidebarSections?.assets).toBe(false);
-    expect(patched.sidebarSections?.loans).toBe(false);
+    const sections = await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { assets: false } } });
+    expect(sections.sidebarSections?.assets).toBe(false);
+    expect(sections.sidebarSections?.loans).toBe(false);
 
-    const rejected = await helpers.patchUserSettings({ patch: { sidebarSections: { assets: 'no' } } });
-    expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
+    const order = ['loans', 'retired-section', 'assets'];
+    const ordered = await helpers.patchUserSettings({ raw: true, patch: { sidebarSectionsOrder: order } });
+    expect(ordered.sidebarSectionsOrder).toStrictEqual(order);
+    expect(ordered.sidebarSections?.loans).toBe(false);
+    const shortened = await helpers.patchUserSettings({ raw: true, patch: { sidebarSectionsOrder: ['assets'] } });
+    expect(shortened.sidebarSectionsOrder).toStrictEqual(['assets']);
+    const badOrder = await helpers.patchUserSettings({ patch: { sidebarSectionsOrder: [{ id: 'loans' }] } });
+    expect(badOrder.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const badSection = await helpers.patchUserSettings({ patch: { sidebarSections: { assets: 'no' } } });
+    expect(badSection.statusCode).toBe(ERROR_CODES.ValidationError);
     expect((await helpers.getUserSettings({ raw: true })).sidebarSections?.assets).toBe(false);
 
     await helpers.patchUserSettings({ raw: true, patch: { calendarLayers: { trackers: false } } });

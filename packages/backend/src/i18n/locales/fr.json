@@ -84,6 +84,9 @@
     "unmatchNotAllowed": "Only a transaction merged with one from your bank can be unmatched.",
     "unmatchSyncRunning": "This account is syncing with your bank. Try again when the sync finishes.",
     "oppositeLegOnBankAccount": "The other side of this transfer was synced from your bank, so this change isn't allowed there.",
+    "oppositeLegNotAllowed": "Details for the other side can only be set on a transfer between two accounts.",
+    "oppositeLegExclusionNotAllowed": "Only the owner of the other account can exclude its side from stats.",
+    "categoryRequired": "This transaction needs a category.",
     "bothRefundFieldsNotAllowed": "Vous ne pouvez pas utiliser simultanément \"refundedByTxIds\" et \"refundsTxId\". Veuillez choisir l'un ou l'autre.",
     "oppositeTransactionNotFound": "Impossible de trouver l'opération opposée pour effectuer la mise à jour",
     "transactionIdNotExist": "L'opération avec l'identifiant `id` fourni n'existe pas !",
@@ -504,7 +507,18 @@
       "invalidCredentialsFormat": "Invalid Synci credentials format: an API token is required.",
       "rateLimited": "Synci rate limit reached. Please try again in a minute.",
       "accountNoExternalId": "This Synci account has no external ID and cannot be synced.",
-      "accountNotFound": "Synci account not found. Check that it still exists in Synci and your API token has access to it."
+      "accountNotFound": "Synci account not found. Check that it still exists in Synci and your API token has access to it.",
+      "managedUnavailable": "Bank sync isn't available right now. Try again later.",
+      "managedEmailConflict": "We couldn't set up bank sync for your account. Contact support.",
+      "managedPlanEnded": "Your plan doesn't include bank sync. Upgrade to Premium to use it.",
+      "managedTrialRemoved": {
+        "title": "Your bank sync trial has ended",
+        "message": "We removed the bank connection. Your accounts and transactions are still here, and you can keep adding transactions yourself. Upgrade to Premium to connect your bank again."
+      },
+      "managedReconnect": "This bank sync needs to be set up again. Open it and reconnect your banks.",
+      "managedCleanupFailed": "We couldn't remove your bank connections, so nothing was deleted. Try again in a few minutes.",
+      "managedConnectionName": "Bank sync",
+      "managedAccountNotShared": "This account is no longer shared with MoneyMatter. Open the bank connection and choose \"Add or manage banks\" to share it again, or unlink the account."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Format des identifiants Walutomat non valide. La clé API et la clé privée sont requises.",
@@ -1080,6 +1094,11 @@
     "coveredByLifetime": "Your lifetime plan already includes everything in this gift. You can pass the code on to someone else.",
     "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
     "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
+  },
+  "billing": {
+    "premiumUnavailable": "Premium isn't available to buy right now.",
+    "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again.",
+    "bankTrialUnavailable": "The bank sync trial isn't available on your account."
   },
   "sharing": {
     "permissions": {

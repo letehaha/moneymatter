@@ -10,7 +10,7 @@ export const waitForSettingsSave = ({ page }: { page: Page }) =>
 
 /** Adds widgets through Customize → Add widgets; the dialog's Save persists the layout. */
 export async function addDashboardWidgets({ page, widgetIds }: { page: Page; widgetIds: string[] }) {
-  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByRole('button', { name: 'Customize', exact: true }).click();
   await page.getByRole('button', { name: 'Add widgets' }).click();
   for (const widgetId of widgetIds) await page.getByTestId(`add-widget-${widgetId}`).click();
   const saved = waitForSettingsSave({ page });

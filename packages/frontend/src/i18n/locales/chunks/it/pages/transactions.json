@@ -212,7 +212,8 @@
     },
     "excludeFromStats": {
       "label": "Esclusa dalle statistiche",
-      "tooltip": "Esclusa dai report, dai widget della dashboard, dai Budget e dai Tracker. Continua a essere conteggiata nel saldo e resta nell'elenco delle transazioni."
+      "tooltip": "Esclusa dai report, dai widget della dashboard, dai Budget e dai Tracker. Continua a essere conteggiata nel saldo e resta nell'elenco delle transazioni.",
+      "sideTooltip": "Il lato {account} è escluso dalle statistiche"
     },
     "planned": {
       "label": "Pianificata",

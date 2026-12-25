@@ -5,6 +5,8 @@
       <Sidebar v-else />
     </template>
 
+    <ManageSidebarDialog v-if="isSidebarEditorMounted" v-model:open="isSidebarEditorOpen" />
+
     <ScrollArea
       ref="scrollAreaRef"
       class="flex-1"
@@ -50,9 +52,11 @@ import BottomNavbar from '@/components/bottom-navbar.vue';
 import ShareInvitationDialog from '@/components/dialogs/share-invitation-dialog.vue';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { SCROLL_AREA_IDS } from '@/components/lib/ui/scroll-area/types';
+import { useNotificationCenter } from '@/components/notification-center';
 import { QuickStartPanel, QuickStartSidebar, QuickStartTrigger } from '@/components/quick-start';
 import Sidebar from '@/components/sidebar/index.vue';
 import SidebarRail from '@/components/sidebar/sidebar-rail.vue';
+import { useSidebarEditor } from '@/components/sidebar/use-sidebar-editor';
 import { useSidebarCollapsed } from '@/components/sidebar/use-sidebar-collapsed';
 import UiHeader from '@/components/ui-header.vue';
 import { useAppBadge } from '@/composable/use-app-badge';
@@ -65,6 +69,7 @@ import { useCurrenciesStore, useOnboardingStore, useRootStore } from '@/stores';
 import { useElementSize } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 useHead({
@@ -115,6 +120,25 @@ watch(
   },
   { immediate: true },
 );
+
+// Loaded on first open, so the drag-and-drop library stays out of the app's initial bundle.
+const { t } = useI18n();
+const { addErrorNotification } = useNotificationCenter();
+const { isOpen: isSidebarEditorOpen } = useSidebarEditor();
+const isSidebarEditorMounted = ref(false);
+const ManageSidebarDialog = defineAsyncComponent({
+  loader: () => import('@/components/sidebar/manage-sidebar-dialog.vue'),
+  onError: (_error, _retry, fail) => {
+    // Unmounted, so the next click loads it again.
+    isSidebarEditorOpen.value = false;
+    isSidebarEditorMounted.value = false;
+    addErrorNotification(t('sidebar.manage.loadFailed'));
+    fail();
+  },
+});
+watch(isSidebarEditorOpen, (open) => {
+  if (open) isSidebarEditorMounted.value = true;
+});
 
 // The base-currency guard must run the instant the app is ready — it decides
 // whether the user is even allowed on the dashboard — so it stays off the idle path.

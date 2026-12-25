@@ -4,8 +4,6 @@ import type { InfiniteData, QueryClient } from '@tanstack/vue-query';
 import { toRaw } from 'vue';
 
 import {
-  getFormLoanPayment,
-  getTransferLoanPayment,
   getTxTypeFromFormType,
   isTxEditableAsManual,
   resolveFormIsPlanned,
@@ -37,7 +35,6 @@ export const buildOptimisticTransaction = ({
   const rawTransaction = toRaw(transaction);
   const location = resolveFormLocation(form);
   const linkedAssetId = form.type === FORM_TYPES.transfer ? null : (form.linkedAssetId ?? null);
-  const loan = getFormLoanPayment({ form }) ?? getTransferLoanPayment({ form });
 
   const updatedTransaction: TransactionModel = {
     ...rawTransaction,
@@ -53,9 +50,6 @@ export const buildOptimisticTransaction = ({
     // The server counts a changed link in the new asset's totals.
     excludeFromAssetTotals:
       linkedAssetId === rawTransaction.linkedAssetId ? rawTransaction.excludeFromAssetTotals : false,
-    countPrincipalAsSpending:
-      (loan?.kind === 'same-currency' ? loan.countPrincipalAsSpending : undefined) ??
-      rawTransaction.countPrincipalAsSpending,
     updatedAt: new Date(),
   };
 

@@ -13,6 +13,7 @@ export * from './tags';
 export * from './payees';
 export * from './transactions';
 export * from './transaction-groups';
+export * from './review';
 
 export * from './categorization';
 export * from './transaction-automations';
@@ -25,6 +26,7 @@ export * from './loans';
 export * from './vehicles';
 export * from './investments';
 export * from './watchlist';
+export * from './tracked-securities';
 export * from './venture';
 export * from './fire';
 export * from './stats';

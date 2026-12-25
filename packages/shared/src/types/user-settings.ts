@@ -68,6 +68,34 @@ export interface SidebarSectionsConfig {
   assets: boolean;
 }
 
+// Pages the user can hide from the sidebar menu. Each is visible unless its value is `false`.
+export interface SidebarNavConfig {
+  dashboard?: boolean;
+  accountsList?: boolean;
+  loans?: boolean;
+  investments?: boolean;
+  venture?: boolean;
+  transactionsList?: boolean;
+  review?: boolean;
+  transactionGroups?: boolean;
+  optimizations?: boolean;
+  automations?: boolean;
+  calendar?: boolean;
+  budget?: boolean;
+  goals?: boolean;
+  trackers?: boolean;
+  recurringPayments?: boolean;
+  analytics?: boolean;
+}
+export type SidebarNavPageId = keyof SidebarNavConfig;
+
+// One top-level entry of the sidebar menu, in display order: a page id, or a group id with its page ids.
+// An empty layout means the default arrangement.
+export interface SidebarNavLayoutItem {
+  id: string;
+  children?: string[];
+}
+
 // How fiat amounts render their currency: `symbol` disambiguates (CA$, A$, SGD), `narrowSymbol`
 // is what locals use (Rp, ₴, zł) but collapses every dollar to `$`. Persisted in the
 // user-settings JSONB; the backend Zod enum is built straight off this tuple.

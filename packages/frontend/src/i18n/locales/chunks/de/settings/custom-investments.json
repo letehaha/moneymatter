@@ -1,20 +1,20 @@
 {
   "settings": {
     "customInvestments": {
-      "title": "Custom investments",
-      "description": "Investments no market data provider lists, such as private funds or employer stock. You enter their prices by hand.",
-      "addButton": "Add custom investment",
-      "updatePrice": "Update price",
-      "notUsed": "Not in any portfolio",
-      "noPrice": "No price",
-      "loadError": "Couldn't load your custom investments",
+      "title": "Eigene Investments",
+      "description": "Investments ohne Kursanbieter, z.B. Privatfonds oder Mitarbeiteraktien. Du trägst die Kurse manuell ein.",
+      "addButton": "Eigenes Investment hinzufügen",
+      "updatePrice": "Kurs aktualisieren",
+      "notUsed": "In keinem Portfolio",
+      "noPrice": "Kein Kurs",
+      "loadError": "Eigene Investments konnten nicht geladen werden",
       "list": {
-        "searchPlaceholder": "Search by name or ticker",
-        "allTypes": "All types",
-        "sortLabel": "Sort by",
+        "searchPlaceholder": "Nach Name oder Ticker suchen",
+        "allTypes": "Alle Typen",
+        "sortLabel": "Sortieren nach",
         "sort": {
-          "name": "Name, A to Z",
-          "oldestPrice": "Oldest price first",
+          "name": "Name, A–Z",
+          "oldestPrice": "Ältester Kurs zuerst",
           "newestPrice": "Newest price first"
         },
         "usage": {

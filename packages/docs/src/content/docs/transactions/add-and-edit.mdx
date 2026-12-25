@@ -97,7 +97,7 @@ Picking a payee can fill in other fields for you:
 - **Tags:** the payee's auto-apply tags are added. If you switch to another payee, only those automatic tags are swapped. Tags you added yourself stay.
 - **Location:** the payee's default location, if the form doesn't have one yet.
 
-The **Payee** field isn't shown for transfers. Read more in [payees](/transactions/payees/).
+On a transfer between your accounts, add it from the **Add** row under **More options**. There it doesn't fill in other fields. Read more in [payees](/transactions/payees/).
 
 <Aside type="caution" title="A payee's default category can replace yours">
 If the payee has a default category and its **AI categorization** setting is **Always use payee category** (the default) or **Use as a hint**, that default category is used when the new transaction is saved, even if you picked a different one in the form. To keep your own choice, edit the transaction after saving it (edits don't re-apply the payee's category), or open the payee in **Settings** → **Payees** and set **AI categorization** to **Off** so its default category is no longer forced when you save. See [payees](/transactions/payees/#default-category).
@@ -107,11 +107,14 @@ If the payee has a default category and its **AI categorization** setting is **A
 
 - **Payment type:** how you paid. Choose from **Credit card**, **Bank transfer**, **Cash**, **Debit card**, **Mobile payment**, **Voucher** or **Web payment**. New transactions start with **Credit card**, unless you pick another [default payment type](/settings/general-settings/#default-payment-type).
 - **Note:** free text, up to 1,000 characters. You can find transactions by their notes with the [search box](/transactions/search-and-filter/#search).
+- **Category** (transfers between your accounts only): optional. Transfers stay out of your income and expense totals with or without one.
 - **Tags:** labels you can add on top of the category, such as "Need" or "Trip to Rome". You can pick several. Create them in [tags](/transactions/tags/).
 - **Attachments:** receipts and invoices. See [attachments](#attachments) below.
 - **Link refund:** marks this transaction as a refund of another one, or links the refunds it received. Click **Link refund** in the **Add** row and pick the transaction. It isn't offered for transfers, planned transactions, payments split across several accounts, or transactions on an account shared with you. See [refunds](/transfers-and-refunds/refunds/).
 - **Asset or vehicle:** links an income or expense to one of your [assets](/accounts/real-estate-and-valuables/#link-income-and-expenses) or [vehicles](/accounts/vehicles/#money-in-and-out), so it's listed on that page. Click **Asset or vehicle** in the **Add** row and pick it. **Exclude from stats** appears next to it, off. Linking doesn't change the asset's value. It's offered once you own an asset or a vehicle, and not for transfers or transactions on an account shared with you.
-- **Exclude from stats:** for a one-off movement you'd rather not see in your reports, such as selling a property or lending money to a friend. Add it from the **Add** row and switch it on. The transaction keeps counting toward your balance and stays in your list, but the analytics reports, dashboard widgets, budget plans and trackers leave it out. On a transfer between your own accounts the switch applies to both sides. It matters for loan payments and for transfers into or out of a budget's accounts, since other transfers already stay out of the reports.
+- **Exclude from stats:** for a one-off movement you'd rather not see in your reports, such as selling a property or lending money to a friend. Add it from the **Add** row and switch it on. The transaction keeps counting toward your balance and stays in your list, but the analytics reports, dashboard widgets, budget plans and trackers leave it out. On a transfer between your own accounts there's a switch for each side. It matters for loan payments and for transfers into or out of a budget's accounts, since other transfers already stay out of the reports.
+
+On a transfer you can [set these for each side](/transfers-and-refunds/how-transfers-work/#set-details-for-each-side).
 
 ### Optional fields
 
@@ -151,7 +154,7 @@ Limits:
 
 Large photos are shrunk before upload, so a phone picture takes up much less space than the original.
 
-On a new transaction, the files upload right after you click **Create**. When you're creating a transfer, the **Attachments** field isn't shown; save the transfer first, then open it again to attach files.
+On a new transaction, the files upload right after you click **Create**. On a transfer between your accounts, they're added to both sides unless you [set them for each side](/transfers-and-refunds/how-transfers-work/#set-details-for-each-side). When you're creating a transfer to a portfolio, the **Attachments** field isn't shown; save the transfer first, then open it again to attach files.
 
 Deleting a transaction for good, from **Trash**, also deletes its attachments.
 
@@ -218,7 +221,7 @@ A template can store the type, account, amount, category, payee, tags, payment t
 
 On a transaction you added yourself, you can change every field, including moving it to another account or switching between **Expense**, **Income** and **Transfer**. This works on bank-connected accounts too. Transactions from your bank have [some limits](#bank-synced-transactions).
 
-A few kinds of transactions open their own view instead of the **Edit transaction** form:
+A few kinds of transactions open their own view instead of the **Edit transaction** form. You can still edit their details there, such as the note, tags and attachments:
 
 | Transaction | Opens | Where to change it |
 | --- | --- | --- |
@@ -226,7 +229,8 @@ A few kinds of transactions open their own view instead of the **Edit transactio
 | Transaction linked to a venture deal | **Venture-linked transaction** | **Open venture**, then the deal's events. See [venture](/investments/venture/) |
 | Manual value change of a vehicle | **Vehicle adjustment** | The **Open** button with the vehicle's name, then manage the override on the vehicle's page. See [vehicles](/accounts/vehicles/) |
 | A value set on an asset ("Value set to …") | **Valuation** | The **Open** button with the asset's name, then the asset's **Value history**. See [real estate and valuables](/accounts/real-estate-and-valuables/#values-in-your-transaction-lists) |
-| Loan payment | **Edit loan payment** | That dialog. See [loans](/accounts/loans/) |
+
+A [loan payment](/accounts/loans/#edit-unlink-or-delete-a-payment) opens the normal form, with the loan in the **Loan payment** field.
 
 A planned transaction opens the normal form. Turn **Planned** off and save to record it for real. See [planned transactions](/planned/planned-transactions/#confirm-a-planned-transaction).
 

@@ -342,6 +342,13 @@ const TABLE_DEFS = [
     scope: { strategy: 'userColumn', column: 'userId' },
     restoreMode: 'insert',
   },
+  {
+    fileName: 'tracked-securities',
+    model: models.TrackedSecurities,
+    tier: 3,
+    scope: { strategy: 'userColumn', column: 'userId' },
+    restoreMode: 'insert',
+  },
 
   // tier 4
   {
@@ -731,6 +738,11 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
     model: models.PushSubscriptions,
     reason:
       "Device-bound push endpoints and keys tied to one browser profile and this instance's VAPID key; restored elsewhere they would push to dead or foreign devices.",
+  },
+  {
+    model: models.ReviewItems,
+    reason:
+      'Prompts about recent rows, not data the user entered. A restore starts with an empty queue, and later syncs fill it with new rows.',
   },
 ];
 

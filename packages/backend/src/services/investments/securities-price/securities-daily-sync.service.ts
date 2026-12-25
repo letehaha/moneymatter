@@ -104,8 +104,8 @@ const securitiesPricesSyncImpl = async (options: SyncOptions): Promise<Securitie
   const { assetClassWhere, forDate, fetchStartDate, prepareBars, label } = options;
   logger.info(`[${label}] Starting securities prices sync`);
 
-  // Securities with a non-excluded holding or on a watchlist, in live portfolios, plus the portfolio
-  // benchmarks, prioritized by staleness.
+  // Securities with a non-excluded holding or on a watchlist, in live portfolios, plus the ones users
+  // track on the dashboard and the portfolio benchmarks, prioritized by staleness.
   // `providerSymbol` is the canonical id since crypto display symbols are not unique;
   // a security may still have a NULL legacy `symbol`, but `providerSymbol` is NOT NULL.
   const securitiesFromDb = await Securities.findAll({
@@ -124,6 +124,8 @@ const securitiesPricesSyncImpl = async (options: SyncOptions): Promise<Securitie
                   UNION
                   SELECT w."securityId" FROM "WatchlistItems" w
                   JOIN "Portfolios" p ON p."id" = w."portfolioId" AND p."deletedAt" IS NULL
+                  UNION
+                  SELECT t."securityId" FROM "TrackedSecurities" t
                 )`),
               },
             },

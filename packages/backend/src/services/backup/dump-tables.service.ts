@@ -5,6 +5,7 @@ import { connection as database } from '@models/connection';
 import Holdings from '@models/investments/holdings.model';
 import InvestmentTransaction from '@models/investments/investment-transaction.model';
 import Securities from '@models/investments/securities.model';
+import TrackedSecurities from '@models/investments/tracked-securities.model';
 import WatchlistItems from '@models/investments/watchlist-items.model';
 import isPlainObject from 'lodash/isPlainObject';
 import omit from 'lodash/omit';
@@ -128,12 +129,18 @@ async function dumpTable({
 }
 
 /**
- * Catalog securities referenced by the user's holdings, investment transactions and
- * watchlist items (the owner-scoped tables carrying a `securityId`). Identity only — restore
+ * Catalog securities referenced by the user's holdings, investment transactions, watchlist
+ * items and tracked securities (the owner-scoped tables carrying a `securityId`). Identity only — restore
  * resolves-or-creates by natural key. Prices are not dumped: derived market data
  * the instance refetches, never trusted from an uploaded backup.
  */
-async function dumpReferenceFiles({ resolver }: { resolver: ScopeResolver }): Promise<BackupFile[]> {
+async function dumpReferenceFiles({
+  resolver,
+  userId,
+}: {
+  resolver: ScopeResolver;
+  userId: number;
+}): Promise<BackupFile[]> {
   const portfolioIds = await resolver.getScope({ scope: 'portfolios' });
 
   let securityIds: RecordId[] = [];
@@ -160,8 +167,11 @@ async function dumpReferenceFiles({ resolver }: { resolver: ScopeResolver }): Pr
     const ids = [...holdings, ...invTx, ...watchlistItems]
       .map((r) => (r as unknown as { securityId: RecordId | null }).securityId)
       .filter((id): id is RecordId => id != null);
-    securityIds = [...new Set(ids)];
+    securityIds = ids;
   }
+
+  const tracked = await TrackedSecurities.findAll({ where: { userId }, attributes: ['securityId'], raw: true });
+  securityIds = [...new Set([...securityIds, ...tracked.map((row) => row.securityId)])];
 
   const securities = securityIds.length
     ? await Securities.findAll({ where: { id: { [Op.in]: securityIds }, ownerUserId: null }, raw: true })
@@ -198,6 +208,6 @@ async function dumpBackupFilesInSnapshot({
   }
   if (fileNames) return dataFiles;
 
-  const referenceFiles = await dumpReferenceFiles({ resolver });
+  const referenceFiles = await dumpReferenceFiles({ resolver, userId });
   return [...dataFiles, ...referenceFiles];
 }

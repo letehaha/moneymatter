@@ -37,7 +37,7 @@ An asset has no initial balance, credit limit or default payment type, so the fo
 <Screenshot
   src="/screenshots/accounts/create-asset-account.png"
   alt="The Create account dialog with Account category set to Asset, showing the Account name, Currency, Current value and As of fields and the collapsed Purchase details section, without Credit limit or Default payment type."
-  hint="Open /accounts and click Create account. Fill in: Account name 'Flat on Main St', Currency EUR, Account category Asset, Current value 300000, As of a date about a year ago. Leave Purchase details collapsed. Crop to the dialog."
+  hint="Open /accounts and click Create account. Fill in: Account name 'Flat on Main St', Currency USD, Account category Asset, Current value 300000, As of a date about a year ago. Leave Purchase details collapsed. Crop to the dialog."
 />
 
 ### Existing accounts can't become assets
@@ -75,7 +75,7 @@ If the asset isn't in your base currency, its values stay exact in its own curre
 
 ### Values in your transaction lists
 
-Each value is a transaction on the asset. In your transaction lists it reads "Value set to 330,000 EUR", with its date. Clicking it opens **Valuation**, with a button to open the asset. You can't edit a value from there: change or delete it on the asset's page.
+Each value is a transaction on the asset. In your transaction lists it reads "Value set to 330,000 EUR", with its date. Clicking it opens **Valuation**, with a button to open the asset. You can edit details there, such as the note, tags and attachments. You can't edit the value itself: change or delete it on the asset's page.
 
 ## The asset's page
 
@@ -93,8 +93,8 @@ The ⋮ button (**More**) has **Rename account**, **Edit purchase**, **Edit link
 
 <Screenshot
   src="/screenshots/accounts/asset-account-page.png"
-  alt="An asset account page with the Worth card showing the current value, the gain since purchase and the value chart, the Equity and Purchase cards on the right, and the Money in and out and Value history tabs below."
-  hint="Create an asset 'Flat on Main St' (EUR) valued 300000 as of about 18 months ago with a purchase price of 280000 on the same date, then set values of 315000 about 9 months ago and 330000 today. Open /account/:id for it on a wide window. Crop to the page content."
+  alt="An asset account page with the Worth card showing the current value, the gain since purchase and the value chart, the Equity card with a linked mortgage and the Purchase card on the right, and the Money in and out tab with four linked transactions below."
+  hint="Create an asset 'Flat on Main St' (USD) valued 300000 as of about 18 months ago with a purchase price of 280000 almost 5 years ago, then set values of 340000 about 9 months ago and 375000 today. Link a mortgage to it, plus an income and three expenses of this year. Open /account/:id for it on a wide window. Crop to the page content."
 />
 
 ### Delete a value
@@ -173,13 +173,13 @@ Your net worth then has the money in your account and nothing left in the asset,
 
 ## Mortgage and other loans
 
-If you have a loan for it, pick the asset under **Secured by** in the loan's form. The asset's page then shows your equity, what you still owe, and each linked loan's rate, monthly payment and payoff date. See [link a loan to what it paid for](/accounts/loans/#link-a-loan-to-what-it-paid-for).
+If you have a loan for it, pick the asset under **What does it pay for?** in the loan's form. The asset's page then shows your equity, what you still owe, and each linked loan's rate, monthly payment and payoff date. See [link a loan to what it paid for](/accounts/loans/#link-a-loan-to-what-it-paid-for).
 
 Loan payments stay on the loan. Linking the loan doesn't change the asset's value.
 
 ## Where assets show up
 
-- **In the sidebar**, under **Assets**, with their total. The section appears once you have an asset. You can hide it in the [sidebar sections](/settings/general-settings/#sidebar-sections) settings.
+- **In the sidebar**, under **Assets**, with their total. The section appears once you have an asset. You can hide it in the [sidebar settings](/settings/general-settings/#sidebar).
 - **On the Accounts page**, in their own **Assets** section with a total and the **Add asset** button, and as a separate **Real assets** figure in the overview. They're not part of **Total balance**.
 - **In your net worth.** The dashboard's [Net worth](/stats/dashboard/#net-worth) widget always includes your assets, and so does the **Total** line of the [Balance trend](/stats/dashboard/#balance-trend) widget. Neither has a switch to leave them out. Balance trend also has a **Real assets** line, and the **Accounts** line doesn't include them. The **Assets & liabilities** widget shows them as **Real assets**.
 - **In [Net worth history](/stats/analytics-reports/#net-worth-history)**, as the **Real assets** asset type.

@@ -10,12 +10,14 @@ export const createHoldingTool = defineTool({
   toolset: 'investments',
   access: 'write',
   description:
-    'Add a security to a portfolio, so investment transactions can be recorded against it. Pass exactly one of securityId (a security the app already knows) and searchResult (one result of search_securities, unchanged: the security is created from it first). Returns the holding with its securityId: use that securityId in create_investment_transaction. A security already in the portfolio is refused. Historical prices load in the background.',
+    'Add a security to a portfolio, so investment transactions can be recorded against it. Pass exactly one of securityId (a security the app already knows) and searchResult (one result of search_securities, unchanged: the security is created from it first). Returns the holding with its securityId: use that securityId in create_investment_transaction. A security already in the portfolio is refused. Historical prices of a listed security load in the background; a custom investment has only the prices given to it with set_custom_security_prices.',
   input: {
     portfolioId: recordId().describe('Portfolio ID (from get_portfolios)'),
     securityId: recordId()
       .optional()
-      .describe('ID of a security the app already knows (from get_portfolio_holdings). Set this or searchResult'),
+      .describe(
+        'ID of a security the app already knows (from get_portfolio_holdings, or list_custom_securities for a custom investment). Set this or searchResult',
+      ),
     searchResult: SecuritySearchResultSchema.optional().describe(
       'One result of search_securities, passed as it came back. Set this or securityId',
     ),

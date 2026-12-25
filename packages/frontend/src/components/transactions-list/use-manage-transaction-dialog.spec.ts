@@ -53,7 +53,7 @@ const setup = ({ accounts }: { accounts: AccountModel[] }) => {
   return { dialog: useManageTransactionDialog(), cashLeg, loanLeg };
 };
 
-describe('useManageTransactionDialog loan payments', () => {
+describe('useManageTransactionDialog two-leg rows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -90,6 +90,19 @@ describe('useManageTransactionDialog loan payments', () => {
     expect(dialog.dialogProps.value).toEqual({ transaction: cashLeg, oppositeTransaction: loanLeg });
   });
 
+  it('loads the missing leg before opening a transfer between accounts', async () => {
+    const { dialog } = setup({ accounts: [cash] });
+    const expense = buildSystemTransferExpenseTransaction({ accountId: cash.id });
+    const income = buildSystemTransferOppositeTransaction({ transferId: expense.transferId });
+    vi.mocked(loadTransactionsByTransferId).mockResolvedValue([expense, income]);
+
+    dialog.handleRecordClick([expense, undefined]);
+    await flushPromises();
+
+    expect(loadTransactionsByTransferId).toHaveBeenCalledWith(expense.transferId);
+    expect(dialog.dialogProps.value).toEqual({ transaction: expense, oppositeTransaction: income });
+  });
+
   it('reports an error and keeps the dialog closed when the fetch fails', async () => {
     const { dialog, loanLeg } = setup({ accounts: [cash, loan] });
     vi.mocked(loadTransactionsByTransferId).mockRejectedValue(new Error('network'));
@@ -98,7 +111,7 @@ describe('useManageTransactionDialog loan payments', () => {
     await flushPromises();
 
     expect(dialog.isDialogVisible.value).toBe(false);
-    expect(addErrorNotification).toHaveBeenCalledWith('dialogs.manageTransaction.loanPayment.loadLegError');
+    expect(addErrorNotification).toHaveBeenCalledWith('dialogs.manageTransaction.oppositeLegLoadError');
     expect(captureException).toHaveBeenCalledOnce();
   });
 

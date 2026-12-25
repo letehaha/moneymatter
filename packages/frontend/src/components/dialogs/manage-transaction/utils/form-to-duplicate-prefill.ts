@@ -1,3 +1,5 @@
+import { omit } from 'lodash-es';
+
 import { FORM_TYPES, type TransactionPrefill, type UI_FORM_STRUCT } from '../types';
 
 // A linked transaction can't join a second payment, and a saved part's id would point at the source row.
@@ -21,8 +23,13 @@ export const formToDuplicatePrefill = ({ form, now }: { form: UI_FORM_STRUCT; no
   // The form keeps the source leg in account/amount and the destination in toAccount/targetAmount,
   // so copying them as-is preserves the transfer direction.
   if (form.type === FORM_TYPES.transfer) {
+    // The link, the reference and the place describe the original transfer only.
+    const toSide = omit(form.toSide, ['externalUrl', 'externalReference', 'latitude', 'longitude']);
     return {
       ...common,
+      transferCategory: form.transferCategory ?? null,
+      payeeId: form.payeeId ?? null,
+      ...(Object.keys(toSide).length ? { toSide } : {}),
       toAccount: form.toAccount ?? null,
       targetAmount: form.targetAmount ?? null,
       originalAmount: null,

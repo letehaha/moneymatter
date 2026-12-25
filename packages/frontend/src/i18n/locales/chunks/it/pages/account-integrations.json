@@ -2,10 +2,15 @@
   "pages": {
     "integrations": {
       "addDialog": {
-        "titleSelect": "Aggiungi integrazione",
+        "titleSelect": "Collega una banca",
         "titleConnect": "Connetti {provider}",
         "selectProviderHint": "In quale paese si trova la banca? Scegliere una regione per vedere le soluzioni disponibili.",
-        "betaBadge": "Beta"
+        "betaBadge": "Beta",
+        "notConnectedTitle": "Nessuna banca collegata",
+        "notConnectedDescription": "La procedura è stata interrotta prima della fine. È possibile ricominciare in qualsiasi momento.",
+        "trialStartedTitle": "La prova gratuita è iniziata",
+        "trialStartedDescription": "Manca un solo passaggio: collegare la banca.",
+        "loadFailed": "Impossibile caricare l'elenco delle banche."
       },
       "providers": {
         "monobank": {
@@ -221,8 +226,8 @@
       },
       "common": {
         "selectAll": "Seleziona tutto",
-        "availableLabel": "Disponibile",
-        "clearAll": "Cancella tutto",
+        "accountsToAdd": "Conti da aggiungere",
+        "selectedCount": "{selected} di {total}",
         "noCurrencyBadge": "Nessuna valuta",
         "currencyPicker": {
           "placeholder": "Scegliere la valuta",
@@ -277,6 +282,66 @@
         },
         "renewConsentButton": "Rinnova in Synci",
         "consentExpired": "Il consenso di una banca è scaduto. Rinnovarlo in Synci per riprendere la sincronizzazione."
+      },
+      "managed": {
+        "title": "Configuriamo noi la connessione",
+        "description": "Funziona solo con banche dell'UE e del Regno Unito",
+        "tabManaged": "Banche UE e Regno Unito",
+        "tabOwn": "Altre banche e servizi",
+        "premiumBadge": "Premium",
+        "trialBadge": "Gratis per {days} giorni, {count} banca | Gratis per {days} giorni, {count} banche",
+        "openFailed": "Impossibile aprire la pagina della banca. Riprovare.",
+        "connectFailed": "La banca non è stata collegata. Riprovare.",
+        "manageBanks": "Aggiungi o gestisci banche",
+        "trialEnds": {
+          "month": "La prova gratuita termina il {date}. In seguito, Premium continua a {price} al mese e la banca resta collegata.",
+          "year": "La prova gratuita termina il {date}. In seguito, Premium continua a {price} all'anno e la banca resta collegata."
+        },
+        "trialCanceled": "La prova della sincronizzazione bancaria termina il {date}. In seguito, la sincronizzazione si interrompe e la connessione bancaria viene rimossa. Conti e transazioni restano disponibili.",
+        "planEnded": "La sincronizzazione si è interrotta perché il piano non include più la sincronizzazione bancaria. Passare a un piano superiore entro il {date} per mantenere le banche collegate. Conti e transazioni restano disponibili in ogni caso.",
+        "planEndedSoon": "La sincronizzazione si è interrotta perché l'accesso alla sincronizzazione bancaria è terminato. La connessione bancaria verrà rimossa a breve. Conti e transazioni restano disponibili.",
+        "restored": "Questa sincronizzazione bancaria deve essere configurata di nuovo. Ricollegare le banche per continuare la sincronizzazione.",
+        "includedBadge": "Incluso nel piano",
+        "connectButton": "Collega la banca",
+        "startTrialButton": "Inizia la prova gratuita",
+        "trialNote": {
+          "month": "Carta richiesta. {price} al mese dopo la prova, annullabile in qualsiasi momento.",
+          "year": "Carta richiesta. {price} all'anno dopo la prova, annullabile in qualsiasi momento."
+        },
+        "cycle": {
+          "month": "Mensile",
+          "year": "Annuale"
+        },
+        "yearlySavings": "Risparmia {amount} con l'annuale",
+        "trialStarting": "Avvio della prova…",
+        "trialDelayed": "L'operazione richiede più tempo del solito. Aggiornare la pagina tra un minuto.",
+        "checkoutFailed": "Impossibile aprire il checkout. Riprovare.",
+        "bankLimit": "Fino a {count} banca | Fino a {count} banche",
+        "premiumNote": "Incluso in Premium, fino a {count} banca | Incluso in Premium, fino a {count} banche",
+        "finishTitle": "Completare il collegamento della banca",
+        "steps": {
+          "card": {
+            "title": "Aggiungere la carta",
+            "description": "Nessun addebito per {days} giorno. | Nessun addebito per {days} giorni."
+          },
+          "pick": {
+            "title": "Scegliere la banca su Synci",
+            "description": "Synci è il nostro partner per le connessioni bancarie. Non serve un profilo Synci."
+          },
+          "approve": {
+            "title": "Autorizzare l'accesso presso la banca",
+            "description": "L'accesso avviene sulla pagina della banca stessa."
+          },
+          "choose": {
+            "title": "Scegliere i conti da aggiungere",
+            "description": "Per questo passaggio si torna su MoneyMatter."
+          }
+        },
+        "elsewhere": {
+          "title": "Banca in un altro paese?",
+          "description": "Collegarla tramite un servizio come Lunch Flow o SimpleFIN.",
+          "action": "Vedi altre opzioni"
+        }
       },
       "walutomat": {
         "help": {
@@ -421,7 +486,7 @@
           "sessionExpired": "La sessione è scaduta. Ricollegare la connessione bancaria per continuare.",
           "loadFailed": "Caricamento dei conti disponibili non riuscito. Riprovare.",
           "noAdditionalAccounts": "Nessun altro conto disponibile da collegare.",
-          "connectSelectedButton": "Collega i conti selezionati ({count})",
+          "connectSelectedButton": "Collega {count} conto | Collega {count} conti",
           "selectAccountsButton": "Seleziona conti",
           "alreadyConnected": "Già collegato",
           "creditLimitMeta": "Limite {amount}"
@@ -462,7 +527,7 @@
         },
         "editName": {
           "title": "Modifica connessione",
-          "description": "Aggiornare il nome visualizzato o il link al portale dell'istituto per questa connessione.",
+          "description": "Aggiornare il nome, il logo o il link al portale dell'istituto per questa connessione.",
           "label": "Nome della connessione",
           "externalUrlLabel": "URL esterno (facoltativo)",
           "externalUrlPlaceholder": "https://bridge.example.com",

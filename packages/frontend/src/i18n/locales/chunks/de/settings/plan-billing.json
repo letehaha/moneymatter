@@ -103,7 +103,8 @@
         "viaAppStore": "Tarifänderungen erfolgen im App Store",
         "billedToday": "Heute abgerechnet. Jederzeit kündbar.",
         "earlyAdopter": "50% Rabatt für immer, wird beim Checkout angewendet",
-        "afterGift": "Verfügbar, nachdem dein Geschenk am {date} endet"
+        "afterGift": "Verfügbar, nachdem dein Geschenk am {date} endet",
+        "webOnly": "Available on the web after your App Store subscription ends."
       },
       "gift": {
         "title": "Geschenkcode einlösen",
@@ -165,6 +166,7 @@
         "premium": {
           "name": "Premium",
           "tagline": "Bank-Synchronisierung, die wir für dich ausführen. Geplant – hilf uns bei der Priorisierung.",
+          "taglineOnSale": "Bank sync we run for you.",
           "priceTba": "Preis wird noch bekannt gegeben",
           "priceNote": "Preisgestaltung erfolgt, sobald die Kosten für die Bank-Synchronisierung feststehen.",
           "features": {

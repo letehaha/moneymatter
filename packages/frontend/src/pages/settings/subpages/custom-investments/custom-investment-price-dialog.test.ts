@@ -1,9 +1,10 @@
 import { toDayKey } from '@/common/utils/date';
+import { ROUTES_NAMES } from '@/routes/constants';
 import type { RecordId } from '@bt/shared/types';
 import type { CustomSecurityPriceInput } from '@bt/shared/types/investments';
 import { createTestingPinia } from '@pinia/testing';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
-import { flushPromises, mount } from '@vue/test-utils';
+import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 
 import CustomInvestmentPriceDialog from './custom-investment-price-dialog.vue';
@@ -22,12 +23,16 @@ vi.mock('@/components/common/responsive-dialog.vue', () => ({
 const REPLACE_NOTE = 'dialogs.customInvestment.price.replaceNote';
 const REPLACE_UNKNOWN_NOTE = 'dialogs.customInvestment.price.replaceUnknownNote';
 
+// The link renders only through the message's placeholder.
+const messages = { en: { dialogs: { customInvestment: { price: { aiNote: '{link}' } } } } };
+
 const mountDialog = async ({ editedPrice }: { editedPrice?: CustomSecurityPriceInput } = {}) => {
   const wrapper = mount(CustomInvestmentPriceDialog, {
     props: { open: true, security: { id: 'fund-id' as RecordId, symbol: 'FUND', currencyCode: 'USD' }, editedPrice },
     global: {
+      stubs: { RouterLink: RouterLinkStub },
       plugins: [
-        createI18n({ legacy: false, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false }),
+        createI18n({ legacy: false, locale: 'en', messages, missingWarn: false, fallbackWarn: false }),
         createTestingPinia({ createSpy: vi.fn }),
         [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }],
       ],
@@ -83,6 +88,16 @@ describe('CustomInvestmentPriceDialog', () => {
 
     const editing = await mountDialog({ editedPrice: { date: '2025-01-02', price: 10 } });
     expect(editing.wrapper.text()).not.toContain(REPLACE_UNKNOWN_NOTE);
+  });
+
+  it('links to the AI connectors when adding a price, not when editing one', async () => {
+    const adding = await mountDialog();
+    expect(adding.wrapper.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: ROUTES_NAMES.settingsAiConnectedApps,
+    });
+
+    const editing = await mountDialog({ editedPrice: { date: '2025-01-02', price: 10 } });
+    expect(editing.wrapper.findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
   it('sends nothing without a price, and dates a new one today', async () => {

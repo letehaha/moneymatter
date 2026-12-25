@@ -10,6 +10,7 @@ import type {
   CategorizationMeta,
   CurrencyMeta,
   ImportSource,
+  OppositeLegDetails,
   PaymentLegInput,
   RecordId,
   RefundTargetInput,
@@ -192,6 +193,7 @@ interface CreateTransactionRequest {
   originalAmount?: number; // decimal from API
   originalCurrencyCode?: string;
   paymentLegs?: PaymentLegInput[];
+  oppositeLeg?: OppositeLegDetails;
 }
 
 // ============================================================================
@@ -236,6 +238,7 @@ interface CreateTransactionInternal {
   originalAmount?: Money;
   originalCurrencyCode?: string;
   paymentLegs?: PaymentLegParam[];
+  oppositeLeg?: OppositeLegDetails;
 }
 
 // ============================================================================
@@ -494,6 +497,7 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
     originalAmount: req.originalAmount !== undefined ? Money.fromDecimal(req.originalAmount) : undefined,
     originalCurrencyCode: req.originalCurrencyCode,
     paymentLegs: req.paymentLegs && deserializePaymentLegs({ legs: req.paymentLegs }),
+    oppositeLeg: req.oppositeLeg,
   };
 }
 

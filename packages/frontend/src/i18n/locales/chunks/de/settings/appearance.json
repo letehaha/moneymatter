@@ -66,12 +66,8 @@
       },
       "sidebar": {
         "title": "Abschnitte der Seitenleiste",
-        "description": "Wähle aus, welche Abschnitte in der Seitenleiste angezeigt werden.",
-        "alwaysVisibleTooltip": "Dieser Abschnitt ist immer sichtbar."
-      },
-      "sidebarNav": {
-        "title": "Seitenleisten-Navigation",
-        "description": "Wähle, welche Seiten unter \"Konten\" in der Seitenleisten-Navigation angezeigt werden."
+        "manageAction": "Customize",
+        "manageDescription": "Reorder pages and choose what the sidebar shows."
       },
       "header": {
         "title": "Kopfzeile",

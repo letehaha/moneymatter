@@ -14,7 +14,6 @@ import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { getGainColorClass } from '@/composable/gain-color';
 import { useDateLocale } from '@/composable/use-date-locale';
-import { toLocalNumber } from '@/js/helpers/formatters';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import type { RecordId, WatchlistItemModel, WatchlistSectionModel } from '@bt/shared/types';
@@ -24,7 +23,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { useFormatWatchlistPrice } from './use-watchlist';
-import { NO_SECTION, distanceToTargetPercent, rangePositionPercent } from './watchlist-helpers';
+import { NO_SECTION, distanceToTargetPercent, formatPercentPoints, rangePositionPercent } from './watchlist-helpers';
 
 const props = defineProps<{
   item: WatchlistItemModel;
@@ -47,8 +46,6 @@ const formatWatchlistPrice = useFormatWatchlistPrice();
 
 const formatPrice = ({ value }: { value: string | null }) =>
   formatWatchlistPrice({ value, currencyCode: props.item.security.currencyCode });
-const formatPercent = ({ value, options = {} }: { value: number; options?: Intl.NumberFormatOptions }) =>
-  `${toLocalNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2, ...options })}%`;
 
 const change = computed(() => props.item.changePercent);
 const distance = computed(() => distanceToTargetPercent({ item: props.item }));
@@ -102,7 +99,7 @@ const onMove = (value: unknown) => emit('move', value === NO_SECTION ? null : (S
         )
       "
     >
-      {{ change === null ? '—' : formatPercent({ value: change, options: { signDisplay: 'exceptZero' } }) }}
+      {{ change === null ? '—' : formatPercentPoints({ value: change, options: { signDisplay: 'exceptZero' } }) }}
     </td>
 
     <td class="px-3 py-2.5">
@@ -130,7 +127,7 @@ const onMove = (value: unknown) => emit('move', value === NO_SECTION ? null : (S
         <span v-else-if="distance !== null" class="text-muted-foreground block text-xs">
           {{
             $t('portfolioDetail.watchlist.toGo', {
-              percent: formatPercent({
+              percent: formatPercentPoints({
                 value: distance,
                 options: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
               }),

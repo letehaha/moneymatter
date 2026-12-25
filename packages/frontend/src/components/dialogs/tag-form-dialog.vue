@@ -120,6 +120,7 @@
 
 <script setup lang="ts">
 import * as tagsApi from '@/api/tags';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import TagDetailsForm from '@/components/dialogs/tag-details-form.vue';
 import TagReminderForm from '@/components/dialogs/tag-reminder-form.vue';
@@ -138,6 +139,7 @@ import {
   TagReminderType,
 } from '@bt/shared/types';
 import { ChevronRightIcon, PlusIcon } from '@lucide/vue';
+import { useQueryClient } from '@tanstack/vue-query';
 import { useVModel } from '@vueuse/core';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -174,6 +176,7 @@ const closeReminderDialog = () => {
 
 const { t } = useI18n();
 const tagsStore = useTagsStore();
+const queryClient = useQueryClient();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 const { formatBaseCurrency } = useFormatCurrency();
 
@@ -376,6 +379,8 @@ const handleDelete = async () => {
 
   try {
     await tagsStore.deleteTag({ id: props.tag.id });
+    // Review asks about required tags, and this can be one of them.
+    void queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.review });
     addSuccessNotification(t('settings.tags.notifications.deleteSuccess'));
     emit('deleted');
     isOpen.value = false;

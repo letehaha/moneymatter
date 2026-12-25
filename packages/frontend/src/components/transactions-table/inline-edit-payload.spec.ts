@@ -1,4 +1,4 @@
-import type { RecordId, TagModel, TransactionModel } from '@bt/shared/types';
+import { type RecordId, type TagModel, TRANSACTION_TRANSFER_NATURE, type TransactionModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 import { isProxy, reactive } from 'vue';
 
@@ -10,6 +10,7 @@ import {
   buildInlineEditBody,
   buildInlineEditPreview,
   canSaveInlineEdit,
+  keepOtherSideNote,
 } from './inline-edit-payload';
 
 const tagIds = ({ count }: { count: number }) => Array.from({ length: count }, (_, index) => `tag-${index}`);
@@ -159,5 +160,30 @@ describe('buildInlineEditPreview', () => {
 
     expect(isProxy(preview)).toBe(false);
     expect(isProxy(preview.tags![0])).toBe(false);
+  });
+});
+
+describe('keepOtherSideNote', () => {
+  const tx = {
+    note: 'from',
+    transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+    transferId: 'transfer-1',
+  } as TransactionModel;
+
+  it.each([
+    ['the sides hold different notes', { note: 'new' }, { note: 'to' }, { note: 'new', oppositeLeg: {} }],
+    ['both sides share the note', { note: 'new' }, { note: 'from' }, { note: 'new' }],
+    ['another field is edited', { tagIds: [] }, { note: 'to' }, { tagIds: [] }],
+    ['the other side is not loaded', { note: 'new' }, undefined, { note: 'new', oppositeLeg: {} }],
+  ])('when %s', (_, body, oppositeTx, expected) => {
+    expect(keepOtherSideNote({ body, tx, oppositeTx: oppositeTx as TransactionModel | undefined })).toEqual(expected);
+  });
+
+  it.each([
+    ['is not a transfer', { transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer, transferId: null }],
+    ['leaves the wallet', { transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet, transferId: null }],
+  ])('leaves the body alone when the row %s', (_, overrides) => {
+    const row = { ...tx, ...overrides } as unknown as TransactionModel;
+    expect(keepOtherSideNote({ body: { note: 'new' }, tx: row, oppositeTx: undefined })).toEqual({ note: 'new' });
   });
 });

@@ -20,6 +20,7 @@ import { type FormSplit, UI_FORM_STRUCT } from '../types';
 import { formLegsToPaymentLegs } from './payment-legs';
 import { toRefundsTargets } from './refund-shares';
 import { resolveFormLocation } from './resolve-form-location';
+import { buildOppositeLeg, getSplittableFields, isFieldSplit } from './transfer-sides';
 
 /**
  * Converts form splits to API split format
@@ -119,13 +120,6 @@ export const prepareTxCreationParams = ({
       throw new Error('A non-transfer transaction cannot be created without a category');
     }
     creationParams.categoryId = category.id;
-
-    // Manual Payee assignment from the dialog also locks the row server-side
-    // so future provider syncs leave it alone.
-    if (form.payeeId !== undefined && form.payeeId !== null) {
-      creationParams.payeeId = form.payeeId as RecordId;
-      creationParams.payeeLocked = true;
-    }
   }
 
   if (loanPayment) {
@@ -163,6 +157,23 @@ export const prepareTxCreationParams = ({
       mainCurrencyCode: form.account?.currencyCode,
     });
     if (paymentLegs.length) creationParams.paymentLegs = paymentLegs;
+  }
+
+  const splittableFields = getSplittableFields({ form });
+  if (splittableFields.includes('category') && form.transferCategory) {
+    creationParams.categoryId = form.transferCategory.id;
+  }
+  // Manual Payee assignment from the dialog also locks the row server-side
+  // so future provider syncs leave it alone.
+  if (form.payeeId && (!isTransferTx || splittableFields.includes('payee'))) {
+    creationParams.payeeId = form.payeeId as RecordId;
+    creationParams.payeeLocked = true;
+  }
+  const oppositeLeg = buildOppositeLeg({ form, side: 'to' });
+  if (oppositeLeg) {
+    // Left out, an untouched payment type falls back to the destination account's default.
+    if (!form.paymentTypeUserTouched && !isFieldSplit({ form, field: 'paymentType' })) delete oppositeLeg.paymentType;
+    creationParams.oppositeLeg = oppositeLeg;
   }
 
   // Handle transfer_out_wallet

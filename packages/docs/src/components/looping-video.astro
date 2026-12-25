@@ -1,0 +1,42 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+interface Props {
+  /** Light recording; the dark one sits next to it as `<name>.dark.mp4`. */
+  src: string;
+  label: string;
+  /** Pixel size of the recording, which is made at 2x. */
+  width: number;
+  height: number;
+}
+
+const { src, label, width, height } = Astro.props;
+const dark = src.replace(/\.mp4$/, '.dark.mp4');
+const inPublic = (path: string) => existsSync(join(process.cwd(), 'public', path));
+if (!src.endsWith('.mp4') || !inPublic(src) || !inPublic(dark)) {
+  throw new Error(`LoopingVideo: ${src} and ${dark} must both exist in public/`);
+}
+const shared = { width, height, style: `max-width: ${width / 2}px`, 'aria-label': label };
+---
+
+<video class="looping-video dark:sl-hidden" src={src} {...shared} autoplay loop muted playsinline controls></video>
+<video class="looping-video light:sl-hidden" src={dark} {...shared} autoplay loop muted playsinline controls></video>
+
+<script>
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLVideoElement>('.looping-video').forEach((video) => {
+      video.autoplay = false;
+      video.pause();
+    });
+  }
+</script>
+
+<style>
+  video {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+  }
+</style>

@@ -5,6 +5,7 @@ import {
   createTransactionBodyShape as shape,
 } from '@controllers/transactions.controller/schemas';
 import { deserializeCreateTransaction, serializeTransactionTuple } from '@root/serializers';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions/create-transaction';
 import { z } from 'zod';
 
@@ -72,6 +73,9 @@ export const createTransactionTool = defineTool({
     paymentLegs: shape.paymentLegs.describe(
       "Pay this income/expense from up to 4 more accounts. Each item is either { accountId, amount } to create a part on another account, or { transactionId } to link an existing transaction as a part (its amount stays). amount is in that account's currency; when it differs from this transaction's currency also pass paymentAmount, the part's value in this transaction's currency. Not allowed for transfers, refunds, planned or category-split transactions",
     ),
+    oppositeLeg: shape.oppositeLeg.describe(
+      "Own details of a transfer's other side. Omit to copy note, link, reference and location, plus category and excludeFromStats when both accounts have the same owner. A field left out stays empty. Either way paymentType falls back to the destination account's default, then this side's, and a loan side's category to this side's or the loan's default. Not with destinationTransactionId",
+    ),
     externalUrl: shape.externalUrl.describe(
       'http(s) link to the source document, e.g. an invoice (max 2048 characters)',
     ),
@@ -101,6 +105,9 @@ export const createTransactionTool = defineTool({
     const params = deserializeCreateTransaction(body, userId);
 
     const result = await createTransaction({ ...params, rawMerchantName: merchantName });
+    // A row linked through `destinationTransactionId` was already there, so only the new side is news.
+    const created = body.destinationTransactionId ? result.slice(0, 1) : result;
+    await enqueueTransactionsForReview({ userId, transactionIds: created.flatMap((tx) => tx?.id ?? []) });
     return serializeTransactionTuple(result);
   },
 });

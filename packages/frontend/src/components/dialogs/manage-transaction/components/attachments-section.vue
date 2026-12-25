@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { deleteAttachment, loadTransactionAttachments, uploadTransactionAttachment } from '@/api/attachments';
+import { deleteAttachment, uploadTransactionAttachment } from '@/api/attachments';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { compressImages } from '@/common/utils/compress-image';
 import { formatBytes } from '@/common/utils/format-bytes';
@@ -31,18 +31,22 @@ import {
   PaperclipIcon,
   Trash2Icon,
 } from '@lucide/vue';
-import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import { notifyManager, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { attachmentsQuery } from '../utils/attachments-query';
+import { findSameFiles } from '../utils/same-files';
 import AttachmentViewerDialog from './attachment-viewer-dialog.vue';
-import FormRow from './form-row.vue';
 
 /** Without `transactionId` the section only collects files; the caller uploads them once the row exists. */
 const props = defineProps<{
   transactionId?: string;
-  /** The other transfer leg: uploads land on both, deletes stay per-leg. */
+  /** The other side of a transfer that shares these files: uploads and deletes reach both. */
   mirrorTransactionId?: string;
+  /** Names the side these files belong to when each side of a transfer has its own. */
+  accountName?: string;
+  label?: string;
   disabled?: boolean;
 }>();
 
@@ -65,11 +69,11 @@ const pendingDeletion = ref<TransactionAttachmentModel[]>([]);
 const canManage = computed(() => !userStore.isFeatureGated(FEATURES.attachments));
 
 const isPersisted = computed(() => Boolean(props.transactionId));
-const queryKey = computed(() => [...VUE_QUERY_CACHE_KEYS.transactionAttachments, props.transactionId]);
+const listQuery = computed(() => attachmentsQuery({ transactionId: props.transactionId }));
 
 const { data, isLoading, isError } = useQuery({
-  queryKey,
-  queryFn: () => loadTransactionAttachments({ transactionId: props.transactionId! }),
+  queryKey: computed(() => listQuery.value.queryKey),
+  queryFn: () => listQuery.value.queryFn(),
   enabled: isPersisted,
 });
 
@@ -99,14 +103,47 @@ const invalidateKeys = [VUE_QUERY_CACHE_KEYS.transactionAttachments, [VUE_QUERY_
 
 // `mutateAsync` resolves only after every invalidated query refetched, so the uploading row
 // is swapped for the stored one here; waiting would show the same file in both states.
-const uploadAndShow = async (variables: { transactionId: string; file: File }) => {
-  const created = await uploadTransactionAttachment(variables);
-  queryClient.setQueryData<TransactionAttachmentModel[]>(queryKey.value, (current = []) => [...current, created]);
-  if (props.mirrorTransactionId) {
-    await uploadTransactionAttachment({ transactionId: props.mirrorTransactionId, file: variables.file });
+// The lists change in one notification batch: a moment of difference would split the field.
+const uploadAndShow = async ({ transactionId, file }: { transactionId: string; file: File }) => {
+  const uploaded: { transactionId: string; attachment: TransactionAttachmentModel }[] = [];
+  try {
+    for (const id of [transactionId, props.mirrorTransactionId]) {
+      if (id) {
+        uploaded.push({
+          transactionId: id,
+          attachment: await uploadTransactionAttachment({ transactionId: id, file }),
+        });
+      }
+    }
+  } finally {
+    notifyManager.batch(() => {
+      for (const { transactionId: id, attachment } of uploaded) {
+        queryClient.setQueryData<TransactionAttachmentModel[]>(
+          attachmentsQuery({ transactionId: id }).queryKey,
+          (current = []) => [...current, attachment],
+        );
+      }
+    });
   }
   uploadingNames.value = uploadingNames.value.slice(1);
-  return created;
+};
+
+const deleteAndHide = async ({ deleted }: { deleted: TransactionAttachmentModel[] }) => {
+  const { mirrorTransactionId } = props;
+  const mirrored = mirrorTransactionId
+    ? await queryClient.fetchQuery(attachmentsQuery({ transactionId: mirrorTransactionId }))
+    : [];
+  const ids = [...deleted, ...findSameFiles({ files: deleted, among: mirrored })].map(({ id }) => id);
+  await Promise.all(ids.map((id) => deleteAttachment({ id })));
+  notifyManager.batch(() => {
+    for (const id of [props.transactionId, mirrorTransactionId]) {
+      if (!id) continue;
+      queryClient.setQueryData<TransactionAttachmentModel[]>(
+        attachmentsQuery({ transactionId: id }).queryKey,
+        (current = []) => current.filter((attachment) => !ids.includes(attachment.id)),
+      );
+    }
+  });
 };
 
 const uploadMutation = useInvalidatingMutation({
@@ -116,7 +153,7 @@ const uploadMutation = useInvalidatingMutation({
 });
 
 const deleteMutation = useInvalidatingMutation({
-  mutationFn: ({ ids }: { ids: string[] }) => Promise.all(ids.map((id) => deleteAttachment({ id }))),
+  mutationFn: deleteAndHide,
   invalidateKeys,
   errorKey: 'dialogs.manageTransaction.form.attachments.errors.delete',
 });
@@ -211,23 +248,23 @@ const removeAll = () => {
 };
 
 const confirmDeletion = async () => {
-  const ids = pendingDeletion.value.map((attachment) => attachment.id);
+  const deleted = pendingDeletion.value;
   pendingDeletion.value = [];
-  if (!ids.length) return;
+  if (!deleted.length) return;
 
   try {
-    await deleteMutation.mutateAsync({ ids });
+    await deleteMutation.mutateAsync({ deleted });
   } catch {
     // The mutation already surfaced the server message. A partly failed bulk delete
     // still removed some files, so the list is refetched.
-    queryClient.invalidateQueries({ queryKey: queryKey.value });
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.transactionAttachments });
   }
 };
 </script>
 
 <template>
-  <FormRow>
-    <FieldLabel :label="$t('dialogs.manageTransaction.form.attachments.label')" only-template>
+  <div>
+    <FieldLabel :label="label" only-template>
       <DemoRestricted feature="attach_file" content-class="block w-full">
         <Button
           type="button"
@@ -254,11 +291,15 @@ const confirmDeletion = async () => {
         </Button>
       </DemoRestricted>
     </FieldLabel>
-  </FormRow>
+  </div>
 
   <ResponsiveDialog v-model:open="isDialogOpen" dialog-content-class="sm:max-w-lg" :hide-drawer-footer="!showDeleteAll">
     <template #title>
-      {{ $t('dialogs.manageTransaction.form.attachments.label') }}
+      {{
+        accountName
+          ? $t('dialogs.manageTransaction.form.attachments.sideTitle', { account: accountName })
+          : $t('dialogs.manageTransaction.form.attachments.label')
+      }}
       <span class="text-muted-foreground ml-1 text-sm font-normal">
         {{ items.length }} / {{ ATTACHMENTS_MAX_PER_TRANSACTION }}
       </span>

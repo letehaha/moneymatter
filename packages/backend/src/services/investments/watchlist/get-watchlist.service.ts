@@ -4,6 +4,7 @@ import {
   type WatchlistAlertModel,
   type WatchlistItemModel,
   type WatchlistModel,
+  type WatchlistSecurityModel,
   type WatchlistSectionModel,
 } from '@bt/shared/types';
 import { INVESTMENT_DECIMAL_SCALE } from '@common/types/money';
@@ -39,6 +40,15 @@ export const serializeAlert = ({ alert }: { alert: WatchlistAlerts }): Watchlist
   notifyPush: alert.notifyPush,
   isActive: alert.isActive,
   lastTriggeredAt: alert.lastTriggeredAt?.toISOString() ?? null,
+});
+
+export const serializeSecurity = ({ security }: { security: Securities }): WatchlistSecurityModel => ({
+  id: security.id,
+  symbol: security.symbol,
+  name: security.name,
+  currencyCode: security.currencyCode,
+  assetClass: security.assetClass,
+  logoUrl: security.logoUrl,
 });
 
 /** Items in the order given, each with its security, prices, holding state and alerts. */
@@ -78,14 +88,7 @@ export const buildItems = async ({
       sectionId: item.sectionId,
       note: item.note,
       targetPrice: item.targetPrice?.toDecimalString(INVESTMENT_DECIMAL_SCALE) ?? null,
-      security: {
-        id: security.id,
-        symbol: security.symbol,
-        name: security.name,
-        currencyCode: security.currencyCode,
-        assetClass: security.assetClass,
-        logoUrl: security.logoUrl,
-      },
+      security: serializeSecurity({ security }),
       lastClose: close?.last.price ?? null,
       lastCloseDate: close?.last.day ?? null,
       previousClose: close?.previous?.price ?? null,

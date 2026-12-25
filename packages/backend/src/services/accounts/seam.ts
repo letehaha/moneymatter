@@ -3,6 +3,7 @@ import type { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import type Accounts from '@models/accounts.model';
+import { startOfDayUtc } from '@services/investments/securities-price/pricing-anchor';
 
 export const SEAM_ACCOUNT_ATTRIBUTES = [
   'type',
@@ -21,7 +22,13 @@ export const getLinkedAt = ({ externalData }: Pick<SeamAccount, 'externalData'>)
 /** UTC midnight of the day the account was linked to a bank feed. */
 export const getLinkDayStart = ({ externalData }: Pick<SeamAccount, 'externalData'>): Date | null => {
   const linkedAt = getLinkedAt({ externalData });
-  return linkedAt && new Date(Date.UTC(linkedAt.getUTCFullYear(), linkedAt.getUTCMonth(), linkedAt.getUTCDate()));
+  return linkedAt && startOfDayUtc(linkedAt);
+};
+
+/** `getLinkDayStart`, or the day the account was created from its provider. Null when neither is stored. */
+export const getConnectedDayStart = ({ externalData }: Pick<SeamAccount, 'externalData'>): Date | null => {
+  const connectedAt = externalData?.balanceHistory?.connectedAt;
+  return getLinkDayStart({ externalData }) ?? (connectedAt ? startOfDayUtc(new Date(connectedAt)) : null);
 };
 
 /** UTC midnight of the day a bank-created account's own balance history starts. */

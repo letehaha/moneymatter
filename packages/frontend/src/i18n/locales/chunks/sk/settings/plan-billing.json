@@ -50,7 +50,7 @@
         "lifetime": "{plan} · doživotne",
         "lifetimeMeta": "Všetko z plánu Plus. Bez obnovovania, bez uloženej karty.",
         "lifetimePurchaseMeta": "Bez obnovenia, nie je uložená žiadna karta.",
-        "earlyAdopterNote": "Ďakujeme, že ste tu od začiatku. Všetko, čo dnes obsahuje plán Plus, je vaše navždy. Funkcie, ktoré pridáme odteraz, a čokoľvek, čo nás pri používateľovi niečo stojí, patrí do platených plánov. Máte o ne záujem? Na akýkoľvek plán navždy 50 % zľava, uplatnená automaticky pri platbe.",
+        "earlyAdopterNote": "Ďakujeme, že ste s nami od začiatku. Všetko, čo dnes obsahuje Plus, máte navždy. Funkcie, ktoré pridáme odteraz, a všetko, čo nás stojí peniaze za každého používateľa, patria do platených plánov. Máte o ne záujem? Na Essential a Plus máte navždy zľavu 50 %, ktorá sa pri platbe uplatní automaticky.",
         "seats": "1 miesto v domácnosti | {count} miesta v domácnosti | {count} miest v domácnosti",
         "subscription": "{tier} · {cycle}",
         "trial": "Vo vašej skúšobnej verzii zostáva {count} deň | Vo vašej skúšobnej verzii zostávajú {count} dni | Vo vašej skúšobnej verzii zostáva {count} dní",
@@ -103,7 +103,8 @@
         "viaAppStore": "Zmeny plánu sa vykonávajú v App Store",
         "billedToday": "Účtované dnes. Kedykoľvek môžete zrušiť.",
         "earlyAdopter": "50 % zľava navždy, uplatnená pri platbe",
-        "afterGift": "Dostupné po skončení darčeka dňa {date}"
+        "afterGift": "Dostupné po skončení darčeka dňa {date}",
+        "webOnly": "Dostupné na webe po skončení vášho predplatného v App Store."
       },
       "gift": {
         "title": "Uplatniť darčekový kód",
@@ -165,12 +166,13 @@
         "premium": {
           "name": "Premium",
           "tagline": "Bankovú synchronizáciu prevádzkujeme za vás. Plánované – pomôžte nám určiť prioritu.",
+          "taglineOnSale": "Synchronizácia s bankou, o ktorú sa staráme za vás.",
           "priceTba": "Cena bude oznámená",
           "priceNote": "Cena bude stanovená po zistení nákladov na bankovú synchronizáciu.",
           "features": {
             "everythingInPlus": "Všetko z plánu Plus",
-            "builtInBankSync": "Banková synchronizácia zabudovaná v aplikácii – bez nutnosti nastavovať účet u tretej strany",
-            "realtimePrices": "Ceny cenných papierov v reálnom čase",
+            "builtInBankSync": "Synchronizácia s bankou priamo v aplikácii – v cene 2 banky s neobmedzeným počtom účtov, bez potreby zakladať si účet u tretej strany",
+            "realtimePrices": "Ceny cenných papierov v reálnom čase (už čoskoro)",
             "higherAiCap": "Funkcie AI na našom kľúči, s vyšším limitom",
             "seats": "10 miest v domácnosti"
           }

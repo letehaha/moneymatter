@@ -2,11 +2,13 @@ import {
   CATEGORIZATION_MODE,
   CATEGORIZATION_SOURCE,
   RESOURCE_TYPES,
+  type RecordId,
   SHARE_PERMISSIONS,
   TRANSACTIONS_WRITE_SCOPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
@@ -477,18 +479,20 @@ describe('Shared account writes — S4', () => {
         transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all,
       });
 
-      const [recipientTx] = await helpers.asUser({
-        cookies: recipient.cookies,
-        fn: () =>
-          helpers.createTransaction({
-            payload: helpers.buildTransactionPayload({
-              accountId: account.id,
-              amount: 300,
-              categoryId: ownerCategory.id,
+      const createAsRecipient = () =>
+        helpers.asUser({
+          cookies: recipient.cookies,
+          fn: () =>
+            helpers.createTransaction({
+              payload: helpers.buildTransactionPayload({
+                accountId: account.id,
+                amount: 300,
+                categoryId: ownerCategory.id,
+              }),
+              raw: true,
             }),
-            raw: true,
-          }),
-      });
+        });
+      const [recipientTx] = await createAsRecipient();
 
       const updateRes = await helpers.updateTransaction({ id: recipientTx.id, payload: { amount: 9.99 } });
       expect(updateRes.statusCode).toBe(200);
@@ -509,6 +513,52 @@ describe('Shared account writes — S4', () => {
         raw: true,
       });
       expect([convertedBase.excludeFromStats, convertedOpposite!.excludeFromStats]).toEqual([true, true]);
+
+      // Whose stats a side counts in follows the account's owner, not the row's author.
+      const [secondRecipientTx] = await createAsRecipient();
+      const { recipientAccount, invitation } = await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: async () => {
+          const created = await helpers.createAccount({ raw: true });
+          return {
+            recipientAccount: created,
+            invitation: await helpers.createShareInvitation({
+              inviteeEmail: 'test1@test.local',
+              resourceType: RESOURCE_TYPES.account,
+              resourceId: created.id,
+              permission: SHARE_PERMISSIONS.write,
+              raw: true,
+            }),
+          };
+        },
+      });
+      await helpers.acceptShareInvitation({ token: invitation.token, raw: true });
+      const convertSecond = ({ destinationAccountId }: { destinationAccountId: RecordId }) =>
+        helpers.updateTransaction({
+          id: secondRecipientTx.id,
+          payload: {
+            excludeFromStats: true,
+            transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+            destinationAccountId,
+            destinationAmount: 300,
+            oppositeLeg: { excludeFromStats: false },
+          },
+        });
+
+      const ontoRecipientAccount = await convertSecond({ destinationAccountId: recipientAccount.id });
+      expect(ontoRecipientAccount.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(
+        helpers.extractResponse(ontoRecipientAccount as unknown as helpers.CustomResponse<helpers.ErrorResponse>)
+          .message,
+      ).toBe(t({ key: 'transactions.oppositeLegExclusionNotAllowed', locale: 'en' }));
+
+      const ontoOwnAccount = await convertSecond({ destinationAccountId: ownDestination.id });
+      expect(ontoOwnAccount.statusCode).toBe(200);
+      expect(
+        helpers
+          .extractResponse(ontoOwnAccount as unknown as helpers.CustomResponse<{ excludeFromStats: boolean }[]>)
+          .map((leg) => leg.excludeFromStats),
+      ).toEqual([true, false]);
 
       const deleteRes = await helpers.deleteTransaction({ id: recipientTx.id });
       expect(deleteRes.statusCode).toBe(200);

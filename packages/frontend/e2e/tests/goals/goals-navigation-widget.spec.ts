@@ -61,7 +61,7 @@ const STRIP_LABELS = ['Target', 'Saved', 'Left', 'Needs', 'Pace'] as const;
 
 async function openDashboard({ page }: { page: Page }) {
   await page.goto('/dashboard');
-  await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Customize', exact: true })).toBeVisible({ timeout: 15_000 });
 }
 
 async function expectWidgetRow({

@@ -29,6 +29,7 @@ import { createPayeesIfNeeded } from '@services/import-export/core/resolve/creat
 import { createNamedTagsIfNeeded } from '@services/import-export/core/resolve/create-tags-if-needed';
 import { excludeSkippedAccounts } from '@services/import-export/core/resolve/exclude-skipped-accounts';
 import { signedRowContribution } from '@services/import-export/core/signed-row-contribution';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions';
 import { selectAccountsWithPlannedRows } from '@services/transactions/planned-matching';
 import { v4 as uuidv4 } from 'uuid';
@@ -435,6 +436,8 @@ async function executeMsMoneyImportImpl({
       // not the data. Fail the job so the user retries rather than handing them
       // a "completed" import whose rows mostly never landed.
       if (decision.shouldAbort) {
+        // The rows saved so far stay, and a retry skips them as duplicates.
+        await enqueueTransactionsForReview({ userId, batchId: importDetails.batchId });
         throw new UnexpectedError({ message: buildSystemicFailureMessage({ lastError: err }) });
       }
     }
@@ -542,6 +545,8 @@ async function executeMsMoneyImportImpl({
       }
 
       if (decision.shouldAbort) {
+        // The rows saved so far stay, and a retry skips them as duplicates.
+        await enqueueTransactionsForReview({ userId, batchId: importDetails.batchId });
         throw new UnexpectedError({ message: buildSystemicFailureMessage({ lastError: err }) });
       }
     }
@@ -590,6 +595,8 @@ async function executeMsMoneyImportImpl({
   } catch (err) {
     logger.error({ message: '[MS Money import] Failed to delete cached upload', error: err as Error });
   }
+
+  await enqueueTransactionsForReview({ userId, batchId: importDetails.batchId });
 
   return summary;
 }

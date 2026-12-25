@@ -66,12 +66,8 @@
       },
       "sidebar": {
         "title": "Seções da barra lateral",
-        "description": "Escolha quais seções aparecem na barra lateral.",
-        "alwaysVisibleTooltip": "Esta seção está sempre visível."
-      },
-      "sidebarNav": {
-        "title": "Navegação da barra lateral",
-        "description": "Escolha quais páginas aparecem em “Contas” na navegação da barra lateral."
+        "manageAction": "Customize",
+        "manageDescription": "Reorder pages and choose what the sidebar shows."
       },
       "header": {
         "title": "Cabeçalho",

@@ -44,6 +44,7 @@ import notificationsRoutes from './routes/notifications.route';
 import { setupOAuthMetadataRoutes } from './routes/oauth-metadata.route';
 import payeesRoutes from './routes/payees.route';
 import resourceLeasesRoutes from './routes/resource-leases.route';
+import reviewRoutes from './routes/review.route';
 import shareRoutes from './routes/share.route';
 import sseRoutes from './routes/sse.route';
 import statsRoutes from './routes/stats.route';
@@ -196,6 +197,7 @@ export function setupRoutes(app: Express) {
   app.use(`${API_PREFIX}/goals`, goalsRoutes);
   app.use(`${API_PREFIX}/subscriptions`, subscriptionsRoutes);
   app.use(`${API_PREFIX}/calendar`, calendarRoutes);
+  app.use(`${API_PREFIX}/review`, reviewRoutes);
   app.use(`${API_PREFIX}/tags`, tagsRoutes);
   app.use(`${API_PREFIX}/tag-reminders`, tagRemindersRoutes);
   app.use(`${API_PREFIX}/transaction-groups`, transactionGroupsRoutes);

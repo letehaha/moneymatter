@@ -57,6 +57,9 @@ export const updateTransactionTool = defineTool({
     paymentLegs: shape.paymentLegs.describe(
       "Replace the payment's other accounts (same item shape as create_transaction). Keep a current part by passing its transactionId (see paymentParts in search_transactions), optionally with a new amount unless it is a linked part; an omitted created part is deleted, an omitted linked part becomes a standalone transaction again. Pass null or [] to make it a single-account transaction. Omit to leave the parts unchanged",
     ),
+    oppositeLeg: shape.oppositeLeg.describe(
+      "Own details of a transfer's other side. Omit and a change to note, paymentType, externalUrl, externalReference, location, categoryId or excludeFromStats is copied to it (the last two only when both accounts have the same owner); pass {} to change only this side. A field left out keeps its value. When the row becomes a transfer: as in create_transaction. Not with destinationTransactionId",
+    ),
     externalUrl: shape.externalUrl.describe(
       'http(s) link to the source document (max 2048 characters). Pass null to clear',
     ),
@@ -112,6 +115,7 @@ export const updateTransactionTool = defineTool({
       originalAmount: body.originalAmount != null ? Money.fromDecimal(body.originalAmount) : body.originalAmount,
       originalCurrencyCode: body.originalCurrencyCode,
       paymentLegs: body.paymentLegs && deserializePaymentLegs({ legs: body.paymentLegs }),
+      oppositeLeg: body.oppositeLeg,
       externalUrl: body.externalUrl,
       externalReference: body.externalReference,
       location: body.location,

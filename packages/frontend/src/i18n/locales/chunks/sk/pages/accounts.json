@@ -32,6 +32,8 @@
     "noBanksConnected": "Zatiaľ nie je pripojená žiadna banka — pripojte ju a zostatky sa budú synchronizovať automaticky.",
     "reconnect": "Obnoviť pripojenie",
     "manageConnection": "Spravovať pripojenie",
+    "managedBadge": "Spravované",
+    "managedHint": "Prepojené cez MoneyMatter, bez vlastného účtu u poskytovateľa",
     "accountsCount": "{count} účet | {count} účty | {count} účtov",
     "inGroupSubtitle": "v {name}",
     "sort": {
@@ -49,7 +51,8 @@
     "status": {
       "active": "Aktívne",
       "expiringSoon": "Čoskoro vyprší",
-      "expired": "Vypršané"
+      "expired": "Vypršané",
+      "stopped": "Nesynchronizuje sa"
     }
   }
 }

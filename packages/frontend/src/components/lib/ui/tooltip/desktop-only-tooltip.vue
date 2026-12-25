@@ -48,7 +48,7 @@ const measureTruncation = (event: MouseEvent) => {
 </script>
 
 <template>
-  <TooltipProvider v-if="hasHover && !props.disabled" :delay-duration="100">
+  <TooltipProvider v-if="hasHover && !props.disabled" :delay-duration="100" ignore-non-keyboard-focus>
     <Tooltip>
       <TooltipTrigger as-child @mouseenter="measureTruncation">
         <slot />

@@ -42,7 +42,7 @@ test.describe('Category Spending Tracker Widget', () => {
   });
 
   test('add widget to dashboard from Customize', async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Customize' })).toBeEnabled({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Customize', exact: true })).toBeEnabled({ timeout: 10_000 });
     await addDashboardWidgets({ page, widgetIds: ['category-spending-tracker'] });
 
     const widget = page.getByTestId('widget-category-spending-tracker');

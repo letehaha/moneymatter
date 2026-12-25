@@ -247,6 +247,7 @@ defineExpose({ open: focusInput });
 const isSelected = (tagId: string) => selectedTagIds.value.has(tagId);
 
 const toggleTag = (tag: TagModel) => {
+  if (props.disabled) return;
   const currentIds = [...(props.modelValue ?? [])];
   const index = currentIds.indexOf(tag.id);
 

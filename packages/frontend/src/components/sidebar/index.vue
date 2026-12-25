@@ -4,6 +4,7 @@ import ResizeHandle from '@/components/common/resize-handle.vue';
 import FeedbackDialog from '@/components/dialogs/feedback-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFeedbackAttention } from '@/composable/use-feedback-attention';
 import { useResizableWidth } from '@/composable/use-resizable-width';
@@ -12,6 +13,7 @@ import { HeartIcon, PanelLeftIcon } from '@lucide/vue';
 
 import AccountsView from './accounts-view/index.vue';
 import HideAmountsButton from './hide-amounts-button.vue';
+import ManageSidebarButton from './manage-sidebar-button.vue';
 import NavigationLinks from './navigation-links.vue';
 import UserMenu from './user-menu.vue';
 import { useSidebarCollapsed } from './use-sidebar-collapsed';
@@ -51,21 +53,31 @@ const { isSupportButtonVisible, openSupport } = useSupportButton();
       </div>
     </CardHeader>
     <CardContent class="flex max-h-[calc(100%-56px)] grow flex-col gap-3 px-3 pt-0 pb-3 sm:p-3 sm:pt-0">
-      <nav class="relative isolate grid gap-0.5">
-        <NavigationLinks />
-      </nav>
+      <!-- Scrolls when many pages sit at the top level, so the footer never leaves the screen. -->
+      <ScrollArea class="-mx-1 flex min-h-0 flex-col" viewport-class="min-h-0 px-1">
+        <nav class="relative isolate grid gap-0.5">
+          <NavigationLinks />
+        </nav>
+      </ScrollArea>
 
-      <div class="bg-border/50 mx-1 h-px" />
+      <div class="bg-border/50 mx-1 h-px shrink-0" />
 
       <AccountsView />
 
-      <div v-if="!mobileView" class="bg-border/50 mx-1 h-px" />
+      <div v-if="!mobileView" class="bg-border/50 mx-1 h-px shrink-0" />
 
       <UserMenu :elevated="mobileView">
-        <template #trailing>
+        <template #actions>
           <HideAmountsButton />
+          <ManageSidebarButton />
           <DesktopOnlyTooltip v-if="!mobileView" :content="$t('sidebar.collapse')">
-            <UiButton variant="ghost" size="icon-sm" :aria-label="$t('sidebar.collapse')" @click="isCollapsed = true">
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              class="ml-auto"
+              :aria-label="$t('sidebar.collapse')"
+              @click="isCollapsed = true"
+            >
               <PanelLeftIcon class="size-4" />
             </UiButton>
           </DesktopOnlyTooltip>

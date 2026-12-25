@@ -56,6 +56,7 @@ import {
 // `where-builders` is model-free by design, so the model can share the boundary's policy
 // clauses without an import cycle through `transactions-query/index`.
 import {
+  IMPORT_BATCH_ID_SQL,
   balanceAdjustmentsWhere,
   callerFrame,
   capPolicy,
@@ -1658,11 +1659,7 @@ export const findWithFilters = async ({
   }
 
   if (batchId) {
-    // Must match the index expression in migration
-    // 20251229000000-add-index-external-data-import-details exactly
-    // (`"externalData"->'importDetails'->>'batchId'`) - Sequelize's dotted-key
-    // shorthand compiles to `#>>` instead and would skip the index.
-    const batchIdMatch = sequelizeWhere(literal(`"Transactions"."externalData"->'importDetails'->>'batchId'`), batchId);
+    const batchIdMatch = sequelizeWhere(literal(IMPORT_BATCH_ID_SQL), batchId);
     const existingAnd = whereClause[Op.and as unknown as string] as unknown[] | undefined;
     whereClause[Op.and as unknown as string] = existingAnd ? [...existingAnd, batchIdMatch] : [batchIdMatch];
   }
@@ -1832,7 +1829,7 @@ export interface UpdateTransactionByIdParams {
   transactionType?: TRANSACTION_TYPES;
   paymentType?: PAYMENT_TYPES;
   accountId?: string;
-  categoryId?: string;
+  categoryId?: string | null;
   /** Moving a row between accounts moves it between account types; the hooks read this one. */
   accountType?: ACCOUNT_TYPES;
   currencyCode?: string;

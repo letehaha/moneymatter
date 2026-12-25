@@ -83,6 +83,7 @@
       "detailsTitle": "Сведения о транзакции",
       "title": "Управление транзакцией",
       "description": "Создание или изменение транзакции",
+      "oppositeLegLoadError": "Couldn't load the other side of this transfer. Try again.",
       "linkSection": {
         "linkButton": "Связать вторую сторону",
         "title": "Найти вторую сторону перевода",
@@ -202,6 +203,14 @@
         "portfolioCashAlreadyReflectedHint": "Записывает перевод в историю взносов без добавления денежных средств в портфель. Используйте для старых транзакций, если портфель был создан с текущим балансом.",
         "selectPortfolioPlaceholder": "Выберите портфель",
         "noPortfoliosExist": "Портфелей нет",
+        "sides": {
+          "split": "Set for each side",
+          "merge": "Same for both sides",
+          "attachmentsDiffer": "Each side has different files. Make the files match to combine them.",
+          "bankPaymentType": "The bank sets this side's payment type, so the sides can't be combined.",
+          "splitFieldAriaLabel": "{field}: set for each side",
+          "excludeFromStatsAriaLabel": "Exclude from stats: {account}"
+        },
         "validation": {
           "required": "Это поле обязательно",
           "minValue": "Сумма должна быть не меньше 0",
@@ -214,6 +223,7 @@
         },
         "attachments": {
           "label": "Вложения",
+          "sideTitle": "Attachments for {account}",
           "loading": "Загрузка вложений…",
           "listLoadFailed": "Не удалось загрузить вложения. Закройте это диалоговое окно, и затем попробуйте снова.",
           "hint": "Up to {max} files, {size} each. JPEG, PNG, WebP or PDF.",
@@ -526,7 +536,6 @@
         "removeLabel": "Remove loan payment",
         "removedText": "Removed. Saving makes this a plain expense again.",
         "undo": "Undo",
-        "loadLegError": "Couldn't open this loan payment. Try again.",
         "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
         "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
         "loanPlaceholder": "Select a loan",
@@ -961,7 +970,9 @@
         "placeholder": "Enter the price of one unit",
         "dateLabel": "Price date",
         "replaceNote": "This date already has a price of {price}. Saving replaces it.",
-        "replaceUnknownNote": "If this date already has a price, it will be replaced."
+        "replaceUnknownNote": "If this date already has a price, it will be replaced.",
+        "aiNote": "Don't want to type prices? {link}",
+        "aiNoteLink": "Connect Claude or ChatGPT"
       },
       "errors": {
         "price": "Enter a price from 0 to 9,999,999,999",

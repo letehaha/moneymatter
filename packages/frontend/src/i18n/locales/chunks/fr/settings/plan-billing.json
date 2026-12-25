@@ -103,7 +103,8 @@
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Facturé aujourd'hui. Résiliable à tout moment.",
         "earlyAdopter": "-50 % à vie, appliqués lors du paiement",
-        "afterGift": "Available after your gift ends on {date}"
+        "afterGift": "Available after your gift ends on {date}",
+        "webOnly": "Available on the web after your App Store subscription ends."
       },
       "gift": {
         "title": "Redeem a gift code",
@@ -165,6 +166,7 @@
         "premium": {
           "name": "Premium",
           "tagline": "La synchronisation bancaire gérée pour vous. Prévisionnel – aidez-nous à le prioriser.",
+          "taglineOnSale": "Bank sync we run for you.",
           "priceTba": "Tarif communiqué prochainement",
           "priceNote": "Prix fixé dès que les coûts de synchronisation bancaire seront connus.",
           "features": {

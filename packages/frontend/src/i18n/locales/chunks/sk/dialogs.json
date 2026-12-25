@@ -83,6 +83,7 @@
       "detailsTitle": "Podrobnosti transakcie",
       "title": "Spravovať transakciu",
       "description": "Vytvoriť alebo upraviť transakciu",
+      "oppositeLegLoadError": "Druhú stranu tohto prevodu sa nepodarilo načítať. Skúste to znova.",
       "linkSection": {
         "linkButton": "Prepojiť druhú stranu",
         "title": "Nájsť druhú stranu tohto prevodu",
@@ -202,6 +203,14 @@
         "portfolioCashAlreadyReflectedHint": "Zaznamená prevod do histórie vkladov bez pridania hotovosti do portfólia. Použite pri starých transakciách, keď bolo portfólio nastavené so svojím aktuálnym zostatkom.",
         "selectPortfolioPlaceholder": "Vyberte portfólio",
         "noPortfoliosExist": "Neexistujú žiadne portfóliá",
+        "sides": {
+          "split": "Nastaviť pre každú stranu",
+          "merge": "Rovnaké pre obe strany",
+          "attachmentsDiffer": "Každá strana má iné súbory. Ak ich chcete zlúčiť, súbory na oboch stranách sa musia zhodovať.",
+          "bankPaymentType": "Typ platby na tejto strane určuje banka, preto strany nie je možné zlúčiť.",
+          "splitFieldAriaLabel": "{field}: nastaviť pre každú stranu",
+          "excludeFromStatsAriaLabel": "Vylúčiť zo štatistík: {account}"
+        },
         "validation": {
           "required": "Toto pole je povinné",
           "minValue": "Suma musí byť 0 alebo väčšia",
@@ -214,6 +223,7 @@
         },
         "attachments": {
           "label": "Prílohy",
+          "sideTitle": "Prílohy pre {account}",
           "loading": "Načítavanie príloh…",
           "listLoadFailed": "Prílohy sa nepodarilo načítať. Zatvorte toto okno a otvorte ho znova, aby ste to skúsili opäť.",
           "hint": "Najviac {max} súborov, každý do {size}. JPEG, PNG, WebP alebo PDF.",
@@ -526,7 +536,6 @@
         "removeLabel": "Odstrániť splátku úveru",
         "removedText": "Odstránené. Po uložení to bude opäť bežný výdavok.",
         "undo": "Vrátiť späť",
-        "loadLegError": "Túto splátku úveru sa nepodarilo otvoriť. Skúste to znova.",
         "loanUnavailable": "Úver tejto platby pre vás nie je dostupný, preto ju tu nemožno upraviť.",
         "unlinkedEditFailed": "Prepojenie s úverom bolo odstránené, no ostatné zmeny sa neuložili.",
         "loanPlaceholder": "Vyberte pôžičku",
@@ -961,7 +970,9 @@
         "placeholder": "Zadajte cenu za jednotku",
         "dateLabel": "Dátum ceny",
         "replaceNote": "Pre tento dátum už existuje cena {price}. Uložením sa nahradí.",
-        "replaceUnknownNote": "Ak pre tento dátum už existuje cena, nahradí sa."
+        "replaceUnknownNote": "Ak pre tento dátum už existuje cena, nahradí sa.",
+        "aiNote": "Nechcete zadávať ceny ručne? {link}",
+        "aiNoteLink": "Prepojte Claude alebo ChatGPT"
       },
       "errors": {
         "price": "Zadajte cenu od 0 do 9 999 999 999",

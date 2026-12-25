@@ -13,13 +13,15 @@ import { useOnboardingStore } from '@/stores/onboarding';
 import { API_ERROR_CODES, type TransactionModel } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 
-import { getFormLoanPayment, isLoanLinkRemoval } from '../helpers';
+import { isLoanLinkRemoval } from '../helpers';
 import type { UI_FORM_STRUCT } from '../types';
 import {
   applyOptimisticTransactionUpdate,
   buildOptimisticTransaction,
+  getFormSideAccounts,
   hasPaymentParts,
   prepareTxCreationParams,
+  prepareTxDetailsParams,
   prepareTxUpdationParams,
   rollbackOptimisticUpdate,
 } from '../utils';
@@ -36,6 +38,10 @@ interface SubmitTransactionParams {
   linkedTransaction?: TransactionModel | null;
   /** Files picked before the row existed; uploaded right after creation. */
   pendingAttachments?: File[];
+  /** Files for the "To" side when it has its own; unset, both sides get `pendingAttachments`. */
+  pendingToSideAttachments?: File[];
+  /** The row's money is managed elsewhere, so only its details are saved. */
+  isDetailsOnly?: boolean;
 }
 
 interface OptimisticUpdateContext {
@@ -64,7 +70,14 @@ export function useSubmitTransaction({
         oppositeTransaction,
         linkedTransaction,
         pendingAttachments = [],
+        pendingToSideAttachments,
+        isDetailsOnly = false,
       } = params;
+
+      if (isDetailsOnly) {
+        await editTransaction(prepareTxDetailsParams({ form, transaction: transaction! }));
+        return {};
+      }
 
       if (isFormCreation) {
         if (isTransferTx && form.toPortfolio) {
@@ -88,8 +101,9 @@ export function useSubmitTransaction({
         // The row is already saved, so a failed upload is reported without failing the submit.
         // Each transfer leg gets its own copy, so deleting it from one leg keeps the other.
         let attachmentsFailed = false;
-        for (const file of pendingAttachments) {
-          for (const tx of created) {
+        for (const [index, tx] of created.entries()) {
+          const files = index === 0 ? pendingAttachments : (pendingToSideAttachments ?? pendingAttachments);
+          for (const file of files) {
             try {
               await uploadTransactionAttachment({ transactionId: tx.id, file });
             } catch (error) {
@@ -152,16 +166,17 @@ export function useSubmitTransaction({
       }
     },
     onMutate: async (params): Promise<OptimisticUpdateContext | undefined> => {
-      const { form, isFormCreation, transaction, isRecordBankLocked, linkedTransaction, isTransferTx } = params;
+      const { form, isFormCreation, transaction, isRecordBankLocked, linkedTransaction, isTransferTx, isDetailsOnly } =
+        params;
 
       // Only apply optimistic updates for edits (not creation, linking, or portfolio conversion)
-      if (isFormCreation || linkedTransaction || !transaction || (isTransferTx && form.toPortfolio)) {
+      if (isFormCreation || isDetailsOnly || linkedTransaction || !transaction || (isTransferTx && form.toPortfolio)) {
         return undefined;
       }
       // The optimistic row can't rebuild paymentParts/paymentTotal, so these wait for the refetch.
       if (hasPaymentParts({ transaction }) || form.paymentLegs?.length) return undefined;
-      // The loan leg and the link change server-side, which the optimistic row can't show.
-      if (getFormLoanPayment({ form }) || isLoanLinkRemoval({ form, transaction })) return undefined;
+      // The other side and a loan link change server-side, which the optimistic row can't show.
+      if (getFormSideAccounts({ form }) || form.loan) return undefined;
 
       // Cancel any outgoing refetches to prevent overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange] });

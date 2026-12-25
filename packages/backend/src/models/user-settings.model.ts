@@ -36,6 +36,8 @@ import {
   PIVOT_MEASURES,
   PIVOT_ROW_DIMENSIONS,
   RecordId,
+  REVIEW_MAX_REQUIRED_TAGS,
+  type ReviewSettings,
   SAVED_PIVOT_VIEW_NAME_MAX_LENGTH,
   SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH,
   SETUP_GOALS,
@@ -45,6 +47,8 @@ import {
   SORT_DIRECTIONS,
   type SavedPivotView,
   type SavedTransactionView,
+  type SidebarNavConfig,
+  type SidebarNavLayoutItem,
   type SidebarSectionsConfig,
   TRANSACTION_DATE_PRESETS,
   TRANSACTION_OPTIONAL_FIELDS,
@@ -300,13 +304,40 @@ const ZodColorThemeSchema = z.object({
   custom: ZodCustomColorThemeSchema.optional(),
 });
 
-// Optional links under the sidebar's Accounts nav group; each is visible when unset.
 // No `.default()`: the PATCH deep merge would write defaults over stored values.
 const ZodSidebarNavSchema = z.object({
-  loans: z.boolean().optional(),
-  investments: z.boolean().optional(),
-  venture: z.boolean().optional(),
+  dashboard: optionalFlag,
+  accountsList: optionalFlag,
+  loans: optionalFlag,
+  investments: optionalFlag,
+  venture: optionalFlag,
+  transactionsList: optionalFlag,
+  review: optionalFlag,
+  transactionGroups: optionalFlag,
+  optimizations: optionalFlag,
+  automations: optionalFlag,
+  calendar: optionalFlag,
+  budget: optionalFlag,
+  goals: optionalFlag,
+  trackers: optionalFlag,
+  recurringPayments: optionalFlag,
+  analytics: optionalFlag,
 });
+
+const SIDEBAR_NAV_LAYOUT_MAX_ITEMS = 50;
+
+// Plain strings, not an enum: removing a page from the menu would make every stored layout that
+// names it invalid, and the whole settings row is re-validated on each PATCH.
+const ZodSidebarNavLayoutIdSchema = z.string().min(1).max(64);
+const ZodSidebarNavLayoutSchema = z
+  .array(
+    z.object({
+      id: ZodSidebarNavLayoutIdSchema,
+      children: z.array(ZodSidebarNavLayoutIdSchema).max(SIDEBAR_NAV_LAYOUT_MAX_ITEMS).optional(),
+    }),
+  )
+  .max(SIDEBAR_NAV_LAYOUT_MAX_ITEMS);
+const ZodSidebarSectionsOrderSchema = z.array(ZodSidebarNavLayoutIdSchema).max(SIDEBAR_NAV_LAYOUT_MAX_ITEMS);
 
 const ZodColumnWidthSchema = z.object({ id: z.string(), widthPx: z.number().int().positive().max(5000) });
 
@@ -494,6 +525,18 @@ const ZodUnrealizedLossAlertsSchema = z.object({
     .optional(),
 });
 
+// No `.default()`: the PATCH deep merge would write defaults over stored values.
+const ZodReviewSettingsSchema = z.object({
+  newPayees: z.boolean().optional(),
+  uncategorized: z.boolean().optional(),
+  assetPayments: z.boolean().optional(),
+  transfers: z.boolean().optional(),
+  checkBankSync: z.boolean().optional(),
+  checkImports: z.boolean().optional(),
+  checkMcp: z.boolean().optional(),
+  requiredTagIds: z.array(z.uuid()).max(REVIEW_MAX_REQUIRED_TAGS).optional(),
+});
+
 export const ZodSettingsSchema = z.object({
   locale: z.enum(SUPPORTED_LOCALES).default(SUPPORTED_LOCALES.ENGLISH),
   ai: ZodAiSettingsSchema.optional(),
@@ -503,6 +546,8 @@ export const ZodSettingsSchema = z.object({
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: ZodSidebarSectionsSchema.optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
+  sidebarNavLayout: ZodSidebarNavLayoutSchema.optional(),
+  sidebarSectionsOrder: ZodSidebarSectionsOrderSchema.optional(),
   calendarLayers: ZodCalendarLayersSchema.optional(),
   ui: ZodUiSettingsSchema.optional(),
   import: ZodImportSettingsSchema.optional(),
@@ -564,6 +609,7 @@ export const ZodSettingsSchema = z.object({
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  review: ZodReviewSettingsSchema.optional(),
   // The user's IANA zone: decides which day transactions, reminders and analytics fall on.
   // While unset, a request's valid `X-Timezone` header is used and stored (shipped iOS builds send it).
   timezone: ZodTimezoneSchema.optional(),
@@ -598,6 +644,8 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
+  sidebarNavLayout: ZodSidebarNavLayoutSchema.optional(),
+  sidebarSectionsOrder: ZodSidebarSectionsOrderSchema.optional(),
   calendarLayers: ZodCalendarLayersSchema.optional(),
   ui: z
     .object({
@@ -665,6 +713,7 @@ export const ZodSettingsPatchSchema = z.object({
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  review: ZodReviewSettingsSchema.optional(),
   timezone: ZodTimezoneSchema.optional(),
 });
 
@@ -695,6 +744,9 @@ export type SettingsPatchSchemaIsInSync = Expect<Equals<SettingsPatchSchema, Dee
 export type UnrealizedLossAlertsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodUnrealizedLossAlertsSchema>, UnrealizedLossAlertsSettings>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type ReviewSettingsSchemaIsInSync = Expect<Equals<z.infer<typeof ZodReviewSettingsSchema>, ReviewSettings>>;
 
 /** @public exported only so the assertion isn't flagged as unused. */
 export type NotificationPreferencesSchemaIsInSync = Expect<
@@ -745,6 +797,14 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
  */
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
+>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SidebarNavSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSidebarNavSchema>, SidebarNavConfig>>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SidebarNavLayoutSchemaIsInSync = Expect<
+  Equals<z.infer<typeof ZodSidebarNavLayoutSchema>, SidebarNavLayoutItem[]>
 >;
 
 /** @public exported only so the assertion isn't flagged as unused. */

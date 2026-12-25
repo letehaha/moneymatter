@@ -16,6 +16,7 @@
           )
         "
         :placeholder="placeholder || ''"
+        :aria-label="inputAriaLabel"
         :value="modelValue"
         :disabled="disabled"
         :name="name"
@@ -55,6 +56,8 @@ const emit = defineEmits<{
 const props = withDefaults(
   defineProps<{
     label?: string;
+    /** Names the input where a parent renders the visible label. */
+    inputAriaLabel?: string;
     modelValue?: string | number;
     errorMessage?: string;
     // proxies
@@ -73,6 +76,7 @@ const props = withDefaults(
   }>(),
   {
     label: undefined,
+    inputAriaLabel: undefined,
     autocomplete: 'off',
     autofocus: false,
     rows: 2,

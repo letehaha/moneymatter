@@ -10,9 +10,7 @@ import * as Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import RefundTransactions from '@models/refund-transactions.model';
-import Tags from '@models/tags.model';
 import { deleteSplitsForTransaction } from '@models/transaction-splits.model';
-import TransactionTags from '@models/transaction-tags.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { getUserDefaultCategory } from '@models/users.model';
@@ -20,7 +18,6 @@ import { SEAM_ACCOUNT_ATTRIBUTES, isUserRow, isUserRowOnAccount } from '@service
 import { getValuationTarget } from '@services/accounts/valuation-row';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { categoryIdOrOwnerDefault } from '@services/categories/owned-category';
-import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { applyLoanPaymentTags } from '@services/loans/apply-loan-payment-tags';
 import { assertLoanEditAllowed } from '@services/loans/assert-loan-edit-allowed';
@@ -37,12 +34,14 @@ import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-curre
 import { settlePeriodOnConfirm } from '@services/subscriptions/settle-period-on-match';
 import * as refundsService from '@services/tx-refunds';
 import { validateRefundLinks } from '@services/tx-refunds/validate-refund-links';
+import isEqual from 'lodash/isEqual';
 
 import { withTransaction } from '../../common/with-transaction';
 import { assertLinkedAssetAllowed } from '../assert-linked-asset-allowed';
 import { calcTransferTransactionRefAmount, createOppositeTransaction } from '../create-transaction';
 import { getWritableTransactionById } from '../get-by-id';
 import { buildManualCategorizationMeta } from '../manual-categorization-meta';
+import { resolveOppositeLegFields } from '../opposite-leg';
 import { syncPaymentLegs } from '../payment-legs';
 import {
   assertAccountCanHoldPlans,
@@ -51,6 +50,7 @@ import {
   assertPlannedWriteAllowed,
 } from '../planned-matching/assert-planned-invariants';
 import { roundPositiveAmount } from '../round-positive-amount';
+import { setTransactionTags } from '../set-transaction-tags';
 import { manageSplits } from '../splits';
 import { linkTransactions } from '../transactions-linking';
 import { type UpdateTransactionParams } from '../types';
@@ -122,6 +122,26 @@ const movesLedgerFields = ({
   (payload.time !== undefined && payload.time.getTime() !== new Date(prevData.time).getTime()) ||
   payload.isPlanned === true;
 
+const isLinkedToInvestment = ({ transferNature }: { transferNature: TRANSACTION_TRANSFER_NATURE }) =>
+  transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio ||
+  transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_venture;
+
+/** What an edit may touch on a row whose money belongs to a portfolio or a venture deal. */
+const INVESTMENT_LINKED_EDITABLE_FIELDS = new Set<string>([
+  'id',
+  'userId',
+  'note',
+  'externalUrl',
+  'externalReference',
+  'location',
+  'paymentType',
+  'categoryId',
+  'payeeId',
+  'payeeLocked',
+  'tagIds',
+  'excludeFromStats',
+] satisfies (keyof UpdateTransactionParams)[]);
+
 export const EXTERNAL_ACCOUNT_RESTRICTED_UPDATION_FIELDS = ['amount', 'time', 'transactionType', 'accountId'];
 
 /**
@@ -175,8 +195,10 @@ const validateTransaction = async (
   }
 
   if (
-    prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio ||
-    prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_venture
+    isLinkedToInvestment(prevData) &&
+    Object.entries(newData).some(
+      ([field, value]) => value !== undefined && !INVESTMENT_LINKED_EDITABLE_FIELDS.has(field),
+    )
   ) {
     throw new ValidationError({
       message: t({ key: 'transactions.cannotEditPortfolioLinkedTransaction' }),
@@ -336,7 +358,8 @@ const makeBasicBaseTxUpdation = async (
     baseTransactionUpdateParams.refAmount = effectiveAmount;
   }
 
-  if (defaultUserCurrency.code !== baseTransactionUpdateParams.currencyCode) {
+  // The link stamped the reference amount of an investment row, so an edit of its details keeps it.
+  if (defaultUserCurrency.code !== baseTransactionUpdateParams.currencyCode && !isLinkedToInvestment(prevData)) {
     baseTransactionUpdateParams.refAmount = await calculateRefAmount({
       userId: newData.userId,
       definitionOwnerUserId: ctx.accountOwnerUserId,
@@ -435,6 +458,10 @@ const makeBasicBaseTxUpdation = async (
   return baseTransaction;
 };
 
+/** Clients resend stored values, so a value equal to the stored one is not a change to copy onto the other side. */
+const onlyIfChanged = <T>({ next, prev }: { next: T; prev: T | null }): T | undefined =>
+  isEqual(next || null, prev || null) ? undefined : next;
+
 type HelperFunctionsArgs = [
   UpdateTransactionParams,
   Transactions.default,
@@ -464,6 +491,7 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     paymentType,
     destinationAccountId,
     categoryId,
+    oppositeLeg,
   } = newData;
 
   // Orphaned transfer leg: flagged as a transfer but `transferId` was cleared, so it has
@@ -508,6 +536,27 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // Categories are per-user and the flag drives its owner's reports: a leg on another user's account keeps both.
   const legsShareOwner = destinationOwnerUserId === accountOwnerUserId;
 
+  const detailFields = oppositeLeg
+    ? await resolveOppositeLegFields({
+        details: oppositeLeg,
+        ownerUserId: destinationOwnerUserId,
+        otherOwnerUserId: accountOwnerUserId,
+        currentCategoryId: oppositeTx.categoryId,
+        currentPayeeId: oppositeTx.payeeId,
+      })
+    : {
+        note: onlyIfChanged({ next: note, prev: prevData.note }),
+        externalUrl: onlyIfChanged({ next: externalUrl, prev: prevData.externalUrl }),
+        externalReference: onlyIfChanged({ next: externalReference, prev: prevData.externalReference }),
+        location: onlyIfChanged({ next: location, prev: prevData.location }),
+        paymentType: onlyIfChanged({ next: paymentType, prev: prevData.paymentType }),
+        categoryId: legsShareOwner ? onlyIfChanged({ next: categoryId, prev: prevData.categoryId }) : undefined,
+        excludeFromStats: legsShareOwner
+          ? (onlyIfChanged({ next: newData.excludeFromStats, prev: prevData.excludeFromStats }) ??
+            (isDestinationAccountChanged ? baseTransaction.excludeFromStats : undefined))
+          : undefined,
+      };
+
   let updateOppositeTxParams = removeUndefinedKeys({
     id: oppositeTx.id,
     // Use the opposite tx's actual creator userId — the underlying model layer scopes its
@@ -517,16 +566,8 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     amount: destinationAmount !== undefined ? destinationAmount : undefined,
     refAmount: baseTransaction.refAmount,
     accountId: destinationAccountId,
-    note,
-    externalUrl,
-    externalReference,
-    location,
+    ...detailFields,
     time,
-    paymentType,
-    categoryId: legsShareOwner ? categoryId : undefined,
-    excludeFromStats: legsShareOwner
-      ? (newData.excludeFromStats ?? (isDestinationAccountChanged ? baseTransaction.excludeFromStats : undefined))
-      : undefined,
     currencyCode: oppositeTx.currencyCode,
     externalData: isDestinationAccountChanged
       ? clearOriginalSourceProvider({ externalData: oppositeTx.externalData })
@@ -702,6 +743,10 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     else destinationTransaction = updated;
   }
 
+  if (oppositeLeg?.tagIds !== undefined) {
+    await setTransactionTags({ transaction: destinationTransaction, tagIds: oppositeLeg.tagIds, userId });
+  }
+
   return { baseTx: baseTransaction, oppositeTx: destinationTransaction, isDestinationAccountChanged };
 };
 
@@ -769,7 +814,10 @@ const isUpdatingTransferTx = (payload: UpdateTransactionParams, prevData: Transa
 
 const isCreatingTransfer = (payload: UpdateTransactionParams, prevData: Transactions.default) => {
   return (
-    isTwoLegTransfer(payload.transferNature) && prevData.transferNature === TRANSACTION_TRANSFER_NATURE.not_transfer
+    isTwoLegTransfer(payload.transferNature) &&
+    [TRANSACTION_TRANSFER_NATURE.not_transfer, TRANSACTION_TRANSFER_NATURE.transfer_out_wallet].includes(
+      prevData.transferNature,
+    )
   );
 };
 
@@ -881,11 +929,20 @@ export const updateTransaction = withTransaction(
         }
       }
 
-      const canSetLoanInterest =
+      const writesOppositeLeg =
         (isUpdatingTransferTx(payload, prevData) && Boolean(prevData.transferId)) ||
         (isCreatingTransfer(payload, prevData) && !payload.destinationTransactionId);
-      if (payload.loanInterest != null && !canSetLoanInterest) {
+      if (payload.loanInterest != null && !writesOppositeLeg) {
         throw new ValidationError({ message: t({ key: 'transactions.loanInterestNotLoanPayment' }) });
+      }
+      if (payload.oppositeLeg && !writesOppositeLeg) {
+        throw new ValidationError({ message: t({ key: 'transactions.oppositeLegNotAllowed' }) });
+      }
+      if (
+        [payload.categoryId, payload.oppositeLeg?.categoryId].includes(null) &&
+        (payload.transferNature ?? prevData.transferNature) !== TRANSACTION_TRANSFER_NATURE.common_transfer
+      ) {
+        throw new ValidationError({ message: t({ key: 'transactions.categoryRequired' }) });
       }
 
       // Validate that passed parameters are not breaking anything
@@ -987,36 +1044,7 @@ export const updateTransaction = withTransaction(
 
       // Handle tags
       if (payload.tagIds !== undefined) {
-        if (payload.tagIds === null || payload.tagIds.length === 0) {
-          // Clear all tags
-          await baseTransaction.$set('tags', []);
-        } else {
-          // On a shared account the row may already carry another member's tags, and clients
-          // resend the full list, so only ids new to the row must be the caller's.
-          const currentLinks = await TransactionTags.findAll({
-            where: { transactionId: baseTransaction.id },
-            attributes: ['tagId'],
-          });
-          const carriedTagIds = new Set<string>(currentLinks.map((link) => link.tagId));
-          const newTagIds = payload.tagIds.filter((tagId) => !carriedTagIds.has(tagId));
-
-          if (
-            newTagIds.length &&
-            (await Tags.count({ where: { id: newTagIds, userId: payload.userId } })) !== newTagIds.length
-          ) {
-            throw new ValidationError({
-              message: t({ key: 'transactions.invalidTagIds' }),
-            });
-          }
-
-          // Set new tags
-          await baseTransaction.$set('tags', [...new Set(payload.tagIds)]);
-
-          if (payload.tagIds?.length) {
-            // Emit event for real-time reminders check (handled by event listener)
-            eventBus.emit(DOMAIN_EVENTS.TRANSACTIONS_TAGGED, { tagIds: payload.tagIds, userId: payload.userId });
-          }
-        }
+        await setTransactionTags({ transaction: baseTransaction, tagIds: payload.tagIds, userId: payload.userId });
       }
 
       // After the tag write above, which replaces the row's tag set.

@@ -6,6 +6,7 @@
     "investments": "Investments",
     "loans": "Loans",
     "allTransactions": "All transactions",
+    "review": "Review",
     "transactions": "Transactions",
     "transactionGroups": "Groups",
     "trash": "Trash",
@@ -35,13 +36,19 @@
     "expand": "Expand sidebar",
     "hideAmounts": "Hide amounts",
     "resize": "Resize sidebar",
+    "manage": {
+      "title": "Customize sidebar",
+      "description": "Drag pages to reorder them or to move them in and out of groups.",
+      "menu": "Menu",
+      "accountSections": "Account list",
+      "emptyGroup": "Drop pages here",
+      "reset": "Reset to default",
+      "saved": "Sidebar saved",
+      "loadFailed": "Couldn't load the sidebar editor. Try again.",
+      "expandGroup": "Expand {group}",
+      "collapseGroup": "Collapse {group}"
+    },
     "settings": {
-      "title": "Settings",
-      "sections": {
-        "label": "Sidebar sections",
-        "description": "Pick which sections appear in the sidebar.",
-        "alwaysVisibleTooltip": "This section is always visible."
-      },
       "hideZeroBalances": {
         "label": "Hide zero balances",
         "description": "Hide accounts and groups with a zero balance"
@@ -107,7 +114,8 @@
       "toggle": "Holiday mode",
       "playMusic": "Play music",
       "pauseMusic": "Pause music"
-    }
+    },
+    "reviewCount": "Review: {count} item | Review: {count} items"
   },
   "themeSelector": {
     "light": "Light",

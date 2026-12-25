@@ -1,5 +1,5 @@
 import { ACCOUNT_TYPES, PAYMENT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
-import type { ImportSource, TransactionLocation } from '@bt/shared/types';
+import type { ImportSource, OppositeLegDetails, TransactionLocation } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import * as Transactions from '@models/transactions.model';
 
@@ -76,6 +76,8 @@ export type CreateTransactionParams = Omit<
    * on any other transaction and with `destinationTransactionId`.
    */
   loanInterest?: Money | null;
+  /** The other side's own details on a two-leg transfer; without it that side copies the main one. */
+  oppositeLeg?: OppositeLegDetails;
 };
 
 interface UpdateParams {
@@ -90,7 +92,8 @@ interface UpdateParams {
   transactionType?: TRANSACTION_TYPES;
   paymentType?: PAYMENT_TYPES;
   accountId?: string;
-  categoryId?: string;
+  /** `null` clears it, on a two-leg transfer only. */
+  categoryId?: string | null;
   transferNature?: TRANSACTION_TRANSFER_NATURE;
   /** `amount` undefined keeps the share of an existing link, null links the whole refund. */
   refundedByTxIds?: { txId: string; amount?: Money | null }[] | null;
@@ -125,6 +128,8 @@ interface UpdateTransferParams {
   destinationAccountId?: string;
   transferNature?: TRANSACTION_TRANSFER_NATURE;
   transferId?: string;
+  /** The other side's own details; when sent, none of the main side's are copied onto it. */
+  oppositeLeg?: OppositeLegDetails;
   /**
    * Skip the per-leg loan overpay guard in `createOppositeTransaction`. Set
    * only by `linkLoanPayments`, which row-locks the loan and runs one aggregate

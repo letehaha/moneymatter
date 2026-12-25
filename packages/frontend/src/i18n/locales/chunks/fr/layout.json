@@ -35,13 +35,19 @@
     "expand": "Développer la barre latérale",
     "hideAmounts": "Hide amounts",
     "resize": "Resize sidebar",
+    "manage": {
+      "title": "Customize sidebar",
+      "description": "Drag pages to reorder them or to move them in and out of groups.",
+      "menu": "Menu",
+      "accountSections": "Account list",
+      "emptyGroup": "Drop pages here",
+      "reset": "Reset to default",
+      "saved": "Sidebar saved",
+      "loadFailed": "Couldn't load the sidebar editor. Try again.",
+      "expandGroup": "Expand {group}",
+      "collapseGroup": "Collapse {group}"
+    },
     "settings": {
-      "title": "Paramètres",
-      "sections": {
-        "label": "Rubriques de la barre latérale",
-        "description": "Choisissez les rubriques à afficher dans la barre latérale.",
-        "alwaysVisibleTooltip": "Cette rubrique est toujours visible."
-      },
       "hideZeroBalances": {
         "label": "Masquer les soldes nuls",
         "description": "Masquer les comptes et groupes ayant un solde nul"
