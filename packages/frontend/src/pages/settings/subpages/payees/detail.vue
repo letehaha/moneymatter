@@ -41,6 +41,7 @@
         <h2 class="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">
           {{ payeeData?.name ?? '…' }}
         </h2>
+        <MarkReviewedButton v-if="payeeData" :subject-ids="[payeeData.id]" />
       </div>
 
       <div
@@ -334,6 +335,7 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { useCategoriesStore, useTagsStore } from '@/stores';
 import { findFormattedCategoryById } from '@/stores/categories/helpers';
 import CategoryCircle from '@/components/common/category-circle.vue';
+import MarkReviewedButton from '@/components/common/mark-reviewed-button.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';

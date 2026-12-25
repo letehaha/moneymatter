@@ -182,6 +182,21 @@
           />
         </template>
 
+        <DesktopOnlyTooltip v-if="reviewSummary?.total" :content="$t('navigation.review')">
+          <Button
+            as-child
+            variant="secondary"
+            size="icon"
+            class="relative"
+            :aria-label="$t('header.reviewCount', { count: reviewSummary.total }, reviewSummary.total)"
+          >
+            <RouterLink :to="{ name: ROUTES_NAMES.review }">
+              <ListChecksIcon class="size-4" />
+              <CountBadge :count="reviewSummary.total" class="absolute -top-1 -right-1" />
+            </RouterLink>
+          </Button>
+        </DesktopOnlyTooltip>
+
         <NotificationsPopover />
 
         <DesktopOnlyTooltip :content="$t('header.settings')">
@@ -200,6 +215,7 @@
 import { config } from '@/common/config';
 import AccountsRelinkWarning from '@/components/accounts-relink-warning.vue';
 import TrialBanner from '@/components/billing/trial-banner.vue';
+import CountBadge from '@/components/common/count-badge.vue';
 import FeedbackIcon from '@/components/common/icons/feedback-icon.vue';
 import FeedbackDialog from '@/components/dialogs/feedback-dialog.vue';
 import DemoBanner from '@/components/demo/demo-banner.vue';
@@ -219,6 +235,7 @@ import {
 } from '@/composable/global-state/create-transaction-dialog';
 import { isHolidayModeAvailable } from '@/composable/global-state/holiday-mode';
 import { isMobileSheetOpen } from '@/composable/global-state/mobile-sheet';
+import { useReviewSummary } from '@/composable/data-queries/review';
 import { useCategorizationStatus } from '@/composable/use-categorization-status';
 import { useCssVarFromElementSize } from '@/composable/use-css-var-from-element-size';
 import { useDateLocale } from '@/composable/use-date-locale';
@@ -237,6 +254,7 @@ import {
   CloudCheckIcon,
   HeartIcon,
   ImportIcon,
+  ListChecksIcon,
   MenuIcon,
   PlusIcon,
   ReceiptTextIcon,
@@ -286,9 +304,17 @@ const headerBarRef = ref<HTMLElement | null>(null);
 const { width: headerBarWidth } = useElementSize(headerBarRef);
 const isHeaderBarCompact = computed(() => headerBarWidth.value < 890);
 
+const idleEnabled = useIdleEnabled();
+const { data: reviewSummary } = useReviewSummary({ enabled: idleEnabled });
+
+/** The review button and its gap; `getHeaderLayout` counts only the buttons that are always there. */
+const REVIEW_BUTTON_WIDTH = 48;
 const holidayModeLayout = computed(() =>
   isHolidayModeAvailable
-    ? getHeaderLayout({ barWidth: headerBarWidth.value, isMobileView: isMobileView.value })
+    ? getHeaderLayout({
+        barWidth: headerBarWidth.value - (reviewSummary.value?.total ? REVIEW_BUTTON_WIDTH : 0),
+        isMobileView: isMobileView.value,
+      })
     : 'hidden',
 );
 const isHolidayModeCompact = computed(() => ['compact', 'tight'].includes(holidayModeLayout.value));
@@ -333,7 +359,6 @@ const syncButtonLabel = computed(() => {
 // Gated on `idleEnabled` so the auto-check POST + status refetch stay off the
 // dashboard's critical path — the manual sync button and initial status query
 // are untouched and still run eagerly.
-const idleEnabled = useIdleEnabled();
 const canAutoSync = computed(() => isAccountsFetched.value && accountsNeedingRelink.value.length === 0);
 watch(
   [canAutoSync, idleEnabled],

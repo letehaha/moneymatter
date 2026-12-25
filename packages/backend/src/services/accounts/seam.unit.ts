@@ -10,7 +10,14 @@ jest.mock('@i18n/index', () => ({
 import { ACCOUNT_TYPES, asDecimal } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 
-import { assertRowDeletableOnAccount, getBalanceHistoryRebuildBlocker, getSeam, isBeforeSeam, isUserRow } from './seam';
+import {
+  assertRowDeletableOnAccount,
+  getBalanceHistoryRebuildBlocker,
+  getConnectedDayStart,
+  getSeam,
+  isBeforeSeam,
+  isUserRow,
+} from './seam';
 /* eslint-enable import/first */
 
 const SEAM_ACCOUNT = {
@@ -105,7 +112,15 @@ describe('getSeam and getBalanceHistoryRebuildBlocker', () => {
     externalData: { balanceHistory: { startsOn: '2026-11-05', connectedAt: '2026-11-12T10:00:00.000Z' } },
   };
 
-  it('starts a bank-created seam at `startsOn`, and a link day wins over it', () => {
+  it('starts a bank-created seam at `startsOn` but its connected day at `connectedAt`, and a link day wins over both', () => {
+    expect(getConnectedDayStart(MANUAL_ACCOUNT)).toBeNull();
+    expect(getConnectedDayStart(SEAM_ACCOUNT)?.toISOString()).toBe('2026-11-10T00:00:00.000Z');
+    expect(getConnectedDayStart(BANK_CREATED)?.toISOString()).toBe('2026-11-12T00:00:00.000Z');
+    expect(
+      getConnectedDayStart({
+        externalData: { ...BANK_CREATED.externalData, ...SEAM_ACCOUNT.externalData },
+      })?.toISOString(),
+    ).toBe('2026-11-10T00:00:00.000Z');
     expect(getSeam({ account: BANK_CREATED })?.seamStart.toISOString()).toBe('2026-11-05T00:00:00.000Z');
     expect(getSeam({ account: { ...BANK_CREATED, seamBalance: null } })).toBeNull();
     expect(

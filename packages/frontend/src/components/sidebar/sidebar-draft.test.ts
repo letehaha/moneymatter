@@ -21,7 +21,10 @@ describe('buildSidebarPatch', () => {
         { id: 'analytics' },
         { id: 'planned', children: ['budget', 'goals', 'trackers', 'recurringPayments'] },
         { id: 'calendar' },
-        { id: 'transactions', children: ['transactionsList', 'transactionGroups', 'optimizations', 'automations'] },
+        {
+          id: 'transactions',
+          children: ['transactionsList', 'review', 'transactionGroups', 'optimizations', 'automations'],
+        },
         { id: 'accounts', children: ['accountsList', 'loans', 'investments', 'venture'] },
         { id: 'dashboard' },
       ],

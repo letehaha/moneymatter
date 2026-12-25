@@ -515,6 +515,10 @@ describe('OFX import into an account with a bank seam', () => {
         expect(created).toHaveLength(5);
         expect(created.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
         expect(created.filter((tx) => new Date(tx.time).toISOString().slice(0, 10) < TODAY_KEY)).toHaveLength(3);
+        const inReview = await helpers.getReviewEntries({ raw: true });
+        expect(inReview.map((entry) => entry.kind === 'transaction' && entry.transaction.id)).toEqual(
+          expect.arrayContaining(created.map((tx) => tx.id)),
+        );
 
         await helpers.expectImportOnlyMovedOpening({
           accountId: account.id,

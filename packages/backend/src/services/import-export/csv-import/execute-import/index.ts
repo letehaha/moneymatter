@@ -31,6 +31,7 @@ import { excludeSkippedAccounts } from '@services/import-export/core/resolve/exc
 import { resolveRowTagIds } from '@services/import-export/core/resolve/resolve-row-tag-ids';
 import { signedRowContribution } from '@services/import-export/core/signed-row-contribution';
 import { applyPayeeDefaultTags } from '@services/payees/apply-default-tags';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions';
 import { selectAccountsWithPlannedRows } from '@services/transactions/planned-matching';
 import { v4 as uuidv4 } from 'uuid';
@@ -466,6 +467,8 @@ async function executeImportImpl({
       transactionsCount: newTransactionIds.length,
     });
   }
+
+  await enqueueTransactionsForReview({ userId, transactionIds: newTransactionIds });
 
   return {
     imported: newTransactionIds.length,

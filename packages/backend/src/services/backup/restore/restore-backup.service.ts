@@ -21,6 +21,7 @@ import {
   remapFireSettingsIds,
   remapIncomeCategoryIds,
   remapIosAddExpenseCategoryIds,
+  remapReviewRequiredTagIds,
   remapSavedPivotViewIds,
   remapSavedTransactionViewIds,
 } from './remap-embedded-references';
@@ -142,6 +143,7 @@ async function upsertUserSettings({
   for (const entry of restoredSettings.fireHistory ?? []) remapFireSettingsIds({ fire: entry.fire, insertedIds });
   remapIncomeCategoryIds({ settings: restoredSettings, insertedIds });
   remapIosAddExpenseCategoryIds({ settings: restoredSettings, insertedIds });
+  remapReviewRequiredTagIds({ settings: restoredSettings, insertedIds });
   remapCategoryOrderIds({ settings: restoredSettings, insertedIds });
 
   await UserSettings.create({ userId, settings: restoredSettings });

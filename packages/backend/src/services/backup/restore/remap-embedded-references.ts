@@ -469,6 +469,19 @@ export function remapIncomeCategoryIds({
   settings.incomeCategoryIds = remapCategoryIdList({ ids: settings.incomeCategoryIds, insertedIds });
 }
 
+/** Remap `settings.review.requiredTagIds` in place, dropping ids the restore did not insert. */
+export function remapReviewRequiredTagIds({
+  settings,
+  insertedIds,
+}: {
+  settings: Pick<SettingsSchema, 'review'>;
+  insertedIds: InsertedIds;
+}): void {
+  if (!settings.review?.requiredTagIds) return;
+  const tags = insertedIds.get(String(Tags.getTableName()));
+  settings.review.requiredTagIds = settings.review.requiredTagIds.flatMap((id) => tags?.get(id) ?? []);
+}
+
 /** Remap `settings.ios.addExpense.excludedCategoryIds` in place, dropping ids the restore did not insert. */
 export function remapIosAddExpenseCategoryIds({
   settings,

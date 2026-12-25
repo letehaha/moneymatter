@@ -36,6 +36,7 @@ import {
   recordImportFailure,
   recordImportSuccess,
 } from '@services/import-export/ms-money-import/import-error-collector';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions';
 import { selectAccountsWithPlannedRows } from '@services/transactions/planned-matching';
 import { UniqueConstraintError } from 'sequelize';
@@ -277,6 +278,8 @@ async function executeOfxImportImpl({
         const message = error instanceof Error ? error.message : 'Unknown error';
         for (const rowIndex of decision.retainedRowIndices) summary.errors.push({ rowIndex, error: message });
         if (decision.shouldAbort) {
+          // The rows saved so far stay, and a retry skips them as duplicates.
+          await enqueueTransactionsForReview({ userId, transactionIds: summary.newTransactionIds });
           throw new UnexpectedError({ message: buildSystemicFailureMessage({ lastError: error }) });
         }
       }
@@ -307,6 +310,7 @@ async function executeOfxImportImpl({
   } catch (error) {
     logger.error({ message: '[OFX import] Failed to delete cached upload', error: error as Error });
   }
+  await enqueueTransactionsForReview({ userId, transactionIds: summary.newTransactionIds });
   return summary;
 }
 

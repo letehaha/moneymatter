@@ -2,7 +2,7 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { i18n } from '@/i18n';
 import { extractApiErrorMessage, isApiErrorWithCode, isHandledByApiClient } from '@/js/errors';
 import type { API_ERROR_CODES } from '@bt/shared/types';
-import { type QueryKey, useMutation, useQueryClient } from '@tanstack/vue-query';
+import { type NetworkMode, type QueryKey, useMutation, useQueryClient } from '@tanstack/vue-query';
 import { useI18n } from 'vue-i18n';
 
 export const notifyMutationError = ({ error, fallbackKey }: { error: unknown; fallbackKey: string }) => {
@@ -19,6 +19,7 @@ export const notifyMutationError = ({ error, fallbackKey }: { error: unknown; fa
  */
 export const useInvalidatingMutation = <TData, TVariables>({
   mutationFn,
+  mutationKey,
   invalidateKeys,
   invalidateOnSettleKeys,
   successKey,
@@ -26,9 +27,12 @@ export const useInvalidatingMutation = <TData, TVariables>({
   errorKey,
   silentErrorCodes,
   persistentErrorId,
+  networkMode,
   onSuccess,
 }: {
   mutationFn: (variables: TVariables) => Promise<TData>;
+  /** Lets `useIsMutating` find it. */
+  mutationKey?: QueryKey;
   invalidateKeys: QueryKey[];
   /** Refreshed on failure too, for state the attempt itself changes (e.g. AI usage). */
   invalidateOnSettleKeys?: QueryKey[];
@@ -41,6 +45,8 @@ export const useInvalidatingMutation = <TData, TVariables>({
   silentErrorCodes?: API_ERROR_CODES[];
   /** Keeps the error toast up until dismissed, under this id so the caller can clear it on retry. */
   persistentErrorId?: string;
+  /** `always` fails at once when offline, for callers that lock the page while the write runs. */
+  networkMode?: NetworkMode;
   onSuccess?: (data: TData) => void;
 }) => {
   const { t } = useI18n();
@@ -49,6 +55,8 @@ export const useInvalidatingMutation = <TData, TVariables>({
 
   return useMutation<TData, unknown, TVariables>({
     mutationFn,
+    mutationKey,
+    networkMode,
     onSuccess: (data) => {
       const message = successMessage ? successMessage(data) : successKey && t(successKey);
       if (message) addSuccessNotification(message);

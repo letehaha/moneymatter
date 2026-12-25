@@ -14,6 +14,14 @@
     </SettingsSection>
 
     <SettingsSection
+      setting-id="review"
+      :title="$t('settings.general.review.label')"
+      :description="$t('settings.general.review.description')"
+    >
+      <ReviewRows />
+    </SettingsSection>
+
+    <SettingsSection
       setting-id="transaction-fields"
       :title="$t('settings.general.transactionFields.label')"
       :description="$t('settings.general.transactionFields.description')"
@@ -44,6 +52,7 @@ import CategoryRows from './rows/category-rows.vue';
 import CreditLimitRow from './rows/credit-limit-row.vue';
 import IosAddExpenseRows from './rows/ios-add-expense-rows.vue';
 import PaydayRow from './rows/payday-row.vue';
+import ReviewRows from './rows/review-rows.vue';
 import TransactionFieldRows from './rows/transaction-field-rows.vue';
 import TransactionRows from './rows/transaction-rows.vue';
 </script>

@@ -26,6 +26,7 @@ import VenturesList from './accounts-view/ventures-list.vue';
 import ManageSidebarButton from './manage-sidebar-button.vue';
 import { DEFAULT_NAV_TREE } from './nav-tree';
 import RailIconTrigger from './rail-icon-trigger.vue';
+import ReviewNavBadge from './review-nav-badge.vue';
 import { useSidebarCollapsed } from './use-sidebar-collapsed';
 import { useSidebarNav } from './use-sidebar-nav';
 import { SIDEBAR_SECTION_META, type SidebarSectionKey } from './use-sidebar-sections';
@@ -176,6 +177,7 @@ const sectionItems = computed<RailSectionItem[]>(() => {
                           :class="['size-4 shrink-0', child.isActive && 'text-primary-text']"
                         />
                         <span>{{ $t(child.labelKey) }}</span>
+                        <ReviewNavBadge v-if="child.id === 'review'" />
                       </ui-button>
                     </router-link>
                   </div>

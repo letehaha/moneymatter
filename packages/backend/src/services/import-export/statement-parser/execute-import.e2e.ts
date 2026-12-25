@@ -268,7 +268,7 @@ describe('Statement Parser - Execute Import endpoint', () => {
         { date: '2025-12-01', description: 'Expense 1', amount: 100, type: 'expense' }, // index 0 - skip
         { date: '2025-12-02', description: 'Expense 2', amount: 200, type: 'expense' }, // index 1 - import
         { date: '2025-12-03', description: 'Income 1', amount: 500, type: 'income' }, // index 2 - skip
-        { date: '2025-12-04', description: 'Expense 3', amount: 150, type: 'expense' }, // index 3 - import
+        { date: format(new Date(), 'yyyy-MM-dd'), description: 'Expense 3', amount: 150, type: 'expense' }, // index 3 - import
       ];
 
       const result = await helpers.statementExecuteImportAndWait({
@@ -291,6 +291,10 @@ describe('Statement Parser - Execute Import endpoint', () => {
       expect(importedTxs.find((tx) => tx.note === 'Expense 3')?.amount).toBe(150);
       expect(importedTxs.find((tx) => tx.note === 'Expense 1')).toBeUndefined();
       expect(importedTxs.find((tx) => tx.note === 'Income 1')).toBeUndefined();
+
+      // Expense 2 is over 30 days old, too old to ask about.
+      const inReview = await helpers.getReviewEntries({ raw: true });
+      expect(inReview.map((entry) => entry.kind === 'transaction' && entry.transaction.note)).toEqual(['Expense 3']);
 
       // Only Expense 2 ($200) and Expense 3 ($150) affect the balance: $1000 - $350 = $650.
       const accountAfterSkip = await helpers.getAccount({ id: account.id, raw: true });

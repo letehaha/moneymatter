@@ -76,6 +76,7 @@ export interface SidebarNavConfig {
   investments?: boolean;
   venture?: boolean;
   transactionsList?: boolean;
+  review?: boolean;
   transactionGroups?: boolean;
   optimizations?: boolean;
   automations?: boolean;

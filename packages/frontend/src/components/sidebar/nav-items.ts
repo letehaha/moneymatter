@@ -11,6 +11,7 @@ import {
   HandCoinsIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  ListChecksIcon,
   RepeatIcon,
   RocketIcon,
   TargetIcon,
@@ -47,6 +48,7 @@ export const SIDEBAR_NAV_PAGES: Record<SidebarNavPageId, SidebarNavPage> = {
     labelKey: 'navigation.allTransactions',
     icon: CreditCardIcon,
   },
+  review: { routeName: ROUTES_NAMES.review, labelKey: 'navigation.review', icon: ListChecksIcon },
   transactionGroups: {
     routeName: ROUTES_NAMES.transactionGroups,
     labelKey: 'navigation.transactionGroups',

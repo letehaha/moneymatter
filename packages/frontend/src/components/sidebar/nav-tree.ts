@@ -32,7 +32,7 @@ export const DEFAULT_NAV_TREE: readonly NavNode[] = [
   { id: 'accounts', children: pageNodes({ ids: ['accountsList', 'loans', 'investments', 'venture'] }) },
   {
     id: 'transactions',
-    children: pageNodes({ ids: ['transactionsList', 'transactionGroups', 'optimizations', 'automations'] }),
+    children: pageNodes({ ids: ['transactionsList', 'review', 'transactionGroups', 'optimizations', 'automations'] }),
   },
   { id: 'calendar' },
   { id: 'planned', children: pageNodes({ ids: ['budget', 'goals', 'trackers', 'recurringPayments'] }) },

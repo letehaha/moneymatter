@@ -70,6 +70,7 @@ import {
   XIcon,
 } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
+import MarkReviewedButton from '@/components/common/mark-reviewed-button.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -196,6 +197,8 @@ const isOpenedOnLoanLeg = computed(
 );
 const transaction = computed(() => (isOpenedOnLoanLeg.value ? props.oppositeTransaction : props.transaction));
 const oppositeTransaction = computed(() => (isOpenedOnLoanLeg.value ? props.transaction : props.oppositeTransaction));
+// A transfer is reviewed on its outgoing side, whichever side the dialog opened on.
+const reviewSubjectIds = computed(() => [transaction.value, oppositeTransaction.value].flatMap((tx) => tx?.id ?? []));
 
 const emit = defineEmits<{
   'close-modal': [];
@@ -1999,8 +2002,8 @@ onUnmounted(() => {
           'bg-[repeating-linear-gradient(115deg,transparent_0_7px,var(--planned-stripe)_7px_14px)] bg-size-[14px_14px]',
       ]"
     />
-    <div class="mb-2 flex items-center justify-between px-6 py-2.5">
-      <div class="flex min-w-0 items-center gap-2">
+    <div class="mb-2 flex items-center gap-2 px-6 py-2.5">
+      <div class="order-1 flex min-w-0 items-center gap-2">
         <DialogTitle class="shrink-0">
           <span class="text-xl">
             {{ $t(titleKey) }}
@@ -2018,13 +2021,20 @@ onUnmounted(() => {
           v-if="isMobileView"
           variant="ghost"
           size="icon"
-          class="shrink-0"
+          class="order-3 ml-auto shrink-0"
           :aria-label="$t('dialogs.manageTransaction.form.closeButton')"
         >
           <XIcon class="size-5" />
         </Button>
-        <Button v-else variant="ghost"> {{ $t('dialogs.manageTransaction.form.closeButton') }} </Button>
+        <Button v-else variant="ghost" class="order-3 ml-auto">
+          {{ $t('dialogs.manageTransaction.form.closeButton') }}
+        </Button>
       </DialogClose>
+
+      <!-- After Close in the DOM, so opening the dialog never puts focus on a one-press dismiss. -->
+      <span v-if="transaction" class="order-2 inline-flex">
+        <MarkReviewedButton :subject-ids="reviewSubjectIds" />
+      </span>
     </div>
     <ScrollArea class="min-h-0">
       <div class="relative grid grid-cols-1 md:grid-cols-[450px_minmax(0,1fr)]">

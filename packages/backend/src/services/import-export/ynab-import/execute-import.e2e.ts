@@ -3,10 +3,15 @@ import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
 import { expectYnabImportCompleted, waitForYnabImportCompletion } from '@tests/helpers/import-export';
 import { asUser, signUpSecondUser } from '@tests/helpers/share';
+import { format } from 'date-fns';
 
 describe('Execute YNAB import endpoint', () => {
-  it('imports a multi-currency fixture end to end and persists every entity', async () => {
-    const fileContent = helpers.loadYnabFixture('register-basic.csv');
+  it('rejects bad requests, imports a multi-currency fixture, undoes it, and hides the job from other users', async () => {
+    // One row is dated today, so the review queue has something new enough to take.
+    const fileContent = helpers
+      .loadYnabFixture('register-basic.csv')
+      .replace('06/02/2026', format(new Date(), 'MM/dd/yyyy'));
+    await helpers.patchUserSettings({ patch: { review: { checkImports: true } }, raw: true });
 
     // Parse once just to capture the YNAB account names — they are the keys
     // the wizard wires the per-account currency picker against.
@@ -18,6 +23,65 @@ describe('Execute YNAB import endpoint', () => {
     const usdName = parsed.result.accounts.find((a) => a.detectedCurrency === 'USD')!.originalName;
     const eurName = parsed.result.accounts.find((a) => a.detectedCurrency === 'EUR')!.originalName;
     const plnName = parsed.result.accounts.find((a) => a.detectedCurrency === 'PLN')!.originalName;
+
+    expect((await helpers.parseYnab({ payload: { fileContent: '   ' } })).statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getYnabImportStatus({ jobId: 'no-such-job' })).statusCode).toBe(404);
+
+    // Only skipping waives the ISO check, so an empty picker on a kept account
+    // must be refused with a message naming the field the wizard has to fix.
+    const invalidMapping = Object.fromEntries(
+      parsed.result.accounts.map((a, index) => [
+        a.originalName,
+        index === 0 ? { currencyCode: '' } : { currencyCode: a.detectedCurrency! },
+      ]),
+    );
+    const response: unknown = await helpers.executeYnab({ payload: { fileContent, accountMapping: invalidMapping } });
+    const rejection = response as helpers.CustomResponse<{ message: string }>;
+    expect(rejection.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(rejection.body.response.message).toContain('currencyCode');
+
+    // Drop one account from the mapping; the executor must refuse to write
+    // ANY rows because it cannot decide which currency the orphan account
+    // belongs to. Partial-import behavior here would silently lose data.
+    const incomplete = Object.fromEntries(
+      parsed.result.accounts
+        .slice(0, parsed.result.accounts.length - 1)
+        .map((a) => [a.originalName, { currencyCode: a.detectedCurrency! }]),
+    );
+    // The controller only validates payload shape (Zod) and enqueues; the
+    // mapping-completeness check fires inside the worker, so the job comes
+    // back as `failed` with the parser's account name in the error message.
+    const incompleteJob = await helpers.executeYnab({
+      payload: { fileContent, accountMapping: incomplete },
+      raw: true,
+    });
+    const failed = await waitForYnabImportCompletion({ jobId: incompleteJob.jobId });
+    expect(failed.status).toBe('failed');
+    if (failed.status !== 'failed') throw new Error('unreachable');
+    expect(failed.error).toMatch(/Missing account mapping/i);
+    expect(failed.failure?.code).toBe('account-mapping-missing');
+    expect(failed.failure?.params?.accounts).toEqual(expect.any(String));
+
+    // Empty currency on purpose: skipping is the escape hatch for an account
+    // whose currency the parser could not detect, so the payload must be accepted.
+    const allSkipped = Object.fromEntries(
+      parsed.result.accounts.map((a) => [a.originalName, { currencyCode: '', skip: true }]),
+    );
+    const skippedJob = await helpers.executeYnab({ payload: { fileContent, accountMapping: allSkipped }, raw: true });
+    const skipped = await waitForYnabImportCompletion({ jobId: skippedJob.jobId });
+    expectYnabImportCompleted(skipped);
+    expect(skipped.summary.accountsSkipped).toBe(3);
+    expect(skipped.summary.accountsCreated).toBe(0);
+    expect(skipped.summary.categoriesCreated).toBe(0);
+    expect(skipped.summary.payeesCreated).toBe(0);
+    expect(skipped.summary.tagsCreated).toBe(0);
+    expect(skipped.summary.transactionsImported).toBe(0);
+    expect(skipped.summary.transfersImported).toBe(0);
+    expect(skipped.summary.errors).toHaveLength(0);
+    // Nothing will be written, so the progress bar must not advertise a total.
+    expect(skipped.totalCount).toBe(0);
+    expect(await helpers.getAccounts()).toHaveLength(0);
+    expect(await helpers.getTransactions({ raw: true })).toHaveLength(0);
 
     const { jobId } = await helpers.executeYnab({
       payload: {
@@ -84,14 +148,12 @@ describe('Execute YNAB import endpoint', () => {
     // "look at the transfer" UX uses this exact route.
     const linkedPair = await helpers.getTransactionsByTransferId({ transferId: legA!.transferId!, raw: true });
     expect(linkedPair).toHaveLength(2);
-  });
 
-  it('undoing the import removes every batch transaction and every account it created', async () => {
-    const { summary, accountNames } = await helpers.runYnabImport();
-    expect(summary.accountsCreated).toBe(3);
-    expect(summary.errors).toHaveLength(0);
+    const waiting = await helpers.getReviewEntries({ raw: true });
+    expect(waiting.map((entry) => entry.kind === 'transaction' && entry.transaction.note)).toEqual(['Electric bill']);
 
-    const createdIds = (await helpers.getAccounts()).filter((a) => accountNames.includes(a.name)).map((a) => a.id);
+    const accountNames = [usdName, eurName, plnName];
+    const createdIds = accountsAfter.filter((a) => accountNames.includes(a.name)).map((a) => a.id);
     expect(createdIds).toHaveLength(3);
 
     const { items } = await helpers.getBatchesHistory({ raw: true });
@@ -107,13 +169,15 @@ describe('Execute YNAB import endpoint', () => {
 
     const accountIdsAfterUndo = (await helpers.getAccounts()).map((a) => a.id);
     expect(accountIdsAfterUndo.filter((id) => createdIds.includes(id))).toEqual([]);
-  });
 
-  describe('POST /import/ynab/parse', () => {
-    it('surfaces parser validation errors as HTTP 422', async () => {
-      const response = await helpers.parseYnab({ payload: { fileContent: '   ' } });
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+    // Another user asking for the same job gets 404, not somebody else's progress.
+    expect((await helpers.getYnabImportStatus({ jobId })).statusCode).toBe(200);
+    const otherUser = await signUpSecondUser();
+    const statusAsOther = await asUser({
+      cookies: otherUser.cookies,
+      fn: () => helpers.getYnabImportStatus({ jobId }),
     });
+    expect(statusAsOther.statusCode).toBe(ERROR_CODES.NotFoundError);
   });
 
   it('imports the comprehensive multi-account, multi-flag fixture without losing rows', async () => {
@@ -225,61 +289,6 @@ describe('Execute YNAB import endpoint', () => {
     });
   });
 
-  it('returns 404 for an unknown job id', async () => {
-    const response = await helpers.getYnabImportStatus({ jobId: 'no-such-job' });
-    expect(response.statusCode).toBe(404);
-  });
-
-  it('fails the worker job when accountMapping omits an account the parser found', async () => {
-    const fileContent = helpers.loadYnabFixture('register-basic.csv');
-    const parsed = await helpers.parseYnab({ payload: { fileContent }, raw: true });
-    // Drop one account from the mapping; the executor must refuse to write
-    // ANY rows because it cannot decide which currency the orphan account
-    // belongs to. Partial-import behavior here would silently lose data.
-    const incomplete = Object.fromEntries(
-      parsed.result.accounts
-        .slice(0, parsed.result.accounts.length - 1)
-        .map((a) => [a.originalName, { currencyCode: a.detectedCurrency! }]),
-    );
-    // The controller only validates payload shape (Zod) and enqueues; the
-    // mapping-completeness check fires inside the worker, so the job comes
-    // back as `failed` with the parser's account name in the error message.
-    const { jobId } = await helpers.executeYnab({
-      payload: { fileContent, accountMapping: incomplete },
-      raw: true,
-    });
-    const progress = await waitForYnabImportCompletion({ jobId });
-    expect(progress.status).toBe('failed');
-    if (progress.status !== 'failed') throw new Error('unreachable');
-    expect(progress.error).toMatch(/Missing account mapping/i);
-    expect(progress.failure?.code).toBe('account-mapping-missing');
-    expect(progress.failure?.params?.accounts).toEqual(expect.any(String));
-  });
-
-  it("refuses to leak another user's job status (cross-user authZ)", async () => {
-    const fileContent = helpers.loadYnabFixture('register-basic.csv');
-    const parsed = await helpers.parseYnab({ payload: { fileContent }, raw: true });
-    const accountMapping = Object.fromEntries(
-      parsed.result.accounts.map((a) => [a.originalName, { currencyCode: a.detectedCurrency! }]),
-    );
-    // User A enqueues an import we deliberately don't wait on — the job's
-    // status row exists for User A regardless of whether the worker has
-    // finished, which is exactly the surface we want to lock down.
-    const { jobId } = await helpers.executeYnab({ payload: { fileContent, accountMapping }, raw: true });
-
-    // User B logs in and asks for the same jobId. The status controller
-    // hands back 404 (queue helper returns null for ownership mismatch), not
-    // 200 with somebody else's progress payload.
-    const otherUser = await signUpSecondUser();
-    const statusAsOther = await asUser({
-      cookies: otherUser.cookies,
-      fn: () => helpers.getYnabImportStatus({ jobId }),
-    });
-    expect(statusAsOther.statusCode).toBe(ERROR_CODES.NotFoundError);
-    // Drained so the in-flight guard doesn't reject the next test's import (user ids restart per test).
-    await waitForYnabImportCompletion({ jobId });
-  });
-
   it('skips a mapped-to-skip account: no account, no rows, no orphan entities', async () => {
     const fileContent = helpers.loadYnabFixture('register-basic.csv');
     const parsed = await helpers.parseYnab({ payload: { fileContent }, raw: true });
@@ -358,53 +367,6 @@ describe('Execute YNAB import endpoint', () => {
     expect(transactionsAfter.some((t) => t.transferId)).toBe(false);
   });
 
-  it('completes with a zeroed summary when every account is skipped', async () => {
-    const fileContent = helpers.loadYnabFixture('register-basic.csv');
-    const parsed = await helpers.parseYnab({ payload: { fileContent }, raw: true });
-    // Empty currency on purpose: skipping is the escape hatch for an account
-    // whose currency the parser could not detect, so the payload must be accepted.
-    const accountMapping = Object.fromEntries(
-      parsed.result.accounts.map((a) => [a.originalName, { currencyCode: '', skip: true }]),
-    );
-
-    const { jobId } = await helpers.executeYnab({ payload: { fileContent, accountMapping }, raw: true });
-    const progress = await waitForYnabImportCompletion({ jobId });
-    expectYnabImportCompleted(progress);
-    const summary = progress.summary;
-
-    expect(summary.accountsSkipped).toBe(3);
-    expect(summary.accountsCreated).toBe(0);
-    expect(summary.categoriesCreated).toBe(0);
-    expect(summary.payeesCreated).toBe(0);
-    expect(summary.tagsCreated).toBe(0);
-    expect(summary.transactionsImported).toBe(0);
-    expect(summary.transfersImported).toBe(0);
-    expect(summary.errors).toHaveLength(0);
-    // Nothing will be written, so the progress bar must not advertise a total.
-    expect(progress.totalCount).toBe(0);
-
-    expect(await helpers.getAccounts()).toHaveLength(0);
-    expect(await helpers.getTransactions({ raw: true })).toHaveLength(0);
-  });
-
-  it('rejects an account that is kept but carries an invalid currencyCode', async () => {
-    const fileContent = helpers.loadYnabFixture('register-basic.csv');
-    const parsed = await helpers.parseYnab({ payload: { fileContent }, raw: true });
-    // Only skipping waives the ISO check, so an empty picker on a kept account
-    // must be refused with a message naming the field the wizard has to fix.
-    const accountMapping = Object.fromEntries(
-      parsed.result.accounts.map((a, index) => [
-        a.originalName,
-        index === 0 ? { currencyCode: '' } : { currencyCode: a.detectedCurrency! },
-      ]),
-    );
-
-    const response: unknown = await helpers.executeYnab({ payload: { fileContent, accountMapping } });
-    const rejection = response as helpers.CustomResponse<{ message: string }>;
-
-    expect(rejection.statusCode).toBe(ERROR_CODES.ValidationError);
-    expect(rejection.body.response.message).toContain('currencyCode');
-  });
   it('opens a 3-decimal account at its exact starting balance, with rows at the same precision', async () => {
     const fileContent = [
       '"Account","Flag","Date","Payee","Category Group/Category","Category Group","Category","Memo","Outflow","Inflow","Cleared"',

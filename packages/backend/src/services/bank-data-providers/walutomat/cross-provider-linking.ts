@@ -108,15 +108,15 @@ function hasRivalLeg({
  * Only links when the pair is unambiguous from both sides, and a transaction already linked
  * earlier in the same run is not offered again.
  *
- * With `counterpartIds`, only pairs whose bank leg is among those ids link; other bank rows still
- * count toward the ambiguity check. Returns both legs of every linked pair.
+ * Only pairs with a leg among `syncedIds` link, so a pair the user unlinked stays unlinked. Other
+ * rows still count toward the ambiguity check. Returns both legs of every linked pair.
  */
 async function linkCrossProviderTransfersLocked({
   userId,
-  counterpartIds,
+  syncedIds,
 }: {
   userId: number;
-  counterpartIds?: string[];
+  syncedIds: string[];
 }): Promise<Set<RecordId>> {
   await lockTransferLinking({ userId });
 
@@ -222,7 +222,7 @@ async function linkCrossProviderTransfersLocked({
     if (candidates.length !== 1) continue;
 
     const match = candidates[0]!;
-    if (counterpartIds && !counterpartIds.includes(match.id)) continue;
+    if (!syncedIds.includes(tx.id) && !syncedIds.includes(match.id)) continue;
 
     if (hasRivalLeg({ walutomatTxs, tx, counterpart: match, consumed, ibanToAccountIds })) continue;
 

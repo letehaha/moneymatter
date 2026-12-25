@@ -36,6 +36,8 @@ import {
   PIVOT_MEASURES,
   PIVOT_ROW_DIMENSIONS,
   RecordId,
+  REVIEW_MAX_REQUIRED_TAGS,
+  type ReviewSettings,
   SAVED_PIVOT_VIEW_NAME_MAX_LENGTH,
   SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH,
   SETUP_GOALS,
@@ -310,6 +312,7 @@ const ZodSidebarNavSchema = z.object({
   investments: optionalFlag,
   venture: optionalFlag,
   transactionsList: optionalFlag,
+  review: optionalFlag,
   transactionGroups: optionalFlag,
   optimizations: optionalFlag,
   automations: optionalFlag,
@@ -522,6 +525,18 @@ const ZodUnrealizedLossAlertsSchema = z.object({
     .optional(),
 });
 
+// No `.default()`: the PATCH deep merge would write defaults over stored values.
+const ZodReviewSettingsSchema = z.object({
+  newPayees: z.boolean().optional(),
+  uncategorized: z.boolean().optional(),
+  assetPayments: z.boolean().optional(),
+  transfers: z.boolean().optional(),
+  checkBankSync: z.boolean().optional(),
+  checkImports: z.boolean().optional(),
+  checkMcp: z.boolean().optional(),
+  requiredTagIds: z.array(z.uuid()).max(REVIEW_MAX_REQUIRED_TAGS).optional(),
+});
+
 export const ZodSettingsSchema = z.object({
   locale: z.enum(SUPPORTED_LOCALES).default(SUPPORTED_LOCALES.ENGLISH),
   ai: ZodAiSettingsSchema.optional(),
@@ -594,6 +609,7 @@ export const ZodSettingsSchema = z.object({
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  review: ZodReviewSettingsSchema.optional(),
   // The user's IANA zone: decides which day transactions, reminders and analytics fall on.
   // While unset, a request's valid `X-Timezone` header is used and stored (shipped iOS builds send it).
   timezone: ZodTimezoneSchema.optional(),
@@ -697,6 +713,7 @@ export const ZodSettingsPatchSchema = z.object({
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  review: ZodReviewSettingsSchema.optional(),
   timezone: ZodTimezoneSchema.optional(),
 });
 
@@ -727,6 +744,9 @@ export type SettingsPatchSchemaIsInSync = Expect<Equals<SettingsPatchSchema, Dee
 export type UnrealizedLossAlertsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodUnrealizedLossAlertsSchema>, UnrealizedLossAlertsSettings>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type ReviewSettingsSchemaIsInSync = Expect<Equals<z.infer<typeof ZodReviewSettingsSchema>, ReviewSettings>>;
 
 /** @public exported only so the assertion isn't flagged as unused. */
 export type NotificationPreferencesSchemaIsInSync = Expect<

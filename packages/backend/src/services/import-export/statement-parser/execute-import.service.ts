@@ -29,6 +29,7 @@ import {
 } from '@services/import-export/core/assert-import-target-sync-settled';
 import { type OpenImportBatch, withImportBatchRecord } from '@services/import-export/core/import-batch-record';
 import { anchorImportDate } from '@services/import-export/core/parse/anchor-import-date';
+import { enqueueTransactionsForReview } from '@services/review/enqueue-transactions';
 import { createTransaction } from '@services/transactions';
 import { accountHasPlannedRows } from '@services/transactions/planned-matching';
 import { v4 as uuidv4 } from 'uuid';
@@ -244,6 +245,8 @@ async function executeImportImpl({
       transactionsCount: newTransactionIds.length,
     });
   }
+
+  await enqueueTransactionsForReview({ userId, transactionIds: newTransactionIds });
 
   return {
     imported: newTransactionIds.length,

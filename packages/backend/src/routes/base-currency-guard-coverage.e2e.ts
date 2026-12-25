@@ -52,6 +52,9 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   // Push test send: no monetary data.
   'POST /api/v1/push/test',
 
+  // Dismissing a review prompt deletes the prompt only.
+  'POST /api/v1/review/dismiss',
+
   // Billing and admin plan grants: Stripe sessions and plan flags, no monetary data.
   'PATCH /api/v1/admin/users/:id/plan',
   'POST /api/v1/billing/checkout',

@@ -17,6 +17,7 @@ import type {
   SavedTransactionView,
   CurrencyDisplayPreference,
   NotificationPreferences,
+  ReviewSettings,
   UnrealizedLossAlertsSettings,
 } from '@bt/shared/types';
 
@@ -143,6 +144,7 @@ export interface UserSettingsSchema {
   sidebarNavLayout?: SidebarNavLayoutItem[];
   /** Order of the optional account list sections. The default order when unset or empty. */
   sidebarSectionsOrder?: string[];
+  review?: ReviewSettings;
   payeeExtractionUsesDescription?: boolean;
   /** Transactions sharing a raw merchant name before a Payee is auto-created. Defaults to 2. */
   payeePromotionThreshold?: 1 | 2 | 3;
