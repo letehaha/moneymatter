@@ -112,7 +112,7 @@
                   <XIcon class="size-4" />
                 </span>
                 <ChevronDownIcon
-                  class="text-popover-foreground size-5 shrink-0 transition-transform duration-150 ease-out"
+                  class="text-muted-foreground size-4 shrink-0 transition-transform duration-150 ease-out"
                   :class="{ 'rotate-180': isOpen }"
                 />
               </button>
@@ -202,7 +202,7 @@
               <XIcon class="size-4" />
             </button>
             <ChevronDownIcon
-              class="text-popover-foreground size-5 shrink-0 transition-transform duration-150 ease-out"
+              class="text-muted-foreground size-4 shrink-0 transition-transform duration-150 ease-out"
               :class="{ 'rotate-180': isOpen }"
             />
           </button>

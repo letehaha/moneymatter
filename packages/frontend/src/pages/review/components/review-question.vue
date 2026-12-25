@@ -30,7 +30,7 @@ const answers = computed(() =>
     <div
       class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 border-t py-3 group-first/question:border-t-0"
     >
-      <div class="flex min-h-10 min-w-0 flex-1 basis-56 items-center font-medium">
+      <div class="flex min-h-10 min-w-0 flex-1 items-center font-medium">
         <span class="text-pretty wrap-break-word">
           {{ question }}
           <HintIcon
@@ -49,7 +49,14 @@ const answers = computed(() =>
           </HintIcon>
         </span>
       </div>
-      <div class="order-last basis-full @xl/review-panel:order-none @xl/review-panel:w-60 @xl/review-panel:basis-auto">
+      <div
+        :class="[
+          'order-last basis-full',
+          hints
+            ? '@md/review-panel:order-0 @md/review-panel:basis-auto'
+            : '@xl/review-panel:order-0 @xl/review-panel:w-60 @xl/review-panel:basis-auto',
+        ]"
+      >
         <slot />
       </div>
       <div v-if="$slots.record" class="flex min-w-0 basis-full"><slot name="record" /></div>

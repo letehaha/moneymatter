@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@/components/lib/ui/button';
+import { SLIDING_PILL_SURFACE } from '@/composable/use-sliding-indicator';
 import { cn } from '@/lib/utils';
 import type { ReviewVerdict } from '@bt/shared/types';
 
@@ -17,7 +18,7 @@ const OPTIONS = [
   <div
     role="group"
     :aria-label="label"
-    class="border-input bg-input-background relative flex h-10 items-center gap-0.5 rounded-md border px-0.75"
+    class="border-border/50 bg-muted dark:border-input dark:bg-background flex h-8 w-fit items-center gap-0.5 rounded-md border p-0.5"
   >
     <Button
       v-for="option in OPTIONS"
@@ -29,14 +30,14 @@ const OPTIONS = [
       :aria-pressed="verdict === option.value"
       :class="
         cn(
-          'flex-1 rounded-sm',
-          verdict === option.value && 'bg-primary/15 text-primary-text hover:bg-primary/15 hover:text-primary-text',
+          'h-full rounded-sm border border-transparent',
+          verdict && 'text-muted-foreground',
+          verdict === option.value && [SLIDING_PILL_SURFACE, 'text-foreground'],
         )
       "
       @click="verdict = verdict === option.value ? undefined : option.value"
     >
       {{ $t(option.labelKey) }}
     </Button>
-    <span v-if="!verdict" class="bg-input absolute inset-y-2 left-1/2 w-px" aria-hidden="true" />
   </div>
 </template>

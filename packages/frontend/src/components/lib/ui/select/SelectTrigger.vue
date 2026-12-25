@@ -24,7 +24,7 @@ const isOpen = inject<ComputedRef<boolean>>(PROVIDER_NAME);
     v-bind="forwardedProps"
     :class="
       cn(
-        'border-input bg-input-background placeholder:text-muted-foreground focus:ring-ring/25 flex w-full items-center justify-between rounded-md border px-3 py-2 text-start text-sm focus:ring-[3px] focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
+        'border-input bg-input-background data-placeholder:text-muted-foreground focus:ring-ring/25 flex w-full items-center justify-between rounded-md border px-3 py-2 text-start text-sm focus:ring-[3px] focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
         controlHeight[size],
         props.class,
       )
@@ -32,7 +32,7 @@ const isOpen = inject<ComputedRef<boolean>>(PROVIDER_NAME);
   >
     <slot />
     <SelectIcon as-child>
-      <ChevronDown :class="['size-4 shrink-0 opacity-50', isOpen && 'rotate-180']" />
+      <ChevronDown :class="['text-muted-foreground size-4 shrink-0', isOpen && 'rotate-180']" />
     </SelectIcon>
   </SelectTrigger>
 </template>

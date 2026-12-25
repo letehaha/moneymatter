@@ -166,9 +166,7 @@ const sectionItems = computed<RailSectionItem[]>(() => {
                         :class="
                           cn(
                             'w-full justify-start gap-2 border px-3',
-                            child.isActive
-                              ? [SLIDING_PILL_SURFACE, 'text-foreground hover:bg-card dark:hover:bg-secondary']
-                              : 'border-transparent',
+                            child.isActive ? [SLIDING_PILL_SURFACE, 'text-foreground'] : 'border-transparent',
                           )
                         "
                       >

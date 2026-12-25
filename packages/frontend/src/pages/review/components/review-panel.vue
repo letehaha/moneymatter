@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/lib/ui/button';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 defineProps<{
   /** The panel sits in a drawer or a dialog. */
@@ -11,8 +12,6 @@ defineProps<{
 }>();
 
 defineEmits<{ skip: []; save: [] }>();
-
-const ACTION_CLASS = 'flex-1 @xl/review-panel:min-w-24 @xl/review-panel:flex-none';
 </script>
 
 <template>
@@ -26,11 +25,18 @@ const ACTION_CLASS = 'flex-1 @xl/review-panel:min-w-24 @xl/review-panel:flex-non
       <form class="px-4 pt-1 pb-5 @xl/review-panel:px-6 @xl/review-panel:pb-6" @submit.prevent="$emit('save')">
         <div v-if="hasQuestions"><slot /></div>
         <p v-else class="text-muted-foreground py-4 text-sm">{{ $t('review.nothingToAnswer') }}</p>
-        <div class="mt-3 flex justify-end gap-3">
-          <Button type="button" variant="secondary" :class="ACTION_CLASS" :disabled="isBusy" @click="$emit('skip')">
+        <div
+          :class="
+            cn(
+              '-mx-4 mt-1 flex justify-end gap-3 border-t px-4 pt-4 *:min-w-25 @xl/review-panel:-mx-6 @xl/review-panel:px-6',
+              isOverlay && '*:flex-1 @xl/review-panel:*:flex-none',
+            )
+          "
+        >
+          <Button type="button" variant="secondary" :disabled="isBusy" @click="$emit('skip')">
             {{ hasQuestions ? $t('review.skip') : $t('common.actions.done') }}
           </Button>
-          <Button v-if="hasQuestions" type="submit" :class="ACTION_CLASS" :disabled="!canSave || isBusy">
+          <Button v-if="hasQuestions" type="submit" :disabled="!canSave || isBusy">
             {{ $t('common.actions.save') }}
           </Button>
         </div>
