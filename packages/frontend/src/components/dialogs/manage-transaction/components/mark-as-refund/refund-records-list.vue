@@ -12,7 +12,7 @@ import TransactionRecrod from '@/components/transactions-list/transaction-record
 import { useVirtualizedInfiniteScroll } from '@/composable/virtualized-infinite-scroll';
 import { cn } from '@/lib/utils';
 import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
-import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { refDebounced, useResizeObserver } from '@vueuse/core';
 import { endOfDay, isDate, startOfDay } from 'date-fns';
 import { isEqual, isNil, omitBy } from 'lodash-es';
@@ -126,7 +126,7 @@ const recommendationsQueryParams = computed(() => ({
 }));
 
 // Both queries cache forever, so everything that changes the server filter is part of the key.
-const { data: recommendations } = useQuery({
+const { data: recommendations, isPlaceholderData: isRecommendationsStale } = useQuery({
   queryKey: [
     ...VUE_QUERY_CACHE_KEYS.recordsPageTransactionList,
     'recommendations',
@@ -139,6 +139,7 @@ const { data: recommendations } = useQuery({
   ],
   queryFn: () => loadRefundRecommendations(recommendationsQueryParams.value),
   enabled: canFetchRecommendations,
+  placeholderData: keepPreviousData,
   staleTime: Infinity,
 });
 
@@ -180,12 +181,22 @@ const fetchTransactions = ({
   );
 };
 
+// The first tick sets the role and refetches; keeping the rows stops the list from flashing
+// skeletons, but a new search or filter must not show the old results. Query reuses a shown
+// placeholder while this function is the same reference, so each filter set needs its own.
+const placeholderData = computed(() => {
+  const applied = [appliedFilters.value, noteSearch.value];
+  return <T,>(previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
+    isEqual(previousQuery?.queryKey.slice(-2), applied) ? previous : undefined;
+});
+
 const {
   data: transactionsPages,
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
   isFetched,
+  isPlaceholderData: isListStale,
 } = useInfiniteQuery({
   queryKey: [
     ...VUE_QUERY_CACHE_KEYS.recordsPageTransactionList,
@@ -204,7 +215,14 @@ const {
     // returns the number of pages fetched so far as the next page param
     return pages.length;
   },
+  placeholderData,
   staleTime: Infinity,
+});
+
+// `isFetched` and `hasNextPage` are both false while placeholder rows are shown.
+const isEndOfList = computed(() => {
+  const lastPage = transactionsPages.value?.pages.at(-1);
+  return lastPage ? lastPage.length < limit : isFetched.value;
 });
 
 const showRecommendations = computed(
@@ -228,11 +246,16 @@ const filteredTransactions = computed(() => {
   return [...saved, ...fetched];
 });
 
+// Under a filter the recommendations query is disabled, so its placeholder would never be replaced.
+const isStale = computed(() => isListStale.value || (showRecommendations.value && isRecommendationsStale.value));
+
 const handlerRecordClick = (transaction: TransactionModel) => {
+  // The refetched list may drop a stale row, and a ticked row that is gone can't be unticked.
+  if (isStale.value && !selectedTxsIds.value.has(transaction.id)) return;
   if (isRowSelectable(transaction)) props.onSelect(transaction);
 };
 
-const hasAnyTransactions = computed(() => recommendedRows.value.length > 0 || filteredTransactions.value.length > 0);
+const hasAnyTransactions = computed(() => showRecommendations.value || filteredTransactions.value.length > 0);
 
 // 32px compact record (24px category circle + py-1) + the 1px selection border it is wrapped in
 const TRANSACTION_ROW_HEIGHT = 34;
@@ -351,7 +374,12 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
     </div>
 
     <ScrollArea ref="scrollAreaRef" class="min-h-0 flex-1" viewport-class="h-full">
-      <div ref="scrollContentRef">
+      <!-- The delay keeps a normal refetch from flickering; only a slow or offline one dims the rows. -->
+      <div
+        ref="scrollContentRef"
+        :aria-busy="isStale"
+        :class="cn('transition-opacity', isStale && 'opacity-60 delay-500')"
+      >
         <!-- Recommendations section -->
         <template v-if="showRecommendations">
           <div class="mb-3">
@@ -395,7 +423,7 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
 
         <!-- All transactions section -->
         <div
-          v-if="isFetched && transactionsPages"
+          v-if="transactionsPages"
           ref="listContainerRef"
           :style="{ height: `${totalSize}px`, position: 'relative' }"
         >
@@ -440,12 +468,12 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
           <TransactionRecordSkeleton v-for="i in 6" :key="i" compact />
         </div>
 
-        <template v-if="isFetched && !hasNextPage && hasAnyTransactions">
+        <template v-if="isEndOfList && hasAnyTransactions">
           <p class="mt-4 text-center text-sm">
             {{ $t('dialogs.manageTransaction.refundRecordsList.noMoreTransactions') }}
           </p>
         </template>
-        <template v-else-if="isFetched && !hasNextPage">
+        <template v-else-if="isEndOfList">
           <div
             class="text-muted-foreground flex min-h-[min(20rem,50dvh)] flex-col items-center justify-center gap-4 px-6 text-center text-sm"
           >
