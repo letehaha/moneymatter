@@ -8,20 +8,20 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Screenshot from '~/components/screenshot.astro';
 
-The **Security** settings page covers everything about your login and your account as a whole: how you sign in, where you're signed in, your password, full backups, and deleting your data.
+The **Security** settings page covers everything about your login and your account as a whole: how you sign in, where you're signed in, your password, and deleting your data. Full backups have their own **Backup** page, described [below](#backup-and-restore).
 
 ## Open Security settings
 
 <Steps>
 
 1. Click the gear button (**Settings**) at the top right of the app.
-2. Under **Personal**, choose **Security**.
+2. Under **Account**, choose **Security**.
 
 </Steps>
 
 You can also open the user menu in the sidebar, the one showing your email, and choose **Account details**.
 
-The page has five tabs: **Login methods**, **Active sessions**, **Password**, **Backup & restore** and **Danger zone**. On a paid plan, and on a self-hosted server, there is also a **2FA** tab.
+The page has four tabs: **Login methods**, **Active sessions**, **Password** and **Danger zone**. On a paid plan, and on a self-hosted server, there is also a **2FA** tab.
 
 ## Login methods
 
@@ -30,31 +30,32 @@ You can sign in to MoneyMatter with any of these, and you can have several at on
 - email and password
 - **Google**
 - **GitHub**
+- **Apple**
 - a passkey saved on your device
 
 The **Login methods** tab shows each one and whether it's set up.
 
 <Screenshot
   src="/screenshots/settings/login-methods.png"
-  alt="The Login Methods tab showing Google and GitHub with Connect buttons, a password that is set, and one registered passkey."
-  hint="Open /settings/security/login-methods on an account with Google connected, GitHub not connected, a password set and one passkey added. Crop to the tab content, from the Google card down to the Passkeys card."
+  alt="The Login methods tab showing Google, GitHub and Apple with Connect buttons, a password that is set, and one registered passkey."
+  hint="Open /settings/security/login-methods on an account with no provider connected, a password set and one passkey added. Hide the dev server's OpenID Connect provider (set oidc to null in the /auth/features response). Crop to the page column: title, tabs and the login methods list."
 />
 
-### Connect Google or GitHub
+### Connect Google, GitHub or Apple
 
-On the provider's card, click **Connect**. You're sent to Google or GitHub to approve, then back to MoneyMatter. The card then shows "Connected as" with that account's email.
+On the provider's row, click **Connect**. You're sent to Google, GitHub or Apple to approve, then back to MoneyMatter. The row then shows that the account is connected, for example "Connected as Google Account".
 
-The Google or GitHub account must use the same email address as your MoneyMatter account. If the emails differ, connecting fails and you'll see an error.
+The Google, GitHub or Apple account can use a different email address from your MoneyMatter account.
 
 To remove it, click **Disconnect**.
 
-If you sign in with Google or GitHub using the same email as your existing MoneyMatter account, it's linked to that account automatically.
+If you sign in with Google, GitHub or Apple using the same email as your existing MoneyMatter account, it's linked to that account automatically.
 
 ### Add a passkey
 
 <Steps>
 
-1. In the **Passkeys** card, click **Add passkey**.
+1. In the **Passkeys** row, click **Add passkey**.
 2. Follow your browser's or device's prompt to create the passkey.
 
 </Steps>
@@ -64,7 +65,7 @@ The new passkey appears in the list with the date you added it. Use the pencil i
 If adding fails, check that your device and browser support passkeys.
 
 <Aside type="note" title="You can't remove your last login method">
-**Disconnect** and the passkey trash icon are turned off when that method is your only way in. Google, GitHub, your password and each passkey each count as a separate method. To switch methods, add the new one first, then remove the old one.
+**Disconnect** and the passkey trash icon are turned off when that method is your only way in. Google, GitHub, Apple, your password and each passkey each count as a separate method. To switch methods, add the new one first, then remove the old one.
 </Aside>
 
 ## Active sessions
@@ -78,8 +79,8 @@ If you don't recognize a device, sign it out and [change your password](#change-
 
 <Screenshot
   src="/screenshots/settings/active-sessions.png"
-  alt="The Active Sessions tab with the current session marked Current, another device below it, and the Sign out of all other sessions button."
-  hint="Open /settings/security/sessions while signed in on at least two devices or browsers, so another session is listed and the Sign out of all other sessions button shows. Blur the IP addresses. Crop to the tab content."
+  alt="The Active sessions tab with the current session marked Current, another device below it, and the Sign out of all other sessions button."
+  hint="Open /settings/security/sessions while signed in on at least two devices or browsers, so another session is listed and the Sign out of all other sessions button shows. Replace the IP addresses with example ones. Crop to the page column: title, tabs and the sessions list."
 />
 
 ## Change or set your password
@@ -97,17 +98,17 @@ If you don't recognize a device, sign it out and [change your password](#change-
 
 Passwords need at least 8 characters. A strength meter shows how strong your new password is, from "Very weak" to "Very strong". Longer passwords with upper and lower case letters, numbers and symbols score higher.
 
-If you're changing your password because you think someone else has access, also use **Sign out of all other sessions** on the [Active Sessions](#active-sessions) tab.
+If you're changing your password because you think someone else has access, also use **Sign out of all other sessions** on the [Active sessions](#active-sessions) tab.
 
 <Screenshot
   src="/screenshots/settings/change-password.png"
-  alt="The Password tab with the current, new and confirm password fields filled in, the strength meter, and the password requirements box."
-  hint="Open /settings/security/password on an account that has a password. Type something into all three fields so the strength meter shows (fields stay masked). Crop to the tab content, including the Password requirements box."
+  alt="The Password tab with the current, new and confirm password fields filled in, the strength meter, and the password requirements."
+  hint="Open /settings/security/password on an account that has a password. Type something into all three fields so the strength meter shows (fields stay masked). Crop to the page column: title, tabs and the form, including the Password requirements."
 />
 
-### Add a password to a Google or GitHub account
+### Add a password to a Google, GitHub or Apple account
 
-If you signed up with Google or GitHub, you don't have a password yet. You can add one:
+If you signed up with Google, GitHub or Apple, you don't have a password yet. You can add one:
 
 <Steps>
 
@@ -117,11 +118,11 @@ If you signed up with Google or GitHub, you don't have a password yet. You can a
 
 </Steps>
 
-You don't need a current password for this. Afterwards, you can sign in with your email and password as well as with Google or GitHub.
+You don't need a current password for this. Afterwards, you can sign in with your email and password as well as with Google, GitHub or Apple.
 
 ### Forgot your password
 
-Click **Forgot password?** on the sign-in page to get a reset link by email, valid for 1 hour. This also works for accounts that only use Google, GitHub or a passkey, and sets a password for them.
+Click **Forgot password?** on the sign-in page to get a reset link by email, valid for 1 hour. This also works for accounts that only use Google, GitHub, Apple or a passkey, and sets a password for them.
 
 Resetting your password signs you out on all devices and disconnects connected apps, such as MCP and AI assistants. Reconnect them afterwards.
 
@@ -134,6 +135,12 @@ It is available on a paid plan, not during the trial, and your account needs a p
 <Aside type="caution" title="Not supported in the iPhone app yet">
   While two-factor authentication is on, signing in with email and password does not work in the iPhone app.
 </Aside>
+
+<Screenshot
+  src="/screenshots/settings/two-factor.png"
+  alt="The 2FA tab with two-factor authentication on, showing the Authenticator app row with Turn off, the Backup codes row with Regenerate, and the Trusted devices row with Forget all."
+  hint="Open /settings/security/two-factor on an account with a paid plan, a password, two-factor authentication turned on and one trusted device. Crop to the page column: title, tabs and the three rows."
+/>
 
 ### Turn it on
 
@@ -170,19 +177,21 @@ Click **Turn off** on the **2FA** tab and enter your password.
 
 A backup is a complete copy of your MoneyMatter data in a single zip file. You can restore it later to put your account back exactly as it was.
 
+To open the page, go to **Settings** and, under **Data**, choose **Backup**.
+
 Backups are included in the Essential and Plus plans. During the free trial you can download backups but not restore them. See [Plans and billing](/settings/plans-and-billing/).
 
 <Screenshot
   src="/screenshots/settings/backup-and-restore.png"
-  alt="The Backup & restore tab with the Download backup and Restore from backup rows, the Has limitations popover open, and the note about attachments."
-  hint="Open /settings/security/backup on an account with a paid plan. Click Has limitations so the 'What a backup leaves out' popover is open. Show both rows (Download backup and Restore from backup) and the attachments note underneath. Crop to the tab content plus the popover."
+  alt="The Backup page with the Download backup and Restore from backup rows, the list of automatic backups, and the note about attachments."
+  hint="Open /settings/backup on an account with a paid plan and a few automatic backups. Crop to the page column: title, the Download backup and Restore from backup rows, the Automatic backups list and the attachments note underneath."
 />
 
 ### Download a backup
 
 <Steps>
 
-1. Open the **Backup & restore** tab.
+1. Open the **Backup** settings page.
 2. Next to **Download backup**, click **Download**.
 
 </Steps>
@@ -191,7 +200,7 @@ Your browser saves a file named like `backup-yourname-2026-03-15.zip`. Keep it s
 
 ### Automatic backups
 
-MoneyMatter also saves a backup for you every night after a day you used the app. The latest 7 are kept and listed under **Automatic backups** on the **Backup & restore** tab. When you haven't used the app for a couple of days, no new backups are made, so a break doesn't push your older backups out of the list.
+MoneyMatter also saves a backup for you every night after a day you used the app. The latest 7 are kept and listed under **Automatic backups** on the **Backup** page. When you haven't used the app for a couple of days, no new backups are made, so a break doesn't push your older backups out of the list.
 
 Open the menu on a backup's row to:
 
@@ -226,7 +235,7 @@ Before you start, check that:
 
 <Steps>
 
-1. Open the **Backup & restore** tab.
+1. Open the **Backup** settings page.
 2. Next to **Restore from backup**, click **Select backup file** and choose your backup zip.
 3. Read the **Restore from backup?** dialog and click **Restore**.
 4. Wait while **Restoring your data** runs. Keep the window open.
@@ -244,7 +253,7 @@ After restoring, reconnect your banks and enter your AI keys again if you use th
 
 <Steps>
 
-1. Open the **Backup & restore** tab.
+1. Open the **Backup** settings page.
 2. Under **Automatic backups**, open the menu on the backup you want and click **Restore**.
 3. Read **What restoring changes**. It compares the backup with your current transactions, accounts, payees and tags, and shows how many were added, deleted or changed since the backup was made.
 4. Click **Restore** and wait while **Restoring your data** runs. Keep the window open.
@@ -259,7 +268,7 @@ After restoring, reconnect your banks and enter your AI keys again if you use th
 
 ### Backup or export?
 
-The **Import/Export** settings page also lets you export your data. The two do different jobs:
+The **Import & export** settings page also lets you export your data. The two do different jobs:
 
 - A **backup** is a full copy you can restore into MoneyMatter.
 - An **export** is for spreadsheets, taxes, or moving to another app. It still works when your account is [read-only](/settings/plans-and-billing/#read-only-mode), when backups don't. See [export your data](/settings/export-data/).
@@ -270,8 +279,8 @@ The **Danger zone** tab has two ways to clear out your account. Both are permane
 
 <Screenshot
   src="/screenshots/settings/danger-zone.png"
-  alt="The Danger Zone tab with the Wipe all data section and the Delete your account section."
-  hint="Open /settings/security/danger. Show both sections, Wipe all data with its Wipe data button and Delete your account with its Delete my account button. Do not open either dialog. Crop to the tab content."
+  alt="The Danger zone tab with the Wipe all data section and the Delete your account section."
+  hint="Open /settings/security/danger. Show both sections, Wipe all data with its Wipe data button and Delete your account with its Delete my account button. Do not open either dialog. Crop to the page column: title, tabs and both sections."
 />
 
 ### Wipe all data
@@ -333,7 +342,7 @@ Once your account is deleted, you're signed out and taken to the sign-in page. A
 ## Good to know
 
 - **Download a backup before wiping or deleting.** Neither can be undone.
-- **In read-only mode** you can still delete your account and download the automatic backups already stored, but you can't wipe your data, make a new backup or restore one. Use **Import/Export** to take a current copy of your data. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
+- **In read-only mode** you can still delete your account and download the automatic backups already stored, but you can't wipe your data, make a new backup or restore one. Use **Import & export** to take a current copy of your data. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
 - **You can't delete your account while a base currency change or a restore is running.** Wait until it finishes.
 - **Backups are limited to 5 downloads and 5 restores every 15 minutes.** Downloading an automatic backup doesn't count towards the download limit.
 

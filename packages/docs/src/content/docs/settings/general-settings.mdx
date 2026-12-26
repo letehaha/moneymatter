@@ -1,6 +1,6 @@
 ---
 title: General settings
-description: Every option on the General, Appearance and Language settings pages, what it changes elsewhere in the app, and a map of the other settings areas.
+description: Every option on the Appearance, Language & region, Transactions & budgets and Bank sync settings pages, what it changes elsewhere in the app, and a map of the other settings areas.
 sidebar:
   order: 20
 ---
@@ -9,18 +9,18 @@ import { Aside, Badge, Steps } from '@astrojs/starlight/components';
 import LoopingVideo from '~/components/looping-video.astro';
 import Screenshot from '~/components/screenshot.astro';
 
-This page walks through the options on the **General**, **Appearance** and **Language** settings pages and explains what each one changes in the rest of the app. At the end there's a short map of the other settings areas.
+This page walks through the options on the **Appearance**, **Language & region**, **Transactions & budgets** and **Bank sync** settings pages and explains what each one changes in the rest of the app. At the end there's a short map of the other settings areas.
 
 ## Open Settings
 
 <Steps>
 
 1. Click the gear button (**Settings**) at the top right of the app.
-2. Pick a page from the settings menu. **Appearance**, **Language** and **General** are under **Personal**.
+2. Pick a page from the settings menu. **Appearance**, **Language & region** and **Transactions & budgets** are under **Preferences**. **Bank sync** is under **Connections**.
 
 </Steps>
 
-On a narrow screen, Settings first shows the list of pages. Use **Back to settings** to return to it.
+On a narrow screen, Settings first shows the list of pages. Use the back arrow next to the page title to return to it.
 
 There's no Save button on these pages. Every change is saved as soon as you make it, except in [**Customize sidebar**](#sidebar), which has its own **Save**.
 
@@ -32,8 +32,8 @@ Almost everything here is saved to your account, so it's the same on every devic
 
 <Screenshot
   src="/screenshots/settings/appearance-settings.png"
-  alt="The Appearance settings page with the Color mode buttons, the Color theme picker, the Sidebar settings and the short currency symbols switch."
-  hint="Open /settings/appearance at desktop width. Leave Hide zero balances and Use short currency symbols off. Crop from the Color mode row down to Use short currency symbols."
+  alt="The Appearance settings page with the Color mode buttons, the Color theme picker, and the Sidebar, Currency symbols, Transactions and Quick start guide settings."
+  hint="Open /settings/appearance at desktop width. Leave Hide zero balances and Use short currency symbols off. Crop to the whole page content, from the Appearance title down to Quick start guide."
 />
 
 ### Color mode
@@ -88,7 +88,7 @@ Shows the Quick Start checklist: a panel on the right edge of the app on desktop
 
 ## Language
 
-Pick the language for the app. It switches right away.
+Pick the language for the app on the **Language & region** page. It switches right away.
 
 - **English** and **Українська** are maintained by the MoneyMatter team.
 - **Español**, **Bahasa**, **Русский**, **Slovenčina**, **Deutsch**, **Français**, **Português (Brasil)** and **Italiano** are under **Community translations**. Volunteers translate them on Crowdin, and anything not translated yet is shown in English.
@@ -99,18 +99,18 @@ Like the color mode, your language is remembered by the browser. On a new browse
 
 <Screenshot
   src="/screenshots/settings/language-settings.png"
-  alt="The Language settings page with the English and Ukrainian buttons, the Community translations group and the Contribute on Crowdin box."
-  hint="Open /settings/language with English selected. Show the language buttons, the Community translations group with its hint, and the Missing or wrong translations? box with the Contribute on Crowdin button. Crop to the Language card."
+  alt="The Language & region settings page with the English and Ukrainian buttons, the Community translations group, the Contribute on Crowdin box and the Timezone setting."
+  hint="Open /settings/language with English selected. Show the language buttons, the Community translations group with its hint, the Missing or wrong translations? box with the Contribute on Crowdin button, and the Region section. Crop to the whole page content, title included."
 />
 
-## General
+## Transactions & budgets
 
-The **General** page controls how your numbers are calculated and what forms show you.
+The **Transactions & budgets** page controls how your numbers are calculated and what forms show you.
 
 <Screenshot
   src="/screenshots/settings/general-settings.png"
-  alt="The General settings page with the balance, savings, tax categories, account picker, Quick Start and optional transaction field options."
-  hint="Open /settings/general at desktop width. Choose two categories in Count categories as savings, one in Tax categories, and set a Default account. Capture the whole General card, from Include credit limits in balance down to Optional transaction fields, in one image (zoom the browser to 80% if it doesn't fit)."
+  alt="The Transactions & budgets settings page with the pay cycle, credit limit, savings, tax and income category, transaction, review, optional field, account list and iPhone Add Expense options."
+  hint="Open /settings/transactions at desktop width. Choose a category in Count categories as savings, one in Tax categories, and set a Default account. Capture the whole page content, from the title down to iPhone Add Expense, in one image."
 />
 
 ### Pay cycle starts on
@@ -210,16 +210,16 @@ Choose which extra fields appear in the transaction form. A field that already h
 
 | Field | What it's for | Default |
 |---|---|---|
-| **External URL** | A link to an order page, booking confirmation or receipt. | Off |
-| **External reference** | An order number, invoice number or booking reference. | Off |
+| **External URL** | A link to an order page, booking confirmation or receipt. | On |
+| **External reference** | An order number, invoice number or booking reference. | On |
 | **Original amount** | The amount actually charged in another currency, when it differs from the account's currency. | On |
-| **Location** | Where the purchase happened. Fill it from your device's location or type the coordinates in. | Off |
+| **Location** | Where the purchase happened. Fill it from your device's location or type the coordinates in. | On |
 
 **Map picker** sits under **Location** and only works when **Location** is on. It lets you pick a place on a map and search for addresses. It's off by default for privacy: the map and address search come from OpenStreetMap, which receives your IP address when the map opens. If it's off, the transaction form asks you to allow the map the first time you click **Pick on map**.
 
 ### Bank sync options <Badge text="Plus" variant="tip" />
 
-On the **General** page, these three settings come right after **Include credit limits in balance**.
+These three settings are on the **Bank sync** page, under **Connections** in the settings menu.
 
 They only matter if you use [bank connections](/import/bank-connections/), which are part of the Plus plan. See [Plans and billing](/settings/plans-and-billing/).
 
@@ -243,30 +243,35 @@ The schedule covers automatic syncs only. You can still sync at any time. See [a
 
 ## Notifications
 
-Below the **General** card, the **Notifications** card chooses which alerts reach you and where: **In-app**, **Push (iOS app)** or **Email**. It has **Watchlist alerts**, **Unrealized loss alerts**, **Payment reminders** and **Invitations**. See [choose how you're notified](/settings/notifications/#choose-how-youre-notified).
+The **Notifications** page, under **Account**, chooses which alerts reach you and where: **In-app**, **Push (iOS app)**, **Browser** or **Email**. It has **Watchlist alerts**, **Unrealized loss alerts**, **Payment reminders**, **Invitations** and **App updates**. See [choose how you're notified](/settings/notifications/#choose-how-youre-notified).
 
 ## Other settings areas
 
 The settings menu has more pages. Here's what each one is for.
 
-**Personal**
+**Account**
 
-- **Security**: sign-in methods, active sessions, password, backups, and deleting your data or account. See [Security and account](/settings/security-and-account/).
+- **Security**: sign-in methods, two-factor authentication, active sessions, password, and deleting your data or account. See [Security and account](/settings/security-and-account/).
 - **Plan & billing**: choose a plan and manage your billing. See [Plans and billing](/settings/plans-and-billing/).
 
-**Workspace**
+**Money setup**
 
-- **Currencies**: your base currency, the other currencies you use, and exchange rates. See [Base currency and currencies](/settings/base-currency-and-currencies/).
+- **Accounts groups**: organize accounts into groups. See [Account groups](/accounts/account-groups/).
 - **Categories**: organize transactions into categories and subcategories. See [Categories](/transactions/categories/).
 - **Tags**: manage the tags you add to transactions. See [Tags](/transactions/tags/).
 - **Payees**: the list of merchants you transact with. See [Payees](/transactions/payees/).
-- **Accounts groups**: organize accounts into groups. See [Account groups](/accounts/account-groups/).
-- **Import/Export**: bring in data from files and other apps, or download your data as a zip for spreadsheets, taxes or moving elsewhere. See [Import from CSV](/import/import-from-csv/), [Other import sources](/import/other-import-sources/) and [Export your data](/settings/export-data/).
-- **AI**: pick which AI model powers each feature, add your own models, and connect AI apps to your data.
-- **Shared with me**: data other people have shared with you.
-- **Household**: share your data with other people.
+- **Currencies**: your base currency, the other currencies you use, and exchange rates. See [Base currency and currencies](/settings/base-currency-and-currencies/).
+- **Custom investments**: the investments you price yourself. See [Custom investments](/investments/custom-investments/).
 
-See [Household and sharing](/settings/household-and-sharing/) for both.
+**Connections**
+
+- **AI**: pick which AI model powers each feature, add your own models, and connect AI apps to your data.
+- **Sharing**: share your data with other people, and see what others have shared with you. See [Household and sharing](/settings/household-and-sharing/).
+
+**Data**
+
+- **Import & export**: bring in data from files and other apps, or download your data as a zip for spreadsheets, taxes or moving elsewhere. See [Import from CSV](/import/import-from-csv/), [Other import sources](/import/other-import-sources/) and [Export your data](/settings/export-data/).
+- **Backup**: download, restore and schedule backups of all your data. See [Backup and restore](/settings/security-and-account/#backup-and-restore).
 
 ## Good to know
 

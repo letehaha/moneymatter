@@ -28,7 +28,7 @@ export const ENTITLEMENTS = {
       ...plus,
       seats: 2,
       // Mirrors ESSENTIAL_FEATURES in packages/shared/src/types/billing.ts.
-      features: ['backup_export', 'backup_restore', 'data_export', 'attachments', 'budget_plan', 'goals'],
+      features: ['backup_export', 'backup_restore', 'data_export', 'attachments', 'budget_plan', 'goals', 'two_factor'],
       featureTrials: {},
       budgetPlanTrialEndsAt: null,
       trialUsage: {},
@@ -142,6 +142,89 @@ export async function mockInvitationEmailConfigured({ page }) {
     for (const inv of body.response) inv.emailConfigured = true;
     await route.fulfill({ response: res, json: body });
   });
+}
+
+/**
+ * Fills both directions of sharing without a second user: a household and account member plus a pending invitation to
+ * each, and an account, a tracker, a household and a pending account invitation shared with the signed-in user.
+ */
+export async function mockSharing({ page, userId, accountId }) {
+  const other = { id: 999_001, username: 'maria-4dc89f1b', avatar: null };
+  const writeAll = { transactionsWriteScope: 'all' };
+  const invitation = (fields) => ({
+    status: 'pending',
+    policy: null,
+    createdAt: daysFromNow(0),
+    expiresAt: daysFromNow(7),
+    emailConfigured: true,
+    ...fields,
+  });
+  const sent = (fields) =>
+    invitation({ inviteeEmail: 'pending@example.com', permission: 'read', owner: null, invitee: null, ...fields });
+  const shared = (fields) => ({
+    policy: null,
+    acceptedAt: daysFromNow(-10),
+    owner: other,
+    accessSource: 'share',
+    ...fields,
+  });
+  const reply = (url, response) => page.route(url, (route) => route.fulfill({ json: { status: 'success', response } }));
+
+  await page.route(/\/api\/v1\/share\/resources\/(account|household)\/[^/]+\/members$/, async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    body.response.members.push({
+      user: other,
+      role: 'recipient',
+      permission: 'write',
+      policy: writeAll,
+      acceptedAt: daysFromNow(-10),
+      shareId: 'docs-member',
+    });
+    await route.fulfill({ response: res, json: body });
+  });
+  await reply(/\/api\/v1\/share\/invitations\/sent$/, [
+    sent({ id: 'docs-sent-household', token: 'docs-1', resourceType: 'household', resourceId: String(userId) }),
+    sent({ id: 'docs-sent-account', token: 'docs-2', resourceType: 'account', resourceId: accountId }),
+  ]);
+  await reply(/\/api\/v1\/share\/invitations\/received$/, [
+    invitation({
+      id: 'docs-received',
+      token: 'docs-3',
+      resourceType: 'account',
+      resourceId: 'docs-family-savings',
+      resourceName: 'Family Savings',
+      permission: 'write',
+      policy: writeAll,
+      owner: other,
+    }),
+  ]);
+  await reply(/\/api\/v1\/share\/shared-with-me$/, [
+    shared({
+      shareId: 'docs-household',
+      resourceType: 'household',
+      resourceId: String(other.id),
+      resourceName: `${other.username}'s household`,
+      permission: 'write',
+      policy: writeAll,
+      accessSource: 'household',
+    }),
+    shared({
+      shareId: 'docs-account',
+      resourceType: 'account',
+      resourceId: 'docs-joint-checking',
+      resourceName: 'Joint Checking',
+      permission: 'write',
+      policy: writeAll,
+    }),
+    shared({
+      shareId: 'docs-tracker',
+      resourceType: 'tracker',
+      resourceId: 'docs-lisbon-trip',
+      resourceName: 'Lisbon trip',
+      permission: 'read',
+    }),
+  ]);
 }
 
 /**
