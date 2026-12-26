@@ -46,7 +46,7 @@ The **Transactions reconciliation** page has three tabs: **Transactions**, **Stu
 <Screenshot
   src="/screenshots/transactions/reconciliation-merge-dialog.png"
   alt="The Merge transactions dialog with three copies of the same payment: the details they share listed at the top, the booked one marked Keep, and a pending copy and a second booked copy marked Remove."
-  hint="SimpleFIN demo has no real duplicates, so fake them in the browser: route GET /transactions (first page) and insert two copies of the newest SimpleFIN Checking expense right after it (new ids; one with isPending: true and a POS-style note). Open /transactions/optimizations/reconciliation, select the three rows, click Merge, pick the booked original to keep, move the mouse off the dialog. Crop to the dialog. Never submit."
+  hint="SimpleFIN demo has no duplicates, so fake them in the browser: route GET /transactions (first page only) and replace the first three rows with three copies of one expense on a SimpleFIN account (new ids; one with isPending: true and a POS-style note). Open /transactions/optimizations/reconciliation, select the three rows, click Merge, pick a booked one to keep, move the mouse off the dialog. Crop to the dialog. Never submit."
 />
 
 When you merge:
@@ -111,7 +111,7 @@ A payment usually gets stuck for one of two reasons:
 <Screenshot
   src="/screenshots/transactions/reconciliation-stuck-pending.png"
   alt="The Stuck pending tab after checking with the bank, listing pending transactions with their account, date, category, how many days they've been pending, amount, a status such as Possible duplicate or Not found at bank, and Merge or Keep as booked buttons."
-  hint="Mock GET /transactions/reconciliation/stuck-pending with three items built from real transactions: one with a candidate, one without, and one with canCheckWithBank false. Mock POST …/stuck-pending/check ({ bookedCount: 0, pendingCount: 2 }) and rename the SimpleFIN accounts in GET /accounts (Main Card, Travel Card). Click Check with bank, hide the toast, and crop to the tab bar and the card."
+  hint="Mock GET /transactions/reconciliation/stuck-pending with three pending items on SimpleFIN accounts: one with a candidate, one without, and one with canCheckWithBank false. Mock POST …/stuck-pending/check ({ bookedCount: 0, pendingCount: 3 }) so no sync runs. Click Check with bank, hide the toast, and crop to the tab bar and the card."
 />
 
 The **Status** and actions only appear after you check with your bank, so you don't act on transactions the bank has already settled. Hover a status to see what it means.
@@ -153,7 +153,7 @@ The **History** tab lists every merge and removal, newest first. Each entry show
 <Screenshot
   src="/screenshots/transactions/reconciliation-history.png"
   alt="The History tab with a Merged entry showing the kept transaction and the removed one, and a Removed entry below it, each with a Restore button."
-  hint="Copy two SimpleFIN Checking transactions in the local DB (tagged for cleanup). Through the API, remove one copy and merge the other into its original, then open ?tab=history. Crop to the tab bar and the two entries. Delete the copies afterwards."
+  hint="Mock GET /transactions/reconciliation/history with a merge event (survivor plus one removed transaction) and a remove event, then open /transactions/optimizations/reconciliation?tab=history. Crop to the tab bar and the two entries."
 />
 
 Restoring brings back every transaction removed in that entry. They count in your stats again. Keep in mind:

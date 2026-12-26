@@ -20,7 +20,7 @@ Bank connections are part of the Plus plan, and they're included in your free tr
 
 ## Supported banks and services
 
-MoneyMatter connects through the providers below. Some talk to one bank directly, others connect you to thousands of banks. Plaid is available only on configured self-hosted instances.
+MoneyMatter connects through the providers below. Some talk to one bank directly, others connect you to thousands of banks. Plaid is available only on configured self-hosted instances. Enable Banking is offered on self-hosted instances, and on the hosted app only if you already have an Enable Banking connection.
 
 On a self-hosted instance, an administrator can turn bank linking off with `DISABLE_BANK_LINKING=true` in the self-hosting `.env`. MoneyMatter then hides the options to connect a bank, and bank connections you already have keep syncing.
 
@@ -31,7 +31,7 @@ On a self-hosted instance, an administrator can turn bank linking off with `DISA
 | **Monobank** | Ukraine | **Free** | **Easy to setup** | A personal **API token**, which you create at api.monobank.ua. The token is read-only. |
 | **Enable Banking** (**Beta**) | EU and UK. 6,000+ banks through open banking. | **Free** | **Very difficult to setup** | Your own Enable Banking developer application: its **Application ID** and **Private key**. |
 | **Walutomat** | Poland. The currency exchange platform, with 23 currencies. | **Free** | **Medium setup** | An **API key** and **Private key (PEM)**. You create a key pair and upload the public key in Walutomat (Settings → API). |
-| **Akahu** | New Zealand. Most major banks (ASB, Westpac, BNZ, ANZ, Kiwibank and more) through open banking. | **Free** | **Easy to setup** | Your own Akahu personal app: its **App Token** and **User Token**. You create the app and grant it access in your Akahu dashboard (my.akahu.nz). |
+| **Akahu** | New Zealand. Most major banks (ASB, Westpac, BNZ, ANZ, Kiwibank and more) through open banking. | **Free** | **Easy to setup** | Your own Akahu personal app: its **App ID Token** and **User Access Token**. You create the app and grant it access in your Akahu dashboard (my.akahu.nz). |
 | **Plaid** | USA and Canada | Depends on Plaid | Administrator setup | A configured self-hosted instance and a Plaid Link session. See [Plaid for self-hosted MoneyMatter](#plaid-for-self-hosted-moneymatter). |
 
 "Paid" means the provider charges for its own service, separately from your MoneyMatter plan. Lunch Flow and SimpleFIN are independent services that connect to your bank for you.
@@ -56,8 +56,8 @@ You'll see "Transactions are syncing in the background". The accounts appear rig
 
 <Screenshot
   src="/screenshots/import/bank-add-integration.png"
-  alt="The Connect a bank dialog with region filters at the top and the list of providers: Lunch Flow, SimpleFIN, Monobank, Enable Banking, Walutomat and Akahu."
-  hint="On a Plus or trial account, open /accounts and click Connect bank. Keep the All filter selected so all six providers show with their region, price and setup labels. Crop to the dialog."
+  alt="The Connect a bank dialog with region filters at the top and the list of providers with their price and setup labels: Lunch Flow, SimpleFIN, Synci, Akahu, Monobank and Walutomat."
+  hint="On a Plus or trial account, open /accounts and click Connect bank. Keep the All filter selected so every provider shows with their region, price and setup labels. Crop to the dialog."
 />
 
 ### Choosing accounts
@@ -349,14 +349,14 @@ Open the connection's page from the gear button (**Manage connection**) on the *
 - for Enable Banking, how many days of **Consent** are left,
 - the **Connected accounts** list.
 
-The **Manage** menu at the top has **Edit connection** and **Disconnect integration**.
+The **Manage** menu at the top has **Edit connection**, **Update credentials** (not for Plaid) and **Disconnect integration**.
 
 **Auto-Sync** shows the times of your **Bank sync schedule** in your local time, such as "08:00 · 20:00", or **Off** if the provider can't sync on its own. See [automatic sync](#automatic-sync).
 
 <Screenshot
   src="/screenshots/import/bank-connection-details.png"
-  alt="A bank connection's page showing the summary figures with the Auto-Sync times of the bank sync schedule, the Connected Accounts list, and the Manage menu open with Edit connection and Disconnect integration."
-  hint="Open /accounts/integrations/:connectionId for an active connection with 2–3 accounts. Open the Manage menu so Edit connection and Disconnect integration show. Auto-Sync shows the bank sync schedule times in the browser's local time. Crop to the header, summary figures and the start of the Connected Accounts list."
+  alt="A bank connection's page showing the summary figures with the Auto-Sync times of the bank sync schedule, the Connected Accounts list, and the Manage menu open with Edit connection, Update credentials and Disconnect integration."
+  hint="Open /accounts/integrations/:connectionId for an active connection with 2–3 accounts. Open the Manage menu so Edit connection, Update credentials and Disconnect integration show. Auto-Sync shows the bank sync schedule times in the browser's local time. Crop to the header, summary figures and the start of the Connected Accounts list."
 />
 
 ### Add more accounts from the same bank
@@ -394,7 +394,7 @@ Your accounts are matched up again and keep syncing into the same MoneyMatter ac
 
 ### When your credentials stop working
 
-For providers other than Enable Banking and Plaid, a connection is switched off when the bank or service keeps rejecting your credentials. The connection's page then says "This connection needs to be reconnected before it can sync again". Click **Update credentials**. The field is labelled **API key** for every provider: paste your new Monobank API token, a new SimpleFIN Setup token or your new Lunch Flow API key. For Walutomat, also paste the **Private key (PEM)**. Then click **Update**.
+For providers other than Enable Banking and Plaid, a connection is switched off when the bank or service keeps rejecting your credentials. The connection's page then says "This connection needs to be reconnected before it can sync again". Click **Update credentials**. The field is labelled **API key**: paste your new Monobank API token, a new SimpleFIN Setup token or your new Lunch Flow API key. For Walutomat, also paste the **Private key (PEM)**. For Akahu, paste your **User Access Token** and **App ID Token** instead. Then click **Update**.
 
 For Plaid, follow the [fresh-connection guidance](#plaid-for-self-hosted-moneymatter).
 

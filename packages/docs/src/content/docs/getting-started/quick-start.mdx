@@ -20,15 +20,15 @@ You can explore MoneyMatter with sample data before you sign up. See [Try the de
 
 1. Go to [moneymatter.app](https://moneymatter.app) and click **Try for free**.
 2. On the **Create an account** page, fill in **Email**, **Display name**, **Password** and **Verify password**, then click **Sign up**.
-3. You'll see **Check your email**. Open the email titled "Verify your MoneyMatter email" and click **Verify Email**.
+3. You'll see **Check your email**. Open the email titled "Confirm your MoneyMatter email" and click **Confirm email**.
 4. MoneyMatter signs you in and takes you to the next step.
 
 </Steps>
 
-The page also offers **Sign up with Google** and **Sign up with GitHub**. If you use one of those, there's no email to confirm and you go straight to the next step.
+The page also offers **Sign up with Google**, **Sign up with GitHub** and **Sign up with Apple**. If you use one of those, there's no email to confirm and you go straight to the next step.
 
 <Aside type="caution" title="Use at least 8 characters for your password">
-The form lets you type a 6-character password, but anything shorter than 8 characters is rejected with "Password is too short."
+A shorter password isn't accepted: the form shows "Minimal length is 8."
 </Aside>
 
 <Aside type="caution" title="Add a backup way to sign in">
@@ -44,26 +44,30 @@ If you forget your password, click **Forgot password?** on the sign-in page and 
 
 If you try to sign in before verifying, you'll see "Please verify your email before signing in." Signing in doesn't send a new email. If you've already closed the **Check your email** page, or your link has expired, email support@moneymatter.app and we'll help you verify your account.
 
-## 2. Choose your base currency
+## 2. Set up MoneyMatter
 
-Next you'll see **Select base currency**. Your base currency is the one every total, chart and report is shown in, so pick the currency you use most. Accounts in other currencies are converted into it.
+Next, MoneyMatter asks a few questions and sets up the app from your answers. The first one is your base currency: the one every total, chart and report is shown in. Accounts in other currencies are converted into it. The progress bar at the top shows where you are, and on a computer a preview shows what you're building.
 
 <Steps>
 
-1. Open the **Base currency** list. You can type to search, for example "eur".
-2. Pick your currency. **USD** is selected by default, so check it before you continue.
-3. Click **Confirm currency**.
+1. **Which currency do you use most?** The currency marked **Suggested** is already selected. Pick another one, or search under **Other currency**. Click **Continue** after each step.
+2. **Where are you based?** Check the **Timezone**. It's filled in from your device.
+3. **Pick a look**: choose a color theme, and light, dark or system mode.
+4. **What should MoneyMatter help you with?** Each goal you tick adds to your dashboard.
+5. **Which of these do you have?** Your answers decide which sections your sidebar shows. **Bank accounts and cash** is ticked for you.
+6. **How do you like to label spending?** Each set you tick adds its tags and a chart to your dashboard. **Need, want, must** is ticked for you.
+7. **Here's what we built**: check the summary, click **Edit** to change an answer, then click **Open my dashboard**.
 
 </Steps>
 
-You can't skip this step. Every page in the app sends you back here until you've confirmed a currency.
+You can't skip the currency step. For the questions after the theme, click **Skip**, which shows while nothing is ticked. From the second step on, on a larger screen, **Skip setup** at the top jumps straight to the summary. Until you finish setup, every page in the app sends you back to it.
 
-Below the button, you'll also see that your free 40-day trial has started. See [Plans and billing](/settings/plans-and-billing/) for what it includes.
+The summary also shows that your free 40-day trial has started. See [Plans and billing](/settings/plans-and-billing/) for what it includes.
 
 <Screenshot
   src="/screenshots/getting-started/select-base-currency.png"
-  alt="The Select base currency page with the Base currency list open and filtered by 'eur', the Confirm currency button and the trial message."
-  hint="Sign up with a fresh account and verify it so /welcome shows. Open the Base currency select and type 'eur' in its search. Show the title 'Select base currency', the open searchable list, the help text, the Confirm currency button and the line 'Your free trial has started…'. Crop to the centered form and the trial line."
+  alt="The first setup step, Which currency do you use most?, with USD marked Suggested and selected, five other currencies, the Other currency search, the Continue button and a preview of the app on the right."
+  hint="Sign up with a fresh account and verify it so /welcome shows. Leave the first step as it is. Use a US time zone so USD is suggested. Full window at 1280 x 800."
 />
 
 <Aside type="note" title="Good to know">
@@ -72,7 +76,9 @@ You can change your base currency later in **Settings** → **Currencies**, but 
 
 ## 3. Find your way around
 
-You land on the **Dashboard**. Until you have an account, it shows a **Welcome to MoneyMatter** card with three ways to start:
+You land on the **Dashboard**, and a short tour of the main features opens on top of it. Click **Next** to go through it and **Get started** on the last slide, or close it at any time. Slides that match your answers come earlier. If you hid a section during setup, its slide has a **Show in sidebar** switch.
+
+Until you have an account, it shows a **Welcome to MoneyMatter** card with three ways to start:
 
 - **Create manual account**: an account you keep up to date yourself. This guide uses this option.
 - **Connect your bank**: sync transactions from your bank automatically. This is part of the [Plus plan](/settings/plans-and-billing/), and it's included in your trial. See [Bank connections](/import/bank-connections/).
@@ -80,14 +86,14 @@ You land on the **Dashboard**. Until you have an account, it shows a **Welcome t
 
 Around it:
 
-- **The sidebar** on the left has **Dashboard**, **Accounts** (with **Loans**, **Investments** and **Venture**), **Transactions** (with **Groups**, **Optimizations** and **Automations**), **Calendar**, **Planning** (with **Budget**, **Goals**, **Trackers** and **Recurring payments**) and **Analytics**. You can [reorder or hide these pages](/settings/general-settings/#sidebar). Below them is an **Add accounts** button, which becomes a list of your accounts and their balances once you have some. On a phone, use the bar at the bottom of the screen, or the menu button in the top bar for the full sidebar.
+- **The sidebar** on the left has **Dashboard**, **Accounts**, **Transactions** (with **Review**, **Groups**, **Optimizations** and **Automations**), **Calendar**, **Planning** (with **Budget**, **Goals**, **Trackers** and **Recurring payments**) and **Analytics**. **Loans**, **Investments** and **Venture** appear under **Accounts** if your setup answers call for them, or if you skipped that question. You can [reorder or hide these pages](/settings/general-settings/#sidebar). Below them is an **Add accounts** button, which becomes a list of your accounts and their balances once you have some. On a phone, use the bar at the bottom of the screen, or the menu button in the top bar for the full sidebar.
 - **The top bar** has the **Add transaction** button (**Add** on a phone), which you can use from any page. The arrow next to it opens **Import data** and **Attach invoice**. On the right are **Send feedback** (on a computer), the bank sync status button, the notifications bell and the gear button that opens **Settings**.
 - **A banner** at the top shows how many days are left in your trial, with a **See plans** link.
 
 <Screenshot
   src="/screenshots/getting-started/empty-dashboard-with-quick-start.png"
   alt="A new, empty dashboard showing the Welcome to MoneyMatter card with three options and the Quick start checklist open on the right."
-  hint="Use a brand-new account with a base currency and no accounts. Open /dashboard on desktop at about 1440 px wide, with the Quick start panel open on the right. Show the trial banner at the top, the 'Welcome to MoneyMatter' card with its three options, and the Quick start panel with 'Getting started' expanded (Create your first account, Add your first transaction) and '0 of 21 complete'. Full app window."
+  hint="Use a brand-new account that has finished setup and has no accounts, and close the feature tour. Open /dashboard on desktop at about 1440 px wide, with the Quick start panel open on the right. Show the trial banner at the top, the 'Welcome to MoneyMatter' card with its three options, and the Quick start panel with 'Getting started' expanded (Create your first account, Add your first transaction) and '0 of 21 complete'. Full app window."
 />
 
 ### The Quick start checklist
@@ -106,10 +112,10 @@ An account is anywhere you keep money: a bank account, a credit card or a cash w
 
 <Steps>
 
-1. On the dashboard, click **Create manual account**. You can also open **Accounts** → **All accounts** in the sidebar and click **Create account**.
+1. On the dashboard, click **Create manual account**. You can also open **Accounts** in the sidebar (then **All accounts**, if it expands into a list) and click **Create account**.
 2. Pick the kind of account, such as **Current account**, **Credit card** or **Cash**. If you're not sure, pick **General**.
 3. In **Account name**, type a name you'll recognize, such as "Main Checking".
-4. Check the **Currency**. It starts as your base currency. To use a different one, open the list and click **Add new currency +** at the bottom, pick the currency and click **Add**. It's then selected for this account. You can't change an account's currency later, so pick the currency the account actually holds.
+4. Check the **Currency**. It starts as your base currency. To use a different one, open the list and click **Add new currency** at the bottom, pick the currency and click **Add**. It's then selected for this account. You can't change an account's currency later, so pick the currency the account actually holds.
 5. In **Initial balance**, enter how much is in the account right now. For a credit card you already owe money on, enter a negative number.
 6. For a credit card, enter its **Credit limit**. Otherwise leave it at 0.
 7. Click **Create**.
@@ -168,7 +174,7 @@ You get a temporary account with USD as its base currency, four everyday account
 
 ## Good to know
 
-- **You start with categories and tags.** New accounts get a set of categories, such as **Food & Drinks** and **Shopping**, and three tags: **Want**, **Need** and **Must**. They're created in the language the app is using when you sign up. Rename or delete them as you like. See [Categories](/transactions/categories/) and [Tags](/transactions/tags/).
+- **You start with categories and tags.** New accounts get a set of categories, such as **Food & Drinks** and **Shopping**, and three tags: **Want**, **Need** and **Must**. Your setup answers can change them: for example, **Freelance or own business** adds a **Business** category, and the label sets you tick decide your tags. They're created in the language the app is using when you sign up. Rename or delete them as you like. See [Categories](/transactions/categories/) and [Tags](/transactions/tags/).
 - **Help is one click away.** Click your email address (or your initial, if the sidebar is collapsed) at the bottom of the sidebar and choose **Help & docs** to open this help center.
 
 ## What next

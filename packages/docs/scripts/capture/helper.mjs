@@ -23,7 +23,7 @@ export const APP = process.env.DOCS_APP_URL ?? `https://localhost:${env.PORT}`;
 export const API = process.env.DOCS_API_URL ?? `https://localhost:${env.APPLICATION_PORT}/api/v1`;
 export const EMAIL = process.env.DOCS_USER_EMAIL ?? 'docs-test@example.com';
 export const PASSWORD = process.env.DOCS_USER_PASSWORD ?? 'DocsTest!2026';
-export const STATE = new URL('./.state.json', import.meta.url).pathname;
+export const STATE = process.env.DOCS_STATE ?? new URL('./.state.json', import.meta.url).pathname;
 const FAILURES = new URL('./.failures/', import.meta.url).pathname;
 
 // Headless Chrome's default UA gets bank and brand logos blocked.
@@ -48,6 +48,10 @@ export async function open({
     colorScheme,
     userAgent,
   });
+  // Dev only: from Dec 15 to Jan 7 the header shows a Holiday mode button.
+  await ctx.route(/is-holiday-season\.ts/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'export const isHolidaySeason = () => false;' }),
+  );
   return { browser, ctx, page: await ctx.newPage() };
 }
 

@@ -132,8 +132,8 @@ The first step lists the permissions the app asked for. You can turn two of them
 
 <Screenshot
   src="/screenshots/ai/oauth-authorize.png"
-  alt="The MoneyMatter approval page titled Claude wants access to your MoneyMatter data, listing five permissions: view, create and edit (ticked), delete (unticked, with a warning) and the always-granted profile and background-access items, with Deny and Approve buttons."
-  hint="Mock GET /auth/oauth2/client-info to return the name Claude, then open /oauth/authorize?client_id=x&redirect_uri=https://claude.ai/cb&scope=finance:read finance:write finance:delete profile:read offline_access. Crop to the card."
+  alt="The MoneyMatter approval page titled Claude wants access to your MoneyMatter data, on its Permissions step, before the Tools step: view, create and edit (ticked), delete (unticked, with a warning) and the always-granted profile and background-access items, with Deny and Continue buttons."
+  hint="Mock GET /auth/oauth2/client-info to return the name Claude, then open /oauth/authorize?client_id=x&redirect_uri=https://claude.ai/cb&scope=finance:read finance:write finance:delete profile:read offline_access plus the toolset:* scopes, so the two steps show. Crop to the card."
 />
 
 | Permission                              | On this page                                 | What it allows                                                                |
@@ -256,8 +256,8 @@ The assistant sees your [goals](/goals/overview/) with their progress: saved, le
 
 <Screenshot
   src="/screenshots/ai/connected-apps.png"
-  alt="The Active connectors section listing Claude with its connected date, last used time, its permissions (read and edit financial data, read profile, offline access) and a Revoke button."
-  hint="Open /settings/ai/connected-apps. Needs a connected app, so mock the response of GET /user/settings/mcp/connected-apps with one app named Claude. Crop to the Active connectors section."
+  alt="The Active connectors section listing Claude with its connected date, last used time, its permissions (read and edit financial data, read profile, offline access, and the Budget plans and Investments tools) and a Revoke button."
+  hint="Open /settings/ai/connected-apps. Needs a connected app, so mock the response of GET /user/settings/mcp/connected-apps with one app named Claude that has two toolset scopes. Crop to the Active connectors section."
 />
 
 The app loses access immediately. You can connect it again later.

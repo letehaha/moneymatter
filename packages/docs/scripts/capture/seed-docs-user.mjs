@@ -80,7 +80,7 @@ if (!(await call({ path: '/user/currencies/base' }))) {
 }
 
 const connections = (await call({ path: '/bank-data-providers/connections' })).connections;
-if (!connections.some((c) => c.providerType === 'simplefin')) {
+if (!process.env.DOCS_SKIP_BANK && !connections.some((c) => c.providerType === 'simplefin')) {
   const { connectionId } = await call({
     method: 'POST',
     path: '/bank-data-providers/simplefin/connect',
@@ -159,15 +159,12 @@ if (await page.getByText('No passkeys registered').isVisible()) {
   log('passkey added');
 }
 
-await page.goto(APP + '/dashboard');
-await page.waitForTimeout(3000);
-const dismiss = page.getByText('Dismiss permanently');
-if (await dismiss.isVisible()) {
-  await dismiss.click();
-  const confirm = page.getByRole('alertdialog');
-  if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button').last().click();
-  log('Quick Start dismissed');
-}
+await call({
+  method: 'PUT',
+  path: '/user/settings/onboarding',
+  body: { isDismissed: true, dismissedAt: new Date().toISOString() },
+});
+log('Quick Start dismissed');
 
 // The app's DEFAULT_DASHBOARD_LAYOUT, used while the user has no saved layout.
 const DEFAULT_WIDGETS = [
