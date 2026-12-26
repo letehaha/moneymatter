@@ -119,7 +119,6 @@
               :max-level="MAX_CATEGORIES_NESTING"
               :current-level="1"
               :active-category-id="selectedCategoryId"
-              :tags="tags"
               show-actions
               :draggable="isOrganizing"
               :dragged-category-id="draggedCategory?.id ?? null"
@@ -255,10 +254,11 @@ const { addErrorNotification, addSuccessNotification } = useNotificationCenter()
 
 const { ownCategories, categoriesMap, categoryOrder } = storeToRefs(categoriesStore);
 
-// The tags store isn't populated app-wide, and the rows render tag names from it.
+// The category rows read tag names from this store and don't load it themselves.
 const tagsStore = useTagsStore();
-const { tags } = storeToRefs(tagsStore);
-if (!tagsStore.isFetched) tagsStore.loadTags();
+if (!tagsStore.isFetched) {
+  tagsStore.loadTags().catch((error) => notifyMutationError({ error, fallbackKey: 'errors.api.unexpectedError' }));
+}
 
 const { patchAsync: patchSettings } = useUserSettings();
 

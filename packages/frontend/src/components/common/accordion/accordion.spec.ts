@@ -1,7 +1,9 @@
 import { type CategoryDropPosition, type FormattedCategory } from '@/common/types';
 import Accordion from '@/components/common/accordion/accordion.vue';
+import TagsIndicator from '@/components/common/tags-indicator.vue';
 import commonEn from '@/i18n/locales/chunks/en/common.json';
 import { category, uuid } from '@/pages/settings/subpages/categories/test-fixtures';
+import { useTagsStore } from '@/stores';
 import { CATEGORY_TYPES, type TagModel } from '@bt/shared/types';
 import { DOMWrapper, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
@@ -37,8 +39,10 @@ const mountTree = ({
   categories?: FormattedCategory[];
   expandedCategories?: string[];
   tags?: TagModel[];
-} = {}) =>
-  mount(Accordion, {
+} = {}) => {
+  const pinia = createPinia();
+  useTagsStore(pinia).tags = tags;
+  return mount(Accordion, {
     props: {
       categories,
       expandedCategories,
@@ -49,12 +53,12 @@ const mountTree = ({
       draggable,
       draggedCategoryId,
       dropError,
-      tags,
     },
-    global: { plugins: [i18n, createPinia()] },
+    global: { plugins: [i18n, pinia] },
   });
+};
 
-const tag = ({ id, name = `tag-${id}` }: { id: number; name?: string }): TagModel => ({
+const tag = ({ id, name }: { id: number; name: string }): TagModel => ({
   id: uuid(id),
   userId: 1,
   name,
@@ -297,17 +301,29 @@ describe('Accordion archived rows', () => {
 });
 
 describe('Accordion category tags', () => {
-  it('renders a chip for every tag assigned to a category', () => {
+  it('renders each category only its own tags, on every level', () => {
     const wrapper = mountTree({
-      categories: [category({ id: 10, defaultTagIds: [uuid(1), uuid(2)] }), category({ id: 11 })],
-      expandedCategories: [],
-      tags: [tag({ id: 1, name: 'Groceries' }), tag({ id: 2, name: 'Essential' }), tag({ id: 3, name: 'Unassigned' })],
+      categories: [
+        category({
+          id: 10,
+          defaultTagIds: [uuid(1), uuid(2)],
+          subCategories: [category({ id: 11, parentId: 10, defaultTagIds: [uuid(3)] })],
+        }),
+        category({ id: 12 }),
+      ],
+      expandedCategories: [uuid(10)],
+      tags: [
+        tag({ id: 1, name: 'Groceries' }),
+        tag({ id: 2, name: 'Essential' }),
+        tag({ id: 3, name: 'Nested' }),
+        tag({ id: 4, name: 'Unassigned' }),
+      ],
     });
 
-    expect(wrapper.text()).toContain('Groceries');
-    expect(wrapper.text()).toContain('Essential');
-    expect(wrapper.text()).not.toContain('Unassigned');
-    expect(wrapper.findAll('span.rounded-full')).toHaveLength(2);
+    const tagNames = wrapper
+      .findAllComponents(TagsIndicator)
+      .map((indicator) => indicator.props('tags').map(({ name }) => name));
+    expect(tagNames).toEqual([['Groceries', 'Essential'], ['Nested'], []]);
   });
 
   it('skips assigned tag ids that no longer resolve to a tag', () => {
@@ -317,13 +333,6 @@ describe('Accordion category tags', () => {
       tags: [tag({ id: 1, name: 'Groceries' })],
     });
 
-    expect(wrapper.text()).toContain('Groceries');
-    expect(wrapper.findAll('span.rounded-full')).toHaveLength(1);
-  });
-
-  it('renders no chips for a category without tags', () => {
-    const wrapper = mountTree({ categories: [category({ id: 11 })], expandedCategories: [] });
-
-    expect(wrapper.findAll('span.rounded-full')).toHaveLength(0);
+    expect(wrapper.findComponent(TagsIndicator).props('tags')).toHaveLength(1);
   });
 });

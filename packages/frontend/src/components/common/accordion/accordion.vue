@@ -59,16 +59,21 @@
             />
 
             <CategoryCircle :category="cat" />
-            <span :class="cn('truncate', isInArchive(cat) && 'text-muted-foreground')">{{ cat.name }}</span>
-            <span v-if="cat.defaultTagIds.length" class="shrink-0">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              <span :class="cn('max-w-full truncate', isInArchive(cat) && 'text-muted-foreground')">{{
+                cat.name
+              }}</span>
               <TagsIndicator :tags="categoryTags({ category: cat })" />
-            </span>
-            <span v-if="isInternalCategory(cat)" class="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">
-              {{ t('common.labels.system') }}
-            </span>
-            <span v-if="isInArchive(cat)" class="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-xs">
-              {{ t('common.labels.archived') }}
-            </span>
+              <span v-if="isInternalCategory(cat)" class="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">
+                {{ t('common.labels.system') }}
+              </span>
+              <span
+                v-if="isInArchive(cat)"
+                class="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-xs"
+              >
+                {{ t('common.labels.archived') }}
+              </span>
+            </div>
           </div>
 
           <ResponsiveMenu v-if="showActions && !isInternalCategory(cat)" v-model:open="menuOpenState[cat.id]">
@@ -158,7 +163,6 @@
             :current-level="currentLevel + 1"
             :active-category-id="activeCategoryId"
             :show-actions="showActions"
-            :tags="tags"
             :draggable="draggable"
             :dragged-category-id="draggedCategoryId"
             :drop-error="dropError"
@@ -190,7 +194,8 @@ import ResponsiveMenu from '@/components/common/responsive-menu.vue';
 import TagsIndicator from '@/components/common/tags-indicator.vue';
 import { Button } from '@/components/lib/ui/button';
 import { cn } from '@/lib/utils';
-import { CATEGORY_TYPES, TagModel } from '@bt/shared/types';
+import { useTagsStore } from '@/stores';
+import { CATEGORY_TYPES } from '@bt/shared/types';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -204,6 +209,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from '@lucide/vue';
+import { storeToRefs } from 'pinia';
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -233,15 +239,12 @@ const props = withDefaults(
     dropError?: (params: { target: FormattedCategory; depth: number; position: CategoryDropPosition }) => string | null;
     /** These rows sit under an archived category, so they are archived with it. */
     parentArchived?: boolean;
-    /** Tag definitions used to render the default tags assigned to each category. */
-    tags?: TagModel[];
   }>(),
   {
     showActions: false,
     draggable: false,
     draggedCategoryId: null,
     parentArchived: false,
-    tags: () => [],
   },
 );
 
@@ -270,9 +273,9 @@ const isInArchive = (category: FormattedCategory) => props.parentArchived || cat
 
 const canAddSubcategory = computed(() => props.currentLevel < props.maxLevel);
 
-const tagsMap = computed(() => new Map(props.tags.map((tag) => [tag.id, tag])));
+const { tagsMap } = storeToRefs(useTagsStore());
 const categoryTags = ({ category }: { category: FormattedCategory }) =>
-  category.defaultTagIds.flatMap((id) => tagsMap.value.get(id) ?? []);
+  category.defaultTagIds.flatMap((id) => tagsMap.value[id] ?? []);
 
 const handleCategoryClick = (category: FormattedCategory) => {
   if (category.subCategories.length) {

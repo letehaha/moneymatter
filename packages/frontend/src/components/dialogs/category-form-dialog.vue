@@ -171,7 +171,7 @@ const { t } = useI18n();
 const queryClient = useQueryClient();
 const categoriesStore = useCategoriesStore();
 const tagsStore = useTagsStore();
-if (!tagsStore.isFetched) tagsStore.loadTags();
+if (!tagsStore.isFetched && !tagsStore.isLoading) tagsStore.loadTags();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 
 const isEditMode = computed(() => !!props.category);
