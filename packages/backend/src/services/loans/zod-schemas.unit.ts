@@ -97,3 +97,16 @@ describe('updateLoanBodySchema', () => {
     }
   });
 });
+
+
+describe('createLoanBodySchema accountId', () => {
+  it('accepts an existing account id next to the amounts', () => {
+    const body = createLoanBodySchema.parse({ ...VALID_CREATE, accountId: TAG_ID });
+
+    expect(body.accountId).toBe(TAG_ID);
+  });
+
+  it('rejects a malformed account id', () => {
+    expect(createLoanBodySchema.safeParse({ ...VALID_CREATE, accountId: 'nope' }).success).toBe(false);
+  });
+});
