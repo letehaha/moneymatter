@@ -1,7 +1,8 @@
-import { API_RESPONSE_STATUS } from '@bt/shared/types';
+import { API_RESPONSE_STATUS, type Plan } from '@bt/shared/types';
 import { authPool } from '@config/auth';
 import { errorHandler } from '@controllers/helpers';
 import { authenticateSession } from '@middlewares/better-auth';
+import { updateUserPlan } from '@services/admin/user-plan.service';
 import { createAttachmentUploadToken } from '@services/attachments/attachments.service';
 import { syncCoingeckoRates } from '@services/currencies/rate-sources/coingecko-sync';
 import { syncHttpRates } from '@services/currencies/rate-sources/http-sync';
@@ -59,6 +60,20 @@ router.post('/verify-email', async (req, res) => {
     return res.status(200).json({
       status: API_RESPONSE_STATUS.success,
     });
+  } catch (err) {
+    errorHandler(res, err as Error);
+  }
+});
+
+// Plan-gated features need a paid plan, and no public endpoint grants one.
+// oxlint-disable-next-line oxc/no-async-endpoint-handlers – used only in tests
+router.post('/user-plan', authenticateSession, async (req, res) => {
+  try {
+    const { plan } = req.body as { plan: Plan | null };
+    const { id } = req.user!;
+    await updateUserPlan({ userId: id, actorId: id, plan });
+
+    return res.status(200).json({ status: API_RESPONSE_STATUS.success });
   } catch (err) {
     errorHandler(res, err as Error);
   }

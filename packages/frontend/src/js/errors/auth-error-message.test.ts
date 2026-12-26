@@ -45,6 +45,13 @@ describe('getAuthErrorKey', () => {
     expect(getAuthErrorKey({ error, fallbackKey: FALLBACK })).toBe('errors.api.tooManyRequests');
   });
 
+  it('prefers a code the caller maps over the rate-limit key on a 429', () => {
+    const error = { code: 'ACCOUNT_TEMPORARILY_LOCKED', status: 429 };
+    const codeKeys = { ACCOUNT_TEMPORARILY_LOCKED: 'auth.twoFactor.errors.locked' };
+    expect(getAuthErrorKey({ error, codeKeys, fallbackKey: FALLBACK })).toBe('auth.twoFactor.errors.locked');
+    expect(getAuthErrorKey({ error, fallbackKey: FALLBACK })).toBe('errors.api.tooManyRequests');
+  });
+
   it('reads the code from an UnexpectedError carrying result.error', () => {
     const error = new UnexpectedError('Invalid email or password', {
       code: 'INVALID_EMAIL_OR_PASSWORD',

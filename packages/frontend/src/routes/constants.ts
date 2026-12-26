@@ -84,6 +84,7 @@ export const ROUTES_NAMES = Object.freeze({
   settingsSecurityLoginMethods: `${ROUTER_LAYOUTS.dashboard}.settings.security.login-methods`,
   settingsSecuritySessions: `${ROUTER_LAYOUTS.dashboard}.settings.security.sessions`,
   settingsSecurityPassword: `${ROUTER_LAYOUTS.dashboard}.settings.security.password`,
+  settingsSecurityTwoFactor: `${ROUTER_LAYOUTS.dashboard}.settings.security.two-factor`,
   settingsSecurityDanger: `${ROUTER_LAYOUTS.dashboard}.settings.security.danger`,
   settingsAdmin: `${ROUTER_LAYOUTS.dashboard}.settings.admin`,
   settingsSharing: `${ROUTER_LAYOUTS.dashboard}.settings.sharing`,

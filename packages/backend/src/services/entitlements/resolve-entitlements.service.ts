@@ -8,6 +8,7 @@ import {
   PLANS,
   Plan,
   SEATS_BY_PLAN,
+  SUBSCRIPTION_STATUSES,
   TRIAL_EXCLUDED_FEATURES,
   TRIALABLE_FEATURES,
   USER_ROLES,
@@ -40,8 +41,12 @@ const DEMO_EXCLUDED_FEATURES: readonly Feature[] = [
   FEATURES.backup_restore,
   FEATURES.data_export,
   FEATURES.attachments,
+  FEATURES.two_factor,
 ];
 const DEMO_FEATURES = PLAN_FEATURES.plus.filter((f) => !DEMO_EXCLUDED_FEATURES.includes(f));
+const withoutTwoFactor = ({ features }: { features: readonly Feature[] }) =>
+  features.filter((f) => f !== FEATURES.two_factor);
+const LEGACY_FEATURES = withoutTwoFactor({ features: PLAN_FEATURES.plus });
 const READ_ONLY_FEATURES: readonly Feature[] = [FEATURES.data_export];
 
 const toIso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
@@ -121,16 +126,17 @@ export async function resolveEntitlements({ user }: { user: EntitlementUser }): 
   );
   const features = new Set<Feature>();
   let seats = 0;
-  const own = ({ key }: { key: string }) => {
+  // Two-factor is for accounts that have paid, so a subscription in its free trial does not grant it.
+  const own = ({ key, paid = true }: { key: string; paid?: boolean }) => {
     const owned = lookupPlan({ key });
     if (!owned) return;
-    owned.features.forEach((f) => features.add(f));
+    (paid ? owned.features : withoutTwoFactor(owned)).forEach((f) => features.add(f));
     seats = Math.max(seats, owned.seats);
   };
   // A granted plan, a lifetime purchase and paid subscriptions are separate facts; the user holds the union.
   if (user.plan) own({ key: user.plan });
   if (user.lifetimePlan) own({ key: user.lifetimePlan });
-  for (const s of entitled) own({ key: s.tier });
+  for (const s of entitled) own({ key: s.tier, paid: s.status !== SUBSCRIPTION_STATUSES.trialing });
 
   // Budgeting stays open until a first plan starts the countdown.
   if (user.plan === PLANS.early_adopter && !features.has(FEATURES.budget_plan)) {
@@ -146,7 +152,7 @@ export async function resolveEntitlements({ user }: { user: EntitlementUser }): 
 
   // Dark launch: users created before trials existed carry no trial and never
   // subscribed. They keep everything until the grandfather script assigns a plan.
-  if (!user.trialEndsAt && subscriptions.length === 0) return grant(PLAN_FEATURES[PLANS.plus], SEATS_BY_PLAN.plus);
+  if (!user.trialEndsAt && subscriptions.length === 0) return grant(LEGACY_FEATURES, SEATS_BY_PLAN.plus);
 
   // Read-only still grants data_export: a lapsed user must be able to take their
   // data out. A free try is unreachable for them — `enforceReadOnly` 402s the write first.

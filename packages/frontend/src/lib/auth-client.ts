@@ -1,6 +1,7 @@
 import { API_HTTP, API_VER } from '@/api/api-base-url';
 import { getCurrentLocale } from '@/i18n';
 import { passkeyClient } from '@better-auth/passkey/client';
+import { twoFactorClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/vue';
 
 /**
@@ -26,7 +27,7 @@ export const getBaseURL = () => `${API_HTTP || window.location.origin}${API_VER}
 // The passkey plugin adds: signIn.passkey, passkey.addPasskey, passkey.listUserPasskeys, etc.
 export const authClient = createAuthClient({
   baseURL: getBaseURL(),
-  plugins: [passkeyClient()],
+  plugins: [passkeyClient(), twoFactorClient()],
   // Send current locale to backend for locale-aware operations (e.g., category creation)
   fetchOptions: {
     headers: {

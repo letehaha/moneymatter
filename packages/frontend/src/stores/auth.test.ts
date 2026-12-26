@@ -1,7 +1,7 @@
 import { loadUserData } from '@/api';
 import { ApiErrorResponseError } from '@/js/errors';
 import { resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
-import { getSession, signOut } from '@/lib/auth-client';
+import { authClient, getSession, signIn, signOut } from '@/lib/auth-client';
 import { resetUser } from '@/lib/posthog';
 import { resetQueryCaches } from '@/lib/query-persister';
 import { captureException } from '@/lib/sentry';
@@ -25,7 +25,7 @@ vi.mock('@/routes', () => ({
 }));
 vi.mock('@/api', () => ({ loadUserData: vi.fn(), startFeatureTrial: vi.fn() }));
 vi.mock('@/lib/auth-client', () => ({
-  authClient: {},
+  authClient: { twoFactor: { verifyTotp: vi.fn(), verifyOtp: vi.fn(), verifyBackupCode: vi.fn(), sendOtp: vi.fn() } },
   getSession: vi.fn(),
   signIn: { email: vi.fn().mockResolvedValue({}) },
   signOut: vi.fn(),
@@ -75,6 +75,63 @@ describe('useAuthStore login', () => {
 
     expect(userAtWipe).toBeNull();
     expect(userStore.user).toEqual(USER);
+  });
+
+  it('stays signed out until the two-factor code is verified', async () => {
+    vi.mocked(loadUserData).mockClear();
+    vi.mocked(signIn.email).mockResolvedValueOnce({
+      data: { twoFactorRedirect: true, twoFactorMethods: ['totp', 'otp'] },
+    } as never);
+    const authStore = useAuthStore();
+
+    expect(await authStore.login({ email: 'a@b.c', password: 'x' })).toEqual({ twoFactorMethods: ['totp', 'otp'] });
+    expect(authStore.isLoggedIn).toBe(false);
+    expect(loadUserData).not.toHaveBeenCalled();
+
+    vi.mocked(authClient.twoFactor.verifyBackupCode).mockResolvedValueOnce({
+      error: { code: 'INVALID_BACKUP_CODE' },
+    } as never);
+    await expect(
+      authStore.verifyTwoFactor({ method: 'backupCode', code: 'bad', trustDevice: false }),
+    ).rejects.toMatchObject({ data: { code: 'INVALID_BACKUP_CODE' } });
+    expect(authClient.twoFactor.verifyBackupCode).toHaveBeenCalledWith({ code: 'bad', trustDevice: false });
+    expect(authStore.isLoggedIn).toBe(false);
+
+    vi.mocked(authClient.twoFactor.sendOtp).mockResolvedValueOnce({
+      error: { code: 'EMAIL_CODE_NOT_SENT' },
+    } as never);
+    await expect(authStore.sendTwoFactorEmailCode()).rejects.toMatchObject({ data: { code: 'EMAIL_CODE_NOT_SENT' } });
+
+    vi.mocked(authClient.twoFactor.verifyTotp).mockResolvedValueOnce({ data: {} } as never);
+    await authStore.verifyTwoFactor({ method: 'totp', code: '123456', trustDevice: true });
+
+    expect(authClient.twoFactor.verifyTotp).toHaveBeenCalledWith({ code: '123456', trustDevice: true });
+    expect(authStore.isLoggedIn).toBe(true);
+    expect(useUserStore().user).toEqual(USER);
+  });
+
+  it('retries only the data load once the code is accepted, until the next sign-in', async () => {
+    const challenge = { data: { twoFactorRedirect: true, twoFactorMethods: ['totp', 'otp'] } } as never;
+    const { verifyOtp } = authClient.twoFactor;
+    vi.mocked(verifyOtp).mockResolvedValue({ data: {} } as never);
+    vi.mocked(signIn.email).mockResolvedValueOnce(challenge);
+    vi.mocked(loadUserData).mockRejectedValueOnce(new Error('load failed'));
+    const authStore = useAuthStore();
+    const payload = { method: 'otp', code: '123456', trustDevice: true } as const;
+
+    await authStore.login({ email: 'a@b.c', password: 'x' });
+    await expect(authStore.verifyTwoFactor(payload)).rejects.toThrow('load failed');
+    expect(authStore.isLoggedIn).toBe(false);
+
+    await authStore.verifyTwoFactor(payload);
+    expect(authStore.isLoggedIn).toBe(true);
+    expect(verifyOtp).toHaveBeenCalledTimes(1);
+    expect(verifyOtp).toHaveBeenCalledWith({ code: '123456', trustDevice: true });
+
+    vi.mocked(signIn.email).mockResolvedValueOnce(challenge);
+    await authStore.login({ email: 'a@b.c', password: 'x' });
+    await authStore.verifyTwoFactor(payload);
+    expect(verifyOtp).toHaveBeenCalledTimes(2);
   });
 });
 

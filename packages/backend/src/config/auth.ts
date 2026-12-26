@@ -8,6 +8,7 @@ import { EnvVar, isEnvConfigured } from '@common/utils/env';
 import { getAppleClientSecretFromEnv } from '@config/apple-client-secret';
 import { nativeAppPlugin } from '@config/auth-hooks/native-app-plugin';
 import { createSessionHooks } from '@config/auth-hooks/session-hooks';
+import { markEmailCodeNotSent, twoFactorGuardPlugin } from '@config/auth-hooks/two-factor-guard-plugin';
 import { isSelfHost } from '@config/is-self-host';
 import { getAppCallbackOrigins, getNativeAppleAudience, resolveServerAuthority } from '@config/native-app-auth';
 import { oidcConfig } from '@config/oidc';
@@ -24,12 +25,13 @@ import { sendEmail } from '@services/email/send-email';
 import { OAUTH_PROVIDER_SCOPES } from '@services/mcp/oauth-scopes';
 import { createAppUserWithUniqueUsername, seedUserDefaults } from '@services/user/create-user-with-defaults.service';
 import { sendPasswordResetEmail } from '@services/user/emails/send-password-reset-email';
+import { sendTwoFactorCodeEmail } from '@services/user/emails/send-two-factor-code-email';
 import { buildVerificationEmailHtml, verificationEmailSubject } from '@services/user/emails/verification-email';
 import { areSignupsOpen } from '@services/user/signups-open.service';
 import bcrypt from 'bcryptjs';
 import { APIError, betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
-import { genericOAuth, jwt } from 'better-auth/plugins';
+import { genericOAuth, jwt, twoFactor } from 'better-auth/plugins';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 
@@ -359,6 +361,21 @@ export const auth = betterAuth({
         },
       },
     }),
+    twoFactor({
+      issuer: appName,
+      twoFactorTable: 'ba_two_factor',
+      // Emailed codes need a mail provider. `hashed` because the default stores them as plain text.
+      otpOptions: isEmailEnabled
+        ? {
+            storeOTP: 'hashed',
+            sendOTP: async ({ user, otp }, ctx) => {
+              const sent = await sendTwoFactorCodeEmail({ email: user.email, code: otp, userId: user.id });
+              if (!sent && ctx) markEmailCodeNotSent({ authContext: ctx.context });
+            },
+          }
+        : undefined,
+    }),
+    twoFactorGuardPlugin(),
     // Native iOS app: /expo-authorization-proxy for OAuth, and the session cookie appended
     // as ?cookie= on redirects to non-http trusted callbacks. Web flows are untouched.
     expo(),

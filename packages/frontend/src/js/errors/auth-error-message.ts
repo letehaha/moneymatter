@@ -50,9 +50,10 @@ export const getAuthErrorKey = ({
 
   const { code, status } = readAuthError({ error });
   if (status === 0) return 'errors.api.failedToFetch';
+  if (code && codeKeys[code]) return codeKeys[code];
   if (status === TOO_MANY_REQUESTS_STATUS) return 'errors.api.tooManyRequests';
 
-  return (code && (codeKeys[code] ?? SHARED_CODE_KEYS[code])) || fallbackKey;
+  return (code && SHARED_CODE_KEYS[code]) || fallbackKey;
 };
 
 /**

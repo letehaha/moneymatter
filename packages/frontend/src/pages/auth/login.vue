@@ -1,6 +1,12 @@
 <template>
   <div class="flex h-dvh items-center justify-center px-6">
-    <Card class="w-full max-w-112.5" as="form" @submit.prevent="submit()">
+    <TwoFactorStep
+      v-if="twoFactorMethods"
+      :methods="twoFactorMethods"
+      @verified="navigateAfterLogin()"
+      @cancel="twoFactorMethods = null"
+    />
+    <Card v-else class="w-full max-w-112.5" as="form" @submit.prevent="submit()">
       <card-header>
         <h1 class="text-center text-2xl font-semibold tracking-tight">{{ $t('auth.login.title') }}</h1>
       </card-header>
@@ -153,12 +159,15 @@ import { email, required } from '@/js/helpers/validators';
 import { getLastLoginMethod } from '@/lib/last-login-method';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAuthStore } from '@/stores';
+import type { OfferedTwoFactorMethod } from '@/stores/auth';
 import { OAUTH_PROVIDER } from '@bt/shared/types';
 import { ShieldUserIcon } from '@lucide/vue';
 import { useQuery } from '@tanstack/vue-query';
 import { Ref, computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+
+import TwoFactorStep from './components/two-factor-step.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -180,6 +189,7 @@ const form = ref({
   password: '',
 });
 const isFormLoading = ref(false);
+const twoFactorMethods = ref<OfferedTwoFactorMethod[] | null>(null);
 const formError: Ref<string | null> = ref(null);
 
 const isOAuthLoading = ref(false);
@@ -257,7 +267,11 @@ const submit = async () => {
 
   try {
     isFormLoading.value = true;
-    await login({ email: userEmail, password });
+    const challenge = await login({ email: userEmail, password });
+    if (challenge) {
+      twoFactorMethods.value = challenge.twoFactorMethods;
+      return;
+    }
     navigateAfterLogin();
   } catch (error) {
     formError.value = await getAuthErrorMessage({

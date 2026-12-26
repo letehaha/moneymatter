@@ -622,6 +622,11 @@ const routes: RouteRecordRaw[] = [
                 name: ROUTES_NAMES.settingsSecurityPassword,
                 component: () => import('@/pages/settings/subpages/security/pages/password.vue'),
               },
+              {
+                path: 'two-factor',
+                name: ROUTES_NAMES.settingsSecurityTwoFactor,
+                component: () => import('@/pages/settings/subpages/security/pages/two-factor.vue'),
+              },
               { path: 'backup', redirect: { name: ROUTES_NAMES.settingsBackup } },
               {
                 path: 'danger',
