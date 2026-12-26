@@ -21,7 +21,7 @@ The **Security** settings page covers everything about your login and your accou
 
 You can also open the user menu in the sidebar, the one showing your email, and choose **Account details**.
 
-The page has five tabs: **Login methods**, **Active sessions**, **Password**, **Backup & restore** and **Danger zone**.
+The page has five tabs: **Login methods**, **Active sessions**, **Password**, **Backup & restore** and **Danger zone**. On a paid plan, and on a self-hosted server, there is also a **2FA** tab.
 
 ## Login methods
 
@@ -124,6 +124,47 @@ You don't need a current password for this. Afterwards, you can sign in with you
 Click **Forgot password?** on the sign-in page to get a reset link by email, valid for 1 hour. This also works for accounts that only use Google, GitHub or a passkey, and sets a password for them.
 
 Resetting your password signs you out on all devices and disconnects connected apps, such as MCP and AI assistants. Reconnect them afterwards.
+
+## Two-factor authentication
+
+Two-factor authentication asks for a code from an authenticator app each time you sign in with your email and password. A stolen password is then not enough to open your account.
+
+It is available on a paid plan, not during the trial, and your account needs a password. A self-hosted server has it without a plan. Signing in with a passkey, Google, GitHub or Apple does not ask for the code.
+
+<Aside type="caution" title="Not supported in the iPhone app yet">
+  While two-factor authentication is on, signing in with email and password does not work in the iPhone app.
+</Aside>
+
+### Turn it on
+
+<Steps>
+
+1. Open the **2FA** tab and click **Turn on**.
+2. Enter your password and click **Continue**.
+3. Scan the QR code with an authenticator app. If you can't scan it, click **Can't scan the QR code?** and enter the key by hand.
+4. Enter the 6-digit code the app shows and click **Turn on**.
+5. Copy or download the backup codes, then click **I've saved the codes**. They are shown once.
+
+</Steps>
+
+### Sign in with a code
+
+After your password, the sign-in page asks for the code from your authenticator app. Tick **Trust this device for 30 days** to skip the code on that browser. To make every trusted browser ask for a code again, open the **2FA** tab and click **Forget all** next to **Trusted devices**. Turning two-factor authentication off does the same.
+
+If you don't have your authenticator app, click **More options**:
+
+- Click **Backup code** and enter one of your backup codes. Each code works once.
+- Click **Email me a code** to get a code at your account email. It is valid for 3 minutes. On a self-hosted server this option shows only when email is set up.
+
+### Backup codes
+
+Backup codes are shown once, when you turn on two-factor authentication. Look for them where you saved them then: a downloaded file named `moneymatter-backup-codes.txt`, or your password manager or notes if you copied them.
+
+To get a new set, click **Regenerate** on the **2FA** tab and enter your password. The old codes stop working.
+
+### Turn it off
+
+Click **Turn off** on the **2FA** tab and enter your password.
 
 ## Backup and restore
 

@@ -70,7 +70,7 @@ MoneyMatter est open source sous licence AGPL-3.0, et son code est public sur Gi
 
 Une connexion solide compte plus que les promesses de chiffrement, car la plupart des prises de contrôle de compte commencent par un mot de passe volé.
 
-MoneyMatter vous permet de vous connecter avec une clé d'accès, Google, GitHub, Apple ou un mot de passe, et d'en garder plusieurs à la fois en secours. Il n'a pas d'authentification à deux facteurs. Pour protéger votre compte sans elle, connectez-vous avec une clé d'accès, ou avec Google ou GitHub, où vos propres réglages d'authentification à deux facteurs s'appliquent. Si votre compte a aussi un mot de passe, ce mot de passe fonctionne toujours.
+MoneyMatter vous permet de vous connecter avec une clé d'accès, Google, GitHub, Apple ou un mot de passe, et d'en garder plusieurs à la fois en secours. Avec une offre payante, vous pouvez ajouter l'authentification à deux facteurs à la connexion par mot de passe : un code issu d'une application d'authentification, avec des codes de secours et un code envoyé par e-mail comme solutions de repli. Les connexions par clé d'accès, Google, GitHub et Apple ne demandent pas le code, et l'application iOS ne le prend pas encore en charge.
 
 L'onglet **Sessions actives** liste chaque navigateur et chaque appareil connecté, avec son adresse IP et sa dernière activité. Déconnectez celui qui vous semble suspect, ou toutes les autres sessions d'un coup. Une réinitialisation du mot de passe vous déconnecte partout et déconnecte les applis connectées, y compris les assistants IA.
 
@@ -102,5 +102,5 @@ Rien n'est supprimé à la fin d'un essai ou d'un abonnement. Votre compte passe
 | Quelles entreprises voient vos données ?    | Une liste nominative                              | Nommées dans la politique de confidentialité          |
 | Qu'est-ce qui part vers l'IA ?              | Les champs, et votre propre fournisseur en option | Listés, clé personnelle prise en charge               |
 | Pouvez-vous vérifier le code ?              | Open source                                       | AGPL-3.0, pas d'audit tiers                           |
-| Comment vous connectez-vous ?               | Clés d'accès ou authentification à deux facteurs  | Clés d'accès, pas d'authentification à deux facteurs  |
+| Comment vous connectez-vous ?               | Clés d'accès ou authentification à deux facteurs  | Clés d'accès, deux facteurs avec une offre payante    |
 | Pouvez-vous partir ?                        | Export complet, suppression en libre-service      | Export, sauvegarde, suppression depuis les paramètres |

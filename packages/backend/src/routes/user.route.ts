@@ -33,6 +33,7 @@ import {
 import { exportDataController } from '@controllers/data-export/export-data.controller';
 import { getConnectedAppsController, revokeConnectedAppController } from '@controllers/mcp/connected-apps.controller';
 import { getMcpToolsetsController } from '@controllers/mcp/toolsets.controller';
+import { countTrustedDevicesController, forgetTrustedDevicesController } from '@controllers/trusted-devices.controller';
 import {
   createConnectionController,
   deleteConnectionController,
@@ -101,6 +102,8 @@ router.get('/', getUser);
 router.get('/me', getUserIdentity);
 // Read here rather than through better-auth's /list-sessions, which refuses sessions older than its freshAge.
 router.get('/sessions', listAuthSessionsController);
+router.get('/trusted-devices', countTrustedDevicesController);
+router.delete('/trusted-devices', forgetTrustedDevicesController);
 router.post('/feature-trials/:feature', startFeatureTrial);
 router.put('/update', updateUser);
 router.delete('/delete', checkBaseCurrencyLock, deleteUser);

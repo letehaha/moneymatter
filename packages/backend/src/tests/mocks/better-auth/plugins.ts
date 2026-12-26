@@ -19,3 +19,10 @@ export function genericOAuth() {
     init: () => ({}),
   };
 }
+
+export function twoFactor() {
+  return {
+    id: 'two-factor',
+    init: () => ({}),
+  };
+}

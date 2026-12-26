@@ -69,7 +69,7 @@ const FAQ = [
   {
     question: 'Is MoneyMatter safe for my financial data?',
     answer:
-      'It protects your login and bank connection, but not against everything. A leaked database does not expose bank credentials or readable passwords, and bank sync cannot move money. A stolen password can still open your account because there is no two-factor authentication, and anyone with access to the server can read your transactions.',
+      'It protects your login and bank connection, but not against everything. A leaked database does not expose bank credentials or readable passwords, and bank sync cannot move money. A stolen password can still open your account unless you turn on two-factor authentication, and anyone with access to the server can read your transactions.',
   },
   {
     question: 'Can MoneyMatter see my transactions?',
@@ -79,7 +79,7 @@ const FAQ = [
   {
     question: 'Does MoneyMatter support two-factor authentication?',
     answer:
-      'No. To protect your account without it, sign in with a passkey, or with Google or GitHub, where your own two-factor settings apply. If your account also has a password, that password still works.',
+      'Yes, once you are on a paid plan. In Settings > Security you can require a code from an authenticator app when you sign in with your password. Backup codes, or a code sent to your email, get you in if you lose your phone. Passkey, Google, GitHub and Apple sign-ins do not ask for the code. The iOS app does not support it yet.',
   },
   {
     question: 'Does MoneyMatter send my transactions to AI?',

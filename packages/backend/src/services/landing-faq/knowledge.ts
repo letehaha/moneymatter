@@ -38,8 +38,9 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 ## Plans and pricing (cloud)
 
 - 40-day free trial. No card needed to start, so nothing is charged when it ends.${BANK_TRIAL_CARD_NOTE} The trial gives
-  every Plus feature (bank sync and AI on our key included) and 5 seats. One exception: restoring
-  a backup needs a paid plan. Backup export works during the trial.
+  every Plus feature (bank sync and AI on our key included) and 5 seats. Two exceptions:
+  restoring a backup and two-factor authentication need a paid plan. Backup export works during the
+  trial.
 - After the trial without a subscription, after cancelling, or after failed payments, the account
   turns read-only: you can sign in, view and export data, or delete the account. Nothing is deleted.
 - There is no free cloud plan, only the trial. Self-hosting is free forever with every
@@ -265,12 +266,18 @@ ${PREMIUM_PRICING}
   are community translations. Dark mode is supported.
 - Sign in with email and password, Apple, Google, GitHub or passkeys. You can see and log out active
   sessions.
+- Two-factor authentication is available on a paid plan (not during the trial) and on self-hosted. Turn
+  it on in Settings > Security > 2FA; the account needs a password. Signing in with the password then
+  asks for a code from an authenticator app. Backup codes and a code sent by email are the fallbacks
+  for a lost phone. Passkey, Apple, Google and GitHub sign-ins do not ask for the code. The iPhone app
+  does not support it yet: while it is on, email and password sign-in does not work there. A
+  self-hosted server sends emailed codes only when email is set up.
 - Notifications: in the app, by email, as push in the iPhone app, and as browser notifications that
   arrive even when MoneyMatter is closed. Payment reminders, watchlist price alerts, unrealized loss
   alerts and invitations can be sent this way. Turn browser notifications on per device in Settings >
   Notifications; on an iPhone or iPad they need the web app added to the Home Screen. On self-hosted
   they need a VAPID key pair in the server's .env.
-- Not supported: two-factor authentication, changing the account email, Telegram notifications.
+- Not supported: changing the account email, Telegram notifications.
 - Delete your account yourself in Settings > Security. It removes your data and cancels any
   subscription.
 

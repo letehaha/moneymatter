@@ -83,6 +83,29 @@ Typically seen when opening the app via a LAN IP or a custom host. Two causes:
   the http value is also an origin mismatch. Set both vars to the public
   `https://` URL, then `up -d`.
 
+## Locked out of two-factor authentication
+
+A user who lost the authenticator app and the backup codes can get a sign-in
+code by email, if email is set up (`RESEND_API_KEY`). Without email, turn
+two-factor authentication off for that account in the database:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' <<'SQL'
+DELETE FROM ba_two_factor
+  WHERE "userId" = (SELECT id FROM ba_user WHERE email = 'user@example.com');
+UPDATE ba_user SET "twoFactorEnabled" = false WHERE email = 'user@example.com';
+SQL
+```
+
+The user then signs in with the password alone and can turn it on again in
+**Settings → Security → 2FA**.
+
+Authenticator keys and backup codes are encrypted with `BETTER_AUTH_SECRET`.
+Replacing that secret makes every stored key unreadable, so authenticator and
+backup codes stop working. With email set up, a user can still sign in with an
+emailed code, then turn two-factor authentication off and on again. Without
+email, each of those users needs the reset above.
+
 ## iOS app: sign-in with Apple, Google or GitHub fails
 
 The app reached the server under a different address than `BETTER_AUTH_URL`.

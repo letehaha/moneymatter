@@ -345,6 +345,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   authAccounts: ['auth', 'accounts'] as const,
   authPasskeys: ['auth', 'passkeys'] as const,
   authSessions: ['auth', 'sessions'] as const,
+  authTrustedDevices: ['auth', 'trusted-devices'] as const,
+  authTwoFactorStatus: ['auth', 'two-factor-status'] as const,
 
   // categories
   // Full accessible-categories list (own + every category on an account the caller can
