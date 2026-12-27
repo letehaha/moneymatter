@@ -31,7 +31,7 @@ A self-hosted MoneyMatter has its own address. See [Self-hosted MoneyMatter](#se
 
 1. Click the gear button (**Settings**) at the top right of the app.
 2. Under **Connections**, choose **AI**.
-3. Open the **Connectors (MCP)** tab.
+3. Open the **Connectors** tab.
 
 </Steps>
 
@@ -248,7 +248,7 @@ The assistant sees your [goals](/goals/overview/) with their progress: saved, le
 
 <Steps>
 
-1. Open **Settings**, choose **AI**, then the **Connectors (MCP)** tab.
+1. Open **Settings**, choose **AI**, then the **Connectors** tab.
 2. Under **Active connectors**, find the app. Each one shows when it was connected, when it was last used and what it's allowed to do.
 3. Click **Revoke**, then confirm with **Revoke access**.
 
@@ -267,7 +267,7 @@ The app loses access immediately. You can connect it again later.
 A self-hosted MoneyMatter runs its own MCP server, and nothing goes through moneymatter.app.
 
 - Set `MCP_BASE_URL` on your server. The [environment reference](https://github.com/letehaha/moneymatter/blob/main/self-hosting/docs/environment-reference.md) explains which value to use.
-- Use the address shown under **Settings**, **AI**, **Connectors (MCP)** in your own install in place of `https://mcp.moneymatter.app/mcp`.
+- Use the address shown under **Settings**, **AI**, **Connectors** in your own install in place of `https://mcp.moneymatter.app/mcp`.
 - Claude and ChatGPT connect from their own servers, so your install has to be reachable from the internet over HTTPS. Claude Code connects from your computer.
 
 ## If something goes wrong

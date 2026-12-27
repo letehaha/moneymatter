@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import sharp from 'sharp';
 
 import { APP, STATE, bothThemes, innermost, open } from './helper.mjs';
-import { ENTITLEMENTS, mockEntitlements } from './mocks.mjs';
+import { ENTITLEMENTS, mockAiUsage, mockEntitlements } from './mocks.mjs';
 
 const LANDING = new URL('../../../landing/', import.meta.url).pathname;
 const SHOTS = LANDING + 'public/img/landing/screenshots/';
@@ -87,6 +87,17 @@ const VIEWS = {
     ready: 'Landlord',
     anchor: ({ page }) => page.getByText('Edit automation'),
     offset: [-64, -24],
+  },
+  'features/ai/ai-features-tab': {
+    size: [816, 792],
+    viewport: { height: 1300 },
+    go: async ({ page }) => {
+      await mockAiUsage({ page, usedPercent: 18 });
+      await page.goto(APP + '/settings/ai');
+    },
+    ready: '18% used',
+    anchor: ({ page }) => page.getByRole('heading', { name: 'AI settings' }),
+    offset: [-24, -16],
   },
   investments: {
     size: [757.5, 670],

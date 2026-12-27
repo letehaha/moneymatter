@@ -1,0 +1,25 @@
+---
+import ZapierAppIcon from '@/components/zapier-app-icon.astro';
+import { useI18n } from '@/i18n';
+import '@/styles/home/automation.css';
+
+const { t } = useI18n(Astro);
+---
+
+<div class="viz" aria-hidden="true">
+  <div class="cz cz-even">
+    <div class="vrow"><ZapierAppIcon app="stripe" /><b>{t('New payment')}</b><span class="note">Stripe</span></div>
+    <svg class="ic"><use href="#f-to"></use></svg>
+    <div class="vrow"><ZapierAppIcon app="moneymatter" /><b>Acme Inc</b><span class="amt plus">+$64.00</span></div>
+  </div>
+  <div class="cz cz-even">
+    <div class="vrow"><ZapierAppIcon app="splitwise" /><b>{t('New expense')}</b><span class="note">Splitwise</span></div>
+    <svg class="ic"><use href="#f-to"></use></svg>
+    <div class="vrow"><ZapierAppIcon app="moneymatter" /><b>Corner Coffee</b><span class="amt">−$4.80</span></div>
+  </div>
+  <div class="cz cz-even">
+    <div class="vrow"><ZapierAppIcon app="moneymatter" /><b>Green Market</b><span class="amt">−$38.20</span></div>
+    <svg class="ic"><use href="#f-to"></use></svg>
+    <div class="vrow"><ZapierAppIcon app="googlesheets" /><b>{t('New row')}</b><span class="note">Google Sheets</span></div>
+  </div>
+</div>

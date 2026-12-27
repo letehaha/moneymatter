@@ -122,6 +122,34 @@
     </SettingsSection>
 
     <SettingsSection
+      v-if="!config.isSelfHost"
+      setting-id="ai-automation"
+      :title="$t('settings.aiIntegrations.automation.title')"
+    >
+      <div class="flex items-center pl-4">
+        <ZapierLogo class="size-10 shrink-0" />
+        <SettingRow
+          class="min-w-0 flex-1 pl-3"
+          label="Zapier"
+          :description="$t('settings.aiIntegrations.automation.zapierDescription')"
+          docs-path="/integrations/zapier/"
+        >
+          <UiButton
+            as="a"
+            variant="outline"
+            size="sm"
+            :href="EXTERNAL_URLS.zapierListing"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ $t('settings.aiIntegrations.automation.openZapier') }}
+            <ExternalLinkIcon class="size-3" />
+          </UiButton>
+        </SettingRow>
+      </div>
+    </SettingsSection>
+
+    <SettingsSection
       setting-id="ai-connected-apps"
       :title="$t('settings.aiIntegrations.connectedApps.title')"
       :description="$t('settings.aiIntegrations.connectedApps.description')"
@@ -188,14 +216,18 @@ import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { MCP_TOOLSET_LABELS } from '@/common/const/mcp-toolsets';
 import { HIDDEN_OAUTH_SCOPES } from '@/common/const/oauth-scopes';
 import { useClipboard } from '@vueuse/core';
 import { useDateLocale } from '@/composable/use-date-locale';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import ClaudeLogo from '@/assets/icons/logos/claude.svg';
 import OpenAiLogo from '@/assets/icons/logos/openai.svg';
+import ZapierLogo from '@/assets/icons/logos/zapier.svg';
+import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { MCP_OPTIONAL_TOOLSETS, mcpToolsetScope } from '@bt/shared/types';
 import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PlugIcon } from '@lucide/vue';
 import { ref } from 'vue';

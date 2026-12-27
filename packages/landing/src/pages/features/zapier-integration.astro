@@ -1,0 +1,137 @@
+---
+import LucideIcon from '@/components/lucide-icon.astro';
+import ZapierAppIcon from '@/components/zapier-app-icon.astro';
+import ZapierFlows from '@/components/zapier-flows.astro';
+import { useI18n } from '@/i18n';
+import FeatureLayout from '@/layouts/feature-layout.astro';
+import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
+
+const { t } = useI18n(Astro);
+
+const TEMPLATES = [
+  {
+    from: 'googlesheets',
+    to: 'moneymatter',
+    label: 'Create transactions from new Google Sheets rows',
+    path: 'google-sheets/integrations/moneymatter/255741419/create-moneymatter-transactions-from-new-google-sheets-rows',
+  },
+  {
+    from: 'splitwise',
+    to: 'moneymatter',
+    label: 'Add Splitwise expenses as transactions',
+    path: 'moneymatter/integrations/splitwise/255741420/create-moneymatter-transactions-from-new-splitwise-expenses',
+  },
+  {
+    from: 'stripe',
+    to: 'moneymatter',
+    label: 'Record Stripe payments as income',
+    path: 'moneymatter/integrations/stripe/255741421/create-moneymatter-transactions-from-new-stripe-payments',
+  },
+  {
+    from: 'moneymatter',
+    to: 'googlesheets',
+    label: 'Add new transactions to Google Sheets',
+    path: 'google-sheets/integrations/moneymatter/255741427/add-new-moneymatter-transactions-to-google-sheets-as-rows',
+  },
+  {
+    from: 'moneymatter',
+    to: 'telegram',
+    label: 'Get a Telegram message for each new transaction',
+    path: 'moneymatter/integrations/telegram/255741425/send-telegram-messages-for-new-moneymatter-transactions',
+  },
+  {
+    from: 'moneymatter',
+    to: 'notion',
+    label: 'Add new transactions to Notion',
+    path: 'moneymatter/integrations/notion/255741428/create-notion-data-source-items-from-new-moneymatter-transactions',
+  },
+] as const;
+
+const SECTIONS = [
+  {
+    heading: 'Set it up in a few minutes',
+    text: 'Pick MoneyMatter in Zapier, sign in and approve access. Your accounts and categories then show up in Zapier as dropdowns.',
+    bullets: [
+      'Trigger: New Transaction, for all your accounts',
+      'Action: Create Transaction, with an account, category, amount, date and note',
+    ],
+  },
+  {
+    heading: 'You stay in control of the access',
+    text: 'Zapier connects through a MoneyMatter sign-in window, so it never sees your password.',
+    bullets: [
+      "Zapier can't move money at your bank",
+      'Settings shows when Zapier was last used and what it may do',
+      'Revoke its access there at any time',
+    ],
+  },
+];
+
+const GOOD_TO_KNOW = [
+  'Zapier is a separate service with its own account, plans and limits.',
+  "Zapier checks for new transactions every few minutes, so a Zap doesn't start instantly.",
+  "The integration works with MoneyMatter cloud accounts. Self-hosted installs can't connect.",
+];
+
+const FAQ = [
+  {
+    question: 'Can I connect my budget app to Google Sheets?',
+    answer:
+      'Yes. Zapier can add a spreadsheet row for every new MoneyMatter transaction, or create a transaction from every new row.',
+  },
+  {
+    question: 'Which plan includes the Zapier integration?',
+    answer:
+      "Every MoneyMatter plan and the 40-day free trial. If your trial or plan ends and your account turns read-only, Zaps can still read new transactions but can't create them. Zapier has its own free and paid plans.",
+  },
+  {
+    question: 'Can Zapier replace a bank connection?',
+    answer:
+      "Not fully. Zapier can create transactions from what happens in other apps, but it won't bring in your bank balance or past history. Use bank sync or a statement import for that.",
+  },
+];
+
+const GUIDES = [{ label: 'Connect MoneyMatter to Zapier', href: 'https://docs.moneymatter.app/integrations/zapier/' }];
+
+const RELATED = ['/features/automation-rules', '/features/import-transactions', '/features/mcp-ai-assistants'];
+---
+
+<FeatureLayout
+  title="Zapier Integration for Your Budget App | MoneyMatter"
+  description="Connect MoneyMatter to Zapier. Create transactions from Google Sheets, Stripe or Splitwise, and send new ones to Sheets, Telegram or Notion."
+  heading="Connect your budget app to Zapier"
+  intro="Turn spreadsheet rows, payments and shared expenses into transactions, or send every new transaction to the apps you already use. There is no code to write, and every MoneyMatter plan includes it."
+  sections={SECTIONS}
+  goodToKnow={GOOD_TO_KNOW}
+  faq={FAQ}
+  guides={GUIDES}
+  related={RELATED}
+>
+  <div slot="hero" class="fp-hero-shot"><ZapierFlows /></div>
+
+  <p class="eyebrow">{t('Templates')}</p>
+  <h2>{t('Start from a ready-made Zap')}</h2>
+  <ul class="fp-cards">
+    {
+      TEMPLATES.map((template) => (
+        <li>
+          <a class="plate fp-card" href={`https://zapier.com/apps/${template.path}`} target="_blank" rel="noopener noreferrer">
+            <span class="zap-pair" aria-hidden="true">
+              <ZapierAppIcon app={template.from} />
+              <LucideIcon name="arrow-right" class="ic" />
+              <ZapierAppIcon app={template.to} />
+            </span>
+            <strong>{t(template.label)}</strong>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p
+    class="zap-more"
+    set:html={t(
+      'Missing a template that would make your life easier? <a href="{href}" target="_blank" rel="noopener noreferrer">Request it on our board</a>.',
+      { href: EXTERNAL_URLS.featurebaseBoard },
+    )}
+  />
+</FeatureLayout>
