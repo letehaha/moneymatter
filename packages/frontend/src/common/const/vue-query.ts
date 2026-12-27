@@ -301,6 +301,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   // loans
   loansList: [transactionChange, 'loans-list'] as const,
+  // append the yyyy-MM-dd day when using
+  loansUpcomingPayments: [transactionChange, subscriptionChange, 'loans-upcoming-payments'] as const,
   loanDetail: [transactionChange, 'loan-detail'] as const,
   loanAllPayments: [transactionChange, 'loan-all-payments'] as const,
   loanBalanceHistory: [transactionChange, 'loan-balance-history'] as const,

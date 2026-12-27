@@ -1,4 +1,4 @@
-import type { CalendarEvent, RecordId, SubscriptionOccurrence, TransactionModel } from '@bt/shared/types';
+import type { CalendarEvent, RecordId, RecurringOccurrence, TransactionModel } from '@bt/shared/types';
 import { useQueries } from '@tanstack/vue-query';
 import type { Day } from 'date-fns';
 import { type Ref, computed, ref } from 'vue';
@@ -127,9 +127,9 @@ export const useCalendarFeed = ({
       }),
     ),
     occurrences: computed(() =>
-      dedupe<SubscriptionOccurrence>({
+      dedupe<RecurringOccurrence>({
         lists: pick({ results: occurrenceQueries.value }).map((data) => data ?? []),
-        keyOf: (occurrence) => `${occurrence.subscriptionId}-${occurrence.dueDate}`,
+        keyOf: (occurrence) => `${occurrence.subscriptionId ?? occurrence.loanId}-${occurrence.dueDate}`,
       }),
     ),
     events: computed(() =>

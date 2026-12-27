@@ -217,7 +217,8 @@ const routes: RouteRecordRaw[] = [
             path: 'recurring-payments',
             name: ROUTES_NAMES.plannedSubscriptions,
             component: () => import('@/pages/planned/subscriptions/index.vue'),
-            meta: { navItem: 'recurringPayments' },
+            // The Loans tab opens the loan form.
+            meta: { navItem: 'recurringPayments', i18nChunks: ['pages/loans'] },
           },
           {
             path: 'recurring-payments/:id',

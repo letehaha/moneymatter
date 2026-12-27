@@ -770,6 +770,16 @@ const projectionAccountIds = computed(
   () => new Set(selectProjectedTotalAccounts({ accounts: accounts.value ?? [] }).map((account) => account.id)),
 );
 
+// The balance history leaves out accounts excluded from stats.
+const chartedLoanIds = computed(
+  () =>
+    new Set(
+      selectedBalanceType.value.value === 'total' && includeLoansInTotal.value
+        ? (accounts.value ?? []).filter((account) => !account.excludeFromStats).map((account) => account.id)
+        : [],
+    ),
+);
+
 const projection = computed<BalanceProjection | null>(() => {
   if (!isProjectionEligible.value) return null;
 
@@ -782,6 +792,7 @@ const projection = computed<BalanceProjection | null>(() => {
     includePlanned: includePlanned.value,
     includeRecurring: includeRecurring.value,
     accountIds: projectionAccountIds.value,
+    chartedLoanIds: chartedLoanIds.value,
   });
   if (plans.length === 0) return null;
 

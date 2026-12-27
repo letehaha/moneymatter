@@ -168,6 +168,27 @@ describe('buildCalendarItems', () => {
     expect(byKey[`recurring-s1-${key({ date: addDays(today, 35) })}`]).toMatchObject({ periodId: null });
   });
 
+  it('places a loan payment as its own kind without actions, only when no account is picked', () => {
+    const build = ({ includeAccountless }: { includeAccountless: boolean }) =>
+      buildCalendarItems({
+        transactions: [],
+        overduePlans: [],
+        occurrences: [
+          occurrence({ subscriptionId: null, loanId: 'l1', name: 'Mortgage', accountId: null, refPrincipal: 10 }),
+        ],
+        subscriptionsById: {},
+        todayKey,
+        scopeAccountIds: [A1],
+        includeAccountless,
+        getTransactionName,
+      });
+
+    expect(build({ includeAccountless: false })).toEqual([]);
+    const [item] = build({ includeAccountless: true });
+    expect(item).toMatchObject({ kind: 'loan', key: `loan-l1-${todayKey}`, loanId: 'l1', amount: -15 });
+    expect(getItemActions({ item: item! })).toEqual({ canMarkPaid: false, canSkip: false, canLink: false });
+  });
+
   it('flags the occurrence folded into today as overdue and keeps account-less ones only for all accounts', () => {
     const overdueDue = key({ date: subDays(today, 3) });
     const params = {

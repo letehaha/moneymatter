@@ -4,7 +4,7 @@ import type {
   RecordId,
   RemindBeforePreset,
   SubscriptionModel,
-  SubscriptionOccurrence,
+  RecurringOccurrence,
   SubscriptionPeriodModel,
   TransactionModel,
 } from '@bt/shared/types';
@@ -55,16 +55,13 @@ export interface SubscriptionDetail extends SubscriptionModel {
 export const loadSubscriptions = async ({
   isActive,
   type,
-  sortBy,
 }: {
   isActive?: boolean;
   type?: string;
-  sortBy?: string;
 } = {}): Promise<SubscriptionListItem[]> => {
   const query: Record<string, string> = {};
   if (isActive !== undefined) query.isActive = String(isActive);
   if (type) query.type = type;
-  if (sortBy) query.sortBy = sortBy;
 
   return api.get('/subscriptions', query);
 };
@@ -162,13 +159,17 @@ interface SubscriptionsSummary {
 export const loadSubscriptionsSummary = async ({
   type,
   lookbackMonths,
+  includeLoans,
 }: {
   type?: string;
   lookbackMonths?: IncomeLookbackMonths;
+  /** Counts loan payments in the monthly cost; ignored with `type`. */
+  includeLoans?: boolean;
 } = {}): Promise<SubscriptionsSummary> => {
   const query: Record<string, string> = {};
   if (type) query.type = type;
   if (lookbackMonths !== undefined) query.lookbackMonths = String(lookbackMonths);
+  if (includeLoans) query.includeLoans = 'true';
 
   return api.get('/subscriptions/summary', query);
 };
@@ -247,12 +248,13 @@ export const loadSubscriptionOccurrences = async ({
   excludePlanned: boolean;
   /** A plan past its match window no longer hides the payment it is linked to. */
   ignoreExpiredPlans?: boolean;
-}): Promise<SubscriptionOccurrence[]> =>
+}): Promise<RecurringOccurrence[]> =>
   api.get('/subscriptions/occurrences', {
     from: format(from, 'yyyy-MM-dd'),
     to: format(to, 'yyyy-MM-dd'),
     excludePlanned,
     ignoreExpiredPlans,
+    includeLoans: true,
   });
 
 export const skipSubscriptionPeriod = async ({

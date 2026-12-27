@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { loadSubscriptionsSummary } from '@/api/subscriptions';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { useUpcomingLoanPayments } from '@/composable/data-queries/loans';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useCurrencyNotConnectedNotification } from '@/composable/use-currency-not-connected-notification';
 import { isApiErrorWithCode } from '@/js/errors';
@@ -11,43 +12,79 @@ import { ArrowDownRightIcon, ArrowUpRightIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { ALL_TYPES_FILTER, type SubscriptionTypeFilter, getPercentOfIncomeColorClass } from '../utils';
+import { summarizeLoans } from '../recurring-rows';
+import {
+  ALL_TYPES_FILTER,
+  LOANS_FILTER,
+  type RecurringFilter,
+  type RecurringType,
+  getPercentOfIncomeColorClass,
+} from '../utils';
 
 const props = defineProps<{
-  activeFilter: SubscriptionTypeFilter;
+  activeFilter: RecurringFilter;
 }>();
 
 const { t } = useI18n();
 const { formatBaseCurrency } = useFormatCurrency();
 
-const TYPE_BAR_CLASS: Record<SUBSCRIPTION_TYPES, string> = {
+const TYPE_BAR_CLASS: Record<RecurringType, string> = {
   [SUBSCRIPTION_TYPES.subscription]: 'bg-subscription-type-subscription',
   [SUBSCRIPTION_TYPES.bill]: 'bg-subscription-type-bill',
   [SUBSCRIPTION_TYPES.installment]: 'bg-subscription-type-installment',
+  [LOANS_FILTER]: 'bg-account-loan',
 };
 
-const TYPE_LABEL_KEY: Record<SUBSCRIPTION_TYPES, string> = {
+const TYPE_LABEL_KEY: Record<RecurringType, string> = {
   [SUBSCRIPTION_TYPES.subscription]: 'planned.subscriptions.summary.filterSubscriptions',
   [SUBSCRIPTION_TYPES.bill]: 'planned.subscriptions.summary.filterBills',
   [SUBSCRIPTION_TYPES.installment]: 'planned.subscriptions.summary.filterInstallments',
+  [LOANS_FILTER]: 'navigation.loans',
 };
 
 const isUnfiltered = computed(() => props.activeFilter === ALL_TYPES_FILTER);
 
-const queryKey = computed(() => [...VUE_QUERY_CACHE_KEYS.subscriptionsSummary, props.activeFilter]);
+const isLoansTab = computed(() => props.activeFilter === LOANS_FILTER);
+const showsLoans = computed(() => isUnfiltered.value || isLoansTab.value);
 
 const {
-  data: summary,
-  isLoading,
+  data: loadedSummary,
+  isLoading: isSummaryLoading,
   isPlaceholderData,
-  isError,
+  isError: isSummaryError,
   error,
 } = useQuery({
-  queryFn: () => loadSubscriptionsSummary({ type: isUnfiltered.value ? undefined : props.activeFilter }),
-  queryKey,
+  queryFn: () =>
+    showsLoans.value
+      ? loadSubscriptionsSummary({ includeLoans: true })
+      : loadSubscriptionsSummary({ type: props.activeFilter }),
+  // Both tabs with loans read the same totals.
+  queryKey: computed(() => [
+    ...VUE_QUERY_CACHE_KEYS.subscriptionsSummary,
+    showsLoans.value ? ALL_TYPES_FILTER : props.activeFilter,
+  ]),
   staleTime: Infinity,
   placeholderData: (previousData) => previousData,
 });
+
+const {
+  data: loanPayments,
+  isLoading: isLoansLoading,
+  isError: isLoansError,
+} = useUpcomingLoanPayments({ enabled: showsLoans });
+
+const loansSummary = computed(() =>
+  loanPayments.value && loadedSummary.value
+    ? summarizeLoans({
+        payments: loanPayments.value,
+        averageMonthlyIncome: loadedSummary.value.averageMonthlyIncome,
+      })
+    : undefined,
+);
+
+const summary = computed(() => (isLoansTab.value ? loansSummary.value : loadedSummary.value));
+const isLoading = computed(() => isSummaryLoading.value || (isLoansTab.value && isLoansLoading.value));
+const isError = computed(() => isSummaryError.value || (isLoansTab.value && isLoansError.value));
 
 useCurrencyNotConnectedNotification({ error });
 
@@ -70,12 +107,14 @@ const typeSummaries = Object.values(SUBSCRIPTION_TYPES).map((type) => ({
 // Every type has to have landed: a pending or failed one contributing 0 would let
 // the remaining segments re-normalise to 100% of a partial total.
 const distributionSegments = computed(() => {
-  const costs: { type: SUBSCRIPTION_TYPES; cost: number }[] = [];
+  if (!loansSummary.value) return [];
+  const costs: { type: RecurringType; cost: number }[] = [];
   for (const { type, query } of typeSummaries) {
     const data = query.data.value;
     if (!query.isSuccess.value || !data) return [];
     costs.push({ type, cost: data.estimatedMonthlyCost });
   }
+  costs.push({ type: LOANS_FILTER, cost: loansSummary.value.estimatedMonthlyCost });
 
   const total = costs.reduce((acc, { cost }) => acc + cost, 0);
   if (total <= 0) return [];

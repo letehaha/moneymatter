@@ -1,6 +1,7 @@
 import { resolveRecurrenceStep, type PresetFrequency, type RecurrenceInput } from '@bt/shared/subscriptions/recurrence';
 import {
   API_ERROR_CODES,
+  NEXT_LOAN_PAYMENT_WINDOW_DAYS,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
@@ -8,17 +9,23 @@ import {
 } from '@bt/shared/types';
 import { getConversionDecimals, getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
+import { toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { CustomError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import Subscriptions from '@models/subscriptions.model';
+import { addUtcDays } from '@services/budget-plans/date-ranges';
 import { calculateRefAmountFromParams } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { ensureUserBaseCurrency } from '@services/currencies/ensure-base-currency.service';
+import { getLoanOccurrences } from '@services/loans/get-loan-occurrences.service';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import * as userExchangeRateService from '@services/user-exchange-rate';
 import { endOfMonth, startOfMonth, subMonths } from 'date-fns';
+import uniqBy from 'lodash/uniqBy';
 import { Op } from 'sequelize';
+
+import { convertOccurrences } from './recurring-occurrences';
 
 export const INCOME_LOOKBACK_MONTHS_OPTIONS = [1, 3, 6, 12] as const;
 type IncomeLookbackMonths = (typeof INCOME_LOOKBACK_MONTHS_OPTIONS)[number];
@@ -81,12 +88,30 @@ interface GetSubscriptionsSummaryParams {
   userId: number;
   type?: SUBSCRIPTION_TYPES;
   lookbackMonths?: IncomeLookbackMonths;
+  /** Counts each loan's next payment as a monthly expense. Ignored with `type`: a loan has none. */
+  includeLoans?: boolean;
+  /** IANA zone whose calendar days date the loan payments. */
+  timezone?: string;
 }
+
+/** Each loan's next payment in the base currency, with the number of loans counted. */
+const getMonthlyLoanCost = async ({ userId, timezone }: { userId: number; timezone: string }) => {
+  const to = addUtcDays({
+    date: toZonedDateString({ date: new Date(), timezone }),
+    days: NEXT_LOAN_PAYMENT_WINDOW_DAYS,
+  });
+  const occurrences = await getLoanOccurrences({ userId, to, timezone });
+  const next = uniqBy(occurrences, 'loanId');
+  const converted = await convertOccurrences({ userId, occurrences: next, timezone });
+  return { cost: Money.sum(converted.map(({ refAmount }) => refAmount)), count: converted.length };
+};
 
 const getSubscriptionsSummaryImpl = async ({
   userId,
   type,
   lookbackMonths = DEFAULT_INCOME_LOOKBACK_MONTHS,
+  includeLoans = false,
+  timezone = 'UTC',
 }: GetSubscriptionsSummaryParams) => {
   const where: Record<string, unknown> = {
     userId,
@@ -195,6 +220,12 @@ const getSubscriptionsSummaryImpl = async ({
       }),
       details: { currencyCodes },
     });
+  }
+
+  if (includeLoans && !type) {
+    const loans = await getMonthlyLoanCost({ userId, timezone });
+    totalMonthlyCost = totalMonthlyCost.add(loans.cost);
+    activeExpenseCount += loans.count;
   }
 
   // The totals are base-currency figures, shown at the base currency's decimals.

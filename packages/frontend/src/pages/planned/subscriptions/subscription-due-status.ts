@@ -28,7 +28,7 @@ export const isSubscriptionOverdue = ({
   subscription,
   now,
 }: {
-  subscription: SubscriptionListItem;
+  subscription: Pick<SubscriptionListItem, 'nextDueDate' | 'currentPeriod'>;
   now: Date;
 }): boolean => {
   if (!subscription.nextDueDate) return false;
@@ -42,6 +42,11 @@ const DUE_SOON_DAYS = 3;
 
 export type SubscriptionDueStatus = 'overdue' | 'dueSoon' | null;
 
+export const isDueSoon = ({ dueDate, now }: { dueDate: string; now: Date }): boolean => {
+  const days = daysUntilDue({ dueDate, now });
+  return days !== null && days <= DUE_SOON_DAYS;
+};
+
 export const getSubscriptionDueStatus = ({
   subscription,
   now,
@@ -51,6 +56,5 @@ export const getSubscriptionDueStatus = ({
 }): SubscriptionDueStatus => {
   if (isSubscriptionOverdue({ subscription, now })) return 'overdue';
   if (!subscription.nextDueDate) return null;
-  const days = daysUntilDue({ dueDate: subscription.nextDueDate, now });
-  return days !== null && days <= DUE_SOON_DAYS ? 'dueSoon' : null;
+  return isDueSoon({ dueDate: subscription.nextDueDate, now }) ? 'dueSoon' : null;
 };

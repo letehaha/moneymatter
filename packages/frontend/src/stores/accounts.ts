@@ -25,11 +25,12 @@ import { computed, ref, watch } from 'vue';
 
 import { useUserStore } from './user';
 
-const BALANCE_AFFECTING_FIELDS = [
+const STATS_AFFECTING_FIELDS = [
   'initialBalance',
   'currentBalance',
   'creditLimit',
   'excludeFromStats',
+  'status',
   'purchasePrice',
   'purchaseDate',
 ];
@@ -149,7 +150,7 @@ export const useAccountsStore = defineStore('accounts', () => {
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.vehiclesList });
 
-    if (BALANCE_AFFECTING_FIELDS.some((field) => field in data)) {
+    if (STATS_AFFECTING_FIELDS.some((field) => field in data)) {
       queryClient.invalidateQueries({
         predicate: (query) => {
           const queryKey = query.queryKey as string[];

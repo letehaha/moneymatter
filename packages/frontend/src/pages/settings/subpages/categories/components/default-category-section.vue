@@ -25,6 +25,7 @@ import { type FormattedCategory } from '@/common/types';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
 import { useNotificationCenter } from '@/components/notification-center';
+import { isSubscriptionChangeQuery } from '@/composable/data-queries/subscriptions';
 import { notifyMutationError } from '@/composable/data-queries/use-invalidating-mutation';
 import { ApiErrorResponseError } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
@@ -59,9 +60,10 @@ const save = async (category: FormattedCategory | null) => {
   isSaving.value = true;
   try {
     await userStore.setDefaultCategory({ categoryId: category.id as RecordId });
-    // Loans count their payments in the effective default category.
+    // Loans, and their projected payments, use the effective default category.
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loanDetail });
+    queryClient.invalidateQueries({ predicate: isSubscriptionChangeQuery });
     addSuccessNotification(t('settings.categories.defaultCategory.saveSuccess'));
   } catch (error) {
     fieldKey.value += 1;

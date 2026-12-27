@@ -101,7 +101,7 @@
               compact
             />
             <ArrowRight :size="14" class="shrink-0 opacity-60" />
-            <HandCoinsIcon v-if="isLoanDestination" :size="14" class="text-app-transfer-color shrink-0" />
+            <HandCoinsIcon v-if="isLoanDestination" :size="14" class="text-account-loan shrink-0" />
             <AccountLogo v-if="transferToAccount" :account="transferToAccount" class="size-5 shrink-0" />
             <span class="truncate">{{ transferToAccount?.name }}</span>
             <ExcludeFromStatsIndicator
@@ -147,7 +147,7 @@
               />
             </div>
             <ArrowRight :size="14" class="shrink-0 opacity-60" />
-            <HandCoinsIcon v-if="isLoanDestination" :size="14" class="text-app-transfer-color shrink-0" />
+            <HandCoinsIcon v-if="isLoanDestination" :size="14" class="text-account-loan shrink-0" />
             <div class="flex min-w-17 items-center gap-1.5">
               <AccountLogo v-if="transferToAccount" :account="transferToAccount" class="size-5 shrink-0" />
               <span class="line-clamp-1 text-sm font-medium tracking-wide">

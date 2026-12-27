@@ -262,3 +262,17 @@ export interface SubscriptionOccurrence {
   /** Positive decimal in the base currency, at today's rate. */
   refAmount: number;
 }
+
+/** The next two due dates of a monthly loan payment fall within this many days. */
+export const NEXT_LOAN_PAYMENT_WINDOW_DAYS = 62;
+
+/** One projected monthly payment of a loan, from `GET /subscriptions/occurrences?includeLoans=true`. */
+export interface LoanOccurrence extends Omit<SubscriptionOccurrence, 'subscriptionId'> {
+  subscriptionId: null;
+  /** The loan's account id. */
+  loanId: RecordId;
+  /** The part of `refAmount` that repays the debt; the rest is interest. */
+  refPrincipal: number;
+}
+
+export type RecurringOccurrence = SubscriptionOccurrence | LoanOccurrence;

@@ -5,6 +5,7 @@ import { getCurrencyDecimals, trimAmountNoise } from '@/js/helpers/currency-deci
 import {
   type AccountModel,
   type RecordId,
+  type RecurringOccurrence,
   SUBSCRIPTION_PERIOD_STATUSES,
   type SubscriptionOccurrence,
   TRANSACTION_TYPES,
@@ -38,6 +39,11 @@ export type CalendarItem =
       subscriptionId: RecordId;
       /** The open period to pay, skip or link; null when the occurrence is a later one. */
       periodId: RecordId | null;
+    })
+  | (CalendarItemBase & {
+      kind: 'loan';
+      /** The loan's account id. */
+      loanId: RecordId;
     });
 
 type CalendarItemKind = CalendarItem['kind'];
@@ -92,11 +98,11 @@ export const buildCalendarItems = ({
 }: {
   transactions: TransactionModel[];
   overduePlans: TransactionModel[];
-  occurrences: SubscriptionOccurrence[];
+  occurrences: RecurringOccurrence[];
   subscriptionsById: Record<string, SubscriptionListItem>;
   todayKey: string;
   scopeAccountIds: RecordId[];
-  /** Recurring payments without an account show only when no account is picked. */
+  /** Loan payments and recurring payments without an account show only when no account is picked. */
   includeAccountless: boolean;
   getTransactionName: (params: { transaction: TransactionModel }) => string;
 }): CalendarItem[] => {
@@ -130,13 +136,7 @@ export const buildCalendarItems = ({
   for (const occurrence of occurrences) {
     if (!isInScope({ accountId: occurrence.accountId, scopeIds, includeAccountless })) continue;
 
-    const currentPeriod = subscriptionsById[occurrence.subscriptionId]?.currentPeriod;
-    const isActionable = isOccurrenceActionable({ occurrence, currentPeriod });
-    const isOverdue = isActionable && occurrence.dueDate < todayKey;
-
-    items.push({
-      kind: 'recurring',
-      key: `recurring-${occurrence.subscriptionId}-${occurrence.dueDate}`,
+    const shared = {
       dayKey: occurrence.date,
       name: occurrence.name,
       amount: signAmount({ amount: occurrence.amount, transactionType: occurrence.transactionType }),
@@ -144,6 +144,21 @@ export const buildCalendarItems = ({
       refAmount: signAmount({ amount: occurrence.refAmount, transactionType: occurrence.transactionType }),
       categoryId: occurrence.categoryId,
       accountId: occurrence.accountId,
+    };
+    if (occurrence.subscriptionId === null) {
+      const { loanId, dueDate } = occurrence;
+      items.push({ ...shared, kind: 'loan', key: `loan-${loanId}-${dueDate}`, overdueSince: null, loanId });
+      continue;
+    }
+
+    const currentPeriod = subscriptionsById[occurrence.subscriptionId]?.currentPeriod;
+    const isActionable = isOccurrenceActionable({ occurrence, currentPeriod });
+    const isOverdue = isActionable && occurrence.dueDate < todayKey;
+
+    items.push({
+      ...shared,
+      kind: 'recurring',
+      key: `recurring-${occurrence.subscriptionId}-${occurrence.dueDate}`,
       overdueSince: isOverdue ? occurrence.dueDate : null,
       subscriptionId: occurrence.subscriptionId,
       periodId: isActionable ? currentPeriod!.id : null,
@@ -162,7 +177,7 @@ export const buildOverdueSubscriptionItems = ({
 }: {
   subscriptions: SubscriptionListItem[];
   /** Occurrences of today, which hold every overdue one a plan still in its match window doesn't cover; null while unknown. */
-  todayOccurrences: SubscriptionOccurrence[] | null;
+  todayOccurrences: RecurringOccurrence[] | null;
   todayKey: string;
   scopeAccountIds: RecordId[];
   includeAccountless: boolean;
@@ -207,7 +222,7 @@ export const buildOverdueSubscriptionItems = ({
   });
 };
 
-const KIND_ORDER: Record<CalendarItemKind, number> = { recurring: 1, planned: 1, posted: 2 };
+const KIND_ORDER: Record<CalendarItemKind, number> = { recurring: 1, loan: 1, planned: 1, posted: 2 };
 
 export const groupItemsByDay = ({ items }: { items: CalendarItem[] }): Map<string, CalendarItem[]> => {
   const byDay = new Map<string, CalendarItem[]>();
@@ -263,7 +278,7 @@ export const amountIn = ({
 
 /** Money moved between accounts and balance corrections are neither income nor spending. */
 const isLeftOutOfTotals = ({ item }: { item: CalendarItem }) =>
-  item.kind !== 'recurring' &&
+  'transaction' in item &&
   (isInternalTransfer(item.transaction.transferNature) || item.transaction.isBalanceAdjustment === true);
 
 // `|| 0` turns a negative zero into 0, which would otherwise format as "-0".

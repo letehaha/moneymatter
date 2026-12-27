@@ -277,6 +277,35 @@ function computeTotalInterestMinorUnits({
   return totalInterestMinorUnits;
 }
 
+/**
+ * The monthly payments that repay `balanceMinorUnits`, next one first. The last one clears what is
+ * left. A payment at or below the interest never ends the loan, so the caller stops.
+ */
+export function* loanPaymentSteps({
+  balanceMinorUnits,
+  plannedPaymentMinorUnits,
+  fixedPrincipalMinorUnits,
+  interestRate,
+}: {
+  balanceMinorUnits: number;
+  /** Ignored when `fixedPrincipalMinorUnits` is set. */
+  plannedPaymentMinorUnits: number | null;
+  fixedPrincipalMinorUnits: number | null;
+  interestRate: number;
+}): Generator<{ paymentMinorUnits: number; principalMinorUnits: number }> {
+  if (!fixedPrincipalMinorUnits && !plannedPaymentMinorUnits) return;
+
+  let remaining = balanceMinorUnits;
+  while (remaining > 0) {
+    const interest = roundHalfToEven((remaining * interestRate) / 100 / MONTHS_PER_YEAR);
+    const paymentMinorUnits = fixedPrincipalMinorUnits
+      ? Math.min(fixedPrincipalMinorUnits, remaining) + interest
+      : Math.min(plannedPaymentMinorUnits!, remaining + interest);
+    yield { paymentMinorUnits, principalMinorUnits: Math.max(0, paymentMinorUnits - interest) };
+    remaining += interest - paymentMinorUnits;
+  }
+}
+
 /** Month-by-month interest when the same principal is repaid every month. */
 function computeStraightLineInterestMinorUnits({
   balanceMinorUnits,

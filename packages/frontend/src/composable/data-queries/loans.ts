@@ -8,9 +8,17 @@ import {
   unlinkLoanPayment,
   updateLoan,
 } from '@/api/loans';
+import { loadSubscriptionOccurrences } from '@/api/subscriptions';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
+import { toDayKey } from '@/common/utils/date';
+import { type LoanOccurrence, NEXT_LOAN_PAYMENT_WINDOW_DAYS } from '@bt/shared/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { type MaybeRef, computed, unref } from 'vue';
+import { useNow } from '@vueuse/core';
+import { addDays, parseISO } from 'date-fns';
+import { keyBy } from 'lodash-es';
+import { type MaybeRef, type MaybeRefOrGetter, computed, toValue, unref } from 'vue';
+
+import { isSubscriptionChangeQuery } from './subscriptions';
 
 export const useLoans = (queryOptions = {}) => {
   const queryClient = useQueryClient();
@@ -28,6 +36,41 @@ export const useLoans = (queryOptions = {}) => {
   };
 };
 
+/** Loans by account id, for views that only know a loan's id. */
+export const useLoansById = (queryOptions = {}) => {
+  const { data } = useLoans(queryOptions);
+  return computed(() => keyBy(data.value ?? [], 'id'));
+};
+
+/** Projected loan payments from today on, in date order; ones already recorded are left out. */
+export const useUpcomingLoanPayments = ({ enabled = true }: { enabled?: MaybeRefOrGetter<boolean> } = {}) => {
+  const now = useNow({ interval: 60_000 });
+  const todayKey = computed(() => toDayKey({ date: now.value }));
+  const query = useQuery({
+    queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.loansUpcomingPayments, todayKey.value]),
+    queryFn: async () => {
+      const today = parseISO(todayKey.value);
+      const occurrences = await loadSubscriptionOccurrences({
+        from: today,
+        to: addDays(today, NEXT_LOAN_PAYMENT_WINDOW_DAYS),
+        excludePlanned: true,
+      });
+      return occurrences.filter((occurrence): occurrence is LoanOccurrence => occurrence.subscriptionId === null);
+    },
+    staleTime: 60_000,
+    // Midnight changes the key; the last payments stay up until the new day's load.
+    placeholderData: (previous) => previous,
+    enabled: computed(() => toValue(enabled)),
+  });
+  return { ...query, list: computed(() => query.data.value ?? []) };
+};
+
+/** The recurring payment views project loan payments too. */
+const invalidateRecurringViews = ({ queryClient }: { queryClient: ReturnType<typeof useQueryClient> }) => {
+  queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsSummary });
+  queryClient.invalidateQueries({ predicate: isSubscriptionChangeQuery });
+};
+
 // A loan IS an Accounts row — mutations must also bust the global accounts cache,
 // or pickers (tx destination, sidebar) won't see the change.
 const invalidateAccountsCache = (queryClient: ReturnType<typeof useQueryClient>) => {
@@ -42,6 +85,7 @@ export const useCreateLoan = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
       invalidateAccountsCache(queryClient);
+      invalidateRecurringViews({ queryClient });
     },
   });
 };
@@ -68,6 +112,7 @@ export const useDeleteLoan = () => {
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
       queryClient.removeQueries({ queryKey: [...VUE_QUERY_CACHE_KEYS.loanDetail, variables.id] });
       invalidateAccountsCache(queryClient);
+      invalidateRecurringViews({ queryClient });
     },
   });
 };

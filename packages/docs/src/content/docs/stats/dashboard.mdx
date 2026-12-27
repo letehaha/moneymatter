@@ -132,7 +132,7 @@ The gear icon opens **Settings**:
 - **Include in total**: choose whether **Vehicles**, **Ventures**, **Real assets** and **Loans** count toward the **Total** line. All four are on by default. With **Loans** on, what you owe on loans is subtracted from the total. See [how loans affect your stats](/accounts/loans/#how-loans-affect-your-stats).
 - **Fit to latest data**: when on, the chart stops at your latest data point. When off, it spans the whole period. While the dashed projection is showing, this switch is disabled and the chart always runs to the end of the period. Turn off **Include planned transactions** and **Include recurring payments** to change it.
 - **Include planned transactions** (on by default): when the period reaches today and the line is **Total** or **Accounts**, a dashed line continues past today to show where your upcoming [planned transactions](/stats/how-stats-are-calculated/#planned-transactions) would take the balance.
-- **Include recurring payments** (off by default): adds your upcoming [recurring payments](/planned/recurring-payments/) to that dashed line.
+- **Include recurring payments** (off by default): adds your upcoming [recurring payments](/planned/recurring-payments/) and [loan payments](/accounts/loans/#where-upcoming-loan-payments-show) to that dashed line. If loans are included in the total, a loan payment lowers it only by the interest, because the principal also lowers your debt.
 
 <Screenshot
   src="/screenshots/stats/balance-trend-settings.png"
@@ -288,11 +288,11 @@ Balance adjustments are recorded as **Out of wallet** transfers, so they're hidd
 
 ### Recurring payments
 
-In **Add widgets**, this is **Subscriptions & bills**. It sums up your active [recurring payments](/planned/recurring-payments/) and shows which ones are due. A new dashboard has it.
+In **Add widgets**, this is **Subscriptions & bills**. It sums up your active [recurring payments](/planned/recurring-payments/) and shows which ones are due. Unless it shows a single type, it also counts and lists each loan's [next payment](/accounts/loans/#where-upcoming-loan-payments-show). A new dashboard has it.
 
 - The big number is what your recurring expenses cost per month, in your base currency. Next to it is that cost as a share of your average monthly income. Below it you'll see how many are active and the yearly cost, plus your monthly recurring income when you have any. If you only track recurring income, the big number is that income instead.
 - **Next 30 days** is a small chart with a bar for each day something is due, and how much is going out in total. A weekly payment shows up on each day it's due. An overdue payment is counted on today.
-- **Upcoming** lists every active recurring payment that has a next due date, overdue ones first, then by date. Overdue rows show how many days late they are, and rows due within 3 days show the date in color. The header says how many are overdue or due, or **Nothing due in 3 days**. On those rows, the check button (**Mark paid**) records the payment. Click a row to open the recurring payment.
+- **Upcoming** lists every active recurring payment that has a next due date and each loan's next payment, overdue ones first, then by date. Overdue rows show how many days late they are, and rows due within 3 days show the date in color. The header says how many are overdue or due, or **Nothing due in 3 days**. On those rows, the check button (**Mark paid**) records the payment. Click a row to open the recurring payment or loan.
 
 The arrow icon (↗) in the widget's top corner (**View all**) opens the **Recurring payments** page.
 

@@ -2,9 +2,10 @@ import type { SubscriptionListItem } from '@/api/subscriptions';
 import {
   type SubscriptionDueStatus,
   getSubscriptionDueStatus,
+  isDueSoon,
 } from '@/pages/planned/subscriptions/subscription-due-status';
 import { scheduledDates } from '@bt/shared/subscriptions/recurrence';
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { type LoanOccurrence, TRANSACTION_TYPES } from '@bt/shared/types';
 import { addDays, differenceInCalendarDays, isValid, parseISO, startOfDay } from 'date-fns';
 
 const STRIP_DAYS = 30;
@@ -38,10 +39,12 @@ export interface StripDay {
  */
 export const buildPaymentsStrip = ({
   subscriptions,
+  loanPayments = [],
   now,
   toBase,
 }: {
   subscriptions: SubscriptionListItem[];
+  loanPayments?: LoanOccurrence[];
   now: Date;
   toBase: (params: { amount: number; currencyCode: string | null }) => number | null;
 }): { days: StripDay[]; totalOutflow: number } => {
@@ -75,6 +78,13 @@ export const buildPaymentsStrip = ({
       const status = isFirst ? getSubscriptionDueStatus({ subscription: sub, now }) : null;
       if (status === 'overdue' || (status === 'dueSoon' && day.status === null)) day.status = status;
     }
+  }
+
+  for (const { date, refAmount } of loanPayments) {
+    const day = days[differenceInCalendarDays(parseISO(date), today)];
+    if (!day) continue;
+    day.outflow += refAmount;
+    if (day.status === null && isDueSoon({ dueDate: date, now })) day.status = 'dueSoon';
   }
 
   return { days, totalOutflow: days.reduce((sum, day) => sum + day.outflow, 0) };

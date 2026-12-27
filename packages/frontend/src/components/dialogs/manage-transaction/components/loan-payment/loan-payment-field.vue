@@ -93,7 +93,7 @@ watch(
         @click="open"
       >
         <LoanLogo v-if="loan" :loan="loan" class="size-5" />
-        <HandCoinsIcon v-else class="text-app-transfer-color size-4 shrink-0" />
+        <HandCoinsIcon v-else class="text-account-loan size-4 shrink-0" />
         <span class="truncate">{{ payment.account.name }}</span>
       </Button>
 

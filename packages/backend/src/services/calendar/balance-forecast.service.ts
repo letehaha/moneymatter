@@ -72,7 +72,7 @@ const toBaseConverter = async ({
  * End-of-day balance for every local day of `[from, to]`: the account's own currency for one
  * account, otherwise the sum of each account's balance in the base currency at today's rate. Accounts
  * without a rate are left out of the sum and listed in `excludedAccountIds`; `days` is empty when none is left.
- * Without `accountIds`, recurring payments tied to no account count too.
+ * Without `accountIds`, loan payments and recurring payments tied to no account count too.
  */
 export const getBalanceForecast = async ({
   userId,

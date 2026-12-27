@@ -4,6 +4,7 @@ import { getPlanTitle, isPlanMatchWindowExpired, planExpiredDays } from '@/commo
 import BrandLogo from '@/components/common/brand-logo.vue';
 import { toEntityLogoDisplayProps } from '@/components/common/logo-selection';
 import CategoryCircle from '@/components/common/category-circle.vue';
+import LoanLogo from '@/components/common/loan-logo.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -14,15 +15,25 @@ import {
   useConfirmPlan,
   usePendingPlannedTransactions,
 } from '@/composable/data-queries/planned-transactions';
+import { useLoansById, useUpcomingLoanPayments } from '@/composable/data-queries/loans';
 import { useSubscriptionsList } from '@/composable/data-queries/subscriptions';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { formatUIAmount, toLocalCurrencyNumber } from '@/js/helpers';
 import SubscriptionMarkPaidDialog from '@/pages/planned/subscriptions/components/subscription-mark-paid-dialog.vue';
+import { ROUTES_NAMES } from '@/routes/constants';
 import { useCategoriesStore } from '@/stores';
 import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
 import { addDays, isBefore, parseISO, startOfDay } from 'date-fns';
-import { AlertCircleIcon, CalendarClockIcon, CircleCheckIcon, EyeOffIcon, PencilIcon, Trash2Icon } from '@lucide/vue';
+import {
+  AlertCircleIcon,
+  CalendarClockIcon,
+  ChevronRightIcon,
+  CircleCheckIcon,
+  EyeOffIcon,
+  PencilIcon,
+  Trash2Icon,
+} from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -62,7 +73,15 @@ const {
   refetch: refetchPlans,
 } = usePendingPlannedTransactions();
 
+const { list: loanPayments, isLoadingError: isLoansError, refetch: refetchLoans } = useUpcomingLoanPayments();
+const loansById = useLoansById();
+
 const isLoading = computed(() => isLoadingSubscriptions.value || isPlansPending.value);
+
+const relevantLoanPayments = computed(() => {
+  const cutoff = addDays(startOfDay(new Date()), UPCOMING_DAYS_WINDOW + 1);
+  return loanPayments.value.filter((payment) => isBefore(parseISO(payment.date), cutoff));
+});
 
 /**
  * Returns all actionable subscriptions sorted overdue-first, then by dueDate ASC.
@@ -99,10 +118,15 @@ const hiddenPlansCount = computed(() => Math.max(0, pendingPlans.value.length - 
 // A full page means the backlog runs past what was fetched, so the hidden count is only a floor.
 const isHiddenPlansCountPartial = computed(() => pendingPlans.value.length >= PENDING_PLANNED_LIMIT);
 
-// A failed plans fetch still earns the card: the inline error row is the only place the
-// user can retry it, and the subscriptions below it are unaffected.
+// A failed plans or loans fetch still earns the card: the inline error row is the only place the
+// user can retry it, and the subscriptions are unaffected.
 const hasContent = computed(
-  () => relevantSubscriptions.value.length > 0 || pendingPlans.value.length > 0 || isPlansError.value,
+  () =>
+    relevantSubscriptions.value.length > 0 ||
+    relevantLoanPayments.value.length > 0 ||
+    pendingPlans.value.length > 0 ||
+    isPlansError.value ||
+    isLoansError.value,
 );
 
 function isOverdue(dateStr: string): boolean {
@@ -228,6 +252,41 @@ function confirmDeletePlan() {
 
         <Button variant="outline" size="sm" class="shrink-0" @click="handleMarkPaid(sub)">
           {{ $t('records.upcomingSection.payAction') }}
+        </Button>
+      </div>
+
+      <RouterLink
+        v-for="payment in relevantLoanPayments"
+        :key="`${payment.loanId}-${payment.date}`"
+        :to="{ name: ROUTES_NAMES.loanDetail, params: { id: payment.loanId } }"
+        class="hover:bg-hover -mx-2 flex min-w-0 items-center gap-3 rounded-md px-2 py-1"
+      >
+        <LoanLogo v-if="loansById[payment.loanId]" :loan="loansById[payment.loanId]!" class="size-7 shrink-0" />
+        <span v-else class="size-7 shrink-0" />
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="truncate text-sm leading-tight font-medium">{{ payment.name }}</span>
+          <div class="flex items-center gap-1.5">
+            <span
+              class="text-muted-foreground bg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-none font-medium"
+            >
+              {{ $t('records.upcomingSection.scheduledBadge') }}
+            </span>
+            <span class="text-muted-foreground text-xs">{{ formatDate(parseISO(payment.date), 'd MMM') }}</span>
+          </div>
+        </div>
+        <span class="text-amount text-app-expense-color shrink-0 text-sm">
+          {{ formatUIAmount(-payment.amount, { currency: payment.currencyCode }) }}
+        </span>
+        <ChevronRightIcon class="text-muted-foreground size-4 shrink-0" />
+      </RouterLink>
+
+      <div v-if="isLoansError" class="flex min-w-0 items-center justify-between gap-3">
+        <span class="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+          <AlertCircleIcon class="size-3.5 shrink-0" />
+          <span class="truncate">{{ $t('records.upcomingSection.loansLoadFailed') }}</span>
+        </span>
+        <Button variant="outline" size="sm" class="shrink-0" @click="refetchLoans()">
+          {{ $t('common.actions.retry') }}
         </Button>
       </div>
 

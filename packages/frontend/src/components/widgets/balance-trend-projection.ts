@@ -1,5 +1,5 @@
 import { localDayStart } from '@/common/utils/date';
-import { type RecordId, type SubscriptionOccurrence, TRANSACTION_TYPES, type TransactionModel } from '@bt/shared/types';
+import { type RecordId, type RecurringOccurrence, TRANSACTION_TYPES, type TransactionModel } from '@bt/shared/types';
 import { startOfDay } from 'date-fns';
 
 export interface ProjectionPlanInput {
@@ -40,12 +40,15 @@ export const buildProjectionPlans = ({
   includePlanned,
   includeRecurring,
   accountIds,
+  chartedLoanIds,
 }: {
   pendingPlans: Pick<TransactionModel, 'time' | 'refAmount' | 'transactionType' | 'note' | 'accountId'>[] | undefined;
-  occurrences: SubscriptionOccurrence[] | undefined;
+  occurrences: RecurringOccurrence[] | undefined;
   includePlanned: boolean;
   includeRecurring: boolean;
   accountIds: Set<RecordId>;
+  /** Loan accounts whose debt the charted line subtracts, so repaying their principal leaves it unchanged. */
+  chartedLoanIds: Set<RecordId>;
 }): ProjectionPlanInput[] => [
   ...(includePlanned ? (pendingPlans ?? []) : [])
     .filter((tx) => accountIds.has(tx.accountId))
@@ -54,10 +57,14 @@ export const buildProjectionPlans = ({
     .filter((occurrence) => occurrence.accountId === null || accountIds.has(occurrence.accountId))
     .map((occurrence) => ({
       time: localDayStart({ day: occurrence.date }),
-      refAmount: occurrence.refAmount,
+      refAmount:
+        occurrence.subscriptionId === null && chartedLoanIds.has(occurrence.loanId)
+          ? occurrence.refAmount - occurrence.refPrincipal
+          : occurrence.refAmount,
       transactionType: occurrence.transactionType,
       note: occurrence.name,
-    })),
+    }))
+    .filter((plan) => plan.refAmount !== 0),
 ];
 
 /**
