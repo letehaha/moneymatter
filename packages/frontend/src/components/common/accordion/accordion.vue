@@ -59,13 +59,21 @@
             />
 
             <CategoryCircle :category="cat" />
-            <span :class="cn('truncate', isInArchive(cat) && 'text-muted-foreground')">{{ cat.name }}</span>
-            <span v-if="isInternalCategory(cat)" class="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">
-              {{ t('common.labels.system') }}
-            </span>
-            <span v-if="isInArchive(cat)" class="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-xs">
-              {{ t('common.labels.archived') }}
-            </span>
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              <span :class="cn('max-w-full truncate', isInArchive(cat) && 'text-muted-foreground')">{{
+                cat.name
+              }}</span>
+              <TagsIndicator :tags="categoryTags({ category: cat })" />
+              <span v-if="isInternalCategory(cat)" class="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">
+                {{ t('common.labels.system') }}
+              </span>
+              <span
+                v-if="isInArchive(cat)"
+                class="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-xs"
+              >
+                {{ t('common.labels.archived') }}
+              </span>
+            </div>
           </div>
 
           <ResponsiveMenu v-if="showActions && !isInternalCategory(cat)" v-model:open="menuOpenState[cat.id]">
@@ -183,8 +191,10 @@
 import { type CategoryDropPosition, FormattedCategory } from '@/common/types';
 import CategoryCircle from '@/components/common/category-circle.vue';
 import ResponsiveMenu from '@/components/common/responsive-menu.vue';
+import TagsIndicator from '@/components/common/tags-indicator.vue';
 import { Button } from '@/components/lib/ui/button';
 import { cn } from '@/lib/utils';
+import { useTagsStore } from '@/stores';
 import { CATEGORY_TYPES } from '@bt/shared/types';
 import {
   ArchiveIcon,
@@ -199,6 +209,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from '@lucide/vue';
+import { storeToRefs } from 'pinia';
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -261,6 +272,10 @@ const reportedErrorId = ref<string | null>(null);
 const isInArchive = (category: FormattedCategory) => props.parentArchived || category.isArchived;
 
 const canAddSubcategory = computed(() => props.currentLevel < props.maxLevel);
+
+const { tagsMap } = storeToRefs(useTagsStore());
+const categoryTags = ({ category }: { category: FormattedCategory }) =>
+  category.defaultTagIds.flatMap((id) => tagsMap.value[id] ?? []);
 
 const handleCategoryClick = (category: FormattedCategory) => {
   if (category.subCategories.length) {

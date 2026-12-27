@@ -216,7 +216,7 @@ import { cn } from '@/lib/utils';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ROUTES_NAMES } from '@/routes';
-import { useCategoriesStore } from '@/stores';
+import { useCategoriesStore, useTagsStore } from '@/stores';
 import { buildCategoriesObjectGraph, findFormattedCategoryById } from '@/stores/categories/helpers';
 import {
   CATEGORY_ORDER_ROOT_KEY,
@@ -253,6 +253,13 @@ const categoriesStore = useCategoriesStore();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 
 const { ownCategories, categoriesMap, categoryOrder } = storeToRefs(categoriesStore);
+
+// The category rows read tag names from this store and don't load it themselves.
+const tagsStore = useTagsStore();
+if (!tagsStore.isFetched) {
+  tagsStore.loadTags().catch((error) => notifyMutationError({ error, fallbackKey: 'errors.api.unexpectedError' }));
+}
+
 const { patchAsync: patchSettings } = useUserSettings();
 
 const expandedCategories = ref<string[]>([]);

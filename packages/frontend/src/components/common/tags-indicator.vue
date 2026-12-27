@@ -40,13 +40,16 @@
           {{ tag.name }}
         </span>
       </div>
-      <span v-if="hiddenTagsCount > 0" class="text-muted-foreground shrink-0 text-[10px]">+{{ hiddenTagsCount }}</span>
+      <DesktopOnlyTooltip v-if="hiddenTagsCount > 0" :content="hiddenTagNames" content-class-name="max-w-64">
+        <span class="text-muted-foreground -m-1 shrink-0 p-1 text-[10px]">+{{ hiddenTagsCount }}</span>
+      </DesktopOnlyTooltip>
     </div>
   </template>
 </template>
 
 <script lang="ts" setup>
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFittingChips } from '@/composable/use-fitting-chips';
 import { TagModel } from '@bt/shared/types';
 import { useMediaQuery } from '@vueuse/core';
@@ -68,6 +71,12 @@ const props = withDefaults(
 );
 
 const { setListRef, hiddenCount: hiddenTagsCount } = useFittingChips({ items: () => props.tags });
+const hiddenTagNames = computed(() =>
+  props.tags
+    .slice(props.tags.length - hiddenTagsCount.value)
+    .map((tag) => tag.name)
+    .join(', '),
+);
 
 // Sorted by name so the same set of tags always renders in the same order.
 const sortedTags = computed(() => [...props.tags].sort((a, b) => a.name.localeCompare(b.name)));
