@@ -57,6 +57,16 @@ export async function mockEntitlements({ page, entitlements }) {
   });
 }
 
+/** Sets the "Included AI usage" meter, which is empty for the test user. */
+export async function mockAiUsage({ page, usedPercent }) {
+  await page.route(/\/api\/v1\/user\/settings\/ai\/features$/, async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    Object.assign(body.response.aiAllowance, { usedPercent, state: 'ok' });
+    await route.fulfill({ response: res, json: body });
+  });
+}
+
 /** Answers saves with the backend's read-only 402, so the app shows its "See plans" toast. */
 export async function mockPlanRequiredOnSave({ page, url = /\/api\/v1\/transactions\/[^/]+$/ }) {
   await page.route(url, async (route) => {

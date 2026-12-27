@@ -35,11 +35,16 @@
         "addConnector": "Add connector",
         "add": "Add"
       },
+      "automation": {
+        "title": "Automation",
+        "zapierDescription": "Use Zapier to create transactions from other apps, or send new ones to them.",
+        "openZapier": "Open Zapier"
+      },
       "connectedApps": {
         "title": "Active connectors",
         "description": "Apps that have access to your financial data. You can revoke access at any time.",
         "emptyTitle": "No apps connected yet.",
-        "emptyDescription": "Use the buttons above to connect an AI assistant.",
+        "emptyDescription": "Use the buttons above to connect an app.",
         "connectedAt": "Connected: {date}",
         "lastUsed": "Last used: {time}",
         "scope": "Scope: {scopes}",

@@ -121,11 +121,13 @@ const structuredData = {
             </figure>
           )
         }
+        <slot name="hero" />
       </div>
     </section>
 
     <section class="sec sec-soft">
       <div class="wrap">
+        <slot />
         {
           rows.map((row) => (
             <div class:list={['fp-row', { 'fp-flip': row.flip, 'fp-text': !row.screenshot }]}>

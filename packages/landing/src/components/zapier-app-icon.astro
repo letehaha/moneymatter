@@ -1,0 +1,23 @@
+---
+import GoogleSheets from '@/assets/brands/googlesheets.svg';
+import Notion from '@/assets/brands/notion.svg';
+import Stripe from '@/assets/brands/stripe.svg';
+import Telegram from '@/assets/brands/telegram.svg';
+
+interface Props {
+  app: 'moneymatter' | 'googlesheets' | 'notion' | 'splitwise' | 'stripe' | 'telegram';
+}
+
+const { app } = Astro.props;
+const Logo = { googlesheets: GoogleSheets, notion: Notion, stripe: Stripe, telegram: Telegram }[app as string];
+---
+
+{app === 'moneymatter' && <img src="/img/logo.svg" width="30" height="30" alt="" />}
+{app === 'splitwise' && <span class="mark" style="--b: #1a7f6b">S</span>}
+{
+  Logo && (
+    <span class="mark" style="--b: #fff; border: 1px solid var(--border)">
+      <Logo width={18} height={18} aria-hidden="true" />
+    </span>
+  )
+}

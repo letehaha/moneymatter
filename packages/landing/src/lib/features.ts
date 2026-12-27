@@ -135,6 +135,12 @@ export const FEATURE_GROUPS = [
           'Ask Claude or ChatGPT about your money through a built-in MCP server, and choose what they may change.',
       },
       {
+        label: 'Zapier Integration',
+        href: '/features/zapier-integration',
+        icon: 'workflow',
+        summary: 'Create transactions from other apps, or send every new one to a spreadsheet, chat or database.',
+      },
+      {
         label: 'AI Categorization',
         href: '/features/ai-categorization',
         icon: 'sparkles',

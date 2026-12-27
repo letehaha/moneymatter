@@ -1,3 +1,4 @@
+import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { COMMUNITY_LOCALES, LOCALE_NAMES, SUPPORTED_LOCALES, type SupportedLocale } from '@bt/shared/i18n/locales';
 import { PLANNED_MATCH_WINDOW_DAYS } from '@bt/shared/types';
 import { isPremiumOnSale } from '@services/billing/premium-sale';
@@ -277,7 +278,8 @@ ${PREMIUM_PRICING}
   alerts and invitations can be sent this way. Turn browser notifications on per device in Settings >
   Notifications; on an iPhone or iPad they need the web app added to the Home Screen. On self-hosted
   they need a VAPID key pair in the server's .env.
-- Not supported: changing the account email, Telegram notifications.
+- Not supported: changing the account email, built-in Telegram notifications (on cloud, a Zapier Zap
+  can send a Telegram message for each new transaction).
 - Delete your account yourself in Settings > Security. It removes your data and cancels any
   subscription.
 
@@ -297,11 +299,14 @@ ${PREMIUM_PRICING}
   tags, payees, budgets, goals, analytics, investments, subscriptions, automation rules and venture
   deals. You pick one of three access levels when connecting it: read, write, or write and
   delete. It signs in through OAuth (no API tokens) and access can be revoked in settings.
-- Connect it from Settings > AI > Connectors (MCP), with guided setup for Claude and ChatGPT. It
+- Connect it from Settings > AI > Connectors, with guided setup for Claude and ChatGPT. It
   works on self-hosted too.
-- Zapier: start a Zap on a new transaction, or create a transaction from another app.
+- Zapier (cloud only, not self-hosted; on every plan and in the trial): start a Zap on a new
+  transaction, or create a transaction from another app. Zapier has its own account and plans.
+  Listing: ${EXTERNAL_URLS.zapierListing} Docs:
+  https://docs.moneymatter.app/integrations/zapier/
 - REST API: a small OAuth 2.0 API to read accounts, categories and transactions and to create
-  transactions. Docs: https://docs.moneymatter.app/integrations/zapier/
+  transactions. Docs: https://docs.moneymatter.app/integrations/rest-api/
 - Not supported: an SDK, webhooks.
 
 ## Security and privacy

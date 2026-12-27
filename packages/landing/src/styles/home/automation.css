@@ -90,6 +90,9 @@
 .vrow .cat {
   margin-left: auto;
 }
+.cz-even .note {
+  margin-left: auto;
+}
 .vrow .note {
   font-size: 12px;
   color: var(--muted);
@@ -100,6 +103,9 @@
   grid-template-columns: minmax(0, 0.7fr) 14px minmax(0, 1.3fr);
   align-items: center;
   gap: 10px;
+}
+.cz-even {
+  grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr);
 }
 .cz > .ic {
   width: 14px;
@@ -124,6 +130,31 @@
   }
   .vrow .note {
     display: none;
+  }
+  .cz-even {
+    position: relative;
+    gap: 4px;
+  }
+  .cz-even > .ic {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--fg);
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .cz-even .note {
+    display: inline;
+  }
+  .cz-even + .cz-even {
+    margin-top: 12px;
   }
 }
 .rule {
@@ -210,6 +241,9 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.cell-full .cell-text h3 {
+  margin-top: 16px;
+}
 .cell-slim {
   flex-direction: row;
   align-items: center;
@@ -229,6 +263,17 @@
   .cell-slim {
     grid-column: span 6;
   }
+  .cell-full {
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
+  .cell-full .cell-text {
+    flex: 0 1 38%;
+  }
+}
+.cell-full {
+  grid-column: 1 / -1;
 }
 @container sec (min-width: 680px) and (max-width: 859.98px) {
   .bento {
