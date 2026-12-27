@@ -2,7 +2,7 @@ import type { LoanApi } from '@/api/loans';
 import type { SubscriptionListItem } from '@/api/subscriptions';
 import { partitionLoans } from '@/common/utils/partition-loans';
 import type { LoanOccurrence } from '@bt/shared/types';
-import { keyBy, sumBy, uniqBy } from 'lodash-es';
+import { keyBy, uniqBy } from 'lodash-es';
 
 /** A loan in the recurring payments list, with the list item fields that sorting and grouping read. */
 export interface LoanRow extends Pick<
@@ -56,24 +56,4 @@ export const buildLoanRows = ({ loans, payments }: { loans: LoanApi[]; payments:
       missing: missingField({ loan }),
     };
   });
-};
-
-/** The summary card's figures for loans alone, in the base currency. */
-export const summarizeLoans = ({
-  payments,
-  averageMonthlyIncome,
-}: {
-  payments: LoanOccurrence[];
-  averageMonthlyIncome: number;
-}) => {
-  const next = nextLoanPayments({ payments });
-  const estimatedMonthlyCost = sumBy(next, 'refAmount');
-  return {
-    estimatedMonthlyCost,
-    projectedYearlyCost: estimatedMonthlyCost * 12,
-    expectedMonthlyIncome: 0,
-    activeCount: { expense: next.length, income: 0 },
-    percentOfIncome:
-      averageMonthlyIncome > 0 ? Math.round((estimatedMonthlyCost / averageMonthlyIncome) * 1000) / 10 : null,
-  };
 };

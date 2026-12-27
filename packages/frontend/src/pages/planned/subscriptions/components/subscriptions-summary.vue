@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { loadSubscriptionsSummary } from '@/api/subscriptions';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
-import { useUpcomingLoanPayments } from '@/composable/data-queries/loans';
+import { toDayKey } from '@/common/utils/date';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useCurrencyNotConnectedNotification } from '@/composable/use-currency-not-connected-notification';
 import { isApiErrorWithCode } from '@/js/errors';
@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils';
 import { API_ERROR_CODES, SUBSCRIPTION_TYPES } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { ArrowDownRightIcon, ArrowUpRightIcon } from '@lucide/vue';
+import { useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { summarizeLoans } from '../recurring-rows';
 import {
   ALL_TYPES_FILTER,
   LOANS_FILTER,
@@ -47,44 +47,33 @@ const isUnfiltered = computed(() => props.activeFilter === ALL_TYPES_FILTER);
 const isLoansTab = computed(() => props.activeFilter === LOANS_FILTER);
 const showsLoans = computed(() => isUnfiltered.value || isLoansTab.value);
 
+const now = useNow({ interval: 60_000 });
+
 const {
   data: loadedSummary,
-  isLoading: isSummaryLoading,
+  isLoading,
   isPlaceholderData,
-  isError: isSummaryError,
+  isError,
   error,
 } = useQuery({
   queryFn: () =>
     showsLoans.value
       ? loadSubscriptionsSummary({ includeLoans: true })
       : loadSubscriptionsSummary({ type: props.activeFilter }),
-  // Both tabs with loans read the same totals.
+  // Both tabs with loans read the same totals, which move on once a payment's due date passes.
   queryKey: computed(() => [
     ...VUE_QUERY_CACHE_KEYS.subscriptionsSummary,
-    showsLoans.value ? ALL_TYPES_FILTER : props.activeFilter,
+    ...(showsLoans.value ? [ALL_TYPES_FILTER, toDayKey({ date: now.value })] : [props.activeFilter]),
   ]),
   staleTime: Infinity,
   placeholderData: (previousData) => previousData,
 });
 
-const {
-  data: loanPayments,
-  isLoading: isLoansLoading,
-  isError: isLoansError,
-} = useUpcomingLoanPayments({ enabled: showsLoans });
-
-const loansSummary = computed(() =>
-  loanPayments.value && loadedSummary.value
-    ? summarizeLoans({
-        payments: loanPayments.value,
-        averageMonthlyIncome: loadedSummary.value.averageMonthlyIncome,
-      })
-    : undefined,
-);
-
-const summary = computed(() => (isLoansTab.value ? loansSummary.value : loadedSummary.value));
-const isLoading = computed(() => isSummaryLoading.value || (isLoansTab.value && isLoansLoading.value));
-const isError = computed(() => isSummaryError.value || (isLoansTab.value && isLoansError.value));
+const summary = computed(() => {
+  if (!isLoansTab.value) return loadedSummary.value;
+  const loans = loadedSummary.value?.loans;
+  return loans && { ...loans, activeCount: { expense: loans.activeCount, income: 0 }, expectedMonthlyIncome: 0 };
+});
 
 useCurrencyNotConnectedNotification({ error });
 
@@ -107,14 +96,15 @@ const typeSummaries = Object.values(SUBSCRIPTION_TYPES).map((type) => ({
 // Every type has to have landed: a pending or failed one contributing 0 would let
 // the remaining segments re-normalise to 100% of a partial total.
 const distributionSegments = computed(() => {
-  if (!loansSummary.value) return [];
+  const loans = loadedSummary.value?.loans;
+  if (!loans) return [];
   const costs: { type: RecurringType; cost: number }[] = [];
   for (const { type, query } of typeSummaries) {
     const data = query.data.value;
     if (!query.isSuccess.value || !data) return [];
     costs.push({ type, cost: data.estimatedMonthlyCost });
   }
-  costs.push({ type: LOANS_FILTER, cost: loansSummary.value.estimatedMonthlyCost });
+  costs.push({ type: LOANS_FILTER, cost: loans.estimatedMonthlyCost });
 
   const total = costs.reduce((acc, { cost }) => acc + cost, 0);
   if (total <= 0) return [];
@@ -194,8 +184,11 @@ const showIncomeFooter = computed(() => hasExpenses.value && (summary.value?.act
 </script>
 
 <template>
-  <!-- Loading skeleton (initial load only) -->
-  <div v-if="isLoading && !summary" class="bg-card border-border @container rounded-lg border px-3 py-2.5 @sm:p-4">
+  <!-- Loading skeleton: the first load, or the previous tab's figures have none for loans -->
+  <div
+    v-if="(isLoading || isPlaceholderData) && !summary"
+    class="bg-card border-border @container rounded-lg border px-3 py-2.5 @sm:p-4"
+  >
     <div class="flex animate-pulse flex-col gap-2">
       <div class="bg-muted h-7 w-36 rounded @sm:h-8" />
       <div class="bg-muted h-4 w-64 rounded" />

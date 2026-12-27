@@ -8,6 +8,7 @@ import {
   type RecurringOccurrence,
   SUBSCRIPTION_PERIOD_STATUSES,
   type SubscriptionOccurrence,
+  TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type TransactionModel,
   dedupeTransferLegs,
@@ -26,6 +27,8 @@ interface CalendarItemBase {
   currencyCode: string | null;
   /** Signed decimal in the base currency; null when unknown. */
   refAmount: number | null;
+  /** Signed parts of the amounts that count in totals; without it, the amounts count in full. */
+  spending?: { amount: number; refAmount: number };
   categoryId: RecordId | null;
   accountId: RecordId | null;
   /** `yyyy-MM-dd` the item was due on when it is overdue (it is then shown on today). */
@@ -128,6 +131,9 @@ export const buildCalendarItems = ({
       refAmount: signAmount({ amount: transaction.refAmount, transactionType: transaction.transactionType }),
       categoryId: transaction.categoryId ?? null,
       accountId: transaction.accountId,
+      ...(transaction.spending && {
+        spending: { amount: -transaction.spending.amount, refAmount: -transaction.spending.refAmount },
+      }),
       overdueSince: isOverdue ? ownDayKey : null,
       transaction,
     });
@@ -146,8 +152,15 @@ export const buildCalendarItems = ({
       accountId: occurrence.accountId,
     };
     if (occurrence.subscriptionId === null) {
-      const { loanId, dueDate } = occurrence;
-      items.push({ ...shared, kind: 'loan', key: `loan-${loanId}-${dueDate}`, overdueSince: null, loanId });
+      const { loanId, dueDate, spending } = occurrence;
+      items.push({
+        ...shared,
+        kind: 'loan',
+        key: `loan-${loanId}-${dueDate}`,
+        spending: { amount: -spending.amount, refAmount: -spending.refAmount },
+        overdueSince: null,
+        loanId,
+      });
       continue;
     }
 
@@ -276,10 +289,27 @@ export const amountIn = ({
   return currencyCode === baseCurrencyCode ? item.refAmount : null;
 };
 
-/** Money moved between accounts and balance corrections are neither income nor spending. */
-const isLeftOutOfTotals = ({ item }: { item: CalendarItem }) =>
-  'transaction' in item &&
-  (isInternalTransfer(item.transaction.transferNature) || item.transaction.isBalanceAdjustment === true);
+/** Balance corrections and money moved between accounts don't count, except a loan payment that stats count. */
+const isLeftOutOfTotals = ({ item }: { item: CalendarItem }) => {
+  if (!('transaction' in item)) return false;
+  const { transferNature, transactionType, isBalanceAdjustment, excludeFromStats } = item.transaction;
+  const isCountedLoanPayment =
+    transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+    transactionType === TRANSACTION_TYPES.expense &&
+    !excludeFromStats;
+  return isBalanceAdjustment === true || (isInternalTransfer(transferNature) && !isCountedLoanPayment);
+};
+
+/** What the item adds to a total in `currencyCode`; null when it is left out or has no amount in it. */
+const totalAmountIn = ({
+  item,
+  ...currencies
+}: {
+  item: CalendarItem;
+  currencyCode: string;
+  baseCurrencyCode: string | null;
+}): number | null =>
+  isLeftOutOfTotals({ item }) ? null : amountIn({ item: { ...item, ...item.spending }, ...currencies });
 
 // `|| 0` turns a negative zero into 0, which would otherwise format as "-0".
 const trimSum = ({ value, currencyCode }: { value: number; currencyCode: string }) =>
@@ -291,10 +321,7 @@ export const sumItems = (params: {
   baseCurrencyCode: string | null;
 }): number =>
   trimSum({
-    value: params.items.reduce(
-      (sum, item) => (isLeftOutOfTotals({ item }) ? sum : sum + (amountIn({ ...params, item }) ?? 0)),
-      0,
-    ),
+    value: params.items.reduce((sum, item) => sum + (totalAmountIn({ ...params, item }) ?? 0), 0),
     currencyCode: params.currencyCode,
   });
 
@@ -321,9 +348,9 @@ export const buildPeriodSummary = ({
   let expense = 0;
   let planned = 0;
   for (const item of items) {
-    if (item.dayKey < fromKey || item.dayKey > toKey || isLeftOutOfTotals({ item })) continue;
+    if (item.dayKey < fromKey || item.dayKey > toKey) continue;
     if (item.kind !== 'posted' && item.dayKey < todayKey) continue;
-    const amount = amountIn({ item, currencyCode, baseCurrencyCode });
+    const amount = totalAmountIn({ item, currencyCode, baseCurrencyCode });
     if (amount === null) continue;
     if (item.kind !== 'posted') planned += amount;
     else if (amount >= 0) income += amount;

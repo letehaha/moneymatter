@@ -4,7 +4,7 @@ import { ACCOUNT_STATUSES, type LoanOccurrence } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { SUBSCRIPTION_GROUP_KEYS, groupSubscriptions } from './group-subscriptions';
-import { type RecurringRow, buildLoanRows, isLoanRow, summarizeLoans } from './recurring-rows';
+import { type RecurringRow, buildLoanRows, isLoanRow } from './recurring-rows';
 import { buildSubscription } from './subscription-fixtures';
 import { SUBSCRIPTION_SORT_KEYS } from './utils';
 
@@ -46,7 +46,6 @@ const payment = ({ loanId, date, refAmount }: { loanId: string; date: string; re
 
 const payments = [
   payment({ loanId: 'mortgage', date: '2025-06-18', refAmount: 500 }),
-  payment({ loanId: 'car', date: '2025-07-05', refAmount: 100.5 }),
   payment({ loanId: 'mortgage', date: '2025-07-18', refAmount: 480 }),
 ];
 
@@ -102,21 +101,5 @@ describe('buildLoanRows', () => {
       ],
       [SUBSCRIPTION_GROUP_KEYS.noSchedule, [['no-plan', true]]],
     ]);
-  });
-});
-
-describe('summarizeLoans', () => {
-  it('counts one payment per loan', () => {
-    expect(summarizeLoans({ payments, averageMonthlyIncome: 4000 })).toEqual({
-      estimatedMonthlyCost: 600.5,
-      projectedYearlyCost: 7206,
-      expectedMonthlyIncome: 0,
-      activeCount: { expense: 2, income: 0 },
-      percentOfIncome: 15,
-    });
-  });
-
-  it('has no share of income without income', () => {
-    expect(summarizeLoans({ payments, averageMonthlyIncome: 0 }).percentOfIncome).toBeNull();
   });
 });

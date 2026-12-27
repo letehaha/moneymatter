@@ -1,9 +1,8 @@
-import { SUBSCRIPTION_TYPES } from '@bt/shared/types';
+import { INCOME_LOOKBACK_MONTHS_OPTIONS, type IncomeLookbackMonths, SUBSCRIPTION_TYPES } from '@bt/shared/types';
 import { booleanQuery } from '@common/lib/zod/custom-types';
 import { createController } from '@controllers/helpers/controller-factory';
 import { requestTimezone } from '@controllers/helpers/request-timezone';
 import * as subscriptionsService from '@services/subscriptions';
-import { INCOME_LOOKBACK_MONTHS_OPTIONS } from '@services/subscriptions/get-subscriptions-summary';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -24,7 +23,7 @@ export default createController(schema, async ({ user, query, req }) => {
   const summary = await subscriptionsService.getSubscriptionsSummary({
     userId: user.id,
     type: query.type,
-    lookbackMonths: query.lookbackMonths as (typeof INCOME_LOOKBACK_MONTHS_OPTIONS)[number] | undefined,
+    lookbackMonths: query.lookbackMonths as IncomeLookbackMonths | undefined,
     includeLoans: query.includeLoans,
     timezone: await requestTimezone({ req }),
   });

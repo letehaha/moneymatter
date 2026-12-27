@@ -1,11 +1,13 @@
 import { api } from '@/api/_api';
 import type {
   EntityLogoWritePayload,
+  IncomeLookbackMonths,
   RecordId,
   RemindBeforePreset,
   SubscriptionModel,
   RecurringOccurrence,
   SubscriptionPeriodModel,
+  SubscriptionsSummary,
   TransactionModel,
 } from '@bt/shared/types';
 import { format } from 'date-fns';
@@ -140,21 +142,6 @@ export const unlinkTransactionsFromSubscription = async ({
 export const loadSuggestedMatches = async ({ id }: { id: string }): Promise<TransactionModel[]> => {
   return api.get(`/subscriptions/${id}/suggest-matches`);
 };
-
-export const INCOME_LOOKBACK_MONTHS_OPTIONS = [1, 3, 6, 12] as const;
-export type IncomeLookbackMonths = (typeof INCOME_LOOKBACK_MONTHS_OPTIONS)[number];
-export const DEFAULT_INCOME_LOOKBACK_MONTHS: IncomeLookbackMonths = 6;
-
-interface SubscriptionsSummary {
-  estimatedMonthlyCost: number;
-  projectedYearlyCost: number;
-  expectedMonthlyIncome: number;
-  activeCount: { expense: number; income: number };
-  currencyCode: string;
-  averageMonthlyIncome: number;
-  percentOfIncome: number | null;
-  lookbackMonths: IncomeLookbackMonths;
-}
 
 export const loadSubscriptionsSummary = async ({
   type,

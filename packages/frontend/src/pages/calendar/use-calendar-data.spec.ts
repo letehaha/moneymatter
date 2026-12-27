@@ -84,7 +84,8 @@ describe('calendarTransactionsQuery', () => {
     expect(isTruncated).toBe(false);
     const calls = vi.mocked(loadTransactions).mock.calls.map(([params]) => params);
     expect(calls.map(({ offset }) => offset)).toEqual([0, 1000]);
-    for (const { from, to } of calls) {
+    for (const { from, to, includeTransferTarget } of calls) {
+      expect(includeTransferTarget).toBe(true);
       expect(from).toBe(startOfDay(parseISO(FROM)).toISOString());
       expect(to).toBe(endOfDay(parseISO(TO)).toISOString());
     }

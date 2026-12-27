@@ -148,6 +148,8 @@ export interface TransactionApiResponse {
   /** Lists that hide the legs: the whole payment's sum, on its main row. */
   paymentTotal?: number;
   transferTarget?: TransactionTransferTarget | null;
+  /** With `transferTarget`, on a loan payment that keeps its principal out of spending: the rest of it. */
+  spending?: { amount: number; refAmount: number };
 }
 
 // ============================================================================
@@ -311,6 +313,7 @@ export function serializeTransaction(
     matchedAmount?: Money | null;
     matchedRefAmount?: Money | null;
     transferTarget?: TransactionTransferTarget | null;
+    spending?: { amount: Money; refAmount: Money };
   },
 ): TransactionApiResponse {
   // Aliased literal: a plain property on raw rows, dataValues-only on model instances.
@@ -403,6 +406,12 @@ export function serializeTransaction(
     }),
     ...(tx.paymentTotal && { paymentTotal: moneyToApiDecimal(tx.paymentTotal) }),
     ...('transferTarget' in tx && { transferTarget: tx.transferTarget ?? null }),
+    ...(tx.spending && {
+      spending: {
+        amount: moneyToApiDecimal(tx.spending.amount),
+        refAmount: moneyToApiDecimal(tx.spending.refAmount),
+      },
+    }),
   };
 }
 

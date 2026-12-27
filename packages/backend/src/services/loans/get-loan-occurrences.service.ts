@@ -177,3 +177,20 @@ export const loanRefPrincipal = ({
   /** Decimals of the currency `refAmount` is in. */
   decimals: number;
 }): Money => refAmount.multiply(principal.toNumber()).divide(amount.toNumber()).roundHalfEven(decimals);
+
+/** What stats count of a converted payment: all of it, or only the interest. */
+export const loanSpending = ({
+  occurrence,
+  decimals,
+}: {
+  occurrence: Pick<LoanOccurrence, 'principal' | 'amount' | 'countPrincipalAsSpending'> & { refAmount: Money };
+  /** Decimals of the currency `refAmount` is in. */
+  decimals: number;
+}): { amount: Money; refAmount: Money } => {
+  const { amount, refAmount, principal, countPrincipalAsSpending } = occurrence;
+  if (countPrincipalAsSpending) return { amount, refAmount };
+  return {
+    amount: amount.subtract(principal),
+    refAmount: refAmount.subtract(loanRefPrincipal({ occurrence, decimals })),
+  };
+};

@@ -11,7 +11,7 @@ import {
 import { loadSubscriptionOccurrences } from '@/api/subscriptions';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { toDayKey } from '@/common/utils/date';
-import { type LoanOccurrence, NEXT_LOAN_PAYMENT_WINDOW_DAYS } from '@bt/shared/types';
+import type { LoanOccurrence } from '@bt/shared/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useNow } from '@vueuse/core';
 import { addDays, parseISO } from 'date-fns';
@@ -42,6 +42,9 @@ export const useLoansById = (queryOptions = {}) => {
   return computed(() => keyBy(data.value ?? [], 'id'));
 };
 
+/** Covers the two next due dates of a monthly payment. */
+const UPCOMING_PAYMENTS_DAYS = 62;
+
 /** Projected loan payments from today on, in date order; ones already recorded are left out. */
 export const useUpcomingLoanPayments = ({ enabled = true }: { enabled?: MaybeRefOrGetter<boolean> } = {}) => {
   const now = useNow({ interval: 60_000 });
@@ -52,7 +55,7 @@ export const useUpcomingLoanPayments = ({ enabled = true }: { enabled?: MaybeRef
       const today = parseISO(todayKey.value);
       const occurrences = await loadSubscriptionOccurrences({
         from: today,
-        to: addDays(today, NEXT_LOAN_PAYMENT_WINDOW_DAYS),
+        to: addDays(today, UPCOMING_PAYMENTS_DAYS),
         excludePlanned: true,
       });
       return occurrences.filter((occurrence): occurrence is LoanOccurrence => occurrence.subscriptionId === null);

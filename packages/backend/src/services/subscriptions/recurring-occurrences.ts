@@ -19,7 +19,7 @@ import Tags from '@models/tags.model';
 import { findTransactions } from '@models/transactions-query';
 import { addUtcDays, utcInstant } from '@services/budget-plans/date-ranges';
 import { calculateRefAmountFromParams } from '@services/calculate-ref-amount.service';
-import { getLoanOccurrences, loanRefPrincipal } from '@services/loans/get-loan-occurrences.service';
+import { getLoanOccurrences, loanRefPrincipal, loanSpending } from '@services/loans/get-loan-occurrences.service';
 import { getExchangeRate } from '@services/user-exchange-rate';
 import { subDays } from 'date-fns';
 import { Op } from 'sequelize';
@@ -398,14 +398,15 @@ export const getSubscriptionOccurrences = async ({
         currencyCode: occurrence.currencyCode,
         refAmount: occurrence.refAmount.toNumber(),
       };
-      return occurrence.subscriptionId === null
-        ? {
-            ...shared,
-            subscriptionId: null,
-            loanId: occurrence.loanId,
-            refPrincipal: loanRefPrincipal({ occurrence, decimals }).toNumber(),
-          }
-        : { ...shared, subscriptionId: occurrence.subscriptionId };
+      if (occurrence.subscriptionId !== null) return { ...shared, subscriptionId: occurrence.subscriptionId };
+      const spending = loanSpending({ occurrence, decimals });
+      return {
+        ...shared,
+        subscriptionId: null,
+        loanId: occurrence.loanId,
+        refPrincipal: loanRefPrincipal({ occurrence, decimals }).toNumber(),
+        spending: { amount: spending.amount.toNumber(), refAmount: spending.refAmount.toNumber() },
+      };
     })
     .toSorted((a, b) => a.date.localeCompare(b.date));
 };

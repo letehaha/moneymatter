@@ -24,6 +24,11 @@ const openLoan = ({ dueInDays, ...rest }: { name: string; dueInDays: number; [ke
     raw: true,
   });
 
+const summary = async () => helpers.getSubscriptionsSummary({ includeLoans: true, raw: true });
+
+const recorded = async ({ id }: { id: string }) =>
+  (await helpers.getTransactions({ includeTransferTarget: true, raw: true })).find((tx) => tx.id === id);
+
 describe('Loan payments among recurring occurrences', () => {
   it('projects loan payments until payoff, hides recorded ones, and feeds the summary, forecast and stats', async () => {
     const range = { from: day({ days: 0 }), to: day({ days: 120 }) };
@@ -31,6 +36,12 @@ describe('Loan payments among recurring occurrences', () => {
     const named = async ({ name }: { name: string }) =>
       (await occurrences()).filter((occurrence) => occurrence.name === name);
     expect(await occurrences()).toEqual([]);
+    expect((await summary()).loans).toEqual({
+      estimatedMonthlyCost: 0,
+      projectedYearlyCost: 0,
+      percentOfIncome: null,
+      activeCount: 0,
+    });
 
     await helpers.seedUsdExchangeRates({
       date: startOfDay(new Date()),
@@ -58,6 +69,7 @@ describe('Loan payments among recurring occurrences', () => {
       currencyCode: global.BASE_CURRENCY_CODE,
       refAmount: 600,
       refPrincipal: 590,
+      spending: { amount: 600, refAmount: 600 },
     });
     expect(last).toMatchObject({ amount: 414.1, refPrincipal: 410 });
     // A later window skips the first payment without giving its amount to the next one.
@@ -71,8 +83,14 @@ describe('Loan payments among recurring occurrences', () => {
       estimatedMonthlyCost: 0,
       activeCount: { expense: 0, income: 0 },
     });
-    const withLoans = { estimatedMonthlyCost: 600, activeCount: { expense: 1, income: 0 } };
-    expect(await helpers.getSubscriptionsSummary({ includeLoans: true, raw: true })).toMatchObject(withLoans);
+    // The loan ends with its second payment, so the year adds up two, not twelve.
+    const loanCosts = { estimatedMonthlyCost: 600, projectedYearlyCost: 1014.1, percentOfIncome: null };
+    const withLoans = {
+      ...loanCosts,
+      activeCount: { expense: 1, income: 0 },
+      loans: { ...loanCosts, activeCount: 1 },
+    };
+    expect(await summary()).toMatchObject(withLoans);
 
     const forecast = async ({ accountIds }: { accountIds?: (typeof cash.id)[] } = {}) =>
       (
@@ -94,14 +112,28 @@ describe('Loan payments among recurring occurrences', () => {
     expect(await expenses()).toBe(600);
     await helpers.updateLoan({ id: car.id, payload: { countPrincipalAsSpending: false }, raw: true });
     expect(await expenses()).toBe(10);
+    const interestOnly = { spending: { amount: 10, refAmount: 10 } };
+    expect((await named({ name: 'Car' }))[0]).toMatchObject({ amount: 600, ...interestOnly });
 
-    await openLoan({ name: 'Rupee', dueInDays: 5, currencyCode: 'INR', interestRate: 0, plannedPayment: 640 });
+    const beforeRupee = (await summary()).loans!;
+    await openLoan({
+      name: 'Rupee',
+      dueInDays: 5,
+      currencyCode: 'INR',
+      plannedPayment: 640,
+      countPrincipalAsSpending: false,
+    });
     expect((await named({ name: 'Rupee' }))[0]).toMatchObject({
       amount: 640,
       currencyCode: 'INR',
       refAmount: 640 * helpers.INR_TO_AED_AFTER,
-      refPrincipal: 640 * helpers.INR_TO_AED_AFTER,
+      refPrincipal: 19.69,
+      spending: { amount: 10, refAmount: 0.31 },
     });
+    // 640 now and a last payment of 373.7, both converted.
+    const withRupee = (await summary()).loans!;
+    expect(withRupee.estimatedMonthlyCost - beforeRupee.estimatedMonthlyCost).toBeCloseTo(20, 2);
+    expect(withRupee.projectedYearlyCost - beforeRupee.projectedYearlyCost).toBeCloseTo(31.68, 2);
 
     await openLoan({ name: 'No payment day', dueInDays: 3, paymentDayOfMonth: null });
     await openLoan({ name: 'No planned payment', dueInDays: 3, plannedPayment: null });
@@ -109,14 +141,15 @@ describe('Loan payments among recurring occurrences', () => {
     expect(await named({ name: 'No planned payment' })).toEqual([]);
 
     // Paid ahead of its due date: the coming payment is covered, the last one stays.
-    await helpers.payLoan({
+    const { cashLeg } = await helpers.payLoan({
       accountId: cash.id,
       loanId: car.id,
       amount: 600,
       principal: 590,
       time: noonOf({ days: 0 }),
     });
-    expect(await named({ name: 'Car' })).toEqual([last]);
+    expect(await named({ name: 'Car' })).toEqual([{ ...last, spending: { amount: 4.1, refAmount: 4.1 } }]);
+    expect(await recorded(cashLeg)).toMatchObject({ amount: 600, ...interestOnly });
 
     // Paid late: it covers the due date that passed, not the next one.
     const late = await openLoan({ name: 'Late', dueInDays: -3 });
@@ -133,8 +166,14 @@ describe('Loan payments among recurring occurrences', () => {
       { date: beforePayment[0]!.date, amount: 414.1 },
     ]);
 
-    await helpers.payLoan({ accountId: cash.id, loanId: car.id, amount: 410, time: noonOf({ days: 0 }) });
+    const { cashLeg: allPrincipal } = await helpers.payLoan({
+      accountId: cash.id,
+      loanId: car.id,
+      amount: 410,
+      time: noonOf({ days: 0 }),
+    });
     expect(await named({ name: 'Car' })).toEqual([]);
+    expect(await recorded(allPrincipal)).toMatchObject({ amount: 410, spending: { amount: 0, refAmount: 0 } });
 
     // The first payment comes a month after the loan starts.
     await openLoan({ name: 'Due today', dueInDays: 0 });
@@ -170,10 +209,7 @@ describe('Loan payments among recurring occurrences', () => {
     const dates = (await occurrences()).map(({ date }) => date);
     expect(dates).toEqual(dates.toSorted());
 
-    const { estimatedMonthlyCost, activeCount } = await helpers.getSubscriptionsSummary({
-      includeLoans: true,
-      raw: true,
-    });
+    const { estimatedMonthlyCost, projectedYearlyCost, activeCount } = await summary();
     await helpers.createSubscription({
       name: 'Rent',
       type: SUBSCRIPTION_TYPES.bill,
@@ -183,13 +219,31 @@ describe('Loan payments among recurring occurrences', () => {
       startDate: day({ days: 3 }),
       raw: true,
     });
-    expect(await helpers.getSubscriptionsSummary({ includeLoans: true, raw: true })).toMatchObject({
-      estimatedMonthlyCost: estimatedMonthlyCost + 50,
+    expect(await summary()).toMatchObject({
+      estimatedMonthlyCost: expect.closeTo(estimatedMonthlyCost + 50, 2),
+      projectedYearlyCost: expect.closeTo(projectedYearlyCost + 600, 2),
       activeCount: { expense: activeCount.expense + 1, income: 0 },
     });
-    expect(
-      await helpers.getSubscriptionsSummary({ type: SUBSCRIPTION_TYPES.bill, includeLoans: true, raw: true }),
-    ).toMatchObject({ estimatedMonthlyCost: 50, activeCount: { expense: 1, income: 0 } });
+    const bills = await helpers.getSubscriptionsSummary({
+      type: SUBSCRIPTION_TYPES.bill,
+      includeLoans: true,
+      raw: true,
+    });
+    expect(bills).toMatchObject({ estimatedMonthlyCost: 50, activeCount: { expense: 1, income: 0 } });
+    expect(bills).not.toHaveProperty('loans');
+
+    // Ten years of payments left, with this month's already made: the next twelve still count, and no more.
+    const yearlyCostBefore = (await summary()).loans!.projectedYearlyCost;
+    const long = await openLoan({
+      name: 'Long',
+      dueInDays: 3,
+      initialBalance: 1200,
+      interestRate: 0,
+      plannedPayment: 10,
+    });
+    await helpers.payLoan({ accountId: cash.id, loanId: long.id, amount: 10, time: noonOf({ days: 0 }) });
+    expect((await named({ name: 'Long' }))[0]!.date > day({ days: 20 })).toBe(true);
+    expect((await summary()).loans!.projectedYearlyCost - yearlyCostBefore).toBeCloseTo(120, 2);
 
     await helpers.updateAccount({ id: fixed.id, payload: { status: ACCOUNT_STATUSES.archived }, raw: true });
     expect(await named({ name: 'Fixed principal' })).toEqual([]);

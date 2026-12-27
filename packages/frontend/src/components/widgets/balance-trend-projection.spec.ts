@@ -246,6 +246,7 @@ describe('buildProjectionPlans', () => {
       subscriptionId: null,
       loanId: `loan-${name}` as RecordId,
       refPrincipal,
+      spending: { amount: 10, refAmount: 10 },
     });
     const occurrences = [
       loan({ name: 'Mortgage', refPrincipal: 9 }),

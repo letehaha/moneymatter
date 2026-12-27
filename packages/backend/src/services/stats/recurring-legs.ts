@@ -2,7 +2,7 @@ import { type LegFilters, legMatchesFilters } from '@bt/shared/transactions/leg-
 import { RecordId, TRANSACTION_TYPES } from '@bt/shared/types';
 import { zonedDayStart } from '@common/utils/date';
 import Accounts from '@models/accounts.model';
-import { getLoanOccurrences, loanRefPrincipal } from '@services/loans/get-loan-occurrences.service';
+import { getLoanOccurrences, loanSpending } from '@services/loans/get-loan-occurrences.service';
 import { convertOccurrences, getRecurringOccurrences } from '@services/subscriptions/recurring-occurrences';
 import { Op } from 'sequelize';
 
@@ -69,11 +69,8 @@ export const recurringLegs = async ({
   );
 
   return (await convertOccurrences({ userId, occurrences: inScope, timezone })).flatMap((occurrence) => {
-    const { refAmount } = occurrence;
     const spent =
-      occurrence.subscriptionId === null && !occurrence.countPrincipalAsSpending
-        ? refAmount.subtract(loanRefPrincipal({ occurrence, decimals }))
-        : refAmount;
+      occurrence.subscriptionId === null ? loanSpending({ occurrence, decimals }).refAmount : occurrence.refAmount;
     if (spent.isZero()) return [];
     return [
       {

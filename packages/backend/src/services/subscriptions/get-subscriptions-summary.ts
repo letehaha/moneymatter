@@ -1,10 +1,12 @@
 import { resolveRecurrenceStep, type PresetFrequency, type RecurrenceInput } from '@bt/shared/subscriptions/recurrence';
 import {
   API_ERROR_CODES,
-  NEXT_LOAN_PAYMENT_WINDOW_DAYS,
+  DEFAULT_INCOME_LOOKBACK_MONTHS,
+  type IncomeLookbackMonths,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
+  type SubscriptionsSummary,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
 import { getConversionDecimals, getCurrencyDecimals } from '@common/lib/currency-precision';
@@ -22,14 +24,10 @@ import { getLoanOccurrences } from '@services/loans/get-loan-occurrences.service
 import { statsTransactions } from '@services/stats/stats-transactions';
 import * as userExchangeRateService from '@services/user-exchange-rate';
 import { endOfMonth, startOfMonth, subMonths } from 'date-fns';
-import uniqBy from 'lodash/uniqBy';
+import groupBy from 'lodash/groupBy';
 import { Op } from 'sequelize';
 
 import { convertOccurrences } from './recurring-occurrences';
-
-export const INCOME_LOOKBACK_MONTHS_OPTIONS = [1, 3, 6, 12] as const;
-type IncomeLookbackMonths = (typeof INCOME_LOOKBACK_MONTHS_OPTIONS)[number];
-const DEFAULT_INCOME_LOOKBACK_MONTHS: IncomeLookbackMonths = 6;
 
 const getAverageMonthlyIncome = async ({
   userId,
@@ -88,22 +86,31 @@ interface GetSubscriptionsSummaryParams {
   userId: number;
   type?: SUBSCRIPTION_TYPES;
   lookbackMonths?: IncomeLookbackMonths;
-  /** Counts each loan's next payment as a monthly expense. Ignored with `type`: a loan has none. */
+  /** Counts loan payments as expenses, and returns their share as `loans`. Ignored with `type`: a loan has none. */
   includeLoans?: boolean;
   /** IANA zone whose calendar days date the loan payments. */
   timezone?: string;
 }
 
-/** Each loan's next payment in the base currency, with the number of loans counted. */
-const getMonthlyLoanCost = async ({ userId, timezone }: { userId: number; timezone: string }) => {
+/** Twelve monthly payments fall within this many days, the first one up to two months away. */
+const YEAR_OF_LOAN_PAYMENTS_DAYS = 400;
+
+/** Each loan's next payment and its next 12 (fewer when it ends sooner), in the base currency. */
+const getLoanCosts = async ({ userId, timezone }: { userId: number; timezone: string }) => {
   const to = addUtcDays({
     date: toZonedDateString({ date: new Date(), timezone }),
-    days: NEXT_LOAN_PAYMENT_WINDOW_DAYS,
+    days: YEAR_OF_LOAN_PAYMENTS_DAYS,
   });
   const occurrences = await getLoanOccurrences({ userId, to, timezone });
-  const next = uniqBy(occurrences, 'loanId');
-  const converted = await convertOccurrences({ userId, occurrences: next, timezone });
-  return { cost: Money.sum(converted.map(({ refAmount }) => refAmount)), count: converted.length };
+  const converted = await convertOccurrences({ userId, occurrences, timezone });
+  const perLoan = Object.values(groupBy(converted, 'loanId')).map((payments) =>
+    payments.slice(0, 12).map(({ refAmount }) => refAmount),
+  );
+  return {
+    monthly: Money.sum(perLoan.map(([next]) => next!)),
+    yearly: Money.sum(perLoan.flat()),
+    count: perLoan.length,
+  };
 };
 
 const getSubscriptionsSummaryImpl = async ({
@@ -112,7 +119,7 @@ const getSubscriptionsSummaryImpl = async ({
   lookbackMonths = DEFAULT_INCOME_LOOKBACK_MONTHS,
   includeLoans = false,
   timezone = 'UTC',
-}: GetSubscriptionsSummaryParams) => {
+}: GetSubscriptionsSummaryParams): Promise<SubscriptionsSummary> => {
   const where: Record<string, unknown> = {
     userId,
     isActive: true,
@@ -222,32 +229,36 @@ const getSubscriptionsSummaryImpl = async ({
     });
   }
 
-  if (includeLoans && !type) {
-    const loans = await getMonthlyLoanCost({ userId, timezone });
-    totalMonthlyCost = totalMonthlyCost.add(loans.cost);
-    activeExpenseCount += loans.count;
-  }
+  const loans = includeLoans && !type ? await getLoanCosts({ userId, timezone }) : null;
 
   // The totals are base-currency figures, shown at the base currency's decimals.
   const baseDecimals = await getCurrencyDecimals({ userId, code: baseCurrencyCode });
-  const monthlyCostMoney = totalMonthlyCost.round(baseDecimals);
-  const yearlyCostMoney = totalMonthlyCost.multiply(12).round(baseDecimals);
   const monthlyIncomeMoney = totalMonthlyIncome.round(baseDecimals);
 
   const averageMonthlyIncomeMoney = (await getAverageMonthlyIncome({ userId, lookbackMonths })).round(baseDecimals);
   const averageMonthlyIncome = averageMonthlyIncomeMoney.toNumber();
-  const percentOfIncome =
-    averageMonthlyIncome > 0 ? Math.round((monthlyCostMoney.toNumber() / averageMonthlyIncome) * 1000) / 10 : null;
+
+  const expenseFigures = ({ monthly, yearly }: { monthly: Money; yearly: Money }) => {
+    const estimatedMonthlyCost = monthly.round(baseDecimals).toNumber();
+    return {
+      estimatedMonthlyCost,
+      projectedYearlyCost: yearly.round(baseDecimals).toNumber(),
+      percentOfIncome:
+        averageMonthlyIncome > 0 ? Math.round((estimatedMonthlyCost / averageMonthlyIncome) * 1000) / 10 : null,
+    };
+  };
 
   return {
-    estimatedMonthlyCost: monthlyCostMoney.toNumber(),
-    projectedYearlyCost: yearlyCostMoney.toNumber(),
+    ...expenseFigures({
+      monthly: totalMonthlyCost.add(loans?.monthly ?? Money.zero()),
+      yearly: totalMonthlyCost.multiply(12).add(loans?.yearly ?? Money.zero()),
+    }),
     expectedMonthlyIncome: monthlyIncomeMoney.toNumber(),
-    activeCount: { expense: activeExpenseCount, income: activeIncomeCount },
+    activeCount: { expense: activeExpenseCount + (loans?.count ?? 0), income: activeIncomeCount },
     currencyCode: baseCurrencyCode,
     averageMonthlyIncome,
-    percentOfIncome,
     lookbackMonths,
+    ...(loans && { loans: { ...expenseFigures(loans), activeCount: loans.count } }),
   };
 };
 

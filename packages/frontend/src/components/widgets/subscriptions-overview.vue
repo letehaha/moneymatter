@@ -1,12 +1,8 @@
 <script lang="ts" setup>
-import {
-  DEFAULT_INCOME_LOOKBACK_MONTHS,
-  type IncomeLookbackMonths,
-  type SubscriptionListItem,
-  loadSubscriptionsSummary,
-} from '@/api/subscriptions';
+import { type SubscriptionListItem, loadSubscriptionsSummary } from '@/api/subscriptions';
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { toDayKey } from '@/common/utils/date';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useLoansById, useUpcomingLoanPayments } from '@/composable/data-queries/loans';
 import { useSubscriptionsList } from '@/composable/data-queries/subscriptions';
@@ -38,7 +34,7 @@ import {
   getTransactionTypeStyles,
   isSubscriptionTypeFilter,
 } from '@/pages/planned/subscriptions/utils';
-import type { TRANSACTION_TYPES } from '@bt/shared/types';
+import { DEFAULT_INCOME_LOOKBACK_MONTHS, type IncomeLookbackMonths, type TRANSACTION_TYPES } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { useElementVisibility, useNow, useScroll } from '@vueuse/core';
 import { parseISO } from 'date-fns';
@@ -95,6 +91,8 @@ const percentOfIncomeColorClass = computed(() =>
   }),
 );
 
+const now = useNow({ interval: 60_000 });
+
 const {
   data: summary,
   isFetching: isSummaryFetching,
@@ -106,6 +104,8 @@ const {
     ...VUE_QUERY_CACHE_KEYS.subscriptionsSummary,
     widgetType.value ?? 'all',
     widgetLookbackMonths.value,
+    // The loans' share moves on once a payment's due date passes.
+    toDayKey({ date: now.value }),
   ]),
   queryFn: () =>
     loadSubscriptionsSummary({
@@ -177,8 +177,6 @@ const headlineDisplay = computed(() =>
     ? maskAmountText({ text: `+${formatBaseCurrency(animatedMonthlyIncome.value)}` })
     : formatBaseCurrency(animatedMonthlyCost.value),
 );
-
-const now = useNow({ interval: 60_000 });
 
 interface PaymentRow {
   id: string;
