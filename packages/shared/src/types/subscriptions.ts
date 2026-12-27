@@ -262,3 +262,39 @@ export interface SubscriptionOccurrence {
   /** Positive decimal in the base currency, at today's rate. */
   refAmount: number;
 }
+
+/** One projected monthly payment of a loan, from `GET /subscriptions/occurrences?includeLoans=true`. */
+export interface LoanOccurrence extends Omit<SubscriptionOccurrence, 'subscriptionId'> {
+  subscriptionId: null;
+  /** The loan's account id. */
+  loanId: RecordId;
+  /** The part of `refAmount` that repays the debt; the rest is interest. */
+  refPrincipal: number;
+  /** The parts of `amount` and `refAmount` stats count as spending: all of it, or only the interest. */
+  spending: { amount: number; refAmount: number };
+}
+
+export type RecurringOccurrence = SubscriptionOccurrence | LoanOccurrence;
+
+export const INCOME_LOOKBACK_MONTHS_OPTIONS = [1, 3, 6, 12] as const;
+export type IncomeLookbackMonths = (typeof INCOME_LOOKBACK_MONTHS_OPTIONS)[number];
+export const DEFAULT_INCOME_LOOKBACK_MONTHS: IncomeLookbackMonths = 6;
+
+/** `GET /subscriptions/summary`: decimals in the base currency. */
+export interface SubscriptionsSummary {
+  estimatedMonthlyCost: number;
+  projectedYearlyCost: number;
+  expectedMonthlyIncome: number;
+  activeCount: { expense: number; income: number };
+  currencyCode: string;
+  averageMonthlyIncome: number;
+  percentOfIncome: number | null;
+  lookbackMonths: IncomeLookbackMonths;
+  /** The loans' share of the figures above, sent with `includeLoans` and no `type`. */
+  loans?: {
+    estimatedMonthlyCost: number;
+    projectedYearlyCost: number;
+    percentOfIncome: number | null;
+    activeCount: number;
+  };
+}

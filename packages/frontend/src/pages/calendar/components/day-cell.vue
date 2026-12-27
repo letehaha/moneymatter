@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/common/brand-logo.vue';
+import LoanLogo from '@/components/common/loan-logo.vue';
 import { Button } from '@/components/lib/ui/button';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
@@ -50,12 +51,14 @@ const { format } = useDateLocale();
 const { formatWholeOrCompactAmount, formatSignedWholeOrCompactAmount } = useFormatCurrency();
 
 const dayNumber = computed(() => format(props.day, 'd'));
-const { getItemLogo } = useItemLogo();
+const { getItemLogo, getItemLoan } = useItemLogo();
 const visibleItems = computed(() =>
   props.items.slice(0, props.compact ? MAX_DOTS : MAX_CHIPS - (props.eventLanes >= MAX_CHIPS ? 1 : 0)),
 );
 const chips = computed(() =>
-  props.compact ? [] : visibleItems.value.map((item) => ({ item, logo: getItemLogo({ item }) })),
+  props.compact
+    ? []
+    : visibleItems.value.map((item) => ({ item, logo: getItemLogo({ item }), loan: getItemLoan({ item }) })),
 );
 const hiddenCount = computed(() => props.items.length - visibleItems.value.length + props.hiddenEventCount);
 const hasOverdue = computed(() => props.items.some((item) => item.overdueSince));
@@ -208,17 +211,18 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
     <template v-if="!isOutsideMonth">
       <span :class="cn('flex min-w-0 flex-col gap-1', isItemsLoading && 'opacity-40')">
         <span
-          v-for="{ item, logo } in chips"
+          v-for="{ item, logo, loan } in chips"
           :key="item.key"
           :class="
             cn(
               'flex min-w-0 items-center gap-1 rounded-md border border-transparent px-1.5 py-0.5 text-xs font-medium',
-              logo && !item.overdueSince && 'pl-0.5',
+              (logo || loan) && !item.overdueSince && 'pl-0.5',
               chipClass({ item }),
             )
           "
         >
           <CircleAlertIcon v-if="item.overdueSince" class="size-3 shrink-0" />
+          <LoanLogo v-else-if="loan" :loan="loan" class="size-4 rounded-full" />
           <BrandLogo v-else-if="logo" v-bind="logo" class="size-4 shrink-0 rounded-full" />
           <span class="truncate">{{ item.name }}</span>
         </span>

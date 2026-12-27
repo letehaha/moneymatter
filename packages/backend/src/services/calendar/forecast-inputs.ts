@@ -13,6 +13,7 @@ import Categories from '@models/categories.model';
 import { connection } from '@models/connection';
 import { findTransactions } from '@models/transactions-query';
 import { getSeam, getSeamStart } from '@services/accounts/seam';
+import { getLoanOccurrences } from '@services/loans/get-loan-occurrences.service';
 import {
   convertOccurrences,
   findPendingPlannedIds,
@@ -142,19 +143,7 @@ const loadPendingPlans = ({
     ],
   });
 
-const recurringItem = ({
-  occurrence,
-  decimals,
-}: {
-  occurrence: Awaited<ReturnType<typeof convertOccurrences>>[number];
-  decimals: number;
-}): PendingForecastItem => ({
-  day: occurrence.date,
-  minor: signedMinor({ amount: occurrence.refAmount, transactionType: occurrence.transactionType, decimals }),
-  cause: { kind: 'recurring', subscriptionId: occurrence.subscriptionId, name: occurrence.name || null },
-});
-
-/** Recurring payments tied to no account, from today through `to`, in `quoteCode` at `decimals`. */
+/** Loan payments and recurring payments tied to no account, from today through `to`, in `quoteCode` at `decimals`. */
 export const loadAccountlessItems = async ({
   userId,
   to,
@@ -172,14 +161,20 @@ export const loadAccountlessItems = async ({
 }): Promise<ForecastItem[]> => {
   if (to <= today) return [];
   const coveringPlannedIds = await findPendingPlannedIds({ userId });
-  const occurrences = await getRecurringOccurrences({ userId, to, timezone, coveringPlannedIds });
+  const [occurrences, loanOccurrences] = await Promise.all([
+    getRecurringOccurrences({ userId, to, timezone, coveringPlannedIds }),
+    getLoanOccurrences({ userId, to, timezone }),
+  ]);
   const converted = await convertOccurrences({
     userId,
     timezone,
     quoteCode,
-    occurrences: occurrences.filter((occurrence) => occurrence.accountId === null),
+    occurrences: [...occurrences.filter((occurrence) => occurrence.accountId === null), ...loanOccurrences],
   });
-  return converted.map((occurrence) => recurringItem({ occurrence, decimals }));
+  return converted.map(({ date, refAmount, transactionType }) => ({
+    day: date,
+    minor: signedMinor({ amount: refAmount, transactionType, decimals }),
+  }));
 };
 
 /**
@@ -243,8 +238,12 @@ export const loadForecastInputs = async ({
           cause: { kind: 'planned', transactionId: plan.id, name: plan.note?.trim() || plan.category?.name || null },
         }),
       );
-    const pendingOccurrences = occurrencesByAccount[index]!.map((occurrence) =>
-      recurringItem({ occurrence, decimals }),
+    const pendingOccurrences = occurrencesByAccount[index]!.map(
+      ({ date, refAmount, transactionType, subscriptionId, name }): PendingForecastItem => ({
+        day: date,
+        minor: signedMinor({ amount: refAmount, transactionType, decimals }),
+        cause: { kind: 'recurring', subscriptionId, name: name || null },
+      }),
     );
 
     return {

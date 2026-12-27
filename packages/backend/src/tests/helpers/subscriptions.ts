@@ -250,14 +250,17 @@ export async function getSubscriptionsSummary<R extends boolean | undefined = un
   raw,
   type,
   lookbackMonths,
+  includeLoans,
 }: {
   raw?: R;
   type?: string;
   lookbackMonths?: number;
+  includeLoans?: boolean;
 } = {}) {
   const query: Record<string, string> = {};
   if (type) query.type = type;
   if (lookbackMonths !== undefined) query.lookbackMonths = String(lookbackMonths);
+  if (includeLoans !== undefined) query.includeLoans = String(includeLoans);
 
   return makeRequest<Awaited<ReturnType<typeof apiGetSubscriptionsSummary>>, R>({
     method: 'get',
@@ -296,17 +299,20 @@ export async function getSubscriptionOccurrences<R extends boolean | undefined =
   to,
   excludePlanned,
   ignoreExpiredPlans,
+  includeLoans,
   raw,
 }: {
   from: string;
   to: string;
   excludePlanned?: boolean;
   ignoreExpiredPlans?: boolean;
+  includeLoans?: boolean;
   raw?: R;
 }) {
   const query: Record<string, string> = { from, to };
   if (excludePlanned !== undefined) query.excludePlanned = String(excludePlanned);
   if (ignoreExpiredPlans !== undefined) query.ignoreExpiredPlans = String(ignoreExpiredPlans);
+  if (includeLoans !== undefined) query.includeLoans = String(includeLoans);
 
   return makeRequest<Awaited<ReturnType<typeof apiGetSubscriptionOccurrences>>, R>({
     method: 'get',

@@ -168,6 +168,34 @@ describe('buildCalendarItems', () => {
     expect(byKey[`recurring-s1-${key({ date: addDays(today, 35) })}`]).toMatchObject({ periodId: null });
   });
 
+  it('places a loan payment as its own kind without actions, only when no account is picked', () => {
+    const build = ({ includeAccountless }: { includeAccountless: boolean }) =>
+      buildCalendarItems({
+        transactions: [],
+        overduePlans: [],
+        occurrences: [
+          occurrence({
+            subscriptionId: null,
+            loanId: 'l1',
+            name: 'Mortgage',
+            accountId: null,
+            refPrincipal: 10,
+            spending: { amount: 15, refAmount: 15 },
+          }),
+        ],
+        subscriptionsById: {},
+        todayKey,
+        scopeAccountIds: [A1],
+        includeAccountless,
+        getTransactionName,
+      });
+
+    expect(build({ includeAccountless: false })).toEqual([]);
+    const [item] = build({ includeAccountless: true });
+    expect(item).toMatchObject({ kind: 'loan', key: `loan-l1-${todayKey}`, loanId: 'l1', amount: -15 });
+    expect(getItemActions({ item: item! })).toEqual({ canMarkPaid: false, canSkip: false, canLink: false });
+  });
+
   it('flags the occurrence folded into today as overdue and keeps account-less ones only for all accounts', () => {
     const overdueDue = key({ date: subDays(today, 3) });
     const params = {
@@ -459,6 +487,54 @@ describe('buildPeriodSummary', () => {
 
     const dayItems = items.filter((item) => ['tx-transfer', 'tx-correction', 'tx-rent'].includes(item.key));
     expect(sumItems({ items: dayItems, currencyCode: 'USD', baseCurrencyCode: 'USD' })).toBe(-1000);
+  });
+
+  it('counts loan payments the way stats do, before and after they are recorded', () => {
+    const loanPayment = ({ id, ...rest }: { id: string; [key: string]: unknown }) =>
+      tx({
+        id,
+        transferId: id,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        amount: 600,
+        refAmount: 600,
+        ...rest,
+      });
+    const projected = ({ loanId, ...rest }: { loanId: string; [key: string]: unknown }) =>
+      occurrence({ subscriptionId: null, accountId: null, loanId, amount: 600, refAmount: 600, ...rest });
+    const items = buildCalendarItems({
+      transactions: [
+        loanPayment({ id: 'whole' }),
+        loanPayment({ id: 'interest', currencyCode: 'EUR', refAmount: 660, spending: { amount: 10, refAmount: 11 } }),
+        loanPayment({ id: 'all-principal', spending: { amount: 0, refAmount: 0 } }),
+        loanPayment({ id: 'excluded', excludeFromStats: true }),
+        loanPayment({ id: 'loan-side', transactionType: TRANSACTION_TYPES.income }),
+      ],
+      overduePlans: [],
+      occurrences: [
+        projected({ loanId: 'l1', spending: { amount: 600, refAmount: 600 } }),
+        projected({ loanId: 'l2', currencyCode: 'EUR', refAmount: 660, spending: { amount: 5, refAmount: 6 } }),
+      ],
+      subscriptionsById: {},
+      todayKey,
+      scopeAccountIds: [A1],
+      includeAccountless: true,
+      getTransactionName,
+    });
+
+    const totals = ({ currencyCode }: { currencyCode: string }) => ({
+      ...buildPeriodSummary({
+        items,
+        fromKey: todayKey,
+        toKey: todayKey,
+        todayKey,
+        currencyCode,
+        baseCurrencyCode: 'USD',
+      }),
+      day: sumItems({ items, currencyCode, baseCurrencyCode: 'USD' }),
+    });
+    expect(totals({ currencyCode: 'USD' })).toEqual({ income: 0, expense: 611, net: -611, planned: -606, day: -1217 });
+    expect(totals({ currencyCode: 'EUR' })).toEqual({ income: 0, expense: 10, net: -10, planned: -5, day: -15 });
+    expect(items.map(({ amount }) => amount)).toEqual([-600, -600, -600, -600, 600, -600, -600]);
   });
 
   it('leaves out plans past their match window but keeps overdue ones, and trims float residue', () => {

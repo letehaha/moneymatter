@@ -230,6 +230,11 @@ export interface TransactionModel {
   paymentTotal?: number;
   /** List reads with `includeTransferTarget`: the caller's portfolio or venture deal the row moves money to or from; null when there is none. */
   transferTarget?: TransactionTransferTarget | null;
+  /**
+   * List reads with `includeTransferTarget`, on a loan payment with `countPrincipalAsSpending` false:
+   * the parts of `amount` and `refAmount` above the principal.
+   */
+  spending?: { amount: number; refAmount: number };
   /** Timestamp when the record was created (defaults to transaction time for existing records) */
   createdAt: Date;
   /** Timestamp when the record was last updated */

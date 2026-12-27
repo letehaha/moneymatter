@@ -378,7 +378,7 @@ const unlinkPayment = () => {
     <ScrollArea class="min-h-0">
       <div class="space-y-1 px-6 pb-6">
         <div class="bg-muted/40 mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
-          <HandCoinsIcon class="text-app-transfer-color size-4 shrink-0" />
+          <HandCoinsIcon class="text-account-loan size-4 shrink-0" />
           <div class="min-w-0 flex-1">
             <div class="text-muted-foreground text-xs">{{ $t('dialogs.loanPayment.payingTo') }}</div>
             <div class="truncate text-sm font-medium">{{ loanAccount.name }}</div>

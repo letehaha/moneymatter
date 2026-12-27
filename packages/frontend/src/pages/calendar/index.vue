@@ -40,7 +40,7 @@ import {
   type LowBalanceForecastEntry,
   type RecordId,
   SUBSCRIPTION_TYPES,
-  type SubscriptionOccurrence,
+  type RecurringOccurrence,
   TRANSACTION_TYPES,
   type TransactionModel,
   isCashCategory,
@@ -366,7 +366,7 @@ const buildItems = ({
   occurrences: itemOccurrences,
 }: {
   transactions: TransactionModel[];
-  occurrences: SubscriptionOccurrence[];
+  occurrences: RecurringOccurrence[];
 }) =>
   buildCalendarItems({
     transactions: itemTransactions,
@@ -383,6 +383,7 @@ const ITEM_LAYER: Record<CalendarItem['kind'], CalendarLayer> = {
   posted: 'pastTransactions',
   planned: 'plannedPayments',
   recurring: 'recurringPayments',
+  loan: 'recurringPayments',
 };
 const isItemShown = ({ item }: { item: CalendarItem }) => layers.value[ITEM_LAYER[item.kind]];
 const itemsByDay = computed(() => groupItemsByDay({ items: allItems.value.filter((item) => isItemShown({ item })) }));
@@ -707,6 +708,10 @@ const openDetails = async ({ item }: { item: CalendarItem }) => {
     router.push({ name: ROUTES_NAMES.plannedSubscriptionDetails, params: { id: item.subscriptionId } });
     return;
   }
+  if (item.kind === 'loan') {
+    router.push({ name: ROUTES_NAMES.loanDetail, params: { id: item.loanId } });
+    return;
+  }
   const { transaction } = item;
   if (!isTwoLegTransfer(transaction.transferNature) || !transaction.transferId) {
     handleRecordClick([transaction, undefined]);
@@ -737,7 +742,7 @@ const openActions = ({ item }: { item: CalendarItem }) => {
 };
 
 const selectItem = ({ item }: { item: CalendarItem }) => {
-  if (isMobile.value && item.kind !== 'posted') {
+  if (isMobile.value && item.kind !== 'posted' && item.kind !== 'loan') {
     openActions({ item });
     return;
   }

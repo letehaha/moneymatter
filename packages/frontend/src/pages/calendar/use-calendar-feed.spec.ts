@@ -1,7 +1,7 @@
 import { loadCalendarEvents } from '@/api/calendar';
 import { loadSubscriptionOccurrences } from '@/api/subscriptions';
 import { loadTransactions } from '@/api/transactions';
-import type { RecordId, SubscriptionOccurrence, TransactionModel } from '@bt/shared/types';
+import type { RecordId, RecurringOccurrence, TransactionModel } from '@bt/shared/types';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { mount } from '@vue/test-utils';
 import { parseISO, startOfDay } from 'date-fns';
@@ -79,8 +79,12 @@ describe('useCalendarFeed', () => {
   it('loads past months without occurrences and lists rows of overlapping months once', async () => {
     // Every month returns the same row, plus one of its own.
     vi.mocked(loadTransactions).mockImplementation(async ({ from }) => [tx({ id: 'shared' }), tx({ id: from! })]);
-    const occurrence = { subscriptionId: 's1', dueDate: '2027-01-01' } as SubscriptionOccurrence;
-    vi.mocked(loadSubscriptionOccurrences).mockResolvedValue([occurrence]);
+    const occurrences = [
+      { subscriptionId: 's1', dueDate: '2027-01-01' },
+      { subscriptionId: null, loanId: 'l1', dueDate: '2027-01-01' },
+      { subscriptionId: null, loanId: 'l2', dueDate: '2027-01-01' },
+    ] as RecurringOccurrence[];
+    vi.mocked(loadSubscriptionOccurrences).mockResolvedValue(occurrences);
 
     const feed = mountFeed();
     await expectLoaded({ feed, fromKey: SEPTEMBER });
@@ -93,7 +97,7 @@ describe('useCalendarFeed', () => {
     await expectLoaded({ feed, fromKey: SEPTEMBER, toKey: '2027-01-31' });
     expect(feed.transactions.value).toHaveLength(6);
     expect(loadSubscriptionOccurrences).toHaveBeenCalledTimes(2);
-    expect(feed.occurrences.value).toEqual([occurrence]);
+    expect(feed.occurrences.value).toEqual(occurrences);
   });
 
   it('refuses to add months while the last ones are loading', async () => {

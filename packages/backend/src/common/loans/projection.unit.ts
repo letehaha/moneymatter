@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { computeLoanProjection } from './projection';
+import { computeLoanProjection, loanPaymentSteps } from './projection';
 
 const TODAY = new Date('2026-06-09T00:00:00Z');
 
@@ -722,5 +722,37 @@ describe('computeLoanProjection', () => {
       expect(result.totalInterestRemaining).toBeNull();
       expect(result.estimatedInterestPaid).toBeNull();
     });
+  });
+});
+
+describe('loanPaymentSteps', () => {
+  const terms = {
+    balanceMinorUnits: 100_000,
+    interestRate: 12,
+    plannedPaymentMinorUnits: null,
+    fixedPrincipalMinorUnits: null,
+  };
+
+  it('repays the balance exactly, with a smaller last payment', () => {
+    expect([...loanPaymentSteps({ ...terms, plannedPaymentMinorUnits: 60_000 })]).toEqual([
+      { paymentMinorUnits: 60_000, principalMinorUnits: 59_000 },
+      { paymentMinorUnits: 41_410, principalMinorUnits: 41_000 },
+    ]);
+  });
+
+  it('adds falling interest to a fixed principal', () => {
+    expect([...loanPaymentSteps({ ...terms, fixedPrincipalMinorUnits: 60_000, plannedPaymentMinorUnits: 1 })]).toEqual([
+      { paymentMinorUnits: 61_000, principalMinorUnits: 60_000 },
+      { paymentMinorUnits: 40_400, principalMinorUnits: 40_000 },
+    ]);
+  });
+
+  it('yields nothing without a payment or a balance, and only interest when the payment is below it', () => {
+    expect([...loanPaymentSteps(terms)]).toEqual([]);
+    expect([...loanPaymentSteps({ ...terms, plannedPaymentMinorUnits: 0 })]).toEqual([]);
+    expect([...loanPaymentSteps({ ...terms, plannedPaymentMinorUnits: 500, balanceMinorUnits: 0 })]).toEqual([]);
+    const steps = loanPaymentSteps({ ...terms, plannedPaymentMinorUnits: 500 });
+    steps.next();
+    expect(steps.next().value).toEqual({ paymentMinorUnits: 500, principalMinorUnits: 0 });
   });
 });

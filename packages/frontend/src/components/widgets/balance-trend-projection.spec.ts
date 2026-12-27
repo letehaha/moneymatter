@@ -1,4 +1,9 @@
-import { type RecordId, type SubscriptionOccurrence, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  type RecordId,
+  type RecurringOccurrence,
+  type SubscriptionOccurrence,
+  TRANSACTION_TYPES,
+} from '@bt/shared/types';
 import { startOfDay } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
@@ -208,18 +213,69 @@ describe('buildProjectionPlans', () => {
       includePlanned: false,
       includeRecurring: true,
       accountIds,
+      chartedLoanIds: new Set(),
     });
     expect(recurringOnly.map((plan) => plan.note)).toEqual(['Scoped', 'No account']);
 
     expect(
-      buildProjectionPlans({ pendingPlans, occurrences, includePlanned: false, includeRecurring: false, accountIds }),
+      buildProjectionPlans({
+        pendingPlans,
+        occurrences,
+        includePlanned: false,
+        includeRecurring: false,
+        accountIds,
+        chartedLoanIds: new Set(),
+      }),
     ).toEqual([]);
 
     expect(
-      buildProjectionPlans({ pendingPlans, occurrences, includePlanned: true, includeRecurring: true, accountIds }).map(
-        (plan) => plan.note,
-      ),
+      buildProjectionPlans({
+        pendingPlans,
+        occurrences,
+        includePlanned: true,
+        includeRecurring: true,
+        accountIds,
+        chartedLoanIds: new Set(),
+      }).map((plan) => plan.note),
     ).toEqual(['Salary', 'Scoped', 'No account']);
+  });
+
+  it('takes the whole loan payment off cash, but only its interest off a total that subtracts loan debt', () => {
+    const loan = ({ name, refPrincipal }: { name: string; refPrincipal: number }): RecurringOccurrence => ({
+      ...occurrence({ accountId: null, name }),
+      subscriptionId: null,
+      loanId: `loan-${name}` as RecordId,
+      refPrincipal,
+      spending: { amount: 10, refAmount: 10 },
+    });
+    const occurrences = [
+      loan({ name: 'Mortgage', refPrincipal: 9 }),
+      loan({ name: 'Interest-free', refPrincipal: 10 }),
+      occurrence({ accountId: null, name: 'Rent' }),
+    ];
+    const amounts = ({ chartedLoanIds }: { chartedLoanIds: Set<RecordId> }) =>
+      buildProjectionPlans({
+        pendingPlans: undefined,
+        occurrences,
+        includePlanned: true,
+        includeRecurring: true,
+        accountIds,
+        chartedLoanIds,
+      }).map(({ note, refAmount }) => [note, refAmount]);
+
+    expect(amounts({ chartedLoanIds: new Set() })).toEqual([
+      ['Mortgage', 10],
+      ['Interest-free', 10],
+      ['Rent', 10],
+    ]);
+    expect(amounts({ chartedLoanIds: new Set(['loan-Mortgage', 'loan-Interest-free'] as RecordId[]) })).toEqual([
+      ['Mortgage', 1],
+      ['Rent', 10],
+    ]);
+    expect(amounts({ chartedLoanIds: new Set(['loan-Interest-free'] as RecordId[]) })).toEqual([
+      ['Mortgage', 10],
+      ['Rent', 10],
+    ]);
   });
 
   it('places an occurrence on its local calendar day', () => {
@@ -229,6 +285,7 @@ describe('buildProjectionPlans', () => {
       includePlanned: true,
       includeRecurring: true,
       accountIds,
+      chartedLoanIds: new Set(),
     });
     const time = new Date(plan!.time);
 

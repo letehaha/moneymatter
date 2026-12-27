@@ -1,19 +1,17 @@
 <script lang="ts" setup>
-import {
-  DEFAULT_INCOME_LOOKBACK_MONTHS,
-  type IncomeLookbackMonths,
-  type SubscriptionListItem,
-  loadSubscriptionsSummary,
-} from '@/api/subscriptions';
+import { type SubscriptionListItem, loadSubscriptionsSummary } from '@/api/subscriptions';
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { toDayKey } from '@/common/utils/date';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
+import { useLoansById, useUpcomingLoanPayments } from '@/composable/data-queries/loans';
 import { useSubscriptionsList } from '@/composable/data-queries/subscriptions';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { useCurrencyNotConnectedNotification } from '@/composable/use-currency-not-connected-notification';
 import { useDateLocale } from '@/composable/use-date-locale';
 import BrandLogo from '@/components/common/brand-logo.vue';
+import LoanLogo from '@/components/common/loan-logo.vue';
 import { toEntityLogoDisplayProps } from '@/components/common/logo-selection';
 import { buttonVariants } from '@/components/lib/ui/button';
 import UiButton from '@/components/lib/ui/button/Button.vue';
@@ -23,10 +21,12 @@ import { maskAmountText } from '@/js/helpers/formatters';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useCurrenciesStore, useRootStore } from '@/stores';
+import { nextLoanPayments } from '@/pages/planned/subscriptions/recurring-rows';
 import {
   type SubscriptionDueStatus,
   daysUntilDue,
   getSubscriptionDueStatus,
+  isDueSoon,
 } from '@/pages/planned/subscriptions/subscription-due-status';
 import {
   getPercentOfIncomeColorClass,
@@ -34,6 +34,7 @@ import {
   getTransactionTypeStyles,
   isSubscriptionTypeFilter,
 } from '@/pages/planned/subscriptions/utils';
+import { DEFAULT_INCOME_LOOKBACK_MONTHS, type IncomeLookbackMonths, type TRANSACTION_TYPES } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { useElementVisibility, useNow, useScroll } from '@vueuse/core';
 import { parseISO } from 'date-fns';
@@ -42,6 +43,7 @@ import { storeToRefs } from 'pinia';
 import type { Ref } from 'vue';
 import { computed, inject, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
 
 import SubscriptionMarkPaidDialog from '@/pages/planned/subscriptions/components/subscription-mark-paid-dialog.vue';
 import EmptyState from './components/empty-state.vue';
@@ -89,6 +91,8 @@ const percentOfIncomeColorClass = computed(() =>
   }),
 );
 
+const now = useNow({ interval: 60_000 });
+
 const {
   data: summary,
   isFetching: isSummaryFetching,
@@ -100,11 +104,14 @@ const {
     ...VUE_QUERY_CACHE_KEYS.subscriptionsSummary,
     widgetType.value ?? 'all',
     widgetLookbackMonths.value,
+    // The loans' share moves on once a payment's due date passes.
+    toDayKey({ date: now.value }),
   ]),
   queryFn: () =>
     loadSubscriptionsSummary({
       type: widgetType.value,
       lookbackMonths: widgetLookbackMonths.value,
+      includeLoans: true,
     }),
   staleTime: Infinity,
   enabled: isAppInitialized,
@@ -123,14 +130,33 @@ const {
   enabled: isAppInitialized,
 });
 
+// A loan has no recurring payment type, so a widget filtered by one leaves loans out.
+const showsLoans = computed(() => !widgetType.value);
+const isLoansEnabled = computed(() => isAppInitialized.value && showsLoans.value);
+const {
+  list: loadedLoanPayments,
+  isLoading: isLoansLoading,
+  isLoadingError: isLoansError,
+  refetch: refetchLoans,
+} = useUpcomingLoanPayments({ enabled: isLoansEnabled });
+const loansById = useLoansById({ enabled: isLoansEnabled });
+const loanPayments = computed(() => (showsLoans.value ? loadedLoanPayments.value : []));
+
 const isFetching = computed(() => isSummaryFetching.value || isSubscriptionsFetching.value);
 const isInitialLoading = computed(
-  () => (isFetching.value && !summary.value) || isSubscriptionsPlaceholder.value || isRatesPlaceholder.value,
+  () =>
+    (isFetching.value && !summary.value) ||
+    isSubscriptionsPlaceholder.value ||
+    isLoansLoading.value ||
+    isRatesPlaceholder.value,
 );
-const isError = computed(() => isSummaryError.value || isSubscriptionsError.value);
+const isError = computed(
+  () => isSummaryError.value || isSubscriptionsError.value || (showsLoans.value && isLoansError.value),
+);
 const retry = () => {
   void refetchSummary();
   void refetchSubscriptions();
+  if (showsLoans.value) void refetchLoans();
 };
 const totalActiveCount = computed(() => {
   if (!summary.value) return 0;
@@ -152,21 +178,61 @@ const headlineDisplay = computed(() =>
     : formatBaseCurrency(animatedMonthlyCost.value),
 );
 
-const now = useNow({ interval: 60_000 });
+interface PaymentRow {
+  id: string;
+  name: string;
+  dueDate: string;
+  status: SubscriptionDueStatus;
+  to: RouteLocationRaw;
+  amountLabel: string;
+  transactionType: TRANSACTION_TYPES;
+  /** Null for a loan payment. */
+  subscription: SubscriptionListItem | null;
+}
+
+const subscriptionRows = computed(() =>
+  subscriptions.value.flatMap((sub): PaymentRow[] =>
+    sub.nextDueDate
+      ? [
+          {
+            id: sub.id,
+            name: sub.name,
+            dueDate: sub.nextDueDate,
+            status: getSubscriptionDueStatus({ subscription: sub, now: now.value }),
+            to: { name: ROUTES_NAMES.plannedSubscriptionDetails, params: { id: sub.id } },
+            amountLabel: formatRowAmount({ sub }),
+            transactionType: sub.transactionType,
+            subscription: sub,
+          },
+        ]
+      : [],
+  ),
+);
+
+const loanRows = computed(() =>
+  nextLoanPayments({ payments: loanPayments.value }).map(
+    (payment): PaymentRow => ({
+      id: payment.loanId,
+      name: payment.name,
+      dueDate: payment.date,
+      status: isDueSoon({ dueDate: payment.date, now: now.value }) ? 'dueSoon' : null,
+      to: { name: ROUTES_NAMES.loanDetail, params: { id: payment.loanId } },
+      amountLabel: formatRowAmount({
+        sub: { ...payment, expectedAmount: payment.amount, expectedCurrencyCode: payment.currencyCode },
+      }),
+      transactionType: payment.transactionType,
+      subscription: null,
+    }),
+  ),
+);
 
 const rows = computed(() =>
-  subscriptions.value
-    .filter((sub): sub is SubscriptionListItem & { nextDueDate: string } => !!sub.nextDueDate)
-    .map((sub) => ({
-      sub,
-      status: getSubscriptionDueStatus({ subscription: sub, now: now.value }),
-    }))
-    .sort((a, b) => {
-      const aOverdue = a.status === 'overdue';
-      const bOverdue = b.status === 'overdue';
-      if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
-      return a.sub.nextDueDate.localeCompare(b.sub.nextDueDate);
-    }),
+  [...subscriptionRows.value, ...loanRows.value].sort((a, b) => {
+    const aOverdue = a.status === 'overdue';
+    const bOverdue = b.status === 'overdue';
+    if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
+    return a.dueDate.localeCompare(b.dueDate);
+  }),
 );
 
 const dueCount = computed(() => rows.value.filter((row) => row.status).length);
@@ -196,7 +262,11 @@ const rowHint = ({ status, dueDate }: { status: SubscriptionDueStatus; dueDate: 
   return undefined;
 };
 
-const formatRowAmount = ({ sub }: { sub: SubscriptionListItem }) => {
+const formatRowAmount = ({
+  sub,
+}: {
+  sub: Pick<SubscriptionListItem, 'expectedAmount' | 'expectedCurrencyCode' | 'transactionType'>;
+}) => {
   if (sub.expectedAmount == null) return '—';
   const amount = sub.expectedCurrencyCode
     ? formatAmountByCurrencyCode({ amount: sub.expectedAmount, currencyCode: sub.expectedCurrencyCode })
@@ -207,6 +277,7 @@ const formatRowAmount = ({ sub }: { sub: SubscriptionListItem }) => {
 const strip = computed(() =>
   buildPaymentsStrip({
     subscriptions: subscriptions.value,
+    loanPayments: loanPayments.value,
     now: now.value,
     toBase: ({ amount, currencyCode }) => {
       if (!currencyCode) return amount;
@@ -372,24 +443,28 @@ function payPeriod({ subscription }: { subscription: SubscriptionListItem }) {
 
       <div class="-mx-2 flex flex-col gap-0.5">
         <DesktopOnlyTooltip
-          v-for="{ sub, status } in rows"
-          :key="sub.id"
-          :content="rowHint({ status, dueDate: sub.nextDueDate })"
+          v-for="{ id, name, dueDate, status, to, amountLabel, transactionType, subscription } in rows"
+          :key="id"
+          :content="rowHint({ status, dueDate })"
           :disabled="!status"
         >
           <div class="hover:bg-hover relative flex h-9 items-center gap-2.5 rounded-md px-2 transition-colors">
-            <BrandLogo v-bind="toEntityLogoDisplayProps(sub)" :name="sub.name" class="size-5 shrink-0" />
+            <BrandLogo
+              v-if="subscription"
+              v-bind="toEntityLogoDisplayProps(subscription)"
+              :name="name"
+              class="size-5 shrink-0"
+            />
+            <LoanLogo v-else-if="loansById[id]" :loan="loansById[id]" class="size-5 shrink-0" />
+            <span v-else class="size-5 shrink-0" />
             <router-link
-              :to="{
-                name: ROUTES_NAMES.plannedSubscriptionDetails,
-                params: { id: sub.id },
-              }"
+              :to="to"
               class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium after:absolute after:inset-0"
             >
               <span class="truncate">
-                {{ sub.name }}
+                {{ name }}
                 <span v-if="!status" class="text-muted-foreground ml-1 text-xs font-normal">
-                  {{ formatDueDate({ dueDate: sub.nextDueDate }) }}
+                  {{ formatDueDate({ dueDate }) }}
                 </span>
               </span>
               <span
@@ -398,21 +473,21 @@ function payPeriod({ subscription }: { subscription: SubscriptionListItem }) {
                   cn('shrink-0 rounded px-1.5 py-0.5 text-xs leading-none font-medium', CHIP_TONE_CLASSES[status])
                 "
               >
-                {{ chipLabel({ status, dueDate: sub.nextDueDate }) }}
+                {{ chipLabel({ status, dueDate }) }}
               </span>
-              <span v-if="status" class="sr-only">{{ rowHint({ status, dueDate: sub.nextDueDate }) }}</span>
+              <span v-if="status" class="sr-only">{{ rowHint({ status, dueDate }) }}</span>
             </router-link>
-            <span class="text-amount shrink-0 text-sm" :class="getTransactionTypeStyles(sub.transactionType, '')">
-              {{ formatRowAmount({ sub }) }}
+            <span class="text-amount shrink-0 text-sm" :class="getTransactionTypeStyles(transactionType, '')">
+              {{ amountLabel }}
             </span>
             <UiButton
-              v-if="status && sub.currentPeriod"
+              v-if="status && subscription?.currentPeriod"
               variant="soft-success"
               size="icon-sm"
               class="relative z-10 size-6 shrink-0"
               :aria-label="$t('widgets.subscriptionsOverview.payAction')"
               :disabled="isMarkingPaid"
-              @click="payPeriod({ subscription: sub })"
+              @click="payPeriod({ subscription })"
             >
               <CheckIcon class="size-3.5" />
             </UiButton>

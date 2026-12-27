@@ -1,3 +1,4 @@
+import { sortSubscriptions, type SubscriptionSortBy } from '@bt/shared/subscriptions/sort';
 import {
   SUBSCRIPTION_LINK_STATUS,
   SUBSCRIPTION_PERIOD_STATUSES,
@@ -17,7 +18,6 @@ import { col, fn, literal, Op } from 'sequelize';
 
 import { OPEN_STATUSES } from './ensure-next-period';
 import { scheduleRuleOf } from './schedule-rule';
-import { sortSubscriptions, type SubscriptionSortBy } from './sort-subscriptions';
 import { resolveNextExpectedDate } from './subscription-date.utils';
 import { getSubscriptionTagIds, loadSubscriptionTagIds } from './subscription-tags';
 

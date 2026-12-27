@@ -7,8 +7,8 @@ import {
   type CalendarEventsResponse,
   PLANNED_MATCH_WINDOW_DAYS,
   type RecordId,
+  type RecurringOccurrence,
   SORT_DIRECTIONS,
-  type SubscriptionOccurrence,
   TRANSACTION_SORT_FIELD,
   type TransactionModel,
 } from '@bt/shared/types';
@@ -132,7 +132,7 @@ export const useCalendarData = ({
   const occurrencesQuery = useQuery(() => ({
     ...occurrencesOptions.value,
     enabled: isOccurrencesEnabled.value,
-    placeholderData: (previous: SubscriptionOccurrence[] | undefined) => previous,
+    placeholderData: (previous: RecurringOccurrence[] | undefined) => previous,
   }));
 
   const todayOccurrencesQuery = useQuery(() => ({

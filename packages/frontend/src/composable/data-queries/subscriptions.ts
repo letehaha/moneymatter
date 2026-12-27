@@ -6,7 +6,6 @@ import { type MaybeRefOrGetter, computed, toValue } from 'vue';
 type SubscriptionsListFilter = {
   isActive?: boolean;
   type?: string;
-  sortBy?: string;
 };
 
 // Fold the filter into the cache key so each distinct filter is its own entry:
@@ -46,7 +45,7 @@ export const useSubscriptionsList = ({
   return { ...query, list };
 };
 
-const isSubscriptionChangeQuery = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+export const isSubscriptionChangeQuery = ({ queryKey }: { queryKey: readonly unknown[] }) =>
   queryKey.includes(VUE_QUERY_GLOBAL_PREFIXES.subscriptionChange);
 
 /** Refresh subscription views and the budget figures that depend on recurring payments. */

@@ -1,4 +1,5 @@
 import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { connection } from '@models/connection';
 import { QueryTypes } from 'sequelize';
@@ -122,4 +123,25 @@ export const applyLoanPrincipalSpending = async <
     if (row.amount != null) row.amount = part.amount;
     return !part.refAmount.isZero();
   });
+};
+
+/** Sets `spending`, the non-principal part, on the payments that leave their principal out of spending. */
+export const attachLoanSpending = async <T extends { id: string; countPrincipalAsSpending: boolean }>({
+  transactions,
+  userId,
+}: {
+  transactions: T[];
+  userId: number;
+}): Promise<void> => {
+  const ids = transactions.filter((tx) => !tx.countPrincipalAsSpending).map((tx) => tx.id);
+  if (!ids.length) return;
+  const parts = await getLoanPaymentNonPrincipalParts({
+    ids,
+    decimals: await getReportBaseCurrencyDecimals({ userId }),
+    scope: 'principal-excluded',
+  });
+  for (const tx of transactions) {
+    const spending = parts.get(tx.id);
+    if (spending) Object.assign(tx, { spending });
+  }
 };

@@ -16,10 +16,12 @@ export const SUBSCRIPTION_GROUP_KEYS = {
 
 export type SubscriptionGroupKey = (typeof SUBSCRIPTION_GROUP_KEYS)[keyof typeof SUBSCRIPTION_GROUP_KEYS];
 
-export interface SubscriptionGroup {
+type GroupableItem = Pick<SubscriptionListItem, 'isActive' | 'nextDueDate' | 'currentPeriod'>;
+
+export interface SubscriptionGroup<T = SubscriptionListItem> {
   key: SubscriptionGroupKey;
   labelKey: string;
-  items: SubscriptionListItem[];
+  items: T[];
 }
 
 const DUE_SOON_MAX_DAYS = 7;
@@ -45,13 +47,7 @@ const DUE_DATE_GROUP_ORDER: SubscriptionGroupKey[] = [
 
 const FLAT_GROUP_ORDER: SubscriptionGroupKey[] = [SUBSCRIPTION_GROUP_KEYS.active, SUBSCRIPTION_GROUP_KEYS.paused];
 
-const dueDateGroupKey = ({
-  subscription,
-  now,
-}: {
-  subscription: SubscriptionListItem;
-  now: Date;
-}): SubscriptionGroupKey => {
+const dueDateGroupKey = ({ subscription, now }: { subscription: GroupableItem; now: Date }): SubscriptionGroupKey => {
   if (isSubscriptionOverdue({ subscription, now })) return SUBSCRIPTION_GROUP_KEYS.overdue;
   if (!subscription.nextDueDate) return SUBSCRIPTION_GROUP_KEYS.noSchedule;
 
@@ -67,7 +63,7 @@ const groupKeyFor = ({
   sortBy,
   now,
 }: {
-  subscription: SubscriptionListItem;
+  subscription: GroupableItem;
   sortBy: SubscriptionSortKey;
   now: Date;
 }): SubscriptionGroupKey => {
@@ -76,15 +72,15 @@ const groupKeyFor = ({
   return dueDateGroupKey({ subscription, now });
 };
 
-export const groupSubscriptions = ({
+export const groupSubscriptions = <T extends GroupableItem>({
   subscriptions,
   sortBy,
   now,
 }: {
-  subscriptions: SubscriptionListItem[];
+  subscriptions: T[];
   sortBy: SubscriptionSortKey;
   now: Date;
-}): SubscriptionGroup[] => {
+}): SubscriptionGroup<T>[] => {
   const order = sortBy === SUBSCRIPTION_SORT_KEYS.dueDate ? DUE_DATE_GROUP_ORDER : FLAT_GROUP_ORDER;
 
   return order

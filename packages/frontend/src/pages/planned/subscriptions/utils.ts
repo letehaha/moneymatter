@@ -17,7 +17,14 @@ import type { ComposerTranslation } from 'vue-i18n';
 /** Sentinel for "no type filter" in the list page tabs and the summary card. */
 export const ALL_TYPES_FILTER = 'all' as const;
 
-export type SubscriptionTypeFilter = SUBSCRIPTION_TYPES | typeof ALL_TYPES_FILTER;
+type SubscriptionTypeFilter = SUBSCRIPTION_TYPES | typeof ALL_TYPES_FILTER;
+
+/** The list page's Loans tab. A loan has no `SUBSCRIPTION_TYPES` value. */
+export const LOANS_FILTER = 'loan' as const;
+
+export type RecurringType = SUBSCRIPTION_TYPES | typeof LOANS_FILTER;
+
+export type RecurringFilter = RecurringType | typeof ALL_TYPES_FILTER;
 
 export const isSubscriptionTypeFilter = (value: unknown): value is SubscriptionTypeFilter =>
   value === ALL_TYPES_FILTER || Object.values(SUBSCRIPTION_TYPES).includes(value as SUBSCRIPTION_TYPES);
@@ -105,10 +112,11 @@ export const getTransactionTypePrefix = (transactionType: string | undefined): s
  * Per-type thresholds for highlighting how heavy the recurring cost is relative to income.
  * Subscriptions (entertainment-ish) should fire alarms much earlier than bills (rent/utilities).
  */
-const PERCENT_OF_INCOME_THRESHOLDS: Record<SubscriptionTypeFilter, { yellow: number; red: number }> = {
+const PERCENT_OF_INCOME_THRESHOLDS: Record<RecurringFilter, { yellow: number; red: number }> = {
   [SUBSCRIPTION_TYPES.subscription]: { yellow: 5, red: 10 },
   [SUBSCRIPTION_TYPES.bill]: { yellow: 30, red: 50 },
   [SUBSCRIPTION_TYPES.installment]: { yellow: 30, red: 50 },
+  [LOANS_FILTER]: { yellow: 30, red: 50 },
   [ALL_TYPES_FILTER]: { yellow: 20, red: 40 },
 };
 
@@ -117,7 +125,7 @@ export const getPercentOfIncomeColorClass = ({
   type,
 }: {
   percent: number | null | undefined;
-  type?: SubscriptionTypeFilter;
+  type?: RecurringFilter;
 }): string => {
   if (percent === null || percent === undefined) return 'text-muted-foreground';
   const { yellow, red } = PERCENT_OF_INCOME_THRESHOLDS[type ?? ALL_TYPES_FILTER];

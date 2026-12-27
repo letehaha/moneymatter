@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/common/brand-logo.vue';
 import CategoryCircle from '@/components/common/category-circle.vue';
+import LoanLogo from '@/components/common/loan-logo.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import TransactionRecord from '@/components/transactions-list/transaction-record.vue';
@@ -36,7 +37,7 @@ const { format } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { accountsRecord } = storeToRefs(useAccountsStore());
 const { categoriesMap } = storeToRefs(useCategoriesStore());
-const { getItemLogo } = useItemLogo();
+const { getItemLogo, getItemLoan } = useItemLogo();
 
 const actions = computed(() => getItemActions({ item: props.item }));
 const isActionPending = computed(() => !!props.pendingAction);
@@ -45,14 +46,15 @@ const rowPendingAction = computed(() =>
 );
 const hasActions = computed(() => props.showActions && Object.values(actions.value).some(Boolean));
 const hasFooter = computed(
-  () => (props.item.kind !== 'recurring' && !!props.item.overdueSince) || hasActions.value || !!rowPendingAction.value,
+  () => ('transaction' in props.item && !!props.item.overdueSince) || hasActions.value || !!rowPendingAction.value,
 );
 const overdueLabel = computed(() =>
   props.item.overdueSince
     ? t('calendar.item.overdueSince', { date: format(parseISO(props.item.overdueSince), 'd MMM') })
     : null,
 );
-const logo = computed(() => (props.item.kind === 'recurring' ? getItemLogo({ item: props.item }) : null));
+const loan = computed(() => getItemLoan({ item: props.item }));
+const logo = computed(() => ('transaction' in props.item ? null : getItemLogo({ item: props.item })));
 
 const caption = computed(() =>
   [
@@ -73,7 +75,7 @@ const formattedAmount = computed(() =>
 <template>
   <div class="flex flex-col">
     <TransactionRecord
-      v-if="item.kind !== 'recurring'"
+      v-if="'transaction' in item"
       :tx="item.transaction"
       hide-date
       show-account
@@ -86,7 +88,8 @@ const formattedAmount = computed(() =>
       class="h-auto w-full justify-start gap-2 rounded-md px-2 py-1 text-left font-normal whitespace-normal"
       @click="emit('select')"
     >
-      <BrandLogo v-if="logo" v-bind="logo" class="size-6 shrink-0 rounded-full" />
+      <LoanLogo v-if="loan" :loan="loan" class="size-6 rounded-full" />
+      <BrandLogo v-else-if="logo" v-bind="logo" class="size-6 shrink-0 rounded-full" />
       <CategoryCircle v-else-if="item.categoryId" :category-id="item.categoryId" />
       <span v-else class="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full">
         <RepeatIcon class="text-muted-foreground size-3.5" />
@@ -107,7 +110,7 @@ const formattedAmount = computed(() =>
     </Button>
 
     <div v-if="hasFooter" class="flex flex-wrap items-center gap-x-1 gap-y-0.5 pr-2 pb-1 pl-10">
-      <span v-if="item.kind !== 'recurring' && overdueLabel" class="text-destructive-text mr-1 text-sm">
+      <span v-if="'transaction' in item && overdueLabel" class="text-destructive-text mr-1 text-sm">
         {{ overdueLabel }}
       </span>
       <template v-if="hasActions">

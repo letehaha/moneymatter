@@ -132,6 +132,7 @@
   --color-account-investment: var(--account-investment);
   --color-account-crypto: var(--account-crypto);
   --color-account-vehicle: var(--account-vehicle);
+  --color-account-loan: var(--account-loan);
 
   --color-tile-teal: var(--tile-teal);
   --color-tile-blue: var(--tile-blue);
@@ -484,6 +485,7 @@
     --account-investment: rgb(124, 92, 200);
     --account-crypto: rgb(234, 88, 12);
     --account-vehicle: rgb(79, 70, 229);
+    --account-loan: rgb(190, 24, 93);
 
     /* Plain decorative colors with no meaning, e.g. the tiles in layout previews. */
     --tile-teal: rgb(45, 140, 130);
@@ -624,6 +626,7 @@
     --account-investment: rgb(167, 139, 250);
     --account-crypto: rgb(251, 146, 60);
     --account-vehicle: rgb(129, 140, 248);
+    --account-loan: rgb(244, 114, 182);
 
     --tile-teal: rgb(78, 160, 150);
     --tile-blue: rgb(96, 140, 250);
