@@ -37,6 +37,7 @@
         <ManagedSyncOption
           v-if="offeredManagedSync && activeTab === 'managed'"
           :access="offeredManagedSync.access"
+          :pool-full="offeredManagedSync.poolFull"
           :trial-activation="trialActivation"
           @show-other="selectedTab = 'own'"
         />

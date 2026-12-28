@@ -10,9 +10,10 @@ import { subDays } from 'date-fns';
 
 import { disconnectProvider } from '../connection/disconnect-provider';
 import { discardEmptyManagedConnection } from './discard-empty-managed-connection.service';
+import { MANAGED_CONNECTIONS_WHERE } from './is-managed-connection';
 import { getManagedRemovalDate, resolveManagedSync } from './managed-access';
 import { getSynciManagedConfig } from './managed-api-client';
-import { MANAGED_CONNECTIONS_WHERE, markRegained } from './managed-connection.service';
+import { markRegained } from './managed-connection.service';
 import type { SynciMetadata } from './types';
 
 const UNFINISHED_MAX_AGE_DAYS = 1;

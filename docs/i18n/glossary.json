@@ -3366,6 +3366,13 @@
     "ukNote": "One split line = частина (розподілу): «Кожна частина має мати іншу категорію». Verb on buttons ('Split into categories') = розділити; a split transaction = розділена транзакція."
   },
   {
+    "term": "spot",
+    "partOfSpeech": "noun",
+    "definition": "One of a limited number of places in the Premium beta, or of the bank connections it shares. \"Every spot is taken\" means it is full. Not a location, and not a spot price.",
+    "translatable": true,
+    "uk": "місце"
+  },
+  {
     "term": "SPV",
     "partOfSpeech": "noun",
     "definition": "Special purpose vehicle: the legal entity through which a venture deal invests in one or several startups. Keep the acronym.",

@@ -8,6 +8,7 @@ import {
   STRIPE_PRICE_IDS,
 } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
+import { t } from '@i18n/index';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as posthog from '@js/utils/posthog';
@@ -74,6 +75,12 @@ const connectBank = async () => {
   return { connectionId, accountId: syncedAccounts[0]!.id };
 };
 
+const getSale = async () => {
+  const { premiumOnSale, premiumPoolFull } = await helpers.getUserInfo({ raw: true });
+  return { premiumOnSale, premiumPoolFull };
+};
+const errorMessage = (response: unknown) =>
+  ((response as helpers.CustomResponse<unknown>).body.response as unknown as { message: string }).message;
 const getOffer = async () => (await bankDataProviders.getSupportedBankProviders({ raw: true })).managedSync;
 const getDetails = async ({ connectionId }: { connectionId: string }) =>
   (await bankDataProviders.getConnectionDetails({ connectionId, raw: true })).connection;
@@ -138,6 +145,7 @@ describe('Managed bank sync E2E', () => {
     for (const key of ENV_KEYS) delete process.env[key];
     delete process.env.DISABLE_BANK_LINKING;
     delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.SYNCI_MANAGED_POOL_SIZE;
   });
 
   it('is offered by plan while configured and on sale, and drops a connection left without a bank', async () => {
@@ -254,6 +262,72 @@ describe('Managed bank sync E2E', () => {
       ]),
     );
   }, 60_000);
+
+  it('stops selling Premium while other users take the Synci pool, and lets the first to connect in', async () => {
+    useSynciManagedMock();
+    process.env.SYNCI_MANAGED_POOL_SIZE = '2';
+    const poolFull = t({ key: 'billing.premiumPoolFull', locale: 'en' });
+
+    await startAppTrial();
+    expect(await getOffer()).toEqual({ access: 'trial_available', trialEndsAt: null });
+    expect(await getSale()).toEqual({ premiumOnSale: true, premiumPoolFull: false });
+
+    const second = await helpers.signUpSecondUser();
+    const asSecond = <T>(fn: () => Promise<T>) => helpers.asUser({ cookies: second.cookies, fn });
+    await asSecond(() => reportPremium({ status: 'active' }));
+    // A user's own Premium never makes the pool full for them.
+    expect(await asSecond(getSale)).toEqual({ premiumOnSale: true, premiumPoolFull: false });
+    expect(await asSecond(getOffer)).toEqual({ access: 'plan', trialEndsAt: null });
+
+    // Their subscription reserves both slots before they connect anything.
+    expect(await getOffer()).toEqual({ access: 'denied', trialEndsAt: null, poolFull: true });
+    expect(await getSale()).toEqual({ premiumOnSale: false, premiumPoolFull: true });
+    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
+    helpers.captureCheckoutParams({ url: 'https://checkout.stripe.com/c/1' });
+    expect(errorMessage(await helpers.createBankTrialCheckout())).toBe(poolFull);
+    expect(
+      errorMessage(await helpers.createBillingCheckout({ payload: { tier: PLANS.premium, cycle: 'month' } })),
+    ).toBe(poolFull);
+    expect(
+      (await helpers.createBillingCheckout({ payload: { tier: PLANS.plus, cycle: 'month' }, raw: true })).url,
+    ).toBe('https://checkout.stripe.com/c/1');
+    delete process.env.PREMIUM_ENABLED;
+    expect(await getSale()).toEqual({ premiumOnSale: false, premiumPoolFull: false });
+    process.env.PREMIUM_ENABLED = 'true';
+
+    // Premium that got past a full pool goes to whoever connects first.
+    await helpers.setUserBilling({ plan: PLANS.premium });
+    expect(await asSecond(getSale)).toEqual({ premiumOnSale: false, premiumPoolFull: true });
+    expect((await connect()).status).toBe(200);
+    expect((await asSecond(() => connect())).status).toBe(ERROR_CODES.Forbidden);
+    expect(await asSecond(listConnections)).toHaveLength(0);
+
+    process.env.SYNCI_MANAGED_POOL_SIZE = '4';
+    expect((await asSecond(() => connect())).status).toBe(200);
+    // Once connected, a user keeps the portal even if the pool shrinks.
+    process.env.SYNCI_MANAGED_POOL_SIZE = '2';
+    expect((await asSecond(() => connect())).status).toBe(200);
+    expect(await asSecond(listConnections)).toHaveLength(1);
+
+    // A lapsed connection still reserves its slots. A restored one has no Synci user, so it doesn't.
+    await helpers.setUserBilling({ plan: null });
+    expect(await asSecond(getSale)).toEqual({ premiumOnSale: false, premiumPoolFull: true });
+    const [restored] = await listConnections();
+    await BankDataProviderConnections.update(
+      { metadata: { managed: true, deactivationReason: DEACTIVATION_REASON.RESTORED } },
+      { where: { id: restored!.id } },
+    );
+    expect(await asSecond(getSale)).toEqual({ premiumOnSale: true, premiumPoolFull: false });
+    await helpers.setUserBilling({ plan: PLANS.premium });
+    expect((await connect()).status).toBe(ERROR_CODES.Forbidden);
+
+    process.env.SYNCI_MANAGED_POOL_SIZE = '4';
+    expect(await getSale()).toEqual({ premiumOnSale: true, premiumPoolFull: false });
+    process.env.SYNCI_MANAGED_POOL_SIZE = 'ten';
+    expect(await getSale()).toEqual({ premiumOnSale: false, premiumPoolFull: true });
+    process.env.SYNCI_MANAGED_POOL_SIZE = '';
+    expect(await getSale()).toEqual({ premiumOnSale: true, premiumPoolFull: false });
+  });
 
   it('connects a Premium user, syncs, reuses the one connection and deletes the Synci user on disconnect', async () => {
     const synci = useSynciManagedMock();

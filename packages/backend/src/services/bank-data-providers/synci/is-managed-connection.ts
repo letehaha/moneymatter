@@ -1,5 +1,6 @@
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import type BankDataProviderConnections from '@models/bank-data-provider-connections.model';
+import { Op } from 'sequelize';
 
 import type { SynciMetadata } from './types';
 
@@ -14,3 +15,9 @@ export const isManagedConnection = ({
 }): boolean =>
   connection.providerType === BANK_PROVIDER_TYPE.SYNCI &&
   (connection.metadata as SynciMetadata | null)?.managed === true;
+
+/** Containment, because `metadata: { managed: true }` casts to boolean and one odd restored value fails the whole query. */
+export const MANAGED_CONNECTIONS_WHERE = {
+  providerType: BANK_PROVIDER_TYPE.SYNCI,
+  metadata: { [Op.contains]: { managed: true } },
+};

@@ -514,6 +514,7 @@
       "managedUnavailable": "Bank sync isn't available right now. Try again later.",
       "managedEmailConflict": "We couldn't set up bank sync for your account. Contact support.",
       "managedPlanEnded": "Your plan doesn't include bank sync. Upgrade to Premium to use it.",
+      "managedPoolFull": "All bank connection spots are taken right now, sorry for the inconvenience. We're adding more very soon. Write to support@moneymatter.app if you can't wait.",
       "managedTrialRemoved": {
         "title": "Your bank sync trial has ended",
         "message": "We removed the bank connection. Your accounts and transactions are still here, and you can keep adding transactions yourself. Upgrade to Premium to connect your bank again."
@@ -1102,6 +1103,7 @@
   },
   "billing": {
     "premiumUnavailable": "Premium isn't available to buy right now.",
+    "premiumPoolFull": "Premium is in beta and every spot is taken right now. Check back soon, or write to support@moneymatter.app if you'd like to join.",
     "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again.",
     "bankTrialUnavailable": "The bank sync trial isn't available on your account."
   },

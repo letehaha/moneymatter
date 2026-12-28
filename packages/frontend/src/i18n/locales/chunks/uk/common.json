@@ -506,6 +506,7 @@
     "seePlans": "Переглянути плани",
     "trialStartFailed": "Не вдалося почати безкоштовний пробний період. Спробуйте ще раз.",
     "updatePaymentMethod": "Оновіть спосіб оплати",
+    "premiumPoolFull": "План Premium зараз у бета-тестуванні, і всі місця зайняті. Зазирніть трохи згодом або, якщо хочете приєднатися, напишіть на support{'@'}moneymatter.app.",
     "planRequired": {
       "essential": "Включено в план Essential",
       "plus": "Включено в план Plus",

@@ -20,6 +20,7 @@ import { captureException } from '@js/utils/sentry';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
 import { FRONTEND_BASE_URL, PLAN_BILLING_URL } from '@root/config';
 import { getManagedSyncOffer } from '@services/bank-data-providers/synci/managed-access';
+import { isPremiumPoolFull } from '@services/bank-data-providers/synci/managed-pool';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 
 import { LIFETIME_PLAN_KEY, assertNoHigherStripeRenewal } from './lifetime-purchase.service';
@@ -91,6 +92,9 @@ export async function createCheckoutSession({
   freeTrial?: { days: number; successUrl: string; cancelUrl: string };
 }): Promise<{ url: string }> {
   assertTierOnSale({ tier });
+  if (tier === PLANS.premium && (await isPremiumPoolFull({ userId }))) {
+    throw new ValidationError({ message: t({ key: 'billing.premiumPoolFull' }) });
+  }
   // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life except Premium.
   if (ownsTierForLife({ plans: [plan, lifetimePlan], tier })) {
     throw new ValidationError({ message: OWNED_FOR_LIFE });
@@ -179,6 +183,7 @@ export async function createBankTrialCheckoutSession({
   cycle: BillingCycle;
 }): Promise<{ url: string }> {
   const offer = await getManagedSyncOffer({ userId });
+  if (offer?.poolFull) throw new ValidationError({ message: t({ key: 'billing.premiumPoolFull' }) });
   if (offer?.access !== 'trial_available') {
     throw new ValidationError({ message: t({ key: 'billing.bankTrialUnavailable' }) });
   }

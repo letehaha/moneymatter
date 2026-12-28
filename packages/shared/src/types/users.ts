@@ -65,8 +65,10 @@ export interface UserModel {
   createdAt: Date;
   /** Present on `GET /user` only. */
   entitlements?: Entitlements;
-  /** Present on `GET /user` only. False while the Premium kill switch is off. */
+  /** Present on `GET /user` only. False while the Premium kill switch is off or the Synci pool is full. */
   premiumOnSale?: boolean;
+  /** Present on `GET /user` only. Premium is on sale, but other users take every Synci bank connection. */
+  premiumPoolFull?: boolean;
 }
 
 /** `GET /user` payload. Email comes from better-auth's ba_user, not the Users table. */

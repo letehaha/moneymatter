@@ -136,6 +136,8 @@ export interface ManagedSync {
   access: ManagedSyncAccess;
   /** End of the one-time managed sync trial, past or future; null until it starts. */
   trialEndsAt: string | null;
+  /** Premium isn't sold: other users already take every bank connection we pay Synci for. */
+  poolFull?: true;
 }
 
 export interface ConnectionManagedSync extends ManagedSync {

@@ -87,6 +87,8 @@ interface LifetimeOffer {
 export interface PlanBillingViewInput {
   entitlements: Entitlements | null;
   premiumOnSale: boolean;
+  /** Premium shows with its prices, but can't be bought until Synci bank connections free up. */
+  premiumPoolFull: boolean;
   selectedCycle: BillingCycle;
   pendingCheckout: PendingCheckout | null;
   activationOutcome: 'timedOut' | 'unreachable' | null;
@@ -116,6 +118,7 @@ interface PlanBillingView {
 export const buildPlanBillingView = ({
   entitlements,
   premiumOnSale,
+  premiumPoolFull,
   selectedCycle,
   pendingCheckout,
   activationOutcome,
@@ -128,10 +131,13 @@ export const buildPlanBillingView = ({
 
   const subscription = liveSubscription({ entitlements });
   const hasSubscriptions = Boolean(entitlements?.subscriptions.length);
-  const premiumAvailable = premiumOnSale || subscription?.tier === PLANS.premium;
+  const premiumAvailable = premiumOnSale || premiumPoolFull || subscription?.tier === PLANS.premium;
   const isAvailable = ({ tier }: { tier: BillingTier }) => tier !== PLANS.premium || premiumAvailable;
   const endedTier = subscription ? null : (entitlements?.subscriptions.find(isTerminalSubscription)?.tier ?? null);
-  const lastTier = endedTier && isAvailable({ tier: endedTier }) ? endedTier : null;
+  const lastTier =
+    endedTier && isAvailable({ tier: endedTier }) && !(endedTier === PLANS.premium && premiumPoolFull)
+      ? endedTier
+      : null;
 
   const activeTier =
     subscription &&
@@ -335,6 +341,13 @@ export const buildPlanBillingView = ({
 
   const buildCta = (tier: BillingTier): TierCta => {
     const tierName = tr(`tiers.${tier}.name`);
+    const blocked = ({ note }: { note: string }): TierCta => ({
+      label: tr('cta.getTier', { tier: tierName }),
+      variant: 'outline',
+      disabled: true,
+      note,
+      action: null,
+    });
 
     if (isActivating)
       return { label: tr('cta.activating'), variant: 'outline', disabled: true, note: '', action: null };
@@ -347,25 +360,15 @@ export const buildPlanBillingView = ({
         action: null,
       };
     }
-    if (activeGift) {
-      return {
-        label: tr('cta.getTier', { tier: tierName }),
-        variant: 'outline',
-        disabled: true,
-        note: tr('ctaNote.afterGift', { date: formatDate(activeGift.currentPeriodEndsAt) }),
-        action: null,
-      };
+    if (activeGift)
+      return blocked({ note: tr('ctaNote.afterGift', { date: formatDate(activeGift.currentPeriodEndsAt) }) });
+    if (tier === PLANS.premium && premiumPoolFull && subscription?.tier !== PLANS.premium) {
+      return blocked({ note: t('billing.premiumPoolFull') });
     }
     // An unavailable Premium renders as the roadmap card, so its CTA is never shown.
     // Premium is sold on the web only, and web checkout refuses a user with an entitled App Store row.
     if (!isAvailable({ tier }) || (managedByAppStore && tier === PLANS.premium)) {
-      return {
-        label: tr('cta.getTier', { tier: tierName }),
-        variant: 'outline',
-        disabled: true,
-        note: managedByAppStore ? tr('ctaNote.webOnly') : '',
-        action: null,
-      };
+      return blocked({ note: managedByAppStore ? tr('ctaNote.webOnly') : '' });
     }
     if (managedByAppStore) {
       return {

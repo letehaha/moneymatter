@@ -380,7 +380,7 @@ const route = useRoute();
 const router = useRouter();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 const userStore = useUserStore();
-const { entitlements, trialDaysLeft, premiumOnSale } = storeToRefs(userStore);
+const { entitlements, trialDaysLeft, premiumOnSale, premiumPoolFull } = storeToRefs(userStore);
 
 const opening = ref<BillingTier | 'portal' | 'lifetime' | null>(null);
 const checkoutReturn = route.query.checkout;
@@ -412,6 +412,7 @@ const view = computed(() =>
   buildPlanBillingView({
     entitlements: entitlements.value,
     premiumOnSale: premiumOnSale.value,
+    premiumPoolFull: premiumPoolFull.value,
     selectedCycle: selectedCycle.value,
     pendingCheckout: pendingCheckout.value,
     activationOutcome: activationOutcome.value,

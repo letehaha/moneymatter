@@ -57,18 +57,20 @@
             }}
           </span>
         </div>
-        <UiButton v-if="access === 'denied'" as-child size="lg">
-          <RouterLink :to="{ name: ROUTES_NAMES.settingsPlanBilling }">{{ $t('billing.seePlans') }}</RouterLink>
-        </UiButton>
-        <UiButton v-else size="lg" :disabled="isBusy" @click="leaveForPartner()">
-          <Loader2Icon v-if="isBusy" class="size-4 motion-safe:animate-spin" aria-hidden="true" />
-          <LandmarkIcon v-else class="size-4" aria-hidden="true" />
-          {{
-            access === 'trial_available'
-              ? $t('pages.integrations.managed.startTrialButton')
-              : $t('pages.integrations.managed.connectButton')
-          }}
-        </UiButton>
+        <template v-if="!poolFull">
+          <UiButton v-if="access === 'denied'" as-child size="lg">
+            <RouterLink :to="{ name: ROUTES_NAMES.settingsPlanBilling }">{{ $t('billing.seePlans') }}</RouterLink>
+          </UiButton>
+          <UiButton v-else size="lg" :disabled="isBusy" @click="leaveForPartner()">
+            <Loader2Icon v-if="isBusy" class="size-4 motion-safe:animate-spin" aria-hidden="true" />
+            <LandmarkIcon v-else class="size-4" aria-hidden="true" />
+            {{
+              access === 'trial_available'
+                ? $t('pages.integrations.managed.startTrialButton')
+                : $t('pages.integrations.managed.connectButton')
+            }}
+          </UiButton>
+        </template>
         <span class="text-muted-foreground text-sm" aria-live="polite">{{ note }}</span>
       </div>
     </div>
@@ -119,6 +121,8 @@ export type TrialActivation = 'waiting' | 'delayed';
 
 const props = defineProps<{
   access: ManagedSyncAccess;
+  /** Every Premium spot is taken, so nothing can be bought here. */
+  poolFull?: boolean;
   /** Set after Stripe's checkout, until its webhook starts the trial. */
   trialActivation?: TrialActivation | null;
 }>();
@@ -154,6 +158,7 @@ const badge = computed(() => {
 });
 
 const note = computed(() => {
+  if (props.poolFull) return t('billing.premiumPoolFull');
   if (props.access === 'trial_available') {
     if (props.trialActivation === 'waiting') return t('pages.integrations.managed.trialStarting');
     if (props.trialActivation === 'delayed') return t('pages.integrations.managed.trialDelayed');
@@ -201,6 +206,8 @@ const {
   onError: (error) => {
     // The connection may exist even though its portal link failed.
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.bankConnections });
+    // A refusal can mean the pool filled since the offer loaded.
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.bankProviders });
     if (isHandledByApiClient({ error })) return;
     addErrorNotification(
       error.message ||

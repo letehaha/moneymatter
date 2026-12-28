@@ -19,11 +19,10 @@ import { unlinkAccountFromBankConnection } from '@services/accounts/unlink-from-
 import { withLock } from '@services/common/lock';
 import { withTransaction } from '@services/common/with-transaction';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
-import { Op } from 'sequelize';
 import { z } from 'zod';
 
 import { encryptCredentials } from '../utils/credential-encryption';
-import { isManagedConnection } from './is-managed-connection';
+import { MANAGED_CONNECTIONS_WHERE, isManagedConnection } from './is-managed-connection';
 import { getManagedSyncOffer, resolveManagedSync } from './managed-access';
 import {
   type SynciManagedApiClient,
@@ -31,6 +30,7 @@ import {
   isManagedUserMissing,
   requireSynciManagedClient,
 } from './managed-api-client';
+import { isBankPoolFull } from './managed-pool';
 import type { SynciApiConnection, SynciMetadata } from './types';
 
 const managedConnectSchema = z.strictObject({ managed: z.literal(true) });
@@ -43,12 +43,6 @@ export const wantsManagedConnect = ({
   providerType: BANK_PROVIDER_TYPE;
   credentials: Record<string, unknown>;
 }): boolean => providerType === BANK_PROVIDER_TYPE.SYNCI && 'managed' in credentials;
-
-/** Containment, because `metadata: { managed: true }` casts to boolean and one odd restored value fails the whole query. */
-export const MANAGED_CONNECTIONS_WHERE = {
-  providerType: BANK_PROVIDER_TYPE.SYNCI,
-  metadata: { [Op.contains]: { managed: true } },
-};
 
 /** Two parallel runs would create or delete the user's one Synci user under each other. */
 export const managedConnectLockKey = ({ userId }: { userId: number }) => `synci-managed-connect:${userId}`;
@@ -189,6 +183,22 @@ const openPortal = async ({ connection }: { connection: BankDataProviderConnecti
   return url;
 };
 
+/** A restored row has no Synci user, so reconnecting it takes new slots. */
+// ponytail: the lock is per user, so two users can race for the last spot; Synci's capacity_reached is the hard cap.
+const assertBankSpot = async ({
+  userId,
+  connection,
+}: {
+  userId: number;
+  connection: BankDataProviderConnections | null;
+}) => {
+  const holdsSpot =
+    connection !== null && (connection.metadata as SynciMetadata).deactivationReason !== DEACTIVATION_REASON.RESTORED;
+  if (holdsSpot || !(await isBankPoolFull({ userId }))) return;
+  logger.warn('[Synci Managed] Pool is full, refused a bank connection', { userId });
+  throw new ForbiddenError({ message: t({ key: 'bankDataProviders.synci.managedPoolFull' }) });
+};
+
 export const connectManagedSynci = async ({
   userId,
   credentials,
@@ -205,8 +215,10 @@ export const connectManagedSynci = async ({
   if (!hasManagedAccess(offer.access)) throw planRequired();
 
   const connect = async () => {
+    const existing = await findManagedConnection({ userId });
+    await assertBankSpot({ userId, connection: existing });
     const connection =
-      (await findManagedConnection({ userId })) ??
+      existing ??
       (await BankDataProviderConnections.create({
         userId,
         providerType: BANK_PROVIDER_TYPE.SYNCI,
@@ -241,13 +253,14 @@ export const reauthorizeManagedSynci = async ({
   const { userId } = connection;
   // Read again under the lock: a discard may have just deleted the row, and with it the only pointer
   // to the Synci user that the portal would register.
-  const reopen = async () =>
-    openPortal({
-      connection: await findOrThrowNotFound({
-        query: findManagedConnection({ userId }),
-        message: t({ key: 'errors.connectionNotFound' }),
-      }),
+  const reopen = async () => {
+    const current = await findOrThrowNotFound({
+      query: findManagedConnection({ userId }),
+      message: t({ key: 'errors.connectionNotFound' }),
     });
+    await assertBankSpot({ userId, connection: current });
+    return openPortal({ connection: current });
+  };
   return withLock(managedConnectLockKey({ userId }), reopen, { ttl: 120 })();
 };
 

@@ -10,6 +10,7 @@ import { t } from '@i18n/index';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
 import { isAdminUsername } from '@middlewares/admin-only';
 import { invalidateAppUserCache } from '@middlewares/better-auth';
+import { isPremiumPoolFull } from '@services/bank-data-providers/synci/managed-pool';
 import { isPremiumOnSale } from '@services/billing/premium-sale';
 import { resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
 import { startFeatureTrial as startFeatureTrialService } from '@services/entitlements/start-feature-trial.service';
@@ -30,9 +31,11 @@ export const getUser = createController(z.object({}), async ({ user, req }) => {
   const userData = await userService.getUser(user.id);
   if (!userData) throw new NotFoundError({ message: 'User not found.' });
 
-  const [email, entitlements] = await Promise.all([
+  const onSale = isPremiumOnSale();
+  const [email, entitlements, premiumPoolFull] = await Promise.all([
     getEmailForUser({ userId: user.id }),
     resolveEntitlements({ user: userData }),
+    onSale && isPremiumPoolFull({ userId: user.id }),
   ]);
 
   return {
@@ -40,7 +43,8 @@ export const getUser = createController(z.object({}), async ({ user, req }) => {
       ...userData,
       email,
       entitlements: entitlementsForClient({ req, entitlements }),
-      premiumOnSale: isPremiumOnSale(),
+      premiumOnSale: onSale && !premiumPoolFull,
+      premiumPoolFull,
       isAdmin: isAdminUsername({ username: user.username }),
     } satisfies UserInfoResponse,
   };

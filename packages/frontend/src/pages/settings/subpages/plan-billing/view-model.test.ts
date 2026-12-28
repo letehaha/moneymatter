@@ -42,6 +42,7 @@ const buildView = (overrides: Partial<PlanBillingViewInput> = {}) =>
   buildPlanBillingView({
     entitlements: buildEntitlements(),
     premiumOnSale: false,
+    premiumPoolFull: false,
     selectedCycle: 'year',
     pendingCheckout: null,
     activationOutcome: null,
@@ -521,6 +522,40 @@ describe('buildPlanBillingView premium', () => {
     const yearly = buildView({ premiumOnSale, entitlements, selectedCycle: 'year' });
     expect(yearly.premiumAvailable).toBe(true);
     expect(yearly.tiers.premium.cta.action).toEqual({ kind: 'portal', flow: 'subscription_update', tier: 'premium' });
+  });
+
+  it('shows Premium as full, without a way to buy it, while the Synci pool is taken', () => {
+    const view = buildView({ premiumPoolFull: true });
+    expect(view.premiumAvailable).toBe(true);
+    expect(view.tiers.premium.cta).toMatchObject({ disabled: true, action: null, note: 'billing.premiumPoolFull' });
+    expect(view.tiers.plus.cta.action).toEqual({ kind: 'checkout', tier: 'plus', cycle: 'year' });
+
+    const churned = buildView({
+      premiumPoolFull: true,
+      entitlements: buildEntitlements({
+        subscriptions: [buildSubscription({ tier: 'premium', status: SUBSCRIPTION_STATUSES.canceled })],
+      }),
+    });
+    expect(churned.lastTier).toBeNull();
+    expect(churned.tiers.plus.isRecommended).toBe(true);
+
+    const plusSubscriber = buildView({
+      premiumPoolFull: true,
+      entitlements: buildEntitlements({ subscriptions: [buildSubscription({ tier: 'plus', billingCycle: 'year' })] }),
+    });
+    expect(plusSubscriber.tiers.premium.cta).toMatchObject({ disabled: true, action: null });
+
+    const premiumSubscriber = buildView({
+      premiumPoolFull: true,
+      entitlements: buildEntitlements({
+        subscriptions: [buildSubscription({ tier: 'premium', billingCycle: 'month' })],
+      }),
+    });
+    expect(premiumSubscriber.tiers.premium.cta.action).toEqual({
+      kind: 'portal',
+      flow: 'subscription_update',
+      tier: 'premium',
+    });
   });
 
   it('gives early adopters no half price on Premium', () => {

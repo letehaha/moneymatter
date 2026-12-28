@@ -7,6 +7,7 @@ import {
   type ManagedSync,
   PLANS,
   SUBSCRIPTION_STATUSES,
+  hasManagedAccess,
   isEntitledSubscription,
 } from '@bt/shared/types';
 import { isSelfHost } from '@config/is-self-host';
@@ -17,6 +18,7 @@ import { getEntitlementsByUserId } from '@services/entitlements/resolve-entitlem
 import { addDays, addMonths, addYears, isFuture, subDays } from 'date-fns';
 
 import { getSynciManagedConfig } from './managed-api-client';
+import { isPremiumPoolFull } from './managed-pool';
 import type { SynciMetadata } from './types';
 
 const PLAN_GRACE_DAYS = 7;
@@ -106,5 +108,8 @@ export const getManagedSyncOffer = async ({ userId }: { userId: number }): Promi
     getSynciManagedConfig() !== null &&
     process.env.DISABLE_BANK_LINKING !== 'true' &&
     (isSelfHost() || isPremiumOnSale());
-  return isOpen ? resolveManagedSync({ userId }) : null;
+  if (!isOpen) return null;
+  const managedSync = await resolveManagedSync({ userId });
+  if (hasManagedAccess(managedSync.access) || !(await isPremiumPoolFull({ userId }))) return managedSync;
+  return { ...managedSync, access: 'denied', poolFull: true };
 };
