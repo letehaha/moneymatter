@@ -22,6 +22,7 @@ import { withTransaction } from '@services/common/with-transaction';
 
 import { SyncStatus, setAccountSyncStatus, setAccountsSyncStatus } from '../sync/sync-status-tracker';
 import { PROVIDER_TO_ACCOUNT_TYPE } from '../types';
+import { clampSyncStartToLink } from '../utils/clamp-sync-start-to-link';
 import { encryptCredentials } from '../utils/credential-encryption';
 import { linkAndEmitSyncedTransactions } from '../utils/link-and-emit-synced-transactions';
 import { persistSyncedTransactions } from '../utils/persist-synced-transactions';
@@ -58,6 +59,9 @@ const MAX_WINDOW_MS = 44 * 24 * 60 * 60 * 1000;
  */
 const INITIAL_BACKFILL_DAYS = 180;
 
+/** Incremental fetches reach back this far: SimpleFIN filters by `posted`, and a bridge can return a row days late. */
+const INCREMENTAL_OVERLAP_MS = 14 * 24 * 60 * 60 * 1000;
+
 /** Per-account slice of a batched windowed `/accounts` fetch. */
 interface AccountTransactionsBucket {
   transactions: SimplefinTransaction[];
@@ -92,6 +96,27 @@ function splitIntoWindows(from: Date, to: Date): { from: Date; to: Date }[] {
   }
 
   return windows;
+}
+
+/**
+ * `from` bounds the fetch by posting date. `createFromDate` bounds new rows by purchase date, so it is only the
+ * link date: a floor at `from` drops a purchase that posts late.
+ */
+async function resolveRegularSyncWindow({
+  account,
+  to,
+}: {
+  account: Accounts;
+  to: Date;
+}): Promise<{ from: Date; createFromDate: Date; matchPlanned: boolean }> {
+  const { anchor, from, matchPlanned } = await resolveSyncStart({ account, to, backfillDays: INITIAL_BACKFILL_DAYS });
+  if (!anchor) return { from, createFromDate: new Date(0), matchPlanned };
+
+  return {
+    from: clampSyncStartToLink({ account, from: new Date(anchor.getTime() - INCREMENTAL_OVERLAP_MS) }),
+    createFromDate: clampSyncStartToLink({ account, from: new Date(0) }),
+    matchPlanned,
+  };
 }
 
 /**
@@ -280,8 +305,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
       logLabel: 'Sync',
       resolveWindow: async ({ account }) => {
         const to = new Date();
-        const { from, matchPlanned } = await resolveSyncStart({ account, to, backfillDays: INITIAL_BACKFILL_DAYS });
-        return { from, to, matchPlanned };
+        return { to, ...(await resolveRegularSyncWindow({ account, to })) };
       },
     });
   }
@@ -322,19 +346,12 @@ export class SimplefinProvider extends BaseBankDataProvider {
     const { accessUrl } = await this.getValidatedCredentials(connectionId);
     const apiClient = new SimplefinApiClient(accessUrl);
 
-    // One shared window range covering every account: the earliest `from` any
-    // account needs (its latest stored transaction, else an
-    // INITIAL_BACKFILL_DAYS backfill). Recently-synced accounts re-fetch a
-    // little extra, which dedup drops — the connection is still fetched in
-    // one pass per window.
+    // One fetch range for the whole connection: the earliest `from` any account needs.
     const to = new Date();
     const plans = await Promise.all(
-      accounts.map(async (account) => {
-        const { from, matchPlanned } = await resolveSyncStart({ account, to, backfillDays: INITIAL_BACKFILL_DAYS });
-        return { account, matchPlanned, createFromDate: from };
-      }),
+      accounts.map(async (account) => ({ account, ...(await resolveRegularSyncWindow({ account, to })) })),
     );
-    const from = new Date(Math.min(...plans.map((plan) => plan.createFromDate.getTime())));
+    const from = new Date(Math.min(...plans.map((plan) => plan.from.getTime())));
 
     let byExternalId: Map<string, AccountTransactionsBucket>;
     try {
@@ -347,7 +364,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
       throw error;
     }
 
-    for (const { account, matchPlanned, createFromDate } of plans) {
+    for (const { account, from: accountFrom, matchPlanned, createFromDate } of plans) {
       try {
         if (!account.externalId) {
           throw new BadRequestError({ message: t({ key: 'bankDataProviders.simplefin.accountNoExternalId' }) });
@@ -377,10 +394,10 @@ export class SimplefinProvider extends BaseBankDataProvider {
           const ids = await this.persistAccountTransactions({
             connection,
             account: linked,
-            transactions: bucket.transactions,
+            // An empty sibling widens the shared range to the full backfill. Without this filter, old rows
+            // the account never stored would be created next to the user's manual copies.
+            transactions: bucket.transactions.filter((tx) => tx.posted * 1000 >= accountFrom.getTime()),
             matchPlanned,
-            // The fetched window is the widest any account needs, so each account
-            // gates row creation on its own start.
             createFromDate,
           });
 
@@ -454,7 +471,11 @@ export class SimplefinProvider extends BaseBankDataProvider {
       systemAccountId,
       userId,
       logLabel: 'Period load',
-      resolveWindow: async () => ({ from, to }),
+      // The period selects by posting date. Picking one before the link opts in to pre-link rows.
+      resolveWindow: async ({ account }) => {
+        const linkFloor = clampSyncStartToLink({ account, from: new Date(0) });
+        return { from, to, createFromDate: from < linkFloor ? new Date(0) : linkFloor };
+      },
     });
 
     return {
@@ -488,7 +509,12 @@ export class SimplefinProvider extends BaseBankDataProvider {
     userId: number;
     logLabel: string;
     /** Runs inside the tracked work, so a failure while resolving records FAILED. */
-    resolveWindow: (params: { account: Accounts }) => Promise<{ from: Date; to: Date; matchPlanned?: boolean }>;
+    resolveWindow: (params: { account: Accounts }) => Promise<{
+      from: Date;
+      to: Date;
+      createFromDate: Date;
+      matchPlanned?: boolean;
+    }>;
   }): Promise<{ transactionIds: string[]; fetchedCount: number }> {
     const { transactionIds, fetchedCount } = await this.runSyncWithStatus({
       systemAccountId,
@@ -507,7 +533,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
         const { accessUrl } = await this.getValidatedCredentials(connectionId);
         const apiClient = new SimplefinApiClient(accessUrl);
 
-        const { from, to, matchPlanned } = await resolveWindow({ account });
+        const { from, to, createFromDate, matchPlanned } = await resolveWindow({ account });
 
         const ingested = await this.ingestTransactions({
           connectionId,
@@ -516,6 +542,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
           account,
           from,
           to,
+          createFromDate,
           matchPlanned,
         });
 
@@ -658,6 +685,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
     account,
     from,
     to,
+    createFromDate,
     matchPlanned,
   }: {
     connectionId: string;
@@ -666,6 +694,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
     account: Accounts;
     from: Date;
     to: Date;
+    createFromDate: Date;
     matchPlanned?: boolean;
   }): Promise<{ createdIds: string[]; balance: string | null; fetchedCount: number }> {
     const fetched = await this.fetchAccountTransactions({
@@ -681,7 +710,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
       account,
       transactions: fetched.transactions,
       matchPlanned,
-      createFromDate: from,
+      createFromDate,
     });
 
     return { createdIds, balance: fetched.balance, fetchedCount: fetched.transactions.length };
@@ -708,7 +737,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
     matchPlanned?: boolean;
     createFromDate: Date;
   }): Promise<string[]> {
-    const { createdTransactionIds, mergedIntoPlannedCount } = await persistSyncedTransactions({
+    const { createdTransactionIds, mergedIntoPlannedCount, skippedPreLinkCount } = await persistSyncedTransactions({
       account,
       userId: connection.userId,
       accountType: PROVIDER_TO_ACCOUNT_TYPE[this.metadata.type],
@@ -720,8 +749,8 @@ export class SimplefinProvider extends BaseBankDataProvider {
           originalId: tx.id,
           // `transacted_at` (when it actually happened) beats `posted` (when the
           // bank cleared it) for user-facing date. Falls back to `posted` for
-          // bridges/banks that don't expose `transacted_at`.
-          time: new Date((tx.transacted_at ?? tx.posted) * 1000),
+          // bridges/banks that don't expose `transacted_at` or send 0.
+          time: new Date((tx.transacted_at || tx.posted) * 1000),
           amount: tx.amount,
           note: tx.description || tx.payee || tx.memo || '',
           externalData: {
@@ -739,6 +768,11 @@ export class SimplefinProvider extends BaseBankDataProvider {
 
     if (mergedIntoPlannedCount > 0) {
       logger.info(`[SimpleFIN] ${mergedIntoPlannedCount} planned transaction(s) confirmed for account ${account.id}`);
+    }
+    if (skippedPreLinkCount > 0) {
+      logger.info(
+        `[SimpleFIN] ${skippedPreLinkCount} transaction(s) dated before ${createFromDate.toISOString()} skipped for account ${account.id}`,
+      );
     }
 
     return createdTransactionIds;

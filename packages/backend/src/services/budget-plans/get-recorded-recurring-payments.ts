@@ -9,6 +9,7 @@ import {
 import { Money } from '@common/types/money';
 import BudgetPlans from '@models/budget-plans.model';
 import { connection } from '@models/connection';
+import { excludeFromStatsSql } from '@services/stats/stats-transactions';
 import { QueryTypes } from 'sequelize';
 
 import { localMidnight } from './date-ranges';
@@ -25,6 +26,7 @@ const RECORDED_PAYMENTS_SCOPE = `
       AND (t."transferNature" = :notTransfer
         OR (t."transferNature" = :loanTransfer AND t."transactionType" = 'expense'))
       AND NOT COALESCE(t."externalData" @> '{"balanceAdjustment": true}'::jsonb, false)
+      AND ${excludeFromStatsSql({ alias: 't' })}
       AND (EXISTS (
         SELECT 1 FROM "SubscriptionTransactions" l
         JOIN "Subscriptions" s ON s.id = l."subscriptionId" AND s."userId" = :ownerId

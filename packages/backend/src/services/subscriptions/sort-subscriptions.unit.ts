@@ -1,6 +1,5 @@
+import { sortSubscriptions, type SubscriptionSortBy } from '@bt/shared/subscriptions/sort';
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
-
-import { sortSubscriptions, type SubscriptionSortBy } from './sort-subscriptions';
 
 const FROZEN_NOW = new Date('2025-06-15T12:00:00Z');
 

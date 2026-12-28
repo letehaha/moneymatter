@@ -4,6 +4,7 @@ import {
   SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
   type CreateBudgetPlanPayload,
+  type RecordId,
 } from '@bt/shared/types';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as helpers from '@tests/helpers';
@@ -73,6 +74,9 @@ const setup = async ({
     helpers.setBudgetAssignment({ planId, periodId, lineId, payload: { scope: 'this_period', amount }, raw: true });
   return { account, plan, planId, current, next, past, view, cash, schedule, transaction, line, assign };
 };
+
+const exclude = ({ id }: { id: RecordId }) =>
+  helpers.updateTransaction({ id, payload: { excludeFromStats: true }, raw: true });
 
 describe('Expected recurring income in the budget pool', () => {
   beforeEach(() => {
@@ -270,7 +274,7 @@ describe('Expected recurring income in the budget pool', () => {
     expect(await drilldown('incoming')).toMatchObject({ total: 0, transactions: [], paymentRows: [] });
   });
 
-  it('projects overdue bills and later receipts without counting assigned bills twice', async () => {
+  it('projects overdue bills and later receipts without counting assigned bills twice, and keeps transactions excluded from stats out of income and spending', async () => {
     const { planId, current, past, view, cash, schedule, transaction, line, assign } = await setup({ settings: {} });
     const drilldown = (scope: string) =>
       helpers.getBudgetPeriodTransactions({ planId, periodId: current.id, scope, raw: true });
@@ -344,6 +348,77 @@ describe('Expected recurring income in the budget pool', () => {
       paymentRows: [{ transactionId: receipt.id }],
     });
     expect(await drilldown('received')).toMatchObject({ total: 0, transactions: [] });
+
+    const expense = (payload: Parameters<typeof transaction>[0]) =>
+      transaction({ ...payload, transactionType: TRANSACTION_TYPES.expense });
+    const forecast = async () => (await cash()).cashForecast;
+
+    await expense({ amount: 100, time: noon('03') });
+    const excludedExpense = await expense({ amount: 400, time: noon('04') });
+    const excludedIncome = await transaction({ amount: 200, time: noon('05') });
+    const balances = { openingBalance: 400, closingBalance: 1300 };
+    expect(await forecast()).toEqual({ ...balances, income: 1650, spending: 750, otherMovements: 0 });
+
+    await exclude(excludedExpense);
+    expect(await forecast()).toEqual({ ...balances, income: 1650, spending: 350, otherMovements: -400 });
+
+    await exclude(excludedIncome);
+    expect(await forecast()).toEqual({ ...balances, income: 1450, spending: 350, otherMovements: -200 });
+
+    const original = await expense({ amount: 60, time: noon('06') });
+    const refund = await transaction({ amount: 60, time: noon('07') });
+    await helpers.createSingleRefund({ originalTxId: original.id, refundTxId: refund.id }, true);
+    expect(await forecast()).toEqual({ ...balances, income: 1510, spending: 410, otherMovements: -200 });
+
+    await exclude(original);
+    expect(await forecast()).toEqual({ ...balances, income: 1450, spending: 350, otherMovements: -200 });
+
+    await exclude(receipt);
+    expect(await cash()).toMatchObject({
+      scheduledPayments: { received: 0, paid: 0, incoming: 0, outgoing: 150 },
+      cashForecast: { ...balances, income: 1000, spending: 350, otherMovements: 250 },
+    });
+    expect(await drilldown('incoming')).toMatchObject({ total: 0, transactions: [], paymentRows: [] });
+    await exclude(rent);
+    expect((await cash({ periodId: past.id })).scheduledPayments).toEqual({
+      received: 0,
+      paid: 0,
+      incoming: 0,
+      outgoing: 0,
+    });
+
+    const bonus = await schedule({ name: 'Test bonus', dueDate: date('22'), expectedAmount: 300 });
+    const plannedBonus = await transaction({ amount: 320, time: noon('22'), isPlanned: true });
+    await helpers.linkTransactionsToSubscription({ id: bonus.id, transactionIds: [plannedBonus.id], raw: true });
+    expect(await cash()).toMatchObject({
+      upcoming: { income: 320, expense: 150 },
+      scheduledPayments: { incoming: 320, outgoing: 150 },
+      cashForecast: { openingBalance: 400, closingBalance: 1620, income: 1320, spending: 350, otherMovements: 250 },
+    });
+
+    await exclude(plannedBonus);
+    expect(await cash()).toMatchObject({
+      upcoming: { income: 0, expense: 150 },
+      scheduledPayments: { incoming: 0, outgoing: 150 },
+      cashForecast: { openingBalance: 400, closingBalance: 1620, income: 1000, spending: 350, otherMovements: 570 },
+    });
+    expect(await drilldown('incoming')).toMatchObject({ total: 0, transactions: [], paymentRows: [] });
+    await helpers.updateBudgetPlan({ planId, payload: { includeExpectedRecurringIncome: true }, raw: true });
+    expect((await view()).pool).toMatchObject({ expectedRecurringIncome: 0 });
+
+    const plannedBill = await expense({ amount: 150, time: noon('20'), isPlanned: true, categoryId });
+    await helpers.linkTransactionsToSubscription({ id: laterBill.id, transactionIds: [plannedBill.id], raw: true });
+    await exclude(plannedBill);
+    const withoutBill = {
+      upcoming: { income: 0, expense: 0 },
+      scheduledPayments: { incoming: 0, outgoing: 0 },
+      cashForecast: { openingBalance: 400, closingBalance: 1470, income: 1000, spending: 350, otherMovements: 420 },
+    };
+    expect(await cash()).toMatchObject(withoutBill);
+
+    // A day off the due date, it still stands in for the bill.
+    await helpers.updateTransaction({ id: plannedBill.id, payload: { time: noon('21') }, raw: true });
+    expect(await cash()).toMatchObject(withoutBill);
   });
 
   it('filters ineligible schedules and applies recurrence caps and currency conversion in a 14-day period', async () => {

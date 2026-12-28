@@ -55,8 +55,8 @@ The match count only counts rules that ran on new transactions. Applying a rule 
 
 <Screenshot
   src="/screenshots/transactions/automations-list.png"
-  alt="The Automations page in Detailed view with three numbered rules, each showing its match count, its conditions and actions, and an on/off switch; one rule is disabled."
-  hint="Open /transactions/automations. Create three rules first: 'Groceries from Biedronka' (Merchant contains any of 'biedronka' → Set category Groceries, Add tags 'Weekly shop'), 'Streaming' (Merchant contains any of 'netflix', 'spotify' → Set category 'Life & Entertainment', Set payee 'Netflix' (create the payee on /settings/payees first)), and 'Small card fees' (Amount is at most 2, Transaction type expense → Set category 'Financial expenses') switched off. Pick Detailed in the density toggle and leave the filter on Show all. Crop to the page header, the toggle row and the list."
+  alt="The Automations page in Detailed view with six numbered rules, each showing its match count, its conditions and actions, and an on/off switch; one rule is disabled."
+  hint="Open /transactions/automations on an account with a few rules that already have matches (e.g. 'Ride-hailing', 'Monthly rent', 'Streaming', 'Weekly groceries', 'Salary', 'Morning coffee') and switch one off. Pick Detailed in the density toggle and leave the filter on Show all. Crop to the page header, the toggle row and the list. Switch the rule back on afterwards."
 />
 
 ### First matching rule wins
@@ -87,7 +87,7 @@ To change a rule, click it in the list. If you leave the editor with unsaved cha
 <Screenshot
   src="/screenshots/transactions/automation-editor.png"
   alt="The New automation editor with a name, two conditions joined by AND, two actions, and the Preview section listing matching transactions."
-  hint="Open /transactions/automations/new on the seeded user (SimpleFIN demo transactions present). Name 'Groceries from Biedronka'. Conditions on 'all': Merchant contains any of 'biedronka', 'lidl'; Transaction type expense. Actions: Set category Groceries; Add tags 'Weekly shop' (create the tag on /settings/tags first). Click Preview matches so a summary and a few matches show (adjust the keywords to merchants present in the demo data if needed). Crop to the summary line, the conditions, actions and preview sections. Don't save."
+  hint="Open /transactions/automations/new. Name 'Groceries at Safeway'. Conditions on 'all': Merchant contains any of 'safeway', 'trader joe'; Transaction type expense. Actions: Set category Groceries; Add tags 'Weekly shop' (create the tag on /settings/tags first). Click Preview matches so a summary and a few matches show. Crop to the name card, the summary line, the conditions, actions and preview sections. Don't save."
 />
 
 ## Conditions
@@ -162,7 +162,7 @@ A new rule only acts on transactions that arrive after you save it. To run it on
 <Screenshot
   src="/screenshots/transactions/automation-apply-to-past.png"
   alt="The Apply to past transactions window for a rule, with the number of matches, a list of past transactions with checkboxes, the can't-be-undone warning and the Apply button."
-  hint="Create a rule 'Groceries from Biedronka' (Merchant contains any of a merchant that appears several times in the seeded SimpleFIN demo transactions → Set category Groceries). On /transactions/automations open its ⋮ menu → Apply to past transactions. Click Select all so every row is ticked. Crop to the window. Don't apply."
+  hint="Create a rule 'Groceries at Safeway' (Merchant contains any of 'safeway', 'trader joe' and Transaction type expense → Set category Groceries, Add tags 'Weekly shop'). On /transactions/automations open its ⋮ menu → Apply to past transactions. Click Select all so every row is ticked. Crop to the window. Don't apply. Delete the rule afterwards."
 />
 
 What to know before you apply:

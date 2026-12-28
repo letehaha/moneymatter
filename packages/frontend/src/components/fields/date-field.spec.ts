@@ -189,6 +189,8 @@ describe('DateField component', () => {
     const desktopWidth = window.innerWidth;
 
     beforeEach(() => {
+      // vaul-vue's 200ms timer survives unmount and would touch `document` after jsdom is gone.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       window.innerWidth = 390;
       Element.prototype.scrollIntoView = vi.fn();
       vi.stubGlobal(
@@ -202,6 +204,7 @@ describe('DateField component', () => {
     });
 
     afterEach(() => {
+      vi.useRealTimers();
       window.innerWidth = desktopWidth;
       vi.unstubAllGlobals();
       document.body.innerHTML = '';

@@ -37,7 +37,7 @@ const ACCOUNT_CATEGORY_ICONS: Record<ACCOUNT_CATEGORIES, Component> = {
   [ACCOUNT_CATEGORIES.asset]: HouseIcon,
 };
 
-type AccountColor = 'checking' | 'saving' | 'credit' | 'cash' | 'investment' | 'crypto' | 'vehicle';
+type AccountColor = 'checking' | 'saving' | 'credit' | 'cash' | 'investment' | 'crypto' | 'vehicle' | 'loan';
 
 const ACCOUNT_CATEGORY_COLORS: Record<ACCOUNT_CATEGORIES, AccountColor> = {
   [ACCOUNT_CATEGORIES.currentAccount]: 'checking',
@@ -51,7 +51,7 @@ const ACCOUNT_CATEGORY_COLORS: Record<ACCOUNT_CATEGORIES, AccountColor> = {
   [ACCOUNT_CATEGORIES.investment]: 'investment',
   [ACCOUNT_CATEGORIES.crypto]: 'crypto',
   [ACCOUNT_CATEGORIES.vehicle]: 'vehicle',
-  [ACCOUNT_CATEGORIES.loan]: 'checking',
+  [ACCOUNT_CATEGORIES.loan]: 'loan',
   [ACCOUNT_CATEGORIES.asset]: 'vehicle',
 };
 
@@ -67,6 +67,7 @@ const TINTED_CHIP_CLASSES: Record<AccountColor, string> = {
   investment: 'bg-account-investment/15 text-account-investment',
   crypto: 'bg-account-crypto/15 text-account-crypto',
   vehicle: 'bg-account-vehicle/15 text-account-vehicle',
+  loan: 'bg-account-loan/15 text-account-loan',
 };
 
 /** Opaque counterpart, for a chip that overlaps other content where the tint would let it show through. */
@@ -78,6 +79,7 @@ const SOLID_CHIP_CLASSES: Record<AccountColor, string> = {
   investment: 'bg-account-investment text-background',
   crypto: 'bg-account-crypto text-background',
   vehicle: 'bg-account-vehicle text-background',
+  loan: 'bg-account-loan text-background',
 };
 
 const getAccountColor = ({ category }: { category: ACCOUNT_CATEGORIES }): AccountColor =>

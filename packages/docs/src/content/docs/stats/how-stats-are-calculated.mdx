@@ -120,8 +120,8 @@ To change it, open the account, go to the **Settings** tab and switch **Exclude 
 
 <Screenshot
   src="/screenshots/stats/account-exclude-from-statistics.png"
-  alt="The Settings tab of an account page with the Exclude from statistics switch, and its tooltip open explaining that an excluded account won't be included in balance totals, cash flow charts, or other statistics."
-  hint="Open any manually managed account at /account/:id and select the Settings tab. Hover the info icon next to 'Exclude from statistics' so its tooltip is visible. Crop to the settings block containing the switch."
+  alt="The Settings tab of an account page with the Exclude from statistics switch, described as leaving the account out of balance totals, cash flow charts and other statistics."
+  hint="Open any manually managed account at /account/:id and select the Settings tab. Crop to the tab bar and the settings block containing the switch."
 />
 
 ### Archived accounts
@@ -200,8 +200,8 @@ A [planned transaction](/planned/planned-transactions/) is one you've added ahea
 
 Planned transactions haven't happened yet, so they never change a balance. Reports treat them differently:
 
-- Dashboard widgets that show income and expenses count them by default. Each widget has an **Include planned transactions** switch in its settings.
-- The **Balance trend** widget shows them as a dashed projection past today. It does this when the period reaches today and the line is set to **Total** or **Accounts**. The projection is on by default; switch off **Include planned transactions** in the widget's settings to hide it.
+- Dashboard widgets that show income and expenses count them by default. Each widget has an **Include planned transactions** switch in its settings, next to an **Include recurring payments** switch that adds your upcoming [recurring payments](/planned/recurring-payments/). It also adds [loan payments](/accounts/loans/#where-upcoming-loan-payments-show), except in **Latest transactions**. Recurring payments are off by default, except in **Latest transactions**.
+- The **Balance trend** widget shows them as a dashed projection past today. It does this when the period reaches today and the line is set to **Total** or **Accounts**. The projection is on by default; switch off **Include planned transactions** in the widget's settings to hide it. If you turned on **Include recurring payments**, switch that off too.
 - The **Cash flow** report always counts them. So do the total, **Category breakdown** and the **Per period** chart in **Trends comparison**.
 - The **Cumulative** chart in **Trends comparison**, **Pivot** and **Net worth drivers** never count them.
 

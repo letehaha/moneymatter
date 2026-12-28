@@ -58,10 +58,7 @@ describe('GET /user/sessions', () => {
   });
 
   it("leaves out other users' sessions", async () => {
-    await authPool.query(
-      `INSERT INTO ba_user (id, name, email, "emailVerified", "createdAt", "updatedAt")
-       VALUES ('other-auth-user', 'Other', 'other@test.local', true, NOW(), NOW())`,
-    );
+    await helpers.createTestAuthUser({ id: 'other-auth-user' });
     await helpers.createTestAuthSession({ token: 'foreign-token', userId: 'other-auth-user' });
 
     const sessions = await helpers.listAuthSessions({ raw: true });

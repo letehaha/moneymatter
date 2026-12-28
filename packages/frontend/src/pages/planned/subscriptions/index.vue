@@ -5,18 +5,22 @@ import Button from '@/components/lib/ui/button/Button.vue';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import { useLoans, useUpcomingLoanPayments } from '@/composable/data-queries/loans';
 import { useInvalidateSubscriptionQueries, useSubscriptionsList } from '@/composable/data-queries/subscriptions';
 import { type Period } from '@/composable/use-period-navigation';
+import CreateLoanDialog from '@/pages/loans/components/create-loan-dialog.vue';
 import { ROUTES_NAMES } from '@/routes';
+import { sortSubscriptions } from '@bt/shared/subscriptions/sort';
 import { SUBSCRIPTION_TYPES } from '@bt/shared/types';
 import { useLocalStorage, useNow } from '@vueuse/core';
 import { addYears, endOfMonth, isWithinInterval, parseISO, startOfDay } from 'date-fns';
-import { CircleAlertIcon, PlusIcon, RepeatIcon, SearchIcon } from '@lucide/vue';
+import { CircleAlertIcon, HandCoinsIcon, PlusIcon, RepeatIcon, SearchIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import DiscoverCandidatesDialog from './components/discover-candidates-dialog.vue';
+import LoanListItem from './components/loan-list-item.vue';
 import QuickAddSubscriptionDialog from './components/quick-add-subscription-dialog.vue';
 import SubscriptionRow from './components/subscription-list-item.vue';
 import SubscriptionMarkPaidDialog from './components/subscription-mark-paid-dialog.vue';
@@ -24,12 +28,14 @@ import SubscriptionsPeriodSelector from './components/subscriptions-period-selec
 import SubscriptionsSortSelect from './components/subscriptions-sort-select.vue';
 import SubscriptionsSummary from './components/subscriptions-summary.vue';
 import { type SubscriptionGroup, groupSubscriptions } from './group-subscriptions';
+import { type LoanRow, type RecurringRow, buildLoanRows, isLoanRow } from './recurring-rows';
 import {
   ALL_TYPES_FILTER,
   DEFAULT_SUBSCRIPTION_SORT,
+  LOANS_FILTER,
+  type RecurringFilter,
   SUBSCRIPTION_SORT_STORAGE_KEY,
   type SubscriptionSortKey,
-  type SubscriptionTypeFilter,
   isSubscriptionSortKey,
   isSubscriptionTypeFilter,
 } from './utils';
@@ -42,10 +48,10 @@ const { addSuccessNotification, addErrorNotification } = useNotificationCenter()
 const isCreateDialogOpen = ref(false);
 const isDiscoverDialogOpen = ref(false);
 const deleteTarget = ref<SubscriptionListItem | null>(null);
-const activeFilter = ref<SubscriptionTypeFilter>(ALL_TYPES_FILTER);
+const activeFilter = ref<RecurringFilter>(ALL_TYPES_FILTER);
 
 const setActiveFilter = (value: string) => {
-  if (isSubscriptionTypeFilter(value)) activeFilter.value = value;
+  if (value === LOANS_FILTER || isSubscriptionTypeFilter(value)) activeFilter.value = value;
 };
 
 // Single clock for the page: grouping and every row read the same value, so a
@@ -65,35 +71,46 @@ const sortBy = useLocalStorage<SubscriptionSortKey>(SUBSCRIPTION_SORT_STORAGE_KE
 if (!isSubscriptionSortKey(sortBy.value)) sortBy.value = DEFAULT_SUBSCRIPTION_SORT;
 
 // Full list (active + inactive) — a separate cache entry from the active-only
-// widgets. The server returns it already sorted, so `sortBy` is part of the
-// cache key; type/period filtering is client-side below.
+// widgets. Sorting and type/period filtering are client-side below.
 const {
   data: subscriptions,
   isPlaceholderData,
-  isError,
-  refetch,
-} = useSubscriptionsList({
-  filter: computed(() => ({ sortBy: sortBy.value })),
+  isError: isSubscriptionsError,
+  refetch: refetchSubscriptions,
+} = useSubscriptionsList();
+
+const { data: loans, isLoading: isLoansLoading, isLoadingError: isLoansError, refetch: refetchLoans } = useLoans();
+const {
+  list: loanPayments,
+  isLoading: isLoanPaymentsLoading,
+  isLoadingError: isLoanPaymentsError,
+  refetch: refetchLoanPayments,
+} = useUpcomingLoanPayments();
+
+// Without the payments every loan would read as unscheduled, so a failed load shows only the error.
+const loanRows = computed(() =>
+  isLoanPaymentsError.value ? [] : buildLoanRows({ loans: loans.value ?? [], payments: loanPayments.value }),
+);
+
+const showsLoans = computed(() => activeFilter.value === ALL_TYPES_FILTER || activeFilter.value === LOANS_FILTER);
+
+const isLoading = computed(
+  () => isPlaceholderData.value || (showsLoans.value && (isLoansLoading.value || isLoanPaymentsLoading.value)),
+);
+
+const tabRows = computed(() => {
+  const filter = activeFilter.value;
+  const matching = (subscriptions.value ?? []).filter(({ type }) => filter === ALL_TYPES_FILTER || type === filter);
+  return sortSubscriptions<RecurringRow>({
+    items: [...matching, ...(showsLoans.value ? loanRows.value : [])],
+    sortBy: sortBy.value,
+  });
 });
 
-const filteredSubscriptions = computed(() => {
-  if (!subscriptions.value) return [];
-
-  let result = subscriptions.value;
-
-  if (activeFilter.value !== ALL_TYPES_FILTER) {
-    result = result.filter((s) => s.type === activeFilter.value);
-  }
-
-  if (isPeriodFilterActive.value) {
-    const interval = { start: periodFilter.value.from, end: periodFilter.value.to };
-    result = result.filter((s) => {
-      if (!s.nextDueDate) return false;
-      return isWithinInterval(parseISO(s.nextDueDate), interval);
-    });
-  }
-
-  return result;
+const filteredRows = computed(() => {
+  if (!isPeriodFilterActive.value) return tabRows.value;
+  const interval = { start: periodFilter.value.from, end: periodFilter.value.to };
+  return tabRows.value.filter(({ nextDueDate }) => nextDueDate && isWithinInterval(parseISO(nextDueDate), interval));
 });
 
 const filterItems = computed(() => [
@@ -101,6 +118,7 @@ const filterItems = computed(() => [
   { value: SUBSCRIPTION_TYPES.subscription, label: t('planned.subscriptions.summary.filterSubscriptions') },
   { value: SUBSCRIPTION_TYPES.bill, label: t('planned.subscriptions.summary.filterBills') },
   { value: SUBSCRIPTION_TYPES.installment, label: t('planned.subscriptions.summary.filterInstallments') },
+  { value: LOANS_FILTER, label: t('navigation.loans') },
 ]);
 
 const handleToggleActive = async ({ subscription }: { subscription: SubscriptionListItem }) => {
@@ -126,12 +144,24 @@ const confirmDelete = async () => {
 };
 
 const groups = computed(() =>
-  groupSubscriptions({ subscriptions: filteredSubscriptions.value, sortBy: sortBy.value, now: now.value }),
+  groupSubscriptions({ subscriptions: filteredRows.value, sortBy: sortBy.value, now: now.value }),
 );
 
-const hasLoadError = computed(() => isError.value && !subscriptions.value?.length);
+const hasLoansError = computed(() => showsLoans.value && (isLoansError.value || isLoanPaymentsError.value));
 
-const groupLabel = ({ group }: { group: SubscriptionGroup }): string =>
+const hasLoadError = computed(() =>
+  activeFilter.value === LOANS_FILTER
+    ? hasLoansError.value
+    : isSubscriptionsError.value && !subscriptions.value?.length,
+);
+
+const retry = () => {
+  if (isSubscriptionsError.value) void refetchSubscriptions();
+  if (isLoansError.value) void refetchLoans();
+  if (isLoanPaymentsError.value) void refetchLoanPayments();
+};
+
+const groupLabel = ({ group }: { group: SubscriptionGroup<RecurringRow> }): string =>
   t(group.labelKey, { count: group.items.length });
 
 const navigateToDetail = ({ subscription, hash }: { subscription: SubscriptionListItem; hash?: string }) => {
@@ -140,6 +170,10 @@ const navigateToDetail = ({ subscription, hash }: { subscription: SubscriptionLi
     params: { id: subscription.id },
     hash,
   });
+};
+
+const navigateToLoan = ({ row }: { row: LoanRow }) => {
+  router.push({ name: ROUTES_NAMES.loanDetail, params: { id: row.id } });
 };
 
 // --- Quick mark-paid from the list (scheduled subscriptions that have an open period) ---
@@ -192,7 +226,7 @@ function payPeriod({ subscription }: { subscription: SubscriptionListItem }) {
     <SubscriptionsSummary :active-filter="activeFilter" class="mb-3 sm:mb-6" />
 
     <!-- Loading Skeleton -->
-    <div v-if="isPlaceholderData" class="animate-pulse">
+    <div v-if="isLoading" class="animate-pulse">
       <div class="bg-muted mb-2 ml-1 h-3 w-24 rounded" />
       <div class="divide-border border-border bg-card divide-y rounded-lg border">
         <div v-for="i in 5" :key="i" class="flex items-center gap-2.5 px-4 py-3">
@@ -215,32 +249,63 @@ function payPeriod({ subscription }: { subscription: SubscriptionListItem }) {
       <p class="text-muted-foreground max-w-sm text-sm">
         {{ $t('planned.subscriptions.errorState.description') }}
       </p>
-      <Button variant="outline" class="mt-4" @click="refetch()">
+      <Button variant="outline" class="mt-4" @click="retry">
         {{ $t('planned.subscriptions.errorState.retry') }}
       </Button>
     </div>
 
     <!-- Subscription List -->
-    <div v-else-if="filteredSubscriptions.length" class="flex flex-col gap-6">
+    <div v-else-if="filteredRows.length || hasLoansError" class="flex flex-col gap-6">
+      <div v-if="hasLoansError" class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <span class="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <CircleAlertIcon class="text-destructive-text size-4 shrink-0" />
+          {{ $t('planned.subscriptions.loans.loadError') }}
+        </span>
+        <Button variant="outline" size="sm" @click="retry">
+          {{ $t('planned.subscriptions.errorState.retry') }}
+        </Button>
+      </div>
       <div v-for="group in groups" :key="group.key">
         <h2 class="text-muted-foreground mb-2 px-1 text-xs font-medium tracking-wide uppercase">
           {{ groupLabel({ group }) }}
         </h2>
         <div class="divide-border border-border bg-card @container divide-y rounded-lg border">
-          <SubscriptionRow
-            v-for="subscription in group.items"
-            :key="subscription.id"
-            :subscription="subscription"
-            :is-marking-paid="isMarkingPaid"
-            :now="now"
-            @select="navigateToDetail({ subscription: $event })"
-            @select-linked="navigateToDetail({ subscription: $event, hash: '#linked-transactions' })"
-            @pay="payPeriod({ subscription: $event })"
-            @toggle-active="handleToggleActive({ subscription: $event })"
-            @delete="deleteTarget = $event"
-          />
+          <template v-for="row in group.items" :key="row.id">
+            <LoanListItem v-if="isLoanRow(row)" :row="row" :now="now" @select="navigateToLoan({ row })" />
+            <SubscriptionRow
+              v-else
+              :subscription="row"
+              :is-marking-paid="isMarkingPaid"
+              :now="now"
+              @select="navigateToDetail({ subscription: $event })"
+              @select-linked="navigateToDetail({ subscription: $event, hash: '#linked-transactions' })"
+              @pay="payPeriod({ subscription: $event })"
+              @toggle-active="handleToggleActive({ subscription: $event })"
+              @delete="deleteTarget = $event"
+            />
+          </template>
         </div>
       </div>
+    </div>
+
+    <!-- Empty State: the period leaves every row out -->
+    <div v-else-if="tabRows.length" class="text-muted-foreground py-12 text-center text-sm">
+      {{ $t('planned.subscriptions.emptyPeriod') }}
+    </div>
+
+    <!-- Empty State: no loans to pay -->
+    <div v-else-if="activeFilter === LOANS_FILTER" class="flex flex-col items-center justify-center py-12 text-center">
+      <div class="bg-muted mb-4 flex size-16 items-center justify-center rounded-full">
+        <HandCoinsIcon class="text-muted-foreground size-8" />
+      </div>
+      <h3 class="mb-1 font-medium">{{ $t('planned.subscriptions.loans.emptyTitle') }}</h3>
+      <p class="text-muted-foreground max-w-sm text-sm">{{ $t('planned.subscriptions.loans.emptyDescription') }}</p>
+      <CreateLoanDialog>
+        <Button variant="outline" class="mt-4">
+          <PlusIcon class="size-4" />
+          {{ $t('loans.addButton.label') }}
+        </Button>
+      </CreateLoanDialog>
     </div>
 
     <!-- Empty State -->

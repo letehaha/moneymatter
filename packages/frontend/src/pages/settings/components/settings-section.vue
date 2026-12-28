@@ -2,7 +2,10 @@
   <section class="flex flex-col gap-2">
     <div v-if="title || $slots.actions" class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div class="min-w-0">
-        <h3 v-if="title" class="text-sm font-semibold">{{ title }}</h3>
+        <div v-if="title" class="flex items-center gap-2">
+          <h3 class="text-sm font-semibold">{{ title }}</h3>
+          <slot name="title-after" />
+        </div>
         <p v-if="description || $slots.description" class="text-muted-foreground mt-0.5 text-xs leading-relaxed">
           <slot name="description">{{ description }}</slot>
         </p>

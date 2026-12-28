@@ -1,5 +1,6 @@
 import type { SubscriptionListItem } from '@/api/subscriptions';
 import {
+  type LoanOccurrence,
   type RecordId,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
@@ -188,6 +189,19 @@ describe('components/widgets/upcoming-payments-strip', () => {
     });
     // Feb 15, Feb 22, Mar 1; stepping from Jan 15 would give Feb 19, Feb 26, Mar 5.
     expect(outflowIndexes({ days })).toEqual([10, 17, 24]);
+  });
+
+  test('adds loan payments in the base currency and drops those past the strip', () => {
+    const loan = ({ date }: { date: string }) => ({ date, refAmount: 600 }) as LoanOccurrence;
+    const { days, totalOutflow } = buildPaymentsStrip({
+      subscriptions: [sub({ nextDueDate: '2026-10-05' })],
+      loanPayments: ['2026-10-01', '2026-10-05', '2026-11-01'].map((date) => loan({ date })),
+      now: NOW,
+      toBase,
+    });
+    expect(days[2]).toMatchObject({ outflow: 600, status: 'dueSoon' });
+    expect(days[6]).toMatchObject({ outflow: 700, status: null });
+    expect(totalOutflow).toBe(1300);
   });
 
   test('ends the due-soon window after 3 days and the strip after 30', () => {

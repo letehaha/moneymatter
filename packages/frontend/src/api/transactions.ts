@@ -123,7 +123,10 @@ export const loadTransactions = async ({
   noteSearch?: string;
   /** Adds `refundedAmount` (same-currency refunds) to each row and its splits. */
   includeRefundedAmount?: boolean;
-  /** Adds `transferTarget`: the portfolio or venture deal a transfer row moves money to or from. */
+  /**
+   * Adds `transferTarget`, the portfolio or venture deal a transfer row moves money to or from, and `spending` on
+   * loan payments that keep their principal out of spending.
+   */
   includeTransferTarget?: boolean;
   /** Only rows the per-category totals count. Don't add `excludeTransfer`: it drops loan payments, which count. */
   statsOnly?: boolean;

@@ -217,7 +217,8 @@ const routes: RouteRecordRaw[] = [
             path: 'recurring-payments',
             name: ROUTES_NAMES.plannedSubscriptions,
             component: () => import('@/pages/planned/subscriptions/index.vue'),
-            meta: { navItem: 'recurringPayments' },
+            // The Loans tab opens the loan form.
+            meta: { navItem: 'recurringPayments', i18nChunks: ['pages/loans'] },
           },
           {
             path: 'recurring-payments/:id',
@@ -621,6 +622,11 @@ const routes: RouteRecordRaw[] = [
                 path: 'password',
                 name: ROUTES_NAMES.settingsSecurityPassword,
                 component: () => import('@/pages/settings/subpages/security/pages/password.vue'),
+              },
+              {
+                path: 'two-factor',
+                name: ROUTES_NAMES.settingsSecurityTwoFactor,
+                component: () => import('@/pages/settings/subpages/security/pages/two-factor.vue'),
               },
               { path: 'backup', redirect: { name: ROUTES_NAMES.settingsBackup } },
               {

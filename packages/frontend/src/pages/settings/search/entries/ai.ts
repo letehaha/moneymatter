@@ -62,6 +62,13 @@ export const AI_ENTRIES: SettingsSearchEntry[] = [
   },
   {
     ...connectedAppsTab,
+    id: 'ai-automation',
+    labelKey: 'settings.aiIntegrations.automation.title',
+    descriptionKey: 'settings.aiIntegrations.automation.zapierDescription',
+    isVisible: ({ isSelfHost }) => !isSelfHost,
+  },
+  {
+    ...connectedAppsTab,
     id: 'ai-connected-apps',
     labelKey: 'settings.aiIntegrations.connectedApps.title',
     descriptionKey: 'settings.aiIntegrations.connectedApps.description',

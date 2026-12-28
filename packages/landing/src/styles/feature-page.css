@@ -421,6 +421,26 @@ html:has(#screenshot-zoom[open]) {
   }
 }
 
+.zap-pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.zap-pair > .ic {
+  color: var(--muted);
+}
+.zap-more {
+  margin-top: 20px;
+  color: var(--muted);
+}
+.zap-more a {
+  color: var(--accent-text);
+}
+.zap-more + .fp-row {
+  margin-top: 72px;
+}
+
 .fp-group + .fp-group {
   margin-top: 88px;
 }

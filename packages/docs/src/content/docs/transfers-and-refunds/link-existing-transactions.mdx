@@ -65,7 +65,7 @@ Both sections only list transactions of the opposite type: incomes when you star
 
 ## Find pairs with Transfer matching
 
-**Transfer matching** scans a date range for expense and income pairs that look like transfers between your accounts, and lets you link them one by one. It's handy after importing several months of history.
+**Transfer matching** scans a date range for expense and income pairs that look like transfers between your accounts, and lets you link them. It's handy after importing several months of history.
 
 <Steps>
 
@@ -85,8 +85,8 @@ When the scan finishes, you'll see how many potential transfers were found.
 
 <Screenshot
   src="/screenshots/transfers-and-refunds/transfer-matching-results.png"
-  alt="The Transfer matching page after a scan without AI review: the date range, Out-of-wallet transfers and AI review switches and Scan, the number of potential transfers found, the expense list on the left, and on the right a Many pairs scored below 70% banner with Review with AI above two 98% matches for an $800 expense, each with Reject and Link."
-  hint="Open /transactions/optimizations/transfers as the seeded docs user with a few expense/income pairs between Everyday Checking and a second manual account (the SimpleFIN demo adds weaker matches that bring up the banner). Leave AI review off, click Scan and select the $800 Monthly savings expense, which has two matches. Crop to the card from the controls row down to the middle of the list."
+  alt="The Transfer matching page after a scan without AI review: the date range, Out-of-wallet transfers and AI review switches and Scan, 4 potential transfers found with All, 75%+ and 100% score filters, the expense list on the left, and on the right a Many pairs scored below 70% banner with Review with AI above two 98% matches for an $800 expense, each with Reject and Link."
+  hint="Have a few expense/income pairs between Everyday Checking and a manual Savings account, including an 800 USD Monthly savings expense with two matching incomes, and one weak match so the banner shows. Open /transactions/optimizations/transfers?from=2026-08-01&to=2026-10-31 with AI review off and select the 800 expense. Crop to the card from the controls row to just below the second match."
 />
 
 Click the expense under **Suggestions for**, or any suggested income, to open it in **Edit transaction**. Clicking an expense in the left column only selects it. When you close the dialog, the page scans again so the results stay up to date, unless **AI review** is on.
@@ -138,8 +138,8 @@ Click **Link** next to the income you want. The **Link as transfer?** dialog sho
 
 Click **Reject** if a suggestion isn't a transfer, for example a purchase and a salary that happen to be the same amount. Confirm in **Reject this suggestion?**. You can tick **Don't show this confirmation again** to reject without asking next time, in this browser.
 
-<Aside type="caution" title="Rejecting can't be undone">
-A rejected pair is hidden from Transfer matching for good. Rejecting only affects this page: both transactions stay as they are, and you can still link them from the transaction itself with **Link the other side**, where rejected pairs still show up.
+<Aside type="note" title="You can restore a rejected pair">
+A rejected pair is hidden from later scans. To get it back, click **Rejected** above the results (on a narrow screen, the clock icon), then click **Restore** to see it in the next scan, or **Link** to link it straight away. Rejecting only affects this page: both transactions stay as they are, and you can still link them from the transaction itself with **Link the other side**, where rejected pairs still show up.
 </Aside>
 
 ### Out of wallet transactions

@@ -12,6 +12,7 @@ import * as Transactions from '@models/transactions.model';
 import Users from '@models/users.model';
 import { expandCategoryIdsWithDescendants } from '@services/categories/category-hierarchy';
 import { getAccessibleCategoryMap } from '@services/categories/get-accessible-category-map.service';
+import { attachLoanSpending } from '@services/loans/principal-spending';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { getAccessibleTrackerIdsForUser } from '@services/sharing/auth/get-accessible-tracker-ids.service';
 import { spendingTotalFilters } from '@services/stats/stats-transactions';
@@ -178,7 +179,9 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     accessibleAccountIds: accessibleAccounts,
   });
   if (includeRefundedAmount) await attachRefundedAmounts({ transactions });
-  if (includeTransferTarget) await attachTransferTargets({ transactions, userId });
+  if (includeTransferTarget) {
+    await Promise.all([attachTransferTargets({ transactions, userId }), attachLoanSpending({ transactions, userId })]);
+  }
   if (!isRaw) await attachMatchedShares({ transactions, userId, filters: rest });
 
   if (!transactions.length || !trackerGrantsVisibility) return transactions;

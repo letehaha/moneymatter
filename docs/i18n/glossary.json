@@ -835,12 +835,12 @@
     "ukNote": "Claude's and ChatGPT's own UI labels («Connectors», «Add connector», «Add custom connector», «Add») stay in English inside «» (shared.md §10); fix settings.aiIntegrations.actions.addConnector, addCustomConnector, add. In prose: «конектор»."
   },
   {
-    "term": "Connectors (MCP)",
+    "term": "Connectors",
     "partOfSpeech": "noun",
-    "definition": "The Settings → AI tab where the user connects AI assistants such as Claude or ChatGPT to their MoneyMatter data through the MCP server, and reviews or revokes active connectors. Not a bank integration.",
+    "definition": "The Settings → AI tab where the user connects apps such as Claude, ChatGPT or Zapier to their MoneyMatter data, and reviews or revokes access. Not a bank integration.",
     "translatable": true,
-    "uk": "Конектори (MCP)",
-    "ukNote": "Tab label settings.ai.tabs.connectedApps. oauth.authorize.footer must quote the exact path: «Налаштування → AI → Конектори (MCP)». Claude's and ChatGPT's own «Connectors» label stays in English (see connector)."
+    "uk": "Конектори",
+    "ukNote": "Tab label settings.ai.tabs.connectedApps. oauth.authorize.footer must quote the exact path: «Налаштування → AI → Конектори». Claude's and ChatGPT's own «Connectors» labels stay in English (see connector)."
   },
   {
     "term": "consent",
@@ -4061,6 +4061,20 @@
     "definition": "YNAB (You Need A Budget), a third-party budgeting app whose CSV export MoneyMatter imports. Brand name: do not translate.",
     "translatable": false,
     "uk": "YNAB"
+  },
+  {
+    "term": "Zap",
+    "partOfSpeech": "noun",
+    "definition": "Zapier's name for one automation that links a trigger in one app to an action in another.",
+    "translatable": false,
+    "uk": "Zap"
+  },
+  {
+    "term": "Zapier",
+    "partOfSpeech": "proper noun",
+    "definition": "Third-party automation service that connects MoneyMatter to other apps, to create transactions or send new ones elsewhere. Brand name, do not translate.",
+    "translatable": false,
+    "uk": "Zapier"
   },
   {
     "term": "zip",

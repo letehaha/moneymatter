@@ -70,7 +70,7 @@ MoneyMatter es de código abierto bajo la licencia AGPL-3.0, y su código es pú
 
 Un inicio de sesión sólido importa más que las promesas de cifrado, porque la mayoría de los robos de cuentas empiezan con una contraseña robada.
 
-MoneyMatter le permite iniciar sesión con una clave de acceso, Google, GitHub, Apple o una contraseña, y mantener varios métodos a la vez como respaldo. No tiene autenticación en dos pasos. Para proteger su cuenta sin ella, inicie sesión con una clave de acceso, o con Google o GitHub, donde se aplica su propia configuración de verificación en dos pasos. Si su cuenta también tiene contraseña, esa contraseña sigue funcionando.
+MoneyMatter le permite iniciar sesión con una clave de acceso, Google, GitHub, Apple o una contraseña, y mantener varios métodos a la vez como respaldo. Con un plan de pago puede añadir la autenticación en dos pasos al inicio de sesión con contraseña: un código de una aplicación de autenticación, con códigos de respaldo y un código enviado por correo como alternativas. Al iniciar sesión con una clave de acceso, Google, GitHub o Apple no se pide el código, y la aplicación para iOS todavía no lo admite.
 
 La pestaña **Sesiones activas** muestra cada navegador y dispositivo con la sesión iniciada, con su dirección IP y cuándo estuvo activo por última vez. Cierre la sesión de uno que le parezca sospechoso, o de todas las demás sesiones a la vez. Restablecer la contraseña cierra su sesión en todas partes y desconecta las aplicaciones conectadas, incluidos los asistentes de IA.
 
@@ -102,5 +102,5 @@ No se elimina nada cuando termina una prueba o una suscripción. Su cuenta pasa 
 | ¿Qué empresas ven sus datos?         | Una lista con nombres                               | Nombradas en la política de privacidad                         |
 | ¿Qué se envía a la IA?               | Los campos, y la opción de usar su propio proveedor | Enumerados, admite clave propia                                |
 | ¿Puede revisar el código?            | Código abierto                                      | AGPL-3.0, sin auditoría de terceros                            |
-| ¿Cómo se inicia sesión?              | Claves de acceso o dos pasos                        | Claves de acceso, sin dos pasos                                |
+| ¿Cómo se inicia sesión?              | Claves de acceso o dos pasos                        | Claves de acceso, dos pasos en planes de pago                  |
 | ¿Puede irse?                         | Exportación completa, eliminación sin ayuda         | Exportación, copia de seguridad, eliminación desde los ajustes |

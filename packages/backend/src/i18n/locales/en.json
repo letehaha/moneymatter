@@ -1020,6 +1020,8 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Your account already has a password.",
+      "emailCodeSignInOnly": "Emailed codes can only be used to finish signing in.",
+      "emailCodeNotSent": "We couldn't send the code. Try again, or use your authenticator app or a backup code.",
       "passwordTooShort": "Password is too short.",
       "passwordTooLong": "Password is too long.",
       "reauthenticationRequired": "For your security, sign in again to make this change.",

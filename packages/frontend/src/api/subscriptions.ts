@@ -1,11 +1,13 @@
 import { api } from '@/api/_api';
 import type {
   EntityLogoWritePayload,
+  IncomeLookbackMonths,
   RecordId,
   RemindBeforePreset,
   SubscriptionModel,
-  SubscriptionOccurrence,
+  RecurringOccurrence,
   SubscriptionPeriodModel,
+  SubscriptionsSummary,
   TransactionModel,
 } from '@bt/shared/types';
 import { format } from 'date-fns';
@@ -55,16 +57,13 @@ export interface SubscriptionDetail extends SubscriptionModel {
 export const loadSubscriptions = async ({
   isActive,
   type,
-  sortBy,
 }: {
   isActive?: boolean;
   type?: string;
-  sortBy?: string;
 } = {}): Promise<SubscriptionListItem[]> => {
   const query: Record<string, string> = {};
   if (isActive !== undefined) query.isActive = String(isActive);
   if (type) query.type = type;
-  if (sortBy) query.sortBy = sortBy;
 
   return api.get('/subscriptions', query);
 };
@@ -144,31 +143,20 @@ export const loadSuggestedMatches = async ({ id }: { id: string }): Promise<Tran
   return api.get(`/subscriptions/${id}/suggest-matches`);
 };
 
-export const INCOME_LOOKBACK_MONTHS_OPTIONS = [1, 3, 6, 12] as const;
-export type IncomeLookbackMonths = (typeof INCOME_LOOKBACK_MONTHS_OPTIONS)[number];
-export const DEFAULT_INCOME_LOOKBACK_MONTHS: IncomeLookbackMonths = 6;
-
-interface SubscriptionsSummary {
-  estimatedMonthlyCost: number;
-  projectedYearlyCost: number;
-  expectedMonthlyIncome: number;
-  activeCount: { expense: number; income: number };
-  currencyCode: string;
-  averageMonthlyIncome: number;
-  percentOfIncome: number | null;
-  lookbackMonths: IncomeLookbackMonths;
-}
-
 export const loadSubscriptionsSummary = async ({
   type,
   lookbackMonths,
+  includeLoans,
 }: {
   type?: string;
   lookbackMonths?: IncomeLookbackMonths;
+  /** Counts loan payments in the monthly cost; ignored with `type`. */
+  includeLoans?: boolean;
 } = {}): Promise<SubscriptionsSummary> => {
   const query: Record<string, string> = {};
   if (type) query.type = type;
   if (lookbackMonths !== undefined) query.lookbackMonths = String(lookbackMonths);
+  if (includeLoans) query.includeLoans = 'true';
 
   return api.get('/subscriptions/summary', query);
 };
@@ -247,12 +235,13 @@ export const loadSubscriptionOccurrences = async ({
   excludePlanned: boolean;
   /** A plan past its match window no longer hides the payment it is linked to. */
   ignoreExpiredPlans?: boolean;
-}): Promise<SubscriptionOccurrence[]> =>
+}): Promise<RecurringOccurrence[]> =>
   api.get('/subscriptions/occurrences', {
     from: format(from, 'yyyy-MM-dd'),
     to: format(to, 'yyyy-MM-dd'),
     excludePlanned,
     ignoreExpiredPlans,
+    includeLoans: true,
   });
 
 export const skipSubscriptionPeriod = async ({

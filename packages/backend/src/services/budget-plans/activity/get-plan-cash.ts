@@ -6,6 +6,7 @@ import { connection } from '@models/connection';
 import { buildRateForDay } from '@services/balances/revalue-balance-history.service';
 import { toDayKey } from '@services/exchange-rates/build-daily-pair-rate-resolver';
 import { getCreditLimitMinorByAccount } from '@services/stats/get-credit-limit-adjustment';
+import { excludeFromStatsSql } from '@services/stats/stats-transactions';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
 import { QueryTypes } from 'sequelize';
 
@@ -82,7 +83,8 @@ export const getPlanCash = async ({
                CASE WHEN t."transactionType" = 'income' THEN t."refAmount" ELSE -t."refAmount" END AS "ref",
                CASE WHEN t."transactionType" = 'income' THEN t."amount" ELSE -t."amount" END AS "native",
                CASE WHEN t."time" >= ${flowFromAt} AND t."time" < ${flowUntilAt} THEN
-                 CASE WHEN t."externalData" @> '{"balanceAdjustment": true}'::jsonb OR (t."transferId" IS NOT NULL AND EXISTS (
+                 CASE WHEN NOT ${excludeFromStatsSql({ alias: 't' })}
+                   OR t."externalData" @> '{"balanceAdjustment": true}'::jsonb OR (t."transferId" IS NOT NULL AND EXISTS (
                    SELECT 1 FROM real_transactions peer
                    JOIN plan_accounts pa ON pa.id = peer."accountId"
                    WHERE peer."transferId" = t."transferId" AND peer.id <> t.id

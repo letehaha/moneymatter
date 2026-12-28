@@ -6,7 +6,7 @@
       "tabs": {
         "features": "AI-функції",
         "models": "AI-моделі",
-        "connectedApps": "Конектори (MCP)",
+        "connectedApps": "Конектори",
         "invalidConnectionsTooltip": "Одна з ваших AI-моделей потребує уваги"
       },
       "credentialStatus": {

@@ -14,7 +14,7 @@ To open it, go to the sidebar and choose **Transactions** → **All transactions
 
 ## List view and table view
 
-Use the toggle at the top of the page to switch between **List view** and **Table view**.
+Use the toggle at the top of the page to switch between **List view** and **Table view**. On a phone, the two views are in the **More** menu (⋯) instead.
 
 - **List view** is a compact list. On a wide screen, the filters sit in a panel on the left.
 - **Table view** shows your transactions as columns you can sort, with the filters in a toolbar across the top.
@@ -23,8 +23,8 @@ On a computer the page opens in **Table view**; on a phone it opens in **List vi
 
 <Screenshot
   src="/screenshots/transactions/transactions-table-view.png"
-  alt="The All Transactions page in table view, with the date filter set to This month, one category filter active, and rows showing split and tag details."
-  hint="Desktop width, /transactions in Table view. In Table settings, turn on the Split column. Set the date filter to 'This month' and pick one category in the categories filter. Make sure at least one row has tags and one row shows the split icon in the Split column. Crop to the filter toolbar and about 8 rows."
+  alt="The All Transactions page in table view, filtered to the current month, two accounts and the Groceries category, with tagged rows and one split transaction showing only its groceries part."
+  hint="Desktop width, /transactions in Table view. In Table settings, turn on the Split column. Set the date filter to 'This month', pick two accounts and the Groceries category. Make sure at least one row has tags and one row shows the split icon in the Split column. Crop to the filter toolbar and about 8 rows."
 />
 
 ### Working with the table
@@ -32,7 +32,7 @@ On a computer the page opens in **Table view**; on a phone it opens in **List vi
 - **Edit a cell:** click a **Date**, **Account**, **Category**, **Payee**, **Amount**, **Note** or **Tags** cell to change it right in the table. Click **Save** or press Enter.
 - **Open a transaction:** click the arrow icon (↗, **Open details**) at the end of its row. Clicking a cell you can't edit in place, such as **Base amount**, opens it too.
 - **Sort:** click a column header. You can sort by **Date**, **Category**, **Amount**, **Base amount**, **Account**, **Payee**, **Note** and **Categorized by**. The default is **Date**, newest first.
-- **Choose columns:** open **Table settings** to show, hide and reorder columns, or click **Reset to defaults**. The available columns are **Date**, **Account**, **Category**, **Payee**, **Amount**, **Base amount**, **Original amount**, **Note**, **Tags**, **Categorized by**, **Group**, **Refund** and **Split**. **Categorized by** shows what set each transaction's category, for example **Manual** when you changed the category on an existing transaction (a category picked while creating the transaction leaves this blank), or **Payee rule** when a payee set to **Always use payee category** filled it in.
+- **Choose columns:** open **Table settings** and click **Columns** to show, hide and reorder them, or click **Reset to defaults**. The available columns are **Date**, **Account**, **Category**, **Payee**, **Amount**, **Base amount**, **Original amount**, **Note**, **Tags**, **Categorized by**, **Group**, **Refund** and **Split**. **Categorized by** shows what set each transaction's category, for example **Manual** when you changed the category on an existing transaction (a category picked while creating the transaction leaves this blank), or **Payee rule** when a payee set to **Always use payee category** filled it in.
 - **Focus mode:** click **Focus mode** to hide the rest of the app and give the table the whole screen. Press Esc or click **Close** (**Exit focus mode** on a phone) to return.
 
 Some cells can't be edited in place. On a transfer, a split transaction or a payment split across accounts, clicking the date, account or amount opens the full transaction instead. Cells filled in by your bank (the date, account and amount of a synced transaction) transactions that belong to a portfolio, venture, vehicle or loan, and the values set on an [asset](/accounts/real-estate-and-valuables/#values-in-your-transaction-lists) are locked: they're shaded when you hover the row, and clicking one tells you why. Turn on **Always show locked cells** in **Table settings** to mark them on every row.
@@ -76,7 +76,7 @@ Your filters and sorting stay in place while you move around the app in the same
 A few details worth knowing:
 
 - **The amount filter uses each transaction's own currency** by default, not your base currency. A filter of "at least 100" matches 100 EUR on a euro account and 100 USD on a dollar account. Turn on the coins button at the end of the amount field to compare in your base currency instead: every transaction is converted first, so a 5,000 krone expense worth 430 euro doesn't match "at least 1,000" when your base currency is euro.
-- **The categories filter also looks inside splits.** A transaction split between Groceries and Drug-store, chemist shows up when you filter by either one, and the whole transaction is listed. See [split a transaction](/transactions/split-a-transaction/).
+- **The categories filter also looks inside splits.** A transaction split between Groceries and Drug-store, chemist shows up when you filter by either one. Its row then shows only the amount of the matching part, and the totals count only that part. See [split a transaction](/transactions/split-a-transaction/).
 - **Refunds and Transfers both set to Only** show transactions that are refunds *or* transfers.
 - **Loan payments have no transfer kind of their own.** They show while every kind in **Transfer kinds** is ticked, and are hidden as soon as you untick any kind.
 
@@ -123,13 +123,13 @@ Tick the checkbox on a row to select it. You can also:
 - Hold **Shift** and click another checkbox to select everything in between.
 - Tick the checkbox in the table's header row (in list view, **Select all**) to select every transaction that matches your filters, including ones further down that haven't loaded yet. Untick rows to leave them out.
 
-Before you select anything, the bar at the top shows **Total:** and the number of transactions that match your filters. Once you select rows, it shows how many are selected. Either way it adds them up in your base currency: **Income**, **Expense**, **Net** and **Transfers**.
+Above the transactions, a button shows how many match your filters and their net. Once you select rows, it shows how many are selected and their net instead. Click it to see the count (**Total:** or **selected**) with **Income**, **Expense**, **Net** and, when there are any, **Transfers**, all in your base currency.
 
 **Transfers** collects money moved between your own accounts, loan payments, and transfers to a portfolio or venture. It's never counted in **Net**, since that money stays yours. Out of wallet transfers, including balance adjustments, count as income or expense here, even though your [stats](/stats/how-stats-are-calculated/) leave them out.
 
 <Screenshot
   src="/screenshots/transactions/bulk-selection-toolbar.png"
-  alt="Four selected transactions (3 expenses, 1 income) with the selection bar showing Income, Expense and Net totals and the Edit, Group and Delete buttons."
+  alt="Four selected transactions (3 expenses, 1 income) with the selection totals open, showing Income, Expense and Net, next to the Edit, Group and Delete buttons."
   hint="Desktop width, /transactions in Table view. Select 4 rows: 3 expenses and 1 income. Show the selection bar with the '4 selected' count, the Income / Expense / Net / Transfers totals, and the Edit, Group and Delete buttons. Crop to the bar and the selected rows."
 />
 

@@ -69,7 +69,7 @@ MoneyMatter is open source under the AGPL-3.0 license, and its code is public on
 
 Strong sign-in matters more than encryption claims, because most account takeovers start with a stolen password.
 
-MoneyMatter lets you sign in with a passkey, Google, GitHub, Apple or a password, and keep several at once as backups. It has no two-factor authentication. To protect your account without it, sign in with a passkey, or with Google or GitHub, where your own two-factor settings apply. If your account also has a password, that password still works.
+MoneyMatter lets you sign in with a passkey, Google, GitHub, Apple or a password, and keep several at once as backups. On a paid plan you can add two-factor authentication to password sign-in: a code from an authenticator app, with backup codes and an emailed code as fallbacks. Passkey, Google, GitHub and Apple sign-ins do not ask for the code, and the iOS app does not support it yet.
 
 The **Active Sessions** tab lists each browser and device signed in, with its IP address and when it was last active. Sign out one that looks wrong, or all other sessions at once. A password reset signs you out everywhere and disconnects connected apps, including AI assistants.
 
@@ -101,5 +101,5 @@ Nothing is deleted when a trial or subscription ends. Your account becomes read-
 | Which companies see your data?    | A named list                                   | Named in the privacy policy              |
 | What goes to AI?                  | The fields, and your own provider as an option | Listed, own key supported                |
 | Can you check the code?           | Open source                                    | AGPL-3.0, no third-party audit           |
-| How do you sign in?               | Passkeys or two-factor                         | Passkeys, no two-factor                  |
+| How do you sign in?               | Passkeys or two-factor                         | Passkeys, two-factor on paid plans       |
 | Can you leave?                    | Full export, self-service deletion             | Export, backup, delete from settings     |

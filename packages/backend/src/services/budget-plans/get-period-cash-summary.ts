@@ -37,8 +37,8 @@ const projectCash = ({
     openingBalance,
     income: income + recurring.upcoming.income,
     spending: spending + remainingSpending,
-    otherMovements: closing - openingBalance - income + spending,
-    closingBalance: closing + recurring.upcoming.income - remainingSpending,
+    otherMovements: closing - openingBalance - income + spending + recurring.excludedNet,
+    closingBalance: closing + recurring.upcoming.income - remainingSpending + recurring.excludedNet,
   };
 };
 

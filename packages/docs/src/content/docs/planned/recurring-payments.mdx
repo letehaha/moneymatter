@@ -51,7 +51,7 @@ A recurring payment with a payee shows the payee's logo. Without a payee, or if 
 
 Narrow the list with:
 
-- The **All**, **Subscriptions**, **Bills** and **Installments** tabs.
+- The **All**, **Subscriptions**, **Bills**, **Installments** and **Loans** tabs.
 - The date range next to them. It starts on **All time**. Pick **Next 7 days**, **Next 30 days**, **Next 3 months**, **Next 6 months** or **Next year**, or choose your own range, to see only the payments whose next due date falls in it. The ranges start today, so overdue payments and recurring payments without a schedule are hidden while a range is set. Click ✕ to go back to **All time**.
 - **Sort**: **Due date · soonest** (the default), **Amount · high to low**, **Name · A–Z** or **Recently added**.
 
@@ -72,14 +72,22 @@ With any other sort, the list has just two groups, **Active** and **Paused**.
   hint="Open /planned/recurring-payments. First create, through the UI, at least 5 recurring payments in USD: Netflix (Subscription, 15.99 monthly, next payment 3 days from today), Spotify (Subscription, 10.99 monthly, next payment 2 days ago so it's overdue), Electricity (Bill, 80 monthly, next payment 20 days from today), Phone (Installment, 45 monthly, 12 installments, next payment 10 days from today) and Salary (Income, 4000 monthly, next payment 12 days from today). Keep the default Due date · soonest sort and All tab. Crop to the page header, controls, summary card and list."
 />
 
+### Loans in the list
+
+The loans you're still paying off are listed too, with a **Loan** tag, under **All** and **Loans**. Each row shows the loan's next payment and how many payments are linked. Click it to open the [loan](/accounts/loans/), where you record payments and change its settings.
+
+A loan with no payment day, or with neither a planned payment nor a fixed principal, is under **No schedule**, says what's missing, and doesn't count toward the totals. Paid off and archived loans aren't listed.
+
+If you've been tracking a loan as a recurring payment, delete that recurring payment so it isn't counted twice.
+
 ### The summary card
 
 The card above the list sums up your active recurring payments in your base currency:
 
 - **Monthly spending**: what your recurring expenses cost per month on average. A yearly payment counts as one twelfth, a weekly one about four times. Next to it, the share of your average monthly income over the last 6 full months.
-- A bar that splits that monthly cost into subscriptions, bills and installments (on the **All** tab).
-- **Projected / yr**: the yearly cost.
-- **Active**: how many active recurring payments have an amount.
+- A bar that splits that monthly cost into subscriptions, bills, installments and loans (on the **All** tab).
+- **Projected / yr**: the yearly cost. For a loan, it adds up the next 12 payments, or fewer if the loan ends sooner.
+- **Active**: how many active recurring payments have an amount, plus the loans with a next payment on the **All** and **Loans** tabs.
 - **Expected income**: what your recurring income adds up to per month, when you have any.
 
 The card follows the type tab. The date range only filters the list. Recurring payments without an amount don't count toward the totals.
@@ -259,7 +267,7 @@ The scan reruns at most once an hour. MoneyMatter also runs it on its own at the
 ## Recurring payments elsewhere
 
 - **Dashboard**: the [Recurring payments widget](/stats/dashboard/#recurring-payments) and the scheduled rows in [Latest transactions](/stats/dashboard/#latest-transactions), both with **Mark paid**.
-- **Transactions page**: the **Upcoming** section lists recurring payments that are overdue or due within the next 3 days. See [planned transactions](/planned/planned-transactions/).
+- **Transactions page**: the **Upcoming** section lists recurring payments that are overdue or due within the next 3 days, together with [loan payments](/accounts/loans/#where-upcoming-loan-payments-show). See [planned transactions](/planned/planned-transactions/).
 - **Budget**: the [side panel](/budgeting/side-panel/) shows recurring payments that fall into your budget.
 - A [planned transaction](/planned/planned-transactions/) can be linked to a recurring payment. When the planned transaction is confirmed, it marks the matching payment paid.
 

@@ -44,7 +44,7 @@ To pick a different range:
 - The forward arrow is disabled once the period reaches the current month.
 - A custom period is kept in the page address, so reloading the page keeps it.
 - These widgets don't follow the period:
-  - **Latest transactions**, **Credit utilization**, **Cash & accounts**, **Assets & liabilities**, **Recurring payments**, **Planned** and **FIRE progress** always show your latest data.
+  - **Latest transactions**, **Credit utilization**, **Cash & accounts**, **Assets & liabilities**, **Recurring payments**, **Planned**, **Tracked securities** and **FIRE progress** always show your latest data.
   - **Spending pace** always shows the current month.
   - **Average tax rate** covers the last 12 months.
   - **Budget** shows the current budget period, **Trackers** each tracker's own dates, and **Goals** where each goal stands today.
@@ -75,7 +75,7 @@ Click **Customize** at the top of the dashboard (on a phone, it's above the widg
 - **When you move a widget**:
   - **Stack upward** (recommended): widgets float up to fill any gap left behind.
   - **Free-form**: widgets stay exactly where you drop them, gaps included.
-- **Add widgets**: opens a list of the widgets that aren't on your dashboard yet, since each widget can appear once. Select one or more and click **Save**. Each new widget gets its default size in the first free spot.
+- **Add widgets**: opens a list of the widgets that aren't on your dashboard yet, since each widget can appear once (except **Tag analysis**, which you can add again). Select one or more and click **Save**. Each new widget gets its default size in the first free spot.
 - **Reset sizes** (the ↺ button): puts every widget back to its default size, keeping their order.
 
 <Screenshot
@@ -124,19 +124,20 @@ The numbers follow the rules in [How stats are calculated](/stats/how-stats-are-
 
 A chart of your balance across the period. The big number is your latest balance in the period. It's labelled **Today** when you're viewing the current month. Next to it you'll see the change **vs previous period**, compared with the same number of days just before.
 
-Use the line selector on the widget to switch between **Total**, **Accounts** and **Portfolios**, plus **Ventures**, **Vehicles**, **Real assets** and **Loans** when you have them. Real data stops at today. [Assets](/accounts/real-estate-and-valuables/) are always part of **Total** and never of **Accounts**.
+Use the line selector on the widget to switch between **Total**, **Accounts** and **Portfolios**, plus **Ventures**, **Vehicles**, **Real assets** and **Loans** when you have them. Real data stops at today. [Assets](/accounts/real-estate-and-valuables/) count toward **Total** (unless you turn them off in the widget's settings) and never toward **Accounts**.
 
 The gear icon opens **Settings**:
 
 - **Spike markers**: highlight days when your balance changed a lot. Set **Min change %**, **Min change $** and **Max markers**, or click **Reset defaults**, then **Accept**. Click a marker on the chart to see the transactions behind it, with a **See all transactions** link.
-- **Include in total**: choose whether **Vehicles**, **Ventures** and **Loans** count toward the **Total** line. All three are on by default. With **Loans** on, what you owe on loans is subtracted from the total. See [how loans affect your stats](/accounts/loans/#how-loans-affect-your-stats).
-- **Fit to latest data**: when on, the chart stops at your latest data point. When off, it spans the whole period. While the planned-transactions projection is showing, this switch is disabled and the chart always runs to the end of the period. Turn off **Include planned transactions** to change it.
+- **Include in total**: choose whether **Vehicles**, **Ventures**, **Real assets** and **Loans** count toward the **Total** line. All four are on by default. With **Loans** on, what you owe on loans is subtracted from the total. See [how loans affect your stats](/accounts/loans/#how-loans-affect-your-stats).
+- **Fit to latest data**: when on, the chart stops at your latest data point. When off, it spans the whole period. While the dashed projection is showing, this switch is disabled and the chart always runs to the end of the period. Turn off **Include planned transactions** and **Include recurring payments** to change it.
 - **Include planned transactions** (on by default): when the period reaches today and the line is **Total** or **Accounts**, a dashed line continues past today to show where your upcoming [planned transactions](/stats/how-stats-are-calculated/#planned-transactions) would take the balance.
+- **Include recurring payments** (off by default): adds your upcoming [recurring payments](/planned/recurring-payments/) and [loan payments](/accounts/loans/#where-upcoming-loan-payments-show) to that dashed line. If loans are included in the total, a loan payment lowers it only by the interest, because the principal also lowers your debt.
 
 <Screenshot
   src="/screenshots/stats/balance-trend-settings.png"
-  alt="The Balance trend widget with its Settings popover open, listing Spike markers, Include in total, Fit to latest data and Include planned transactions."
-  hint="On /dashboard, click the gear icon on the Balance trend widget. Capture the widget together with the open Settings popover showing Spike markers, Include in total, Fit to latest data and Include planned transactions."
+  alt="The Balance trend widget with its Settings popover open, listing Spike markers, Include in total, Fit to latest data, Include planned transactions, Include recurring payments and Remove widget."
+  hint="On /dashboard, click the gear icon on the Balance trend widget. Capture the widget together with the open Settings popover showing Spike markers, Include in total, Fit to latest data, Include planned transactions and Include recurring payments."
 />
 
 ### Expenses structure
@@ -163,7 +164,7 @@ Hidden categories leave both the chart and the total. A badge next to the widget
   hint="On /dashboard, click the gear icon on the Expenses structure widget and choose Exclude categories. Exclude one or two categories so their chips and 'Excluded' tags are visible. Crop to the dialog."
 />
 
-The same gear menu has an **Include planned transactions** switch.
+The same gear menu has **Include planned transactions** and **Include recurring payments** switches.
 
 ### Cash flow
 
@@ -171,12 +172,12 @@ Shows how much you saved in the period: income minus expenses. Below the headlin
 
 **Previous periods trend** shows the five periods before this one next to it. Click the arrow icon (↗) in the widget's top corner (**View details**) to open the full [Cash flow report](/stats/analytics-reports/#cash-flow). The arrow is hidden while the widget has no data.
 
-The gear menu has **Exclude categories** and **Include planned transactions**, which work the same way as in **Expenses structure**.
+The gear menu has **Exclude categories**, **Include planned transactions** and **Include recurring payments**, which work the same way as in **Expenses structure**.
 
 <Screenshot
   src="/screenshots/stats/cash-flow-widget.png"
   alt="The Cash flow widget showing net savings, the income and expenses bar, the Income, Expenses and Saved tiles, and the previous periods trend."
-  hint="On /dashboard, with the current month selected on a user profile (or demo data) that has both income and expenses this month and in the five months before. Crop to the Cash flow widget."
+  hint="On /dashboard, select a month (the current one, or the one before if it has no savings yet) on demo data that has income and expenses in it and in the five months before. Crop to the Cash flow widget."
 />
 
 <Aside type="note" title="Good to know">
@@ -191,7 +192,7 @@ Keep an eye on the categories you care about. Each row shows what came in minus 
 - Click an empty **Add category** row to pick categories in **Select categories**. You can add up to 30 categories. The widget lays out 7 category rows, or 16 when it's 12 grid rows tall or more. The list scrolls past that, with an **Add category** row at the end.
 - Click the pencil icon to edit the list: drag rows to reorder, click a row to swap its category, or click the bin icon to remove it. Click the save icon when you're done.
 - Click a row to open its transactions for the period.
-- The gear menu has **Add category** and **Include planned transactions**.
+- The gear menu has **Add category**, **Include planned transactions** and **Include recurring payments**.
 - **Sort by** in the gear menu ranks rows by **Highest spend first** or **Lowest spend first**. Categories with more income than spending sit below the spending ones. **Custom order** (the default) keeps your order, and dragging rows switches back to it.
 - Each row has a small trend line, which you can turn off with **Show 6-month trend** in the gear menu. It covers the six full months before the month your period ends in, and a higher point means more money moved: more spending on a red row, more income on a green one. The line is hidden when the widget is too narrow.
 
@@ -209,11 +210,11 @@ The big number is how much your net worth changed over the period (**End** minus
 
 You'll also see the change **vs previous** and a **Previous periods trend**. Click the arrow icon (↗) in the widget's top corner (**View history**) to open [Net worth history](/stats/analytics-reports/#net-worth-history). The arrow is hidden while the widget has no data.
 
-The gear menu opens **Include in net worth**, where you can leave out **Loans**, **Vehicles** or **Ventures**. When something is left out, a badge with a number appears next to the title. Hover it to see what's excluded.
+The gear menu opens **Include in net worth**, where you can leave out **Loans**, **Vehicles**, **Ventures** or **Real assets**. When something is left out, a badge with a number appears next to the title. Hover it to see what's excluded.
 
 <Screenshot
   src="/screenshots/stats/net-worth-widget-settings.png"
-  alt="The Net worth widget with the Include in net worth menu open, showing Loans, Vehicles and Ventures switches."
+  alt="The Net worth widget with the Include in net worth menu open, showing Loans, Vehicles, Ventures and Real assets switches."
   hint="On /dashboard, click the gear icon on the Net worth widget. Capture the widget with the Include in net worth popover open."
 />
 
@@ -238,7 +239,7 @@ Click the widget, or the arrow icon (↗) in its top corner (**Open FIRE plan**)
 
 <Screenshot
   src="/screenshots/stats/fire-progress-widget.png"
-  alt="The FIRE progress widget, 8 columns wide, in the Ring style: a 14% ring, Time to FIRE of 19 yrs 4 mos (January 2046 at age 54), the Saved, Next milestone and FIRE number rows, and a milestone line from Today to FIRE."
+  alt="The FIRE progress widget, 8 columns wide, in the Ring style: a 17% ring, Time to FIRE of 21 yrs (December 2047 at age 55), the Saved, Next milestone and FIRE number rows, and a milestone line from Today to FIRE."
   hint="Add the FIRE progress widget to /dashboard, resize it to 8 columns × 6 rows and keep the Ring style, on a profile whose FIRE planner has enough history (12 months of income and expenses) and a birth year. Crop to the widget."
 />
 
@@ -276,7 +277,8 @@ At the top, the widget also lists [recurring payments](/planned/recurring-paymen
 
 The gear icon opens **Settings**:
 
-- **Exclude transactions**: hide **Between accounts** transfers, **Out of wallet** transfers, **Balance adjustments**, **Planned transactions** or **Scheduled payments** (the recurring payment rows) from the list.
+- **Exclude transactions**: hide **Between accounts** transfers, **Out of wallet** transfers or **Balance adjustments** from the list.
+- **Include planned transactions** and **Include recurring payments** (both on by default): turn them off to hide planned transactions or the recurring payment rows.
 - **Tags**: show tags as **Names** (the default) or as colored **Bars**.
 - **Account**: show the account logo on each transaction. On by default.
 
@@ -286,11 +288,11 @@ Balance adjustments are recorded as **Out of wallet** transfers, so they're hidd
 
 ### Recurring payments
 
-In **Add widgets**, this is **Subscriptions & bills**. It sums up your active [recurring payments](/planned/recurring-payments/) and shows which ones are due. A new dashboard has it.
+In **Add widgets**, this is **Subscriptions & bills**. It sums up your active [recurring payments](/planned/recurring-payments/) and shows which ones are due. Unless it shows a single type, it also counts and lists each loan's [next payment](/accounts/loans/#where-upcoming-loan-payments-show). A new dashboard has it.
 
 - The big number is what your recurring expenses cost per month, in your base currency. Next to it is that cost as a share of your average monthly income. Below it you'll see how many are active and the yearly cost, plus your monthly recurring income when you have any. If you only track recurring income, the big number is that income instead.
 - **Next 30 days** is a small chart with a bar for each day something is due, and how much is going out in total. A weekly payment shows up on each day it's due. An overdue payment is counted on today.
-- **Upcoming** lists every active recurring payment that has a next due date, overdue ones first, then by date. Overdue rows show how many days late they are, and rows due within 3 days show the date in color. The header says how many are overdue or due, or **Nothing due in 3 days**. On those rows, the check button (**Mark paid**) records the payment. Click a row to open the recurring payment.
+- **Upcoming** lists every active recurring payment that has a next due date and each loan's next payment, overdue ones first, then by date. Overdue rows show how many days late they are, and rows due within 3 days show the date in color. The header says how many are overdue or due, or **Nothing due in 3 days**. On those rows, the check button (**Mark paid**) records the payment. Click a row to open the recurring payment or loan.
 
 The arrow icon (↗) in the widget's top corner (**View all**) opens the **Recurring payments** page.
 

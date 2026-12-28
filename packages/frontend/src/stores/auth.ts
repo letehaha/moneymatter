@@ -76,6 +76,10 @@ const SERVER_FAILURE_CODES = [
   API_ERROR_CODES.serviceUnavailable,
 ];
 
+export type TwoFactorMethod = 'totp' | 'otp' | 'backupCode';
+/** The server never lists backup codes among the methods it offers. */
+export type OfferedTwoFactorMethod = Exclude<TwoFactorMethod, 'backupCode'>;
+
 export const useAuthStore = defineStore('auth', () => {
   const userStore = useUserStore();
   const categoriesStore = useCategoriesStore();
@@ -85,6 +89,8 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = ref(false);
   const isSessionChecked = ref(false);
   const isReturningUser = Boolean(localStorage.getItem(HAS_EVER_LOGGED_IN_KEY));
+  // A code works once: when only the data load after it failed, a retry must not send it again.
+  let isTwoFactorVerified = false;
 
   /**
    * Drop persisted (IndexedDB) and in-memory query caches when the authenticated
@@ -128,19 +134,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn.value = true;
   };
 
-  /**
-   * Login with email and password
-   */
-  const login = async ({ email, password }: { email: string; password: string }) => {
-    const result = await signIn.email({
-      email,
-      password,
-    });
-
-    if (result.error) {
-      throw new UnexpectedError(result.error.message, result.error);
-    }
-
+  const completeLogin = async ({ method }: { method: 'email' | 'passkey' }) => {
     await loadPostAuthData();
 
     // Identify user for analytics and error tracking
@@ -150,7 +144,72 @@ export const useAuthStore = defineStore('auth', () => {
 
     isLoggedIn.value = true;
     localStorage.setItem(HAS_EVER_LOGGED_IN_KEY, 'true');
-    setLastLoginMethod({ method: 'email' });
+    setLastLoginMethod({ method });
+  };
+
+  /**
+   * Login with email and password. Resolves to the offered second factors when the account
+   * has two-factor on: no session exists until `verifyTwoFactor` succeeds.
+   */
+  const login = async ({
+    email,
+    password,
+  }: {
+    email: string;
+    password: string;
+  }): Promise<{ twoFactorMethods: OfferedTwoFactorMethod[] } | null> => {
+    isTwoFactorVerified = false;
+    const result = await signIn.email({
+      email,
+      password,
+    });
+
+    if (result.error) {
+      throw new UnexpectedError(result.error.message, result.error);
+    }
+
+    const challenge = result.data as
+      | { twoFactorRedirect?: boolean; twoFactorMethods?: OfferedTwoFactorMethod[] }
+      | null
+      | undefined;
+    if (challenge?.twoFactorRedirect) return { twoFactorMethods: challenge.twoFactorMethods ?? [] };
+
+    await completeLogin({ method: 'email' });
+    return null;
+  };
+
+  const verifyTwoFactor = async ({
+    method,
+    code,
+    trustDevice,
+  }: {
+    method: TwoFactorMethod;
+    code: string;
+    trustDevice: boolean;
+  }) => {
+    if (!isTwoFactorVerified) {
+      const verify = {
+        totp: () => authClient.twoFactor.verifyTotp({ code, trustDevice }),
+        otp: () => authClient.twoFactor.verifyOtp({ code, trustDevice }),
+        backupCode: () => authClient.twoFactor.verifyBackupCode({ code, trustDevice }),
+      }[method];
+      const result = await verify();
+
+      if (result.error) {
+        throw new UnexpectedError(result.error.message, result.error);
+      }
+      isTwoFactorVerified = true;
+    }
+
+    await completeLogin({ method: 'email' });
+  };
+
+  const sendTwoFactorEmailCode = async () => {
+    const result = await authClient.twoFactor.sendOtp();
+
+    if (result.error) {
+      throw new UnexpectedError(result.error.message, result.error);
+    }
   };
 
   /**
@@ -196,16 +255,7 @@ export const useAuthStore = defineStore('auth', () => {
       throw new UnexpectedError(result.error.message, result.error);
     }
 
-    await loadPostAuthData();
-
-    // Identify user for analytics and error tracking
-    if (userStore.user) {
-      identifyUserForTracking(userStore.user);
-    }
-
-    isLoggedIn.value = true;
-    localStorage.setItem(HAS_EVER_LOGGED_IN_KEY, 'true');
-    setLastLoginMethod({ method: 'passkey' });
+    await completeLogin({ method: 'passkey' });
   };
 
   /**
@@ -354,6 +404,8 @@ export const useAuthStore = defineStore('auth', () => {
     setLoggedIn,
     validateSession,
     login,
+    verifyTwoFactor,
+    sendTwoFactorEmailCode,
     loginWithOAuth,
     loginWithPasskey,
     registerPasskey,

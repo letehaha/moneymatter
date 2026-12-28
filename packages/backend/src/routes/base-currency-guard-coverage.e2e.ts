@@ -35,6 +35,8 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
 
   // better-auth extensions — account credential management, no monetary data.
   'POST /api/v1/auth/set-password',
+  'POST /api/v1/auth/two-factor/enable',
+  'DELETE /api/v1/user/trusted-devices',
 
   // Notifications: read-marking, dismissal, device tokens and admin broadcasts, non-monetary state.
   'POST /api/v1/notifications/read-all',
@@ -57,6 +59,7 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
 
   // Billing and admin plan grants: Stripe sessions and plan flags, no monetary data.
   'PATCH /api/v1/admin/users/:id/plan',
+  'POST /api/v1/tests/user-plan',
   'POST /api/v1/billing/checkout',
   'POST /api/v1/billing/bank-trial/checkout',
   'POST /api/v1/billing/lifetime/checkout',

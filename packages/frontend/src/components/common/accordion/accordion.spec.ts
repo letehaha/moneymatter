@@ -1,8 +1,10 @@
 import { type CategoryDropPosition, type FormattedCategory } from '@/common/types';
 import Accordion from '@/components/common/accordion/accordion.vue';
+import TagsIndicator from '@/components/common/tags-indicator.vue';
 import commonEn from '@/i18n/locales/chunks/en/common.json';
-import { category } from '@/pages/settings/subpages/categories/test-fixtures';
-import { CATEGORY_TYPES } from '@bt/shared/types';
+import { category, uuid } from '@/pages/settings/subpages/categories/test-fixtures';
+import { useTagsStore } from '@/stores';
+import { CATEGORY_TYPES, type TagModel } from '@bt/shared/types';
 import { DOMWrapper, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
@@ -27,15 +29,23 @@ const mountTree = ({
   draggable = true,
   draggedCategoryId = null,
   dropError = () => null,
+  categories = [root, internalRoot],
+  expandedCategories = [root.id, child.id],
+  tags = [],
 }: {
   draggable?: boolean;
   draggedCategoryId?: string | null;
   dropError?: (params: { target: FormattedCategory; depth: number; position: CategoryDropPosition }) => string | null;
-} = {}) =>
-  mount(Accordion, {
+  categories?: FormattedCategory[];
+  expandedCategories?: string[];
+  tags?: TagModel[];
+} = {}) => {
+  const pinia = createPinia();
+  useTagsStore(pinia).tags = tags;
+  return mount(Accordion, {
     props: {
-      categories: [root, internalRoot],
-      expandedCategories: [root.id, child.id],
+      categories,
+      expandedCategories,
       maxLevel: 3,
       currentLevel: 1,
       activeCategoryId: null,
@@ -44,8 +54,19 @@ const mountTree = ({
       draggedCategoryId,
       dropError,
     },
-    global: { plugins: [i18n, createPinia()] },
+    global: { plugins: [i18n, pinia] },
   });
+};
+
+const tag = ({ id, name }: { id: number; name: string }): TagModel => ({
+  id: uuid(id),
+  userId: 1,
+  name,
+  color: '#123456',
+  icon: null,
+  description: null,
+  createdAt: new Date(0),
+});
 
 // Rows have no own selector; the grip/placeholder span is `[draggable]` and its parent is the row.
 const rowOf = (wrapper: ReturnType<typeof mountTree>, handleIndex: number) =>
@@ -276,5 +297,42 @@ describe('Accordion archived rows', () => {
     await toggleIn(archivedMenu)!.trigger('click');
     await toggleIn(activeChildMenu)!.trigger('click');
     expect(wrapper.emitted('toggle-archive')).toEqual([[archivedRoot], [activeChild]]);
+  });
+});
+
+describe('Accordion category tags', () => {
+  it('renders each category only its own tags, on every level', () => {
+    const wrapper = mountTree({
+      categories: [
+        category({
+          id: 10,
+          defaultTagIds: [uuid(1), uuid(2)],
+          subCategories: [category({ id: 11, parentId: 10, defaultTagIds: [uuid(3)] })],
+        }),
+        category({ id: 12 }),
+      ],
+      expandedCategories: [uuid(10)],
+      tags: [
+        tag({ id: 1, name: 'Groceries' }),
+        tag({ id: 2, name: 'Essential' }),
+        tag({ id: 3, name: 'Nested' }),
+        tag({ id: 4, name: 'Unassigned' }),
+      ],
+    });
+
+    const tagNames = wrapper
+      .findAllComponents(TagsIndicator)
+      .map((indicator) => indicator.props('tags').map(({ name }) => name));
+    expect(tagNames).toEqual([['Groceries', 'Essential'], ['Nested'], []]);
+  });
+
+  it('skips assigned tag ids that no longer resolve to a tag', () => {
+    const wrapper = mountTree({
+      categories: [category({ id: 10, defaultTagIds: [uuid(1), uuid(99)] })],
+      expandedCategories: [],
+      tags: [tag({ id: 1, name: 'Groceries' })],
+    });
+
+    expect(wrapper.findComponent(TagsIndicator).props('tags')).toHaveLength(1);
   });
 });

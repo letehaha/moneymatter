@@ -119,6 +119,84 @@
           </div>
         </CollapsibleContent>
       </Collapsible>
+
+      <Collapsible v-model:open="isAntigravityOpen">
+        <div class="flex items-center justify-between px-4 py-3">
+          <div class="flex items-center gap-2">
+            <div class="border-border bg-muted/50 flex size-7 items-center justify-center rounded-md border">
+              <TerminalIcon class="text-muted-foreground size-4" />
+            </div>
+            <span class="text-sm font-medium">Antigravity</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <UiButton variant="outline" size="sm" @click="copyAntigravityConfig">
+              <CheckIcon v-if="antigravityCopied" class="size-3" />
+              <CopyIcon v-else class="size-3" />
+              {{ $t('settings.aiIntegrations.quickConnect.antigravity.copyConfig') }}
+            </UiButton>
+            <CollapsibleTrigger as-child>
+              <UiButton variant="ghost" size="icon-sm">
+                <ChevronDownIcon class="size-4 transition-transform" :class="{ 'rotate-180': isAntigravityOpen }" />
+              </UiButton>
+            </CollapsibleTrigger>
+          </div>
+        </div>
+        <CollapsibleContent>
+          <div class="border-border border-t px-4 pt-3 pb-4">
+            <ol class="text-muted-foreground list-decimal space-y-2 pl-5 text-sm">
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.antigravity.steps.openConfig" tag="li">
+                <template #path>
+                  <ClickToCopy :value="antigravityConfigPath" />
+                </template>
+              </i18n-t>
+              <li>
+                <span>{{ $t('settings.aiIntegrations.quickConnect.antigravity.steps.pasteConfig') }}</span>
+                <div class="bg-muted mt-2 flex items-start gap-2 rounded-lg p-3">
+                  <ScrollArea class="min-w-0 flex-1" with-horizontal-scrollbar>
+                    <pre class="text-foreground text-sm leading-relaxed"><code>{{ antigravityConfig }}</code></pre>
+                  </ScrollArea>
+                  <DesktopOnlyTooltip :content="$t('settings.aiIntegrations.quickConnect.antigravity.copyConfig')">
+                    <UiButton variant="outline" size="icon-sm" @click="copyAntigravityConfig">
+                      <CheckIcon v-if="antigravityCopied" class="size-4" />
+                      <CopyIcon v-else class="size-4" />
+                    </UiButton>
+                  </DesktopOnlyTooltip>
+                </div>
+              </li>
+              <li>{{ $t('settings.aiIntegrations.quickConnect.antigravity.steps.restart') }}</li>
+              <li>{{ $t('settings.aiIntegrations.quickConnect.antigravity.steps.authorize') }}</li>
+            </ol>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </SettingsSection>
+
+    <SettingsSection
+      v-if="!config.isSelfHost"
+      setting-id="ai-automation"
+      :title="$t('settings.aiIntegrations.automation.title')"
+    >
+      <div class="flex items-center pl-4">
+        <ZapierLogo class="size-10 shrink-0" />
+        <SettingRow
+          class="min-w-0 flex-1 pl-3"
+          label="Zapier"
+          :description="$t('settings.aiIntegrations.automation.zapierDescription')"
+          docs-path="/integrations/zapier/"
+        >
+          <UiButton
+            as="a"
+            variant="outline"
+            size="sm"
+            :href="EXTERNAL_URLS.zapierListing"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ $t('settings.aiIntegrations.automation.openZapier') }}
+            <ExternalLinkIcon class="size-3" />
+          </UiButton>
+        </SettingRow>
+      </div>
     </SettingsSection>
 
     <SettingsSection
@@ -186,18 +264,23 @@ import ClickToCopy from '@/components/common/click-to-copy.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { MCP_TOOLSET_LABELS } from '@/common/const/mcp-toolsets';
 import { HIDDEN_OAUTH_SCOPES } from '@/common/const/oauth-scopes';
 import { useClipboard } from '@vueuse/core';
 import { useDateLocale } from '@/composable/use-date-locale';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import ClaudeLogo from '@/assets/icons/logos/claude.svg';
 import OpenAiLogo from '@/assets/icons/logos/openai.svg';
+import ZapierLogo from '@/assets/icons/logos/zapier.svg';
+import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { MCP_OPTIONAL_TOOLSETS, mcpToolsetScope } from '@bt/shared/types';
-import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PlugIcon } from '@lucide/vue';
+import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PlugIcon, TerminalIcon } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -208,12 +291,27 @@ const queryClient = useQueryClient();
 
 const isClaudeOpen = ref(false);
 const isChatGptOpen = ref(false);
+const isAntigravityOpen = ref(false);
 const isRevokeDialogOpen = ref(false);
 const revokeTargetClientId = ref<string | null>(null);
 
 const mcpServerUrl = getMcpServerUrl();
+const antigravityConfigPath = '~/.gemini/config/mcp_config.json';
+const antigravityConfig = JSON.stringify(
+  {
+    mcpServers: {
+      moneymatter: {
+        disabled: false,
+        serverUrl: mcpServerUrl,
+      },
+    },
+  },
+  null,
+  2,
+);
 
 const { copy, copied } = useClipboard({ source: mcpServerUrl });
+const { copy: copyAntigravity, copied: antigravityCopied } = useClipboard({ source: antigravityConfig });
 
 const { data: connectedApps, isLoading } = useQuery({
   queryKey: VUE_QUERY_CACHE_KEYS.mcpConnectedApps,
@@ -239,6 +337,11 @@ const { mutate: revokeMutation, isPending: isRevoking } = useMutation({
 function copyUrl() {
   copy(mcpServerUrl);
   addSuccessNotification(t('settings.aiIntegrations.mcpServer.copiedNotification'));
+}
+
+function copyAntigravityConfig() {
+  copyAntigravity();
+  addSuccessNotification(t('settings.aiIntegrations.quickConnect.antigravity.copiedNotification'));
 }
 
 function openClaudeSettings() {

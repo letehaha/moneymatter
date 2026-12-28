@@ -90,17 +90,19 @@ export const getScheduled = async ({
     where: {
       accountId: { [Op.in]: accountIds },
       // A day of padding each side covers any zone offset; the local date below decides.
-      time: {
-        [Op.gte]: utcInstant({ date: addUtcDays({ date: from, days: -1 }) }),
-        [Op.lt]: utcInstant({ date: addUtcDays({ date: until, days: 1 }) }),
-      },
+      time: { [Op.lt]: utcInstant({ date: addUtcDays({ date: until, days: 1 }) }) },
+      [Op.or]: [
+        { time: { [Op.gte]: utcInstant({ date: addUtcDays({ date: from, days: -1 }) }) } },
+        { excludeFromStats: true },
+      ],
     },
     include: [{ model: Payees, attributes: ['name'] }],
   });
 
+  // An earlier row excluded from stats stays in to cover its overdue occurrence, which lands on today.
   const planned = plannedNearby
     .map((tx) => ({ tx, date: toZonedDateString({ date: tx.time, timezone }) }))
-    .filter(({ date }) => date >= from && date < until);
+    .filter(({ tx, date }) => date < until && (date >= from || tx.excludeFromStats));
 
   const occurrences = await getRecurringOccurrences({
     userId: plan.userId,
@@ -135,20 +137,22 @@ export const getScheduled = async ({
     }),
   );
 
-  const plannedItems = planned.map(
-    ({ tx, date }): BudgetPlanScheduledItem => ({
-      source: 'planned',
-      id: tx.id,
-      name: tx.payee?.name || tx.note || '',
-      date,
-      amount: signed({ amount: tx.refAmount, type: tx.transactionType }).toNumber(),
-      currencyCode: tx.currencyCode,
-      nativeAmount: signed({ amount: tx.amount, type: tx.transactionType }).toNumber(),
-      categoryId: tx.categoryId,
-      lineId: lineOf(tx.categoryId),
-      accountId: tx.accountId,
-    }),
-  );
+  const plannedItems = planned
+    .filter(({ tx }) => !tx.excludeFromStats)
+    .map(
+      ({ tx, date }): BudgetPlanScheduledItem => ({
+        source: 'planned',
+        id: tx.id,
+        name: tx.payee?.name || tx.note || '',
+        date,
+        amount: signed({ amount: tx.refAmount, type: tx.transactionType }).toNumber(),
+        currencyCode: tx.currencyCode,
+        nativeAmount: signed({ amount: tx.amount, type: tx.transactionType }).toNumber(),
+        categoryId: tx.categoryId,
+        lineId: lineOf(tx.categoryId),
+        accountId: tx.accountId,
+      }),
+    );
 
   const items = [...subscriptionItems, ...plannedItems].toSorted(
     (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),

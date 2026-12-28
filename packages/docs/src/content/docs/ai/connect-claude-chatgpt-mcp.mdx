@@ -1,6 +1,6 @@
 ---
 title: Connect Claude or ChatGPT to MoneyMatter
-description: Connect Claude, ChatGPT or Claude Code to your MoneyMatter account over MCP, choose what the assistant may read, edit or delete, and revoke access when you're done.
+description: Connect Claude, ChatGPT, Claude Code or Antigravity to your MoneyMatter account over MCP, choose what the assistant may read, edit or delete, and revoke access when you're done.
 sidebar:
   order: 1
   label: Connect Claude or ChatGPT
@@ -16,7 +16,7 @@ The assistant signs in through MoneyMatter itself. You never paste a password or
 ## What you need
 
 - A MoneyMatter account. The MCP server is included in every plan and in the free trial.
-- An AI app that can add a remote MCP server by URL. This page covers Claude, ChatGPT and Claude Code.
+- An AI app that can add a remote MCP server by URL. This page covers Claude, ChatGPT, Claude Code and Antigravity.
 - The MoneyMatter MCP address:
 
   ```
@@ -30,8 +30,8 @@ A self-hosted MoneyMatter has its own address. See [Self-hosted MoneyMatter](#se
 <Steps>
 
 1. Click the gear button (**Settings**) at the top right of the app.
-2. Under **Workspace**, choose **AI**.
-3. Open the **Connectors (MCP)** tab.
+2. Under **Connections**, choose **AI**.
+3. Open the **Connectors** tab.
 
 </Steps>
 
@@ -118,6 +118,29 @@ ChatGPT asks you to confirm before it runs a tool that changes data.
 
 Until you finish step 4, `claude mcp list` shows the server as needing authentication. That's expected.
 
+## Connect Antigravity
+
+<Steps>
+
+1. Open `~/.gemini/config/mcp_config.json`.
+2. Paste this configuration (or merge the `moneymatter` entry into your existing `mcpServers`; you can copy the snippet with your exact server URL from **Settings**, **AI**, **Connectors**):
+
+   ```json
+   {
+     "mcpServers": {
+       "moneymatter": {
+         "disabled": false,
+         "serverUrl": "https://mcp.moneymatter.app/mcp"
+       }
+     }
+   }
+   ```
+
+3. Save the file and restart Antigravity (`agy` CLI or your ACP-hosted session) so it loads the server.
+4. Complete the OAuth sign-in in your browser when prompted, choose what Antigravity may do, then click **Approve**. In ACP-hosted or headless environments, sign in once interactively in `agy` or open the authorization URL printed by the client.
+
+</Steps>
+
 ## Other AI apps
 
 Any app that supports remote MCP servers with OAuth sign-in can connect. Add a server with the address `https://mcp.moneymatter.app/mcp`, and the app sends you to MoneyMatter to approve access. The full list of tools is in the [server card](https://moneymatter.app/.well-known/mcp/server-card.json).
@@ -132,8 +155,8 @@ The first step lists the permissions the app asked for. You can turn two of them
 
 <Screenshot
   src="/screenshots/ai/oauth-authorize.png"
-  alt="The MoneyMatter approval page titled Claude wants access to your MoneyMatter data, listing five permissions: view, create and edit (ticked), delete (unticked, with a warning) and the always-granted profile and background-access items, with Deny and Approve buttons."
-  hint="Mock GET /auth/oauth2/client-info to return the name Claude, then open /oauth/authorize?client_id=x&redirect_uri=https://claude.ai/cb&scope=finance:read finance:write finance:delete profile:read offline_access. Crop to the card."
+  alt="The MoneyMatter approval page titled Claude wants access to your MoneyMatter data, on its Permissions step, before the Tools step: view, create and edit (ticked), delete (unticked, with a warning) and the always-granted profile and background-access items, with Deny and Continue buttons."
+  hint="Mock GET /auth/oauth2/client-info to return the name Claude, then open /oauth/authorize?client_id=x&redirect_uri=https://claude.ai/cb&scope=finance:read finance:write finance:delete profile:read offline_access plus the toolset:* scopes, so the two steps show. Crop to the card."
 />
 
 | Permission                              | On this page                                 | What it allows                                                                |
@@ -248,7 +271,7 @@ The assistant sees your [goals](/goals/overview/) with their progress: saved, le
 
 <Steps>
 
-1. Open **Settings**, choose **AI**, then the **Connectors (MCP)** tab.
+1. Open **Settings**, choose **AI**, then the **Connectors** tab.
 2. Under **Active connectors**, find the app. Each one shows when it was connected, when it was last used and what it's allowed to do.
 3. Click **Revoke**, then confirm with **Revoke access**.
 
@@ -256,8 +279,8 @@ The assistant sees your [goals](/goals/overview/) with their progress: saved, le
 
 <Screenshot
   src="/screenshots/ai/connected-apps.png"
-  alt="The Active connectors section listing Claude with its connected date, last used time, its permissions (read and edit financial data, read profile, offline access) and a Revoke button."
-  hint="Open /settings/ai/connected-apps. Needs a connected app, so mock the response of GET /user/settings/mcp/connected-apps with one app named Claude. Crop to the Active connectors section."
+  alt="The Active connectors section listing Claude with its connected date, last used time, its permissions (read and edit financial data, read profile, offline access, and the Budget plans and Investments tools) and a Revoke button."
+  hint="Open /settings/ai/connected-apps. Needs a connected app, so mock the response of GET /user/settings/mcp/connected-apps with one app named Claude that has two toolset scopes. Crop to the Active connectors section."
 />
 
 The app loses access immediately. You can connect it again later.
@@ -267,7 +290,7 @@ The app loses access immediately. You can connect it again later.
 A self-hosted MoneyMatter runs its own MCP server, and nothing goes through moneymatter.app.
 
 - Set `MCP_BASE_URL` on your server. The [environment reference](https://github.com/letehaha/moneymatter/blob/main/self-hosting/docs/environment-reference.md) explains which value to use.
-- Use the address shown under **Settings**, **AI**, **Connectors (MCP)** in your own install in place of `https://mcp.moneymatter.app/mcp`.
+- Use the address shown under **Settings**, **AI**, **Connectors** in your own install in place of `https://mcp.moneymatter.app/mcp`.
 - Claude and ChatGPT connect from their own servers, so your install has to be reachable from the internet over HTTPS. Claude Code connects from your computer.
 
 ## If something goes wrong

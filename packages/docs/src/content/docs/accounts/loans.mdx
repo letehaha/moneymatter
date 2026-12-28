@@ -61,7 +61,7 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 - **Planned monthly payment** drives the [payoff date](#the-loan-page). Without it, MoneyMatter can't project a payoff date. Enter only the part that goes to the loan, principal and interest. If your lender also collects property tax, insurance or fees with the payment, leave them out, or the projection shows the loan paid off too early.
 - **Fixed monthly principal** is for loans that pay off the same principal every month, like Swedish mortgages. Interest on the remaining balance comes on top. It's used instead of the planned payment.
 - **Minimum monthly payment**, what your lender requires, shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
-- **Payment day of month** gives your next payment its date.
+- **Payment day of month** gives your next payment its date. With it and a planned payment or fixed principal, the loan also shows among your [upcoming payments](#where-upcoming-loan-payments-show).
 - **Count the whole payment** or **Count only the interest** is the starting value for each new payment. You can change it in the payment itself, where it's called **Count principal as spending**. See [how loans affect your stats](#how-loans-affect-your-stats).
 - **Tags for payments** are added to each new payment on this loan.
 - **Payment category** is the category for the loan's payments. Leave it empty to use your default category.
@@ -308,6 +308,19 @@ The balance you enter counts as what you owed at the start of the **Balance as o
 If payments recorded after the new date add up to more than the corrected balance, the correction is rejected. Check the date or the amount.
 
 Every correction is added to **Activity** as "Outstanding balance corrected from … to …". No transaction is created, so your spending doesn't change.
+
+## Where upcoming loan payments show
+
+A loan with a **Payment day of month** and a planned payment or fixed principal shows its coming payments until it's paid off:
+
+- **Calendar**: on their due days, as part of the **Recurring payments** layer. They also lower the expected balance. The calendar's totals count a loan payment the way your stats do, before and after you record it: all of it, or [only the interest](#how-loans-affect-your-stats).
+- **[Recurring payments](/planned/recurring-payments/#loans-in-the-list)**: in the list and its monthly spending.
+- **Transactions page**: in the **Upcoming** section, when due within the next 3 days.
+- **Dashboard**: in the **Recurring payments** widget and its monthly cost, and in widgets with **Include recurring payments** on, except **Latest transactions**. If the loan's principal doesn't count as spending, spending widgets add only the interest.
+
+MoneyMatter doesn't know which account you pay a loan from, so these payments only affect the total of all your accounts. They're hidden in the calendar while you've picked specific accounts, and they don't cause low balance warnings.
+
+When you record a payment, it replaces the due date closest to it, up to 15 days away. If a due date passes without a payment, it's dropped and isn't shown as overdue.
 
 ## Edit a loan
 

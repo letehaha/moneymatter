@@ -84,3 +84,8 @@ export interface AuthSessionInfo {
   updatedAt: string;
   expiresAt: string;
 }
+
+/** `GET /user/trusted-devices`: how many browsers skip the two-factor code at sign-in. */
+export interface TrustedDevicesInfo {
+  count: number;
+}

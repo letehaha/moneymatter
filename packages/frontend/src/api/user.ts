@@ -4,6 +4,7 @@ import {
   type Entitlements,
   type Feature,
   type RecordId,
+  type TrustedDevicesInfo,
   UserInfoResponse,
 } from '@bt/shared/types';
 
@@ -29,3 +30,7 @@ export const startFeatureTrial = ({ feature }: { feature: Feature }): Promise<En
   api.post(`/user/feature-trials/${feature}`);
 
 export const getAuthSessions = (): Promise<AuthSessionInfo[]> => api.get('/user/sessions');
+
+export const getTrustedDevices = (): Promise<TrustedDevicesInfo> => api.get('/user/trusted-devices');
+
+export const forgetTrustedDevices = (): Promise<void> => api.delete('/user/trusted-devices');

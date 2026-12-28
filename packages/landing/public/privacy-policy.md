@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 22, 2026
+Last updated: December 28, 2026
 
 ## 1. Introduction
 
@@ -63,7 +63,7 @@ We don't sell your personal data, and we don't share it for advertising. We shar
 - Sign-in (Apple, Google, GitHub), if you choose one of them
 - Bank data aggregation (Monobank API, Enable Banking, Lunch Flow, SimpleFIN, Walutomat, Akahu, Synci), if you connect them. When you start a sync yourself, Enable Banking also receives your IP address and browser details, because banks ask for them
 - Managed bank sync (Synci and GoCardless), if you use it. See "Managed Bank Sync" below
-- AI features, such as transaction categorization, invoice matching, statement import and spending tracker scans. We send the transaction details these features need (such as amount, note, payee and account name) and any files you run through them to OpenAI, Anthropic or Google, or to your own AI provider or custom endpoint if you configure one
+- AI features, such as transaction categorization, invoice matching, statement import and spending tracker scans. We send the transaction details these features need (such as amount, note, payee and account name) and any files you run through them to OpenAI, Anthropic, Google or TypeSafe, or to your own AI provider or custom endpoint if you configure one
 - The question box on our website. We send your question to Anthropic or Google to answer it
 - Email (Resend), for sign-in, verification, account notices and feedback requests
 - File storage (Cloudflare R2), for transaction attachments, uploaded logos, your stored backups and our database backups
@@ -92,7 +92,7 @@ Read the [Synci portal privacy notice](https://synci.io/portal/privacy) and the 
 
 ## 8. International Transfers
 
-Our servers are in Germany, but some of the services above are based outside the European Economic Area, mainly in the United States. They include Stripe, Apple, Google, GitHub, OpenAI, Anthropic, Resend, Cloudflare, Grafana Labs, Sentry, PostHog and logo.dev.
+Our servers are in Germany, but some of the services above are based outside the European Economic Area, mainly in the United States. They include Stripe, Apple, Google, GitHub, OpenAI, Anthropic, TypeSafe, Resend, Cloudflare, Grafana Labs, Sentry, PostHog and logo.dev.
 
 When your data goes to a country outside the EEA, we rely on a European Commission adequacy decision, such as the EU-US Data Privacy Framework, or on the Commission's standard contractual clauses. Email us to ask which one covers a service, or for a copy.
 

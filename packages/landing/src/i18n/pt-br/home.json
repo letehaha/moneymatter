@@ -510,7 +510,6 @@
   "Plus": "Plus",
   "Premium": "Premium",
   "Give a year as a gift": "Dê um ano de presente",
-  "Black Friday": "Black Friday",
   "{percent}% off your first payment, applied at checkout": "{percent}% de desconto no seu primeiro pagamento, aplicado no checkout",
   "Ends {date}": "Termina em {date}",
   "first year": "primeiro ano",
@@ -555,5 +554,7 @@
   "Hobbies": "Hobbies",
   "Fishing bait": "Iscas de pesca",
   "5 Dec 2026": "5 dez 2026",
-  "August 2048": "Agosto 2048"
+  "August 2048": "Agosto 2048",
+  "Connect the other apps you use": "Conecte os outros apps que você usa",
+  "With Zapier, a Stripe payment, a Splitwise expense or a spreadsheet row can become a transaction. New transactions can go to your other apps too.": "Com o Zapier, um pagamento do Stripe, uma despesa do Splitwise ou uma linha de planilha podem virar uma transação. As novas transações também podem ir para os seus outros apps."
 }

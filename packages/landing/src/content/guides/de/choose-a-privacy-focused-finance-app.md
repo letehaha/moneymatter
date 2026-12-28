@@ -69,7 +69,7 @@ MoneyMatter ist Open Source unter der Lizenz AGPL-3.0, und sein Code ist öffent
 
 Eine sichere Anmeldung zählt mehr als Versprechen zur Verschlüsselung, denn die meisten Kontoübernahmen beginnen mit einem gestohlenen Passwort.
 
-Bei MoneyMatter meldest du dich mit einem Passkey, Google, GitHub, Apple oder einem Passwort an und kannst mehrere davon gleichzeitig als Reserve behalten. Eine Zwei-Faktor-Authentifizierung gibt es nicht. Um dein Konto ohne sie zu schützen, melde dich mit einem Passkey an oder mit Google oder GitHub, wo deine eigenen Zwei-Faktor-Einstellungen gelten. Hat dein Konto zusätzlich ein Passwort, funktioniert dieses Passwort weiterhin.
+Bei MoneyMatter meldest du dich mit einem Passkey, Google, GitHub, Apple oder einem Passwort an und kannst mehrere davon gleichzeitig als Reserve behalten. Mit einem kostenpflichtigen Tarif kannst du die Anmeldung per Passwort um eine Zwei-Faktor-Authentifizierung ergänzen: einen Code aus einer Authenticator-App, mit Backup-Codes und einem per E-Mail geschickten Code als Ausweichmöglichkeiten. Bei der Anmeldung mit Passkey, Google, GitHub oder Apple wird kein Code abgefragt, und die iOS-App unterstützt das noch nicht.
 
 Der Tab **Aktive Sitzungen** listet jeden angemeldeten Browser und jedes angemeldete Gerät mit IP-Adresse und dem Zeitpunkt der letzten Aktivität. Melde eine Sitzung ab, die dir verdächtig vorkommt, oder alle anderen Sitzungen auf einmal. Ein Zurücksetzen des Passworts meldet dich überall ab und trennt verbundene Apps, auch KI-Assistenten.
 
@@ -101,5 +101,5 @@ Wenn eine Testphase oder ein Abo endet, wird nichts gelöscht. Dein Konto wird s
 | Welche Unternehmen sehen deine Daten?   | Eine Liste mit Namen                            | In der Datenschutzerklärung genannt             |
 | Was geht an die KI?                     | Die Felder und dein eigener Anbieter als Option | Aufgelistet, eigener Schlüssel möglich          |
 | Kannst du den Code prüfen?              | Open Source                                     | AGPL-3.0, kein Audit durch Dritte               |
-| Wie meldest du dich an?                 | Passkeys oder Zwei-Faktor                       | Passkeys, kein Zwei-Faktor                      |
+| Wie meldest du dich an?                 | Passkeys oder Zwei-Faktor                       | Passkeys, Zwei-Faktor im Bezahltarif            |
 | Kannst du gehen?                        | Vollständiger Export, Löschung in Eigenregie    | Export, Sicherung, Löschen in den Einstellungen |

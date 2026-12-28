@@ -97,6 +97,7 @@ export const FEATURES = {
   portfolio_analytics: 'portfolio_analytics',
   watchlist: 'watchlist',
   managed_bank_sync: 'managed_bank_sync',
+  two_factor: 'two_factor',
 } as const;
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
 
@@ -154,6 +155,7 @@ const ESSENTIAL_FEATURES: readonly Feature[] = [
   FEATURES.attachments,
   FEATURES.budget_plan,
   FEATURES.goals,
+  FEATURES.two_factor,
 ];
 const PLUS_FEATURES: readonly Feature[] = [
   ...ESSENTIAL_FEATURES,
@@ -215,8 +217,11 @@ export const SEATS_BY_PLAN: Record<Plan, number> = {
   early_adopter: 5,
 };
 
-/** Restore stays paid: restoring into a fresh trial account would renew the trial indefinitely. */
-export const TRIAL_EXCLUDED_FEATURES: readonly Feature[] = [FEATURES.backup_restore];
+/**
+ * Paid only. Restoring into a fresh trial account would renew the trial indefinitely;
+ * two-factor is offered to paying accounts.
+ */
+export const TRIAL_EXCLUDED_FEATURES: readonly Feature[] = [FEATURES.backup_restore, FEATURES.two_factor];
 
 export const TRIAL_DAYS = 40;
 

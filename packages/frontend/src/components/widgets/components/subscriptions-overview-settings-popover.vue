@@ -113,13 +113,13 @@
 </template>
 
 <script lang="ts" setup>
-import { DEFAULT_INCOME_LOOKBACK_MONTHS, type IncomeLookbackMonths } from '@/api/subscriptions';
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import { Button } from '@/components/lib/ui/button';
 import WidgetSettingsPopover from './widget-settings-popover.vue';
 import { Switch } from '@/components/lib/ui/switch';
+import { DEFAULT_INCOME_LOOKBACK_MONTHS, type IncomeLookbackMonths } from '@bt/shared/types';
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, InfoIcon } from '@lucide/vue';
 import type { Ref } from 'vue';
 import { computed, inject, ref, watch } from 'vue';

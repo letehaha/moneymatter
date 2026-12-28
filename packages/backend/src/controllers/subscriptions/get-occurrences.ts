@@ -10,6 +10,7 @@ const schema = z.object({
       ...dateRange({ required: true }),
       excludePlanned: booleanQuery().optional(),
       ignoreExpiredPlans: booleanQuery().optional(),
+      includeLoans: booleanQuery().optional(),
     }),
   ),
 });

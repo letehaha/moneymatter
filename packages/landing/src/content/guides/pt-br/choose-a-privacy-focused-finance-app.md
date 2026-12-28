@@ -70,7 +70,7 @@ O MoneyMatter tem código aberto sob a licença AGPL-3.0, e o código dele é p�
 
 Um login forte importa mais do que promessas de criptografia, porque a maioria das invasões de conta começa com uma senha roubada.
 
-O MoneyMatter permite fazer login com uma chave de acesso, Google, GitHub, Apple ou senha, e manter várias formas ao mesmo tempo como reserva. Ele não tem autenticação em dois fatores. Para proteger sua conta sem ela, faça login com uma chave de acesso, ou com Google ou GitHub, onde valem as suas próprias configurações de dois fatores. Se sua conta também tiver senha, essa senha continua funcionando.
+O MoneyMatter permite fazer login com uma chave de acesso, Google, GitHub, Apple ou senha, e manter várias formas ao mesmo tempo como reserva. Em um plano pago, você pode adicionar a autenticação em dois fatores ao login com senha: um código de um app autenticador, com códigos de backup e um código enviado por e-mail como alternativas. Logins com chave de acesso, Google, GitHub e Apple não pedem o código, e o app para iOS ainda não tem esse recurso.
 
 A aba **Sessões ativas** lista cada navegador e dispositivo conectado, com o endereço IP e a última atividade. Encerre uma sessão que pareça estranha, ou todas as outras sessões de uma vez. Uma redefinição de senha desconecta você de todos os lugares e desconecta os apps conectados, inclusive os assistentes de IA.
 
@@ -102,5 +102,5 @@ Nada é excluído quando um teste ou uma assinatura termina. Sua conta passa a s
 | Quais empresas veem seus dados?   | Uma lista com nomes                             | Citadas na política de privacidade                 |
 | O que vai para a IA?              | Os campos, e seu próprio provedor como opção    | Listados, aceita chave própria                     |
 | Dá para verificar o código?       | Código aberto                                   | AGPL-3.0, sem auditoria de terceiros               |
-| Como você faz login?              | Chaves de acesso ou dois fatores                | Chaves de acesso, sem dois fatores                 |
+| Como você faz login?              | Chaves de acesso ou dois fatores                | Chaves de acesso, dois fatores em planos pagos     |
 | Dá para sair?                     | Exportação completa, exclusão por conta própria | Exportação, backup, exclusão pelas configurações   |

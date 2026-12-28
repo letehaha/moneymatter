@@ -17,7 +17,8 @@ type WriteMethod = (typeof WRITE_METHODS)[number];
 /**
  * Writes a read-only user may still perform: pay, authenticate, set the base currency that
  * onboarding requires before any other route is reachable, keep their notification inbox and
- * UI preferences usable, take their data, leave. Admin and test-fixture routes are exempt too.
+ * UI preferences usable, secure their account, take their data, leave. Admin and test-fixture
+ * routes are exempt too.
  */
 const READ_ONLY_ROUTES = new Set([
   'POST /user/currencies/base',
@@ -26,6 +27,7 @@ const READ_ONLY_ROUTES = new Set([
   'PUT /user/settings',
   'PATCH /user/settings',
   'DELETE /user/delete',
+  'DELETE /user/trusted-devices',
 ]);
 
 const READ_ONLY_PREFIXES = ['/billing/', '/auth/', '/tests/', '/admin/', '/push/'];

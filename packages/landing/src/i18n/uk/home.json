@@ -510,7 +510,6 @@
   "Plus": "Plus",
   "Premium": "Premium",
   "Give a year as a gift": "Подарувати рік",
-  "Black Friday": "Чорна п'ятниця",
   "{percent}% off your first payment, applied at checkout": "Знижка {percent}% на перший платіж, застосовується під час оплати",
   "Ends {date}": "До {date}",
   "first year": "перший рік",
@@ -555,5 +554,7 @@
   "Hobbies": "Хобі",
   "Fishing bait": "Наживка для риболовлі",
   "5 Dec 2026": "5 груд. 2026",
-  "August 2048": "Серпень 2048"
+  "August 2048": "Серпень 2048",
+  "Connect the other apps you use": "Підключіть інші свої застосунки",
+  "With Zapier, a Stripe payment, a Splitwise expense or a spreadsheet row can become a transaction. New transactions can go to your other apps too.": "Із Zapier платіж у Stripe, витрата в Splitwise чи рядок у таблиці можуть стати транзакцією. А нові транзакції можна надсилати в інші ваші застосунки."
 }

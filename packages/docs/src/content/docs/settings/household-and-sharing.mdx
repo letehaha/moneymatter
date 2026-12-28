@@ -15,7 +15,7 @@ You can give other MoneyMatter users access to your money. Each person signs in 
 | What | Who can see it | Where you manage it |
 |---|---|---|
 | **One account** | The people you invite to that account | The account's **Sharing** tab |
-| **Your household** | Your household members. They get every account you own, including accounts you add later. | **Settings** → **Household** |
+| **Your household** | Your household members. They get every account you own, including accounts you add later. | **Settings** → **Sharing** |
 | **One tracker** | The people you invite to that tracker | The tracker's **Share** button |
 
 A household covers accounts only. Portfolios, ventures, trackers and [budgets](/budgeting/start-budgeting/) aren't included. To share a tracker with a household member, [share the tracker](/planned/trackers/#share-a-tracker) on its own.
@@ -36,8 +36,8 @@ Household members can only be **View only** or **Can edit**.
 
 On an account or a household, **Can edit** and **Can manage** also have a scope:
 
-- **All transactions on the account** (on the account's **Sharing** tab, **All transactions**; on the household page, **Can edit any transaction**): they can edit and delete every transaction on the account.
-- **Only transactions they created** (on the account's **Sharing** tab, **Own transactions only**; on the household page, **Can edit only their own transactions**): they can edit and delete only the transactions they added themselves.
+- **All transactions on the account** (on the account's **Sharing** tab, **All transactions**; on the **Settings** → **Sharing** page, **Can edit any transaction**): they can edit and delete every transaction on the account.
+- **Only transactions they created** (on the account's **Sharing** tab, **Own transactions only**; on the **Settings** → **Sharing** page, **Can edit only their own transactions**): they can edit and delete only the transactions they added themselves.
 
 A tracker has no scope. A member with **Attach own transactions** can add and remove only their own transactions.
 
@@ -74,7 +74,7 @@ The account's **Sharing** tab then lists the **Members** with their role, and yo
 <Screenshot
   src="/screenshots/settings/account-sharing-tab.png"
   alt="An account's Sharing tab with the owner, one recipient set to Can edit and All transactions with a trash button, and one View only pending invitation with its Copy invite link, resend and Cancel invitation buttons."
-  hint="Use two dedicated throwaway users seeded with DOCS_USER_EMAIL=docs-share-owner@example.com and DOCS_USER_EMAIL=docs-share-member@example.com (npm run screenshots:seed), not the main docs test user: accepted shares lock the base currency and would add a Shared with me section to other pages' captures. As the owner, share Everyday Checking with the member on Can edit, then sign in as the member and accept it. Then, as the owner, send a View only account invitation to an unregistered address such as pending@example.com. Open the account page, click the Sharing tab. Crop to the tab content. Without an email provider the pending row shows an “Email sending not configured” warning and no Resend button; mock `emailConfigured: true` with mockInvitationEmailConfigured from mocks.mjs."
+  hint="As the seeded docs test user, call mockSharing({ page, userId, accountId }) from mocks.mjs with the user's id and the Everyday Checking account id. It fakes the members, invitations and shares, so no second user is needed and nothing is saved. Open the Everyday Checking account page and click the Sharing tab. Crop to the tab content."
 />
 
 ## Invite people to your household
@@ -82,7 +82,7 @@ The account's **Sharing** tab then lists the **Members** with their role, and yo
 <Steps>
 
 1. Click the gear button (**Settings**) at the top right of the app.
-2. Under **Workspace**, choose **Household**.
+2. Under **Connections**, choose **Sharing**.
 3. Under **My household**, enter the person's **Email**, choose a **Permission** and, for **Can edit**, a **Write scope**. **Can edit** is selected by default.
 4. Click **Send household invite**.
 
@@ -92,8 +92,8 @@ Your members are listed under **My household**. Use **Make view only** or **Allo
 
 <Screenshot
   src="/screenshots/settings/household.png"
-  alt="The Household settings page with the invite form set to Can edit, one Can edit member with Make view only and Remove buttons, a View only pending invitation, and the Households I'm in section."
-  hint="Use two dedicated throwaway users seeded with DOCS_USER_EMAIL=docs-share-owner@example.com and DOCS_USER_EMAIL=docs-share-member@example.com (npm run screenshots:seed), not the main docs test user: accepted shares lock the base currency and would add a Shared with me section to other pages' captures. As the owner, invite the member to the household on Can edit and accept it as the member. Send one more household invite to pending@example.com on View only and leave it pending. Sign in as the owner and open /settings/household. Show the My household card with the invite form, the member row, the pending row, and the Households I'm in card. Crop to the settings content area. Without an email provider the pending row shows an “Email sending not configured” warning and no Resend button; mock `emailConfigured: true` with mockInvitationEmailConfigured from mocks.mjs."
+  alt="The Sharing settings page with the My household invite form set to Can edit, one Can edit member with Make view only and Remove buttons, a View only pending invitation, and a joined household with a Leave button under Households I'm in."
+  hint="As the seeded docs test user, call mockSharing({ page, userId, accountId }) from mocks.mjs with the user's id and the Everyday Checking account id. It fakes the members, invitations and shares, so no second user is needed and nothing is saved. Open /settings/sharing. Crop from the Sharing page title to the end of the Households I'm in section."
 />
 
 ## Share a tracker
@@ -126,14 +126,14 @@ You can open an invitation in three ways:
 
 - click the link in the email
 - click the notification in the app
-- go to **Settings** → **Shared with me** and click **Review** under **Pending invitations**
+- go to **Settings** → **Sharing** and click **Review** under **Pending invitations**
 
 A dialog shows who is sharing what, the **Access level** and when the invitation **Expires**. Click **Accept** or **Decline**. The person who invited you is told either way.
 
 <Screenshot
   src="/screenshots/settings/share-invitation-dialog.png"
   alt="The invitation dialog titled with the owner's name, showing the shared account, Can edit as the access level, the expiry date, and the Accept and Decline buttons."
-  hint="Use two dedicated throwaway users seeded with DOCS_USER_EMAIL=docs-share-owner@example.com and DOCS_USER_EMAIL=docs-share-member@example.com (npm run screenshots:seed), not the main docs test user: accepted shares lock the base currency and would add a Shared with me section to other pages' captures. As the owner, share an account the member has no access to yet (for example Main Checking) on Can edit. Sign in as the member and open /settings/shared-with-me, then click Review on that pending invitation. Do not accept. Crop to the dialog, then cancel the invitation as the owner so the shared-with-me shot keeps only the tracker invitation."
+  hint="As the seeded docs test user, call mockSharing({ page, userId, accountId }) from mocks.mjs with the user's id and the Everyday Checking account id. It fakes the members, invitations and shares, so no second user is needed and nothing is saved. Open /settings/sharing and click Review on the Family Savings invitation. Do not accept or decline. Crop to the dialog."
 />
 
 ### Your base currency must match
@@ -150,15 +150,15 @@ When you join someone's household, the dialog asks if you want to share your own
 
 ### Where you find it
 
-- **Settings** → **Shared with me** lists everything you have access to, grouped into **Accounts**, **Households** and **Trackers shared with you**. Each row has a **Leave** button.
+- **Settings** → **Sharing** lists everything you have access to, grouped into **Households I'm in**, **Accounts** and **Trackers shared with you**. Each row has a **Leave** button.
 - On the **Accounts** page, accounts other people shared with you are in the **Shared with me** section.
 - In the sidebar and on the account page, a shared account shows "Shared by @name" or "Shared via @name's household", with your role.
 - A shared tracker appears in your tracker list with a "Shared by @name" label.
 
 <Screenshot
   src="/screenshots/settings/shared-with-me.png"
-  alt="The Shared with me page with a View only tracker invitation and a Review button, a Can edit account shared by another user and a Can edit household, each with a Leave button."
-  hint="Use two dedicated throwaway users seeded with DOCS_USER_EMAIL=docs-share-owner@example.com and DOCS_USER_EMAIL=docs-share-member@example.com (npm run screenshots:seed), not the main docs test user: accepted shares lock the base currency and would add a Shared with me section to other pages' captures. In this order (joining a household removes earlier single-account shares from the same owner): as the owner, invite the member to the household and accept it as the member; then share Everyday Checking with the member and accept it; then create a tracker as the owner, share it with the member on View only and leave that invitation pending. Sign in as the member and open /settings/shared-with-me. Crop to the settings content area."
+  alt="The lower part of the Sharing settings page: a pending account invitation with a Review button, a Can edit account and a View only tracker shared by another user, each with a Leave button."
+  hint="As the seeded docs test user, call mockSharing({ page, userId, accountId }) from mocks.mjs with the user's id and the Everyday Checking account id. It fakes the members, invitations and shares, so no second user is needed and nothing is saved. Open /settings/sharing. Crop to the Pending invitations, Accounts and Trackers shared with you sections."
 />
 
 ### What you can and can't do on a shared account
@@ -193,10 +193,10 @@ The overview at the top of the **Accounts** page counts your own accounts, not t
 **To stop sharing**, remove the person:
 
 - an account: the trash button on the account's **Sharing** tab
-- your household: **Remove** on **Settings** → **Household**
+- your household: **Remove** on **Settings** → **Sharing**
 - a tracker: **Revoke access** in the tracker's **Share** window
 
-**To give up access** someone gave you, click **Leave** on **Settings** → **Shared with me**. For a household, you can also use **Leave** under **Households I'm in** on the **Household** page.
+**To give up access** someone gave you, click **Leave** next to it on **Settings** → **Sharing**. Households are listed under **Households I'm in**.
 
 The other person always finds out. When you remove someone, they get an in-app notification and an email. When you leave, the owner gets an in-app notification and an email.
 

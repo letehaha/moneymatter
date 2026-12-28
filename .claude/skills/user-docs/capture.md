@@ -11,7 +11,7 @@ cd packages/docs
 npm run screenshots:seed
 ```
 
-The seed is idempotent. It signs up or signs in the test user, sets USD as base currency, connects **SimpleFIN's public demo** (Savings + Checking with real-looking synced transactions), creates the manual **Everyday Checking** account with three expenses, attaches a fake receipt JPG and invoice PDF to "Office chair", adds a passkey through a virtual authenticator, dismisses Quick Start, adds the Net Worth widget and saves the session to `scripts/capture/.state.json`. `DOCS_USER_EMAIL=… npm run screenshots:seed` seeds a separate user.
+The seed is idempotent. It signs up or signs in the test user, sets USD as base currency, connects **SimpleFIN's public demo** (Savings + Checking with real-looking synced transactions), creates the manual **Everyday Checking** account with three expenses, attaches a fake receipt JPG and invoice PDF to "Office chair", adds a passkey through a virtual authenticator, dismisses Quick Start, adds the Net Worth widget and saves the session to `scripts/capture/.state.json`. `DOCS_USER_EMAIL=… DOCS_STATE=/abs/path/state.json npm run screenshots:seed` seeds a separate user with its own session file, so parallel agents don't share data. Put both variables on every later script run too: without them a script silently acts as the default user. `DOCS_SKIP_BANK=1` skips the SimpleFIN connection, whose demo rate-limits after about five new connections in a row.
 
 Then write a small per-shot script in your scratch/temp directory (not in the repo) importing the toolkit by absolute path:
 

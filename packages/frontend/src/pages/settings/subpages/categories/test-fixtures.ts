@@ -10,6 +10,7 @@ export const category = ({
   type = CATEGORY_TYPES.custom,
   isArchived = false,
   subCategories = [],
+  defaultTagIds = [],
 }: {
   id: number;
   name?: string;
@@ -17,6 +18,7 @@ export const category = ({
   type?: CATEGORY_TYPES;
   isArchived?: boolean;
   subCategories?: FormattedCategory[];
+  defaultTagIds?: RecordId[];
 }): FormattedCategory => ({
   id: uuid(id),
   key: null,
@@ -26,7 +28,7 @@ export const category = ({
   userId: 1,
   parentId: parentId === null ? null : uuid(parentId),
   type,
-  defaultTagIds: [],
+  defaultTagIds,
   applyDefaultTagsOnAiCategorization: false,
   isArchived,
   subCategories,

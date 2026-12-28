@@ -1,4 +1,6 @@
 ---
+import ZapierLogo from '@/assets/brands/zapier.svg';
+import ZapierFlows from '@/components/zapier-flows.astro';
 import { getFeaturePage } from '@/lib/features';
 import { useI18n } from '@/i18n';
 import '@/styles/home/automation.css';
@@ -99,6 +101,18 @@ const { t, url } = useI18n(Astro);
           </h3>
           <p>{t('Merchants are recognized and recurring payments show up on their own.')}</p>
         </div>
+      </article>
+      <article class="plate cell cell-full">
+        <div class="cell-text">
+          <ZapierLogo width={40} height={40} aria-hidden="true" />
+          <h3>
+            <a class="cell-link" href={url({ href: getFeaturePage({ slug: 'zapier-integration' }).href })}>{t('Connect the other apps you use')}</a>
+          </h3>
+          <p>
+            {t('With Zapier, a Stripe payment, a Splitwise expense or a spreadsheet row can become a transaction. New transactions can go to your other apps too.')}
+          </p>
+        </div>
+        <ZapierFlows />
       </article>
       <article class="plate cell cell-slim strip">
         <span class="itile"><svg class="ic" aria-hidden="true"><use href="#r-okc"></use></svg></span>

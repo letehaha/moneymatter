@@ -70,7 +70,7 @@ MoneyMatter è open source con licenza AGPL-3.0, e il suo codice è pubblico su 
 
 Un accesso sicuro conta più delle promesse sulla crittografia, perché la maggior parte dei furti di account inizia con una password rubata.
 
-MoneyMatter ti permette di accedere con una passkey, Google, GitHub, Apple o una password, e di tenerne attivi diversi insieme come riserva. Non ha l'autenticazione a due fattori. Per proteggere il tuo account senza di essa, accedi con una passkey, oppure con Google o GitHub, dove valgono le tue impostazioni a due fattori. Se il tuo account ha anche una password, quella password continua a funzionare.
+MoneyMatter ti permette di accedere con una passkey, Google, GitHub, Apple o una password, e di tenerne attivi diversi insieme come riserva. Con un piano a pagamento puoi aggiungere l'autenticazione a due fattori all'accesso con password: un codice da un'app di autenticazione, con i codici di backup e un codice inviato via email come alternative. Gli accessi con passkey, Google, GitHub e Apple non richiedono il codice, e l'app iOS non lo supporta ancora.
 
 La scheda **Sessioni attive** elenca ogni browser e dispositivo collegato, con il suo indirizzo IP e l'ultima attività. Disconnetti quello che non ti convince, oppure tutte le altre sessioni insieme. Reimpostare la password ti disconnette ovunque e scollega le app connesse, compresi gli assistenti IA.
 
@@ -102,5 +102,5 @@ Quando una prova o un abbonamento finisce non viene eliminato nulla. Il tuo acco
 | Quali aziende vedono i tuoi dati?   | Un elenco con i nomi                             | Nominate nell'informativa sulla privacy               |
 | Cosa va all'IA?                     | I campi, e un tuo fornitore come opzione         | Elencati, chiave propria supportata                   |
 | Puoi verificare il codice?          | Open source                                      | AGPL-3.0, nessun audit di terze parti                 |
-| Come accedi?                        | Passkey o due fattori                            | Passkey, niente due fattori                           |
+| Come accedi?                        | Passkey o due fattori                            | Passkey, due fattori nei piani a pagamento            |
 | Puoi andartene?                     | Esportazione completa, eliminazione in autonomia | Esportazione, backup, eliminazione dalle impostazioni |

@@ -11,7 +11,7 @@ import { NONEXISTENT_ID } from '@common/lib/record-id-helpers';
 import { afterEach, describe, expect, it } from '@jest/globals';
 import Users from '@models/users.model';
 import * as helpers from '@tests/helpers';
-import type { ErrorResponse } from '@tests/helpers/common';
+import { type ErrorResponse, makeAuthRequest } from '@tests/helpers/common';
 import { clearMockSession, registerMockSession } from '@tests/mocks/better-auth';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,15 +24,23 @@ const bankProviderWrite = () =>
     connectionId: NONEXISTENT_ID,
   });
 
+const twoFactorRequest = ({ action }: { action: 'enable' | 'disable' }) =>
+  makeAuthRequest({ method: 'post', url: `/auth/two-factor/${action}`, payload: { password: 'any-password' } });
+
+/** The better-auth mock has no two-factor routes, so a request the gate lets through ends here. */
+const REACHED_AUTH_HANDLER = 404;
+
 describe('Entitlements resolution (GET /user)', () => {
-  it('grants plus features to a legacy user with neither plan nor trial', async () => {
+  it('grants plus features except two-factor to a legacy user with neither plan nor trial', async () => {
     const entitlements = await getEntitlements();
 
     expect(entitlements.readOnly).toBe(false);
     expect(entitlements.plan).toBeNull();
     expect(entitlements.trialEndsAt).toBeNull();
     expect(entitlements.seats).toBe(SEATS_BY_PLAN.plus);
-    expect(entitlements.features.toSorted()).toEqual(PLAN_FEATURES.plus.toSorted());
+    expect(entitlements.features.toSorted()).toEqual(
+      PLAN_FEATURES.plus.filter((feature) => feature !== FEATURES.two_factor).toSorted(),
+    );
     expect(entitlements.subscriptions).toEqual([]);
   });
 
@@ -62,6 +70,7 @@ describe('Entitlements resolution (GET /user)', () => {
     expect(entitlements.features).toContain(FEATURES.backup_export);
     expect(entitlements.features).toContain(FEATURES.data_export);
     expect(entitlements.features).not.toContain(FEATURES.backup_restore);
+    expect(entitlements.features).not.toContain(FEATURES.two_factor);
   });
 
   it('drops an expired trial with no subscription to read-only', async () => {
@@ -236,6 +245,7 @@ describe('Entitlements resolution (GET /user)', () => {
       expect(entitlements.features).not.toContain(FEATURES.backup_restore);
       expect(entitlements.features).not.toContain(FEATURES.data_export);
       expect(entitlements.features).not.toContain(FEATURES.attachments);
+      expect(entitlements.features).not.toContain(FEATURES.two_factor);
     } finally {
       clearMockSession(sessionToken!);
     }
@@ -264,12 +274,26 @@ describe('Entitlements resolution (GET /user)', () => {
     });
   });
 
-  it('grants exactly the mirrored tier, not the one above it', async () => {
+  it('grants exactly the mirrored tier, not the one above it, and two-factor only once the trial is over', async () => {
     const { id } = await helpers.getUserInfo({ raw: true });
     await helpers.sendBillingWebhook({
       payload: helpers.buildStripeSubscriptionEvent({
         userId: id,
         priceId: STRIPE_PRICE_IDS.test.essential.month,
+        status: SUBSCRIPTION_STATUSES.trialing,
+      }),
+    });
+
+    const trialing = await getEntitlements();
+    expect(trialing.features.toSorted()).toEqual(
+      PLAN_FEATURES.essential.filter((feature) => feature !== FEATURES.two_factor).toSorted(),
+    );
+
+    await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId: id,
+        priceId: STRIPE_PRICE_IDS.test.essential.month,
+        eventType: 'customer.subscription.updated',
       }),
     });
 
@@ -302,8 +326,23 @@ describe('Entitlements resolution (GET /user)', () => {
       expect(restored.code).toBe(API_ERROR_CODES.planRequired);
     });
 
-    it('rejects bank-provider writes for a granted essential plan but not for plus', async () => {
+    it('opens turning two-factor on from essential and bank-provider writes from plus', async () => {
+      const signedOut = await helpers.withoutSession(() => twoFactorRequest({ action: 'enable' }));
+      expect(signedOut.statusCode).toBe(401);
+
+      const legacy = await twoFactorRequest({ action: 'enable' });
+      expect(legacy.statusCode).toBe(402);
+      expect(legacy.body.response.code).toBe(API_ERROR_CODES.planRequired);
+
+      await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() + 10 * DAY) });
+      expect((await twoFactorRequest({ action: 'enable' })).statusCode).toBe(402);
+
+      await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() - DAY) });
+      expect((await twoFactorRequest({ action: 'enable' })).statusCode).toBe(402);
+      expect((await twoFactorRequest({ action: 'disable' })).statusCode).toBe(REACHED_AUTH_HANDLER);
+
       await helpers.setUserBilling({ plan: PLANS.essential });
+      expect((await twoFactorRequest({ action: 'enable' })).statusCode).toBe(REACHED_AUTH_HANDLER);
 
       const gated = await bankProviderWrite();
       expect(gated.statusCode).toBe(402);

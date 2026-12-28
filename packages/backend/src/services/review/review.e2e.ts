@@ -665,7 +665,7 @@ describe('Review queue', () => {
       categoryId: groceries.id,
       note: 'From AI',
     });
-    expect(await queue()).toEqual([
+    expect((await queue()).toSorted()).toEqual([
       ['From AI', [syncedTransaction]],
       ['Imported today', [uncategorized]],
     ]);

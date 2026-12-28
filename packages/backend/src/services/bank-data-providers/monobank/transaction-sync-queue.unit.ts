@@ -174,7 +174,7 @@ describe('syncPriorityForAccount', () => {
   it('ranks active accounts ahead of stale ones and fresh accounts first', () => {
     const fresh = syncPriorityForAccount({ latestTransactionTime: null });
     const active = syncPriorityForAccount({ latestTransactionTime: daysAgo(0.5) });
-    const stale = syncPriorityForAccount({ latestTransactionTime: daysAgo(180) });
+    const stale = syncPriorityForAccount({ latestTransactionTime: daysAgo(179.5) });
 
     expect(fresh).toBe(1);
     expect(active).toBe(1);

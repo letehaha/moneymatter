@@ -5,7 +5,8 @@ import {
   SUBSCRIPTION_PERIOD_STATUSES,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
-import type { RecordId, SubscriptionOccurrence } from '@bt/shared/types';
+import type { RecordId, RecurringOccurrence as RecurringOccurrenceResponse } from '@bt/shared/types';
+import { getBaseCurrencyPrecision, getConversionDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
@@ -17,14 +18,16 @@ import Subscriptions from '@models/subscriptions.model';
 import Tags from '@models/tags.model';
 import { findTransactions } from '@models/transactions-query';
 import { addUtcDays, utcInstant } from '@services/budget-plans/date-ranges';
-import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { calculateRefAmountFromParams } from '@services/calculate-ref-amount.service';
+import { getLoanOccurrences, loanRefPrincipal, loanSpending } from '@services/loans/get-loan-occurrences.service';
+import { getExchangeRate } from '@services/user-exchange-rate';
 import { subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { paymentDatesInRange, scheduleInclude } from './get-upcoming-payments';
 import { matchToleranceDays, pickNearestOpenPeriod } from './period-match-window';
 
-interface RecurringOccurrence {
+export interface RecurringOccurrence {
   subscriptionId: RecordId;
   name: string;
   /** `yyyy-MM-dd`, a calendar day in the user's timezone. */
@@ -225,77 +228,97 @@ export const getRecurringOccurrences = async ({
     .toSorted((a, b) => a.date.localeCompare(b.date) || a.subscriptionId.localeCompare(b.subscriptionId));
 };
 
-/** `amount` in `quoteCode` (the base currency when omitted) at `date`; `null`, with a warning, when no rate converts it. */
-export const convertSubscriptionAmount = async ({
+/**
+ * Converts amounts of `currencyCode` to `quoteCode` (the base currency when omitted) at `date`'s
+ * rate; `null`, with a warning, when there is no rate.
+ */
+const amountConverter = async ({
   userId,
-  subscriptionId,
-  amount,
   currencyCode,
   quoteCode,
   date,
+  payerIds,
 }: {
   userId: number;
-  subscriptionId: RecordId;
-  amount: Money;
   currencyCode: string;
   quoteCode?: string;
   date: string;
-}): Promise<Money | null> => {
-  if (currencyCode === quoteCode) return amount;
+  /** Subscriptions and loans the amounts belong to, for the warning. */
+  payerIds: RecordId[];
+}): Promise<((params: { amount: Money }) => Money) | null> => {
+  const toCode = quoteCode ?? (await getBaseCurrencyPrecision({ userId })).code;
+  if (currencyCode === toCode) return ({ amount }) => amount;
   try {
-    return await calculateRefAmount({
-      userId,
-      definitionOwnerUserId: userId,
-      amount,
-      baseCode: currencyCode,
-      quoteCode,
-      date,
-    });
+    const [{ rate }, decimals] = await Promise.all([
+      getExchangeRate({ userId, date: new Date(date), baseCode: currencyCode, quoteCode: toCode }),
+      getConversionDecimals({ userId, definitionOwnerUserId: userId, baseCode: currencyCode, quoteCode: toCode }),
+    ]);
+    return ({ amount }) => calculateRefAmountFromParams({ amount, rate, ...decimals });
   } catch (e) {
     if (!(e instanceof ExchangeRateUnavailableError)) throw e;
-    logger.warn('[Subscriptions] Subscription amount skipped: no exchange rate', {
+    logger.warn('[Subscriptions] Recurring amount skipped: no exchange rate', {
       userId,
-      subscriptionId,
+      payerIds,
       fromCurrencyCode: currencyCode,
-      toCurrencyCode: quoteCode ?? 'base',
+      toCurrencyCode: toCode,
     });
     return null;
   }
 };
 
+/** `amount` in `quoteCode` at `date`; `null`, with a warning, when no rate converts it. */
+export const convertSubscriptionAmount = async ({
+  amount,
+  subscriptionId,
+  ...params
+}: {
+  userId: number;
+  subscriptionId: RecordId;
+  amount: Money;
+  currencyCode: string;
+  quoteCode: string;
+  date: string;
+}): Promise<Money | null> => (await amountConverter({ ...params, payerIds: [subscriptionId] }))?.({ amount }) ?? null;
+
 /**
- * Each occurrence's amount in `quoteCode` (the base currency when omitted), converted once per
- * subscription at today's rate. A subscription with no rate is dropped.
+ * Each occurrence's amount in `quoteCode` (the base currency when omitted), converted at today's
+ * rate. An occurrence whose currency has no rate is dropped.
  */
-export const convertOccurrences = async ({
+export const convertOccurrences = async <
+  T extends { amount: Money; currencyCode: string } & (
+    | { subscriptionId: RecordId }
+    | { subscriptionId: null; loanId: RecordId }
+  ),
+>({
   userId,
   occurrences,
   timezone,
   quoteCode,
 }: {
   userId: number;
-  occurrences: RecurringOccurrence[];
+  occurrences: T[];
   timezone: string;
   quoteCode?: string;
-}): Promise<(RecurringOccurrence & { refAmount: Money })[]> => {
+}): Promise<(T & { refAmount: Money })[]> => {
   const today = toZonedDateString({ date: new Date(), timezone });
-  const firstBySubscription = new Map(occurrences.map((occurrence) => [occurrence.subscriptionId, occurrence]));
-
-  const refAmountById = new Map<string, Money | null>(
+  const currencyCodes = [...new Set(occurrences.map(({ currencyCode }) => currencyCode))];
+  const converters = new Map(
     await Promise.all(
-      [...firstBySubscription.values()].map(
-        async ({ subscriptionId, amount, currencyCode }) =>
-          [
-            subscriptionId,
-            await convertSubscriptionAmount({ userId, subscriptionId, amount, currencyCode, quoteCode, date: today }),
-          ] as const,
-      ),
+      currencyCodes.map(async (currencyCode) => {
+        const payerIds = occurrences
+          .filter((occurrence) => occurrence.currencyCode === currencyCode)
+          .map((occurrence) => (occurrence.subscriptionId === null ? occurrence.loanId : occurrence.subscriptionId));
+        return [
+          currencyCode,
+          await amountConverter({ userId, currencyCode, quoteCode, date: today, payerIds: [...new Set(payerIds)] }),
+        ] as const;
+      }),
     ),
   );
 
   return occurrences.flatMap((occurrence) => {
-    const refAmount = refAmountById.get(occurrence.subscriptionId);
-    return refAmount ? [{ ...occurrence, refAmount }] : [];
+    const convert = converters.get(occurrence.currencyCode);
+    return convert ? [{ ...occurrence, refAmount: convert({ amount: occurrence.amount }) }] : [];
   });
 };
 
@@ -326,6 +349,7 @@ export const getSubscriptionOccurrences = async ({
   timezone,
   excludePlanned = false,
   ignoreExpiredPlans = false,
+  includeLoans = false,
 }: {
   userId: number;
   from: string;
@@ -334,7 +358,9 @@ export const getSubscriptionOccurrences = async ({
   excludePlanned?: boolean;
   /** A plan past its match window no longer stands in for the payment it is linked to. */
   ignoreExpiredPlans?: boolean;
-}): Promise<SubscriptionOccurrence[]> => {
+  /** Opt-in: a client that doesn't ask for them reads every row as a subscription. */
+  includeLoans?: boolean;
+}): Promise<RecurringOccurrenceResponse[]> => {
   if (to > addUtcDays({ date: from, days: MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS - 1 })) {
     throw new ValidationError({
       message: t({ key: 'subscriptions.occurrencesRangeTooWide' }),
@@ -346,19 +372,41 @@ export const getSubscriptionOccurrences = async ({
     ? []
     : await findPendingPlannedIds({ userId, ignoreExpired: ignoreExpiredPlans });
 
-  const occurrences = await getRecurringOccurrences({ userId, from, to, timezone, coveringPlannedIds });
-  const converted = await convertOccurrences({ userId, occurrences, timezone });
+  const [subscriptionOccurrences, loanOccurrences] = await Promise.all([
+    getRecurringOccurrences({ userId, from, to, timezone, coveringPlannedIds }),
+    includeLoans ? getLoanOccurrences({ userId, from, to, timezone }) : [],
+  ]);
+  const converted = await convertOccurrences({
+    userId,
+    occurrences: [...subscriptionOccurrences, ...loanOccurrences],
+    timezone,
+  });
 
-  return converted.map((occurrence) => ({
-    subscriptionId: occurrence.subscriptionId,
-    name: occurrence.name,
-    date: occurrence.date,
-    dueDate: occurrence.dueDate,
-    transactionType: occurrence.transactionType,
-    accountId: occurrence.accountId,
-    categoryId: occurrence.categoryId,
-    amount: occurrence.amount.toNumber(),
-    currencyCode: occurrence.currencyCode,
-    refAmount: occurrence.refAmount.toNumber(),
-  }));
+  if (!converted.length) return [];
+
+  const { decimals } = await getBaseCurrencyPrecision({ userId });
+  return converted
+    .map((occurrence): RecurringOccurrenceResponse => {
+      const shared = {
+        name: occurrence.name,
+        date: occurrence.date,
+        dueDate: occurrence.dueDate,
+        transactionType: occurrence.transactionType,
+        accountId: occurrence.accountId,
+        categoryId: occurrence.categoryId,
+        amount: occurrence.amount.toNumber(),
+        currencyCode: occurrence.currencyCode,
+        refAmount: occurrence.refAmount.toNumber(),
+      };
+      if (occurrence.subscriptionId !== null) return { ...shared, subscriptionId: occurrence.subscriptionId };
+      const spending = loanSpending({ occurrence, decimals });
+      return {
+        ...shared,
+        subscriptionId: null,
+        loanId: occurrence.loanId,
+        refPrincipal: loanRefPrincipal({ occurrence, decimals }).toNumber(),
+        spending: { amount: spending.amount.toNumber(), refAmount: spending.refAmount.toNumber() },
+      };
+    })
+    .toSorted((a, b) => a.date.localeCompare(b.date));
 };
