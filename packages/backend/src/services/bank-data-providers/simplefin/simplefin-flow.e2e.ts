@@ -41,7 +41,7 @@ import {
   getSimplefinAccountsNetworkErrorMock,
   getSimplefinRotatedAccountsMock,
 } from '@tests/mocks/simplefin/mock-api';
-import { addDays, subDays, subHours } from 'date-fns';
+import { addDays, addMinutes, subDays, subHours } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { SyncStatus } from '../sync/sync-status-tracker';
@@ -93,6 +93,22 @@ const buildBankTransaction = ({ postedAt, amount }: { postedAt: Date; amount: nu
   payee: 'Coffee Shop',
   memo: '',
   pending: false,
+});
+
+const buildLateTransaction = ({
+  id,
+  purchasedDaysAgo,
+  postedDaysAgo,
+  amount = -25,
+}: {
+  id: string;
+  purchasedDaysAgo: number;
+  postedDaysAgo: number;
+  amount?: number;
+}): SimplefinTransaction => ({
+  ...buildBankTransaction({ postedAt: subDays(new Date(), postedDaysAgo), amount }),
+  id,
+  transacted_at: toEpochSeconds({ date: subDays(new Date(), purchasedDaysAgo) }),
 });
 
 /** A manual account holding one manual expense, ready to be linked to a connection. */
@@ -591,6 +607,62 @@ describe('SimpleFIN Data Provider E2E', () => {
       expect(dupResult.fetchedCount).toBe(PERIOD_AMOUNT);
       expect(dupResult.message).not.toBe(emptyResult.message);
       expect(dupResult.message).not.toBe(result.message);
+    });
+
+    it('imports every row posted inside the period once, by purchase date, and leaves plans alone', async () => {
+      const connectionId = await connectSimplefin();
+      const accountId = await importFirstAccount(connectionId);
+      await helpers.createPlannedTransaction({
+        payload: { accountId: accountId as RecordId, amount: 63, time: addDays(new Date(), 1).toISOString() },
+        raw: true,
+      });
+
+      const boughtBeforePeriod = buildLateTransaction({ id: 'before-period', purchasedDaysAgo: 22, postedDaysAgo: 18 });
+      const withoutPurchaseDate = {
+        ...buildLateTransaction({ id: 'zero-purchase-date', purchasedDaysAgo: 15, postedDaysAgo: 15 }),
+        transacted_at: 0,
+      };
+      const acrossPeriods = buildLateTransaction({ id: 'across-periods', purchasedDaysAgo: 11, postedDaysAgo: 8 });
+      const matchesPlan = buildLateTransaction({
+        id: 'matches-plan',
+        purchasedDaysAgo: 4,
+        postedDaysAgo: 1,
+        amount: -63,
+      });
+      const { handler } = createSimplefinAccountsRecorder({
+        account1Transactions: [boughtBeforePeriod, withoutPurchaseDate, acrossPeriods, matchesPlan],
+        windowed: true,
+      });
+      global.mswMockServer.use(handler);
+
+      const loadPeriod = async ({ fromDaysAgo, toDaysAgo }: { fromDaysAgo: number; toDaysAgo: number }) => {
+        await helpers.bankDataProviders.loadTransactionsForPeriod({
+          connectionId,
+          accountId,
+          from: subDays(new Date(), fromDaysAgo).toISOString(),
+          to: subDays(new Date(), toDaysAgo).toISOString(),
+          raw: true,
+        });
+        const stored = await Transactions.findAll({ where: { accountId } });
+        return stored
+          .map((tx) => [tx.originalId ?? 'plan', tx.originalId ? toEpochSeconds({ date: tx.time }) : null])
+          .toSorted();
+      };
+
+      const firstPeriodRows = [
+        ['before-period', boughtBeforePeriod.transacted_at],
+        ['plan', null],
+        ['zero-purchase-date', withoutPurchaseDate.posted],
+      ];
+      expect(await loadPeriod({ fromDaysAgo: 20, toDaysAgo: 10 })).toEqual(firstPeriodRows);
+      expect(await loadPeriod({ fromDaysAgo: 20, toDaysAgo: 10 })).toEqual(firstPeriodRows);
+      expect(await loadPeriod({ fromDaysAgo: 10, toDaysAgo: 0 })).toEqual(
+        [
+          ...firstPeriodRows,
+          ['across-periods', acrossPeriods.transacted_at],
+          ['matches-plan', matchesPlan.transacted_at],
+        ].toSorted(),
+      );
     });
 
     it('pages a >90-day window into multiple requests and stores every transaction once', async () => {
@@ -1229,6 +1301,66 @@ describe('SimpleFIN Data Provider E2E', () => {
     });
   });
 
+  describe('Late-posting transactions', () => {
+    it('imports late rows, confirms plans and skips rows beyond the overlap on backfill, account sync and connection sync', async () => {
+      const feed = [
+        buildLateTransaction({ id: 'newest', purchasedDaysAgo: 3, postedDaysAgo: 2 }),
+        buildLateTransaction({ id: 'backfill-edge', purchasedDaysAgo: 183, postedDaysAgo: 179 }),
+      ];
+      const { handler } = createSimplefinAccountsRecorder({ account1Transactions: feed, windowed: true });
+      const connectionId = await connectSimplefin();
+      global.mswMockServer.use(handler);
+      // The second account stays empty, so every connection sync fetches the full backfill range.
+      const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+        connectionId,
+        accountExternalIds: [SIMPLEFIN_ACCOUNT_1, SIMPLEFIN_ACCOUNT_2],
+        raw: true,
+      });
+      const accountId = syncedAccounts.find((account) => account.externalId === SIMPLEFIN_ACCOUNT_1)!.id;
+
+      const expectWholeFeedStored = async ({ step }: { step: string }) => {
+        const stored = await Transactions.findAll({ where: { accountId } });
+        expect({
+          step,
+          rows: stored.map((tx) => [tx.originalId, toEpochSeconds({ date: tx.time })]).toSorted(),
+        }).toEqual({ step, rows: feed.map((tx) => [tx.id, tx.transacted_at]).toSorted() });
+      };
+      await expectWholeFeedStored({ step: 'backfill' });
+
+      // An unconfirmed plan would stay as an extra row without an `originalId`.
+      const planExpense = ({ amount }: { amount: number }) =>
+        helpers.createPlannedTransaction({
+          payload: { accountId, amount, time: addDays(new Date(), 1).toISOString() },
+          raw: true,
+        });
+
+      await planExpense({ amount: 61 });
+      feed.push(
+        buildLateTransaction({ id: 'account-planned', purchasedDaysAgo: 4, postedDaysAgo: 1, amount: -61 }),
+        buildLateTransaction({ id: 'account-late-post', purchasedDaysAgo: 20, postedDaysAgo: 1 }),
+        buildLateTransaction({ id: 'account-late-in-feed', purchasedDaysAgo: 7, postedDaysAgo: 6 }),
+      );
+      await helpers.bankDataProviders.syncTransactionsForAccount({ connectionId, accountId, raw: true });
+      await expectWholeFeedStored({ step: 'account sync' });
+
+      await planExpense({ amount: 62 });
+      feed.push(
+        buildLateTransaction({ id: 'connection-planned', purchasedDaysAgo: 4, postedDaysAgo: 1, amount: -62 }),
+        buildLateTransaction({ id: 'connection-late-post', purchasedDaysAgo: 21, postedDaysAgo: 1 }),
+        buildLateTransaction({ id: 'connection-late-in-feed', purchasedDaysAgo: 17, postedDaysAgo: 16 }),
+      );
+      await helpers.makeRequest({ method: 'post', url: '/bank-data-providers/sync/trigger' });
+      await waitForCompletedSync({ accountId });
+      await expectWholeFeedStored({ step: 'connection sync' });
+
+      feed.push(buildLateTransaction({ id: 'beyond-overlap', purchasedDaysAgo: 31, postedDaysAgo: 30 }));
+      await helpers.makeRequest({ method: 'post', url: '/bank-data-providers/sync/trigger' });
+      await waitForCompletedSync({ accountId });
+      feed.pop();
+      await expectWholeFeedStored({ step: 'row beyond the overlap' });
+    });
+  });
+
   describe('Credit limit on link', () => {
     it('keeps the user-entered limit and compares own funds when SimpleFIN reports no limit', async () => {
       await helpers.addUserCurrencies({ currencyCodes: ['USD'], raw: true });
@@ -1317,7 +1449,7 @@ describe('SimpleFIN Data Provider E2E', () => {
       expect(earliestStart).toBeGreaterThanOrEqual(linkTriggeredAt);
     });
 
-    it('keeps a freshly linked account out of the shared window of a connection-level sync', async () => {
+    it('keeps pre-link rows out of a connection-level sync and a post-link period, and loads them for a pre-link period', async () => {
       const manualSpentAt = subDays(new Date(), 30);
       // Settled before the manual row, so only the connection-level window
       // widened by the anchorless savings account reaches it.
@@ -1344,12 +1476,78 @@ describe('SimpleFIN Data Provider E2E', () => {
         raw: true,
       });
 
+      const postedAt = addMinutes(new Date(), 1);
+      const boughtAfterLink = { ...buildBankTransaction({ postedAt, amount: -25 }), id: 'bought-after-link' };
+      const boughtBeforeLink = {
+        ...buildBankTransaction({ postedAt, amount: -35 }),
+        id: 'bought-before-link',
+        transacted_at: toEpochSeconds({ date: subDays(new Date(), 1) }),
+      };
+      const syncRecorder = createSimplefinAccountsRecorder({
+        account1Transactions: [bankCopy, boughtBeforeLink, boughtAfterLink],
+      });
+      global.mswMockServer.use(syncRecorder.handler);
+
       await helpers.makeRequest({ method: 'post', url: '/bank-data-providers/sync/trigger' });
       await waitForCompletedSync({ accountId });
 
+      const earliestStart = Math.min(
+        ...syncRecorder.requests.map((url) => Number(url.searchParams.get('start-date') ?? Number.NaN)),
+      );
+      expect(earliestStart).toBeLessThan(toEpochSeconds({ date: subDays(new Date(), 179) }));
+
       const stored = await Transactions.findAll({ where: { accountId } });
-      expect(stored.filter((tx) => tx.originalId !== null).length).toBe(0);
-      expect(stored.length).toBe(1);
+      expect(stored.map((tx) => tx.originalId).filter(Boolean)).toEqual(['bought-after-link']);
+      expect(stored.length).toBe(2);
+
+      const now = new Date();
+      const inPostLinkPeriod = toEpochSeconds({ date: addMinutes(now, 15) });
+      const periodRecorder = createSimplefinAccountsRecorder({
+        account1Transactions: [
+          { ...boughtBeforeLink, posted: inPostLinkPeriod },
+          {
+            ...boughtAfterLink,
+            id: 'bought-between-link-and-period',
+            transacted_at: toEpochSeconds({ date: addMinutes(now, 5) }),
+            posted: inPostLinkPeriod,
+          },
+          buildLateTransaction({ id: 'manual-copy', purchasedDaysAgo: 30, postedDaysAgo: 28, amount: -40 }),
+          buildLateTransaction({ id: 'pre-link-bank-only', purchasedDaysAgo: 31, postedDaysAgo: 28, amount: -15 }),
+        ],
+        windowed: true,
+      });
+      global.mswMockServer.use(periodRecorder.handler);
+
+      const loadPeriod = async ({ from, to }: { from: Date; to: Date }) => {
+        await helpers.bankDataProviders.loadTransactionsForPeriod({
+          connectionId,
+          accountId,
+          from: from.toISOString(),
+          to: to.toISOString(),
+          raw: true,
+        });
+        const rows = await Transactions.findAll({ where: { accountId } });
+        const account = (await Accounts.findByPk(accountId))!;
+        return {
+          ids: rows.map((tx) => tx.originalId ?? 'manual').toSorted(),
+          current: account.currentBalance.toNumber(),
+          opening: account.initialBalance.toNumber(),
+        };
+      };
+
+      const postLink = await loadPeriod({ from: addMinutes(now, 10), to: addMinutes(now, 20) });
+      expect(postLink.ids).toEqual(['bought-after-link', 'bought-between-link-and-period', 'manual']);
+
+      const preLink = await loadPeriod({ from: subDays(now, 29), to: subDays(now, 27) });
+      expect(preLink.ids).toEqual([
+        'bought-after-link',
+        'bought-between-link-and-period',
+        'manual-copy',
+        'pre-link-bank-only',
+      ]);
+      // Only the bank-only 15 is new history; the bank balance stays.
+      expect(preLink.current).toBe(postLink.current);
+      expect(preLink.opening).toBe(postLink.opening + 15);
     });
 
     it('starts a new link day anchored on the bank balance when the connect flow relinks the account', async () => {
