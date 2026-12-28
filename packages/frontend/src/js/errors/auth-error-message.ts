@@ -7,13 +7,14 @@ const TOO_MANY_REQUESTS_STATUS = 429;
 
 const SHARED_CODE_KEYS: Record<string, string> = {
   SESSION_EXPIRED: 'errors.auth.reauthenticationRequired',
+  SESSION_NOT_FRESH: 'errors.auth.reauthenticationRequired',
   PASSWORD_TOO_SHORT: 'errors.auth.passwordTooShort',
   PASSWORD_TOO_LONG: 'errors.auth.passwordTooLong',
   PROVIDER_NOT_FOUND: 'errors.auth.providerNotConfigured',
   SOCIAL_ACCOUNT_ALREADY_LINKED: 'errors.auth.accountAlreadyLinked',
   LINKED_ACCOUNT_ALREADY_EXISTS: 'errors.auth.accountAlreadyLinked',
   FAILED_TO_UNLINK_LAST_ACCOUNT: 'errors.auth.cannotUnlinkLastAccount',
-  PREVIOUSLY_REGISTERED: 'errors.auth.passkeyAlreadyRegistered',
+  ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: 'errors.auth.passkeyAlreadyRegistered',
 };
 
 /**

@@ -52,6 +52,19 @@ describe('getAuthErrorKey', () => {
     expect(getAuthErrorKey({ error, fallbackKey: FALLBACK })).toBe('errors.api.tooManyRequests');
   });
 
+  it('asks to sign in again when better-auth refuses a stale session', () => {
+    const error = new UnexpectedError('Session is not fresh', { code: 'SESSION_NOT_FRESH', status: 403 });
+    expect(getAuthErrorKey({ error, fallbackKey: FALLBACK })).toBe('errors.auth.reauthenticationRequired');
+  });
+
+  it('maps the passkey client duplicate-authenticator code', () => {
+    const error = new UnexpectedError('Previously registered', {
+      code: 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED',
+      status: 400,
+    });
+    expect(getAuthErrorKey({ error, fallbackKey: FALLBACK })).toBe('errors.auth.passkeyAlreadyRegistered');
+  });
+
   it('reads the code from an UnexpectedError carrying result.error', () => {
     const error = new UnexpectedError('Invalid email or password', {
       code: 'INVALID_EMAIL_OR_PASSWORD',
