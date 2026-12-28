@@ -121,11 +121,18 @@ describe('Budget plan period view: line pace', () => {
     expect(pace).toEqual({ basis: 'history', expectedPercent: 100 });
   });
 
-  it('follows the schedule of a new line: skipped payments left out, moved ones on their real day', async () => {
-    const { account, planId, current, addLine, fund } = await setup();
+  it('falls back to time elapsed with no history and no recurring payments, and follows the schedule of a new line: skipped payments and ones excluded from stats left out, moved ones on their real day', async () => {
+    const { account, planId, periods: planPeriods, current, addLine, fund } = await setup();
     const { category, line } = await addLine({ name: 'Gym', sortOrder: 0, activeFrom: current.startDate });
     await fund({ lineId: line.id, period: current, amount: 100 });
     const elapsed = elapsedPercent({ period: current });
+
+    const { line: books } = await addLine({ name: 'Books', sortOrder: 1, activeFrom: planPeriods[0]!.startDate });
+    await fund({ lineId: books.id, period: current, amount: 50 });
+    const booksPace = await paceOf({ planId, period: current, lineId: books.id });
+    expect(booksPace?.basis).toBe('even');
+    expect(Math.abs(booksPace!.expectedPercent - elapsed)).toBeLessThanOrEqual(0.01);
+
     const subscribe = ({
       name,
       dueDate = current.startDate,
@@ -162,7 +169,7 @@ describe('Budget plan period view: line pace', () => {
     await helpers.skipSubscriptionPeriod({ id: skipped.id, periodId: due.id, raw: true });
     await expectPace({ basis: 'even', percent: elapsed });
 
-    await subscribe({ name: 'Gym' });
+    const gym = await subscribe({ name: 'Gym' });
     await expectPace({ basis: 'schedule', percent: 20 + 0.8 * elapsed });
 
     // Due well into the next period, paid today instead.
@@ -178,17 +185,38 @@ describe('Budget plan period view: line pace', () => {
     });
     await moveOpen({ id: postponed.id, dueDate: addUtcDays({ date: current.endDate, days: 3 }) });
     await expectPace({ basis: 'schedule', percent: 40 + 0.6 * elapsed });
-  });
 
-  it('falls back to time elapsed with no history and no recurring payments', async () => {
-    const { planId, periods, current, addLine, fund } = await setup();
-    const { line } = await addLine({ name: 'Books', sortOrder: 0, activeFrom: periods[0]!.startDate });
-    await fund({ lineId: line.id, period: current, amount: 50 });
+    const [payment] = await spendOnFirstDay({
+      accountId: account.id,
+      categoryId: category.id,
+      period: current,
+      amount: 20,
+    });
+    const { id: periodId } = await helpers.getOpenSubscriptionPeriod({ id: gym.id });
+    await helpers.markSubscriptionPeriodPaid({ id: gym.id, periodId, transactionId: payment!.id, raw: true });
+    await expectPace({ basis: 'schedule', percent: 40 + 0.6 * elapsed });
 
-    const pace = await paceOf({ planId, period: current, lineId: line.id });
+    await helpers.updateTransaction({ id: payment!.id, payload: { excludeFromStats: true }, raw: true });
+    await expectPace({ basis: 'schedule', percent: 20 + 0.8 * elapsed });
 
-    expect(pace?.basis).toBe('even');
-    expect(Math.abs(pace!.expectedPercent - elapsedPercent({ period: current }))).toBeLessThanOrEqual(0.01);
+    // A planned payment linked to the bill settles no period.
+    const today = toUtcDateString(new Date());
+    const yoga = await subscribe({ name: 'Yoga', dueDate: today });
+    const [planned] = await helpers.createPlannedTransaction({
+      payload: {
+        accountId: account.id,
+        categoryId: category.id,
+        amount: 20,
+        transactionType: TRANSACTION_TYPES.expense,
+        time: `${today}T12:00:00.000Z`,
+      },
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: yoga.id, transactionIds: [planned.id], raw: true });
+    await expectPace({ basis: 'schedule', percent: 40 + 0.6 * elapsed });
+
+    await helpers.updateTransaction({ id: planned.id, payload: { excludeFromStats: true }, raw: true });
+    await expectPace({ basis: 'schedule', percent: 20 + 0.8 * elapsed });
   });
 
   it('falls back to time elapsed when only one prior period had spending', async () => {

@@ -140,7 +140,7 @@ A past period can also turn red because of money assigned later. For example, la
 
 In **Budget settings**, turn on **Include expected recurring income** under **Fund from a pool**. **Ready to assign (forecast)** includes unpaid income from active recurring payments due in the period and paid into a budget account. Income assigned to a budget line stays with that line.
 
-A linked planned transaction on the due date supplies its planned amount. When you link an actual receipt, its amount counts on its transaction date and replaces the estimate.
+A linked planned transaction on the due date supplies its planned amount. When you link an actual receipt, its amount counts on its transaction date and replaces the estimate. If either one is marked **Exclude from stats**, it replaces the estimate and adds nothing.
 
 Open **Budget calculation** to see **Expected recurring income** separately from the cash in your accounts and **Actual income** in the period's flow. Completed periods use actual funding because forecasts reflect the current schedule. Editing or deleting the schedule leaves the actual receipts in those periods.
 
@@ -178,7 +178,7 @@ Click the info button next to **Ready to assign** to open **Budget calculation**
 - **Budgetable money**: cash in the budget's accounts. Credit limits are subtracted only when [**Include credit limits in balance**](/settings/general-settings/#include-credit-limits-in-balance) is on.
 - **Money in lines**: everything currently in your lines.
 - **Committed to later periods**: money already assigned in a later period.
-- **FX / unreconciled**: rate moves and balances not explained by transactions, such as a balance adjustment or a change in exchange rates on a foreign-currency account.
+- **FX / unreconciled**: rate moves and balances not explained by transactions, such as a balance adjustment, a transaction marked **Exclude from stats** or a change in exchange rates on a foreign-currency account.
 
 Click **What changed since** (or **What changed this period** in the pool's first period) to see the period's flow: **Left over from** the previous period (or **Starting balance**), **Income**, **Spending outside your lines**, **From lines (rollover returned / overspending covered)**, **Assigned this period** and **Committed to later periods**.
 

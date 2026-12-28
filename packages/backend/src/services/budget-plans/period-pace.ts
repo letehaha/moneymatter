@@ -2,7 +2,7 @@ import { BudgetPlanLinePace, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toUtcDateString } from '@common/utils/date';
 import BudgetPlans from '@models/budget-plans.model';
 import Subscriptions from '@models/subscriptions.model';
-import { unskippedScheduleDates } from '@services/subscriptions/get-upcoming-payments';
+import { countedScheduleDates } from '@services/subscriptions/get-upcoming-payments';
 import { convertSubscriptionAmount } from '@services/subscriptions/recurring-occurrences';
 
 import { getPlanDailyActivity } from './activity/get-plan-activity';
@@ -65,8 +65,8 @@ const priorSpend = async ({
 };
 
 /**
- * Minor units per line, expense positive, for every scheduled date of the period:
- * paid ones included, skipped ones left out.
+ * Minor units per line, expense positive, for every scheduled date of the period: paid ones
+ * included, skipped ones and ones settled by a transaction excluded from stats left out.
  */
 const scheduledOccurrences = async ({
   plan,
@@ -94,7 +94,7 @@ const scheduledOccurrences = async ({
       transactionType: TRANSACTION_TYPES.expense,
     },
   });
-  const datesOf = await unskippedScheduleDates({ subscriptions, from: start, until: end });
+  const datesOf = await countedScheduleDates({ subscriptions, from: start, until: end });
 
   const byLine = new Map<string, { date: string; amount: number }[]>();
   for (const subscription of subscriptions) {

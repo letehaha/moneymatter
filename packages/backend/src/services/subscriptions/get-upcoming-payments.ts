@@ -2,13 +2,16 @@ import { type ScheduledDate, type ScheduleRule, scheduledDates } from '@bt/share
 import { SUBSCRIPTION_LINK_STATUS, SUBSCRIPTION_PERIOD_STATUSES, SUBSCRIPTION_TYPES } from '@bt/shared/types';
 import { moneyToApiDecimalOrNull } from '@common/types/money';
 import Categories from '@models/categories.model';
+import { connection } from '@models/connection';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
 import Transactions from '@models/transactions.model';
 import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
+import { excludeFromStatsSql } from '@services/stats/stats-transactions';
 import { addDays, format, parseISO } from 'date-fns';
-import { Includeable, Op } from 'sequelize';
+import { Includeable, Op, QueryTypes, literal } from 'sequelize';
 
+import { matchToleranceDays, pickNearestOpenPeriod } from './period-match-window';
 import { periodNominalDate, scheduleRuleOf, type ScheduleFields } from './schedule-rule';
 import { resolveNextExpectedOccurrence } from './subscription-date.utils';
 
@@ -133,13 +136,14 @@ const shiftDay = ({ day, days }: { day: string; days: number }): string =>
 const WEEKEND_SLACK_DAYS = 2;
 
 /**
- * `scheduleDatesInRange` per subscription id, with its skipped periods left out and its moved
- * periods on the day they are really due. Periods match on the nominal date, so a later
- * weekend-move change can't unskip them.
+ * `scheduleDatesInRange` per subscription id, keeping only the dates stats can count: a skipped
+ * period is left out, and so is a date paid by a transaction excluded from stats or covered by a
+ * linked one, planned or not, that settled no period. Moved periods sit on the day they are really due.
+ * Periods match on the nominal date, so a later weekend-move change can't unskip them.
  * ponytail: exact date match, so a skipped period left off the schedule by a frequency change or
  * a backward reschedule still counts. Match the nearest occurrence if that matters.
  */
-export const unskippedScheduleDates = async ({
+export const countedScheduleDates = async ({
   subscriptions,
   from,
   until,
@@ -148,20 +152,47 @@ export const unskippedScheduleDates = async ({
   from: string;
   until: string;
 }): Promise<Map<string, string[]>> => {
+  if (!subscriptions.length) return new Map();
+  const ids = subscriptions.map((subscription) => subscription.id);
   const inRange = {
     [Op.gte]: shiftDay({ day: from, days: -WEEKEND_SLACK_DAYS }),
     [Op.lt]: shiftDay({ day: until, days: WEEKEND_SLACK_DAYS }),
   };
-  const periods = subscriptions.length
-    ? await SubscriptionPeriods.findAll({
+  const [periods, excludedLinks]: [SubscriptionPeriods[], { subscriptionId: string; time: string | Date }[]] =
+    await Promise.all([
+      SubscriptionPeriods.findAll({
         where: {
-          subscriptionId: { [Op.in]: subscriptions.map((subscription) => subscription.id) },
+          subscriptionId: { [Op.in]: ids },
           [Op.or]: [{ dueDate: inRange }, { nominalDueDate: inRange }],
         },
-        attributes: ['subscriptionId', 'dueDate', 'nominalDueDate', 'status'],
-      })
-    : [];
+        attributes: [
+          'subscriptionId',
+          'dueDate',
+          'nominalDueDate',
+          'status',
+          [
+            literal(`EXISTS (
+            SELECT 1 FROM real_transactions t
+            WHERE t.id = "SubscriptionPeriods"."transactionId" AND NOT ${excludeFromStatsSql({ alias: 't' })}
+          )`),
+            'paidOutsideStats',
+          ],
+        ],
+      }),
+      // A payment that settled a period is read through that period above.
+      connection.sequelize.query(
+        `-- planned-ok: a linked planned payment covers its occurrence too
+      SELECT l."subscriptionId", t."time"
+      FROM "SubscriptionTransactions" l
+      JOIN "Transactions" t ON t.id = l."transactionId" AND t."deletedAt" IS NULL
+      WHERE l."subscriptionId" IN (:ids) AND l."status" = :active
+        AND NOT ${excludeFromStatsSql({ alias: 't' })}
+        AND NOT EXISTS (SELECT 1 FROM "SubscriptionPeriods" p WHERE p."transactionId" = t.id)`,
+        { type: QueryTypes.SELECT, replacements: { ids, active: SUBSCRIPTION_LINK_STATUS.active } },
+      ),
+    ]);
   const periodsById = Map.groupBy(periods, (period) => period.subscriptionId);
+  const excludedById = Map.groupBy(excludedLinks, (link) => link.subscriptionId);
 
   return new Map(
     subscriptions.map((subscription) => {
@@ -170,14 +201,30 @@ export const unskippedScheduleDates = async ({
       );
       // A moved period can be due in the range while its schedule date sits far outside it.
       const days = [from, until, ...stored.keys()].toSorted();
-      const dates = scheduleOccurrencesInRange({
+      const rule = scheduleRuleOf({ subscription });
+      // An excluded payment near the edge can be nearer an occurrence outside the range.
+      const reach = WEEKEND_SLACK_DAYS + 2 * matchToleranceDays(rule);
+      const occurrences = scheduleOccurrencesInRange({
         subscription,
-        from: shiftDay({ day: days[0]!, days: -WEEKEND_SLACK_DAYS }),
-        until: shiftDay({ day: days.at(-1)!, days: WEEKEND_SLACK_DAYS + 1 }),
-      }).flatMap(({ nominal, dueDate }) => {
+        from: shiftDay({ day: days[0]!, days: -reach }),
+        until: shiftDay({ day: days.at(-1)!, days: reach + 1 }),
+      }).map(({ nominal, dueDate }) => {
         const period = stored.get(nominal);
-        if (period?.status === SUBSCRIPTION_PERIOD_STATUSES.skipped) return [];
-        return [period?.dueDate ?? dueDate];
+        return { period, dueDate: period?.dueDate ?? dueDate };
+      });
+      const covered = new Set(
+        (excludedById.get(subscription.id) ?? []).map(({ time }) =>
+          pickNearestOpenPeriod({ ...rule, periods: occurrences, transactionTime: new Date(time) }),
+        ),
+      );
+      const dates = occurrences.flatMap((occurrence) => {
+        const { period, dueDate } = occurrence;
+        const outsideStats =
+          period?.status === SUBSCRIPTION_PERIOD_STATUSES.skipped ||
+          period?.getDataValue('paidOutsideStats') ||
+          // A period paid by another transaction keeps its date: that payment counts.
+          (period?.status !== SUBSCRIPTION_PERIOD_STATUSES.paid && covered.has(occurrence));
+        return outsideStats ? [] : [dueDate];
       });
       return [subscription.id, dates.filter((date) => date >= from && date < until)];
     }),

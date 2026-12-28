@@ -24,6 +24,8 @@ export const emptyRecurringPaymentTotals = () => ({
   scheduledItems: [] as (ScheduledItem & { type: TRANSACTION_TYPES; amount: number })[],
   poolIncome: 0,
   expensesByLine: new Map<string, number>(),
+  /** Signed net of planned payments excluded from stats: counts in the closing balance, never in income or spending. */
+  excludedNet: 0,
 });
 
 export type PeriodTotals = ReturnType<typeof emptyRecurringPaymentTotals>;
@@ -171,6 +173,7 @@ export const getRecurringPaymentTotals = async ({
           'categoryId',
           'transferNature',
           'externalData',
+          'excludeFromStats',
         ],
       }),
     ],
@@ -212,16 +215,6 @@ export const getRecurringPaymentTotals = async ({
       const coveredDates = new Set<string>();
       const linkedPayments = payments.get(id) ?? [];
       const candidates = [...open, ...(neighborsBySubscription.get(id) ?? []), ...projected];
-      const plannedByDate = Map.groupBy(
-        linkedPayments.filter(
-          (tx) =>
-            tx.isPlanned &&
-            accountIds.includes(tx.accountId) &&
-            tx.transferNature === TRANSACTION_TRANSFER_NATURE.not_transfer &&
-            !tx.externalData?.balanceAdjustment,
-        ),
-        ({ time }) => toZonedDateString({ date: time, timezone }),
-      );
       for (const tx of linkedPayments) {
         if (tx.isPlanned) continue;
         const nearest = pickNearestOpenPeriod({
@@ -231,13 +224,30 @@ export const getRecurringPaymentTotals = async ({
         });
         if (nearest) coveredDates.add(nearest.dueDate);
       }
-
-      let estimate: number | null | undefined;
-      for (const { nominal, dueDate } of [
+      const due = [
         ...open.map((period) => ({ nominal: periodNominalDate({ period }), dueDate: period.dueDate })),
         ...projected.filter((entry) => entry.dueDate >= start),
-      ]) {
-        if (nominal < startDate || (endDate && dueDate > endDate) || coveredDates.has(dueDate)) continue;
+      ].filter(({ dueDate }) => !coveredDates.has(dueDate));
+      const plannedByDate = Map.groupBy(
+        linkedPayments.filter(
+          (tx) =>
+            tx.isPlanned &&
+            accountIds.includes(tx.accountId) &&
+            tx.transferNature === TRANSACTION_TRANSFER_NATURE.not_transfer &&
+            !tx.externalData?.balanceAdjustment,
+        ),
+        (tx) => {
+          const day = toZonedDateString({ date: tx.time, timezone });
+          if (!tx.excludeFromStats) return day;
+          // Excluded from stats, it stands in for its nearest occurrence, as in the Scheduled list.
+          const nearest = pickNearestOpenPeriod({ ...rule, periods: due, transactionTime: utcInstant({ date: day }) });
+          return nearest?.dueDate ?? day;
+        },
+      );
+
+      let estimate: number | null | undefined;
+      for (const { nominal, dueDate } of due) {
+        if (nominal < startDate || (endDate && dueDate > endDate)) continue;
         const period =
           dueDate < start && type === TRANSACTION_TYPES.expense
             ? current
@@ -250,10 +260,15 @@ export const getRecurringPaymentTotals = async ({
         const planned = plannedByDate.get(dueDate);
         if (planned) {
           for (const tx of planned) {
+            const amount = tx.refAmount.toMinorUnits({ decimals });
+            if (tx.excludeFromStats) {
+              totals.excludedNet += tx.transactionType === TRANSACTION_TYPES.income ? amount : -amount;
+              continue;
+            }
             addPayment({
               totals,
               type: tx.transactionType,
-              amount: tx.refAmount.toMinorUnits({ decimals }),
+              amount,
               lineId: period.lineOf(tx.categoryId),
               stillDue: dueDate >= today,
               item: item && { ...item, transactionId: tx.id },
