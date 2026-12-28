@@ -152,13 +152,13 @@
               <li>
                 <span>{{ $t('settings.aiIntegrations.quickConnect.antigravity.steps.pasteConfig') }}</span>
                 <div class="bg-muted mt-2 flex items-start gap-2 rounded-lg p-3">
-                  <pre
-                    class="text-foreground flex-1 overflow-x-auto text-xs leading-relaxed"
-                  ><code>{{ antigravityConfig }}</code></pre>
+                  <ScrollArea class="min-w-0 flex-1" with-horizontal-scrollbar>
+                    <pre class="text-foreground text-sm leading-relaxed"><code>{{ antigravityConfig }}</code></pre>
+                  </ScrollArea>
                   <DesktopOnlyTooltip :content="$t('settings.aiIntegrations.quickConnect.antigravity.copyConfig')">
                     <UiButton variant="outline" size="icon-sm" @click="copyAntigravityConfig">
-                      <CopyIcon v-if="!antigravityCopied" class="size-4" />
-                      <CheckIcon v-else class="size-4" />
+                      <CheckIcon v-if="antigravityCopied" class="size-4" />
+                      <CopyIcon v-else class="size-4" />
                     </UiButton>
                   </DesktopOnlyTooltip>
                 </div>
@@ -264,6 +264,7 @@ import ClickToCopy from '@/components/common/click-to-copy.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { config } from '@/common/config';
@@ -339,7 +340,7 @@ function copyUrl() {
 }
 
 function copyAntigravityConfig() {
-  copyAntigravity(antigravityConfig);
+  copyAntigravity();
   addSuccessNotification(t('settings.aiIntegrations.quickConnect.antigravity.copiedNotification'));
 }
 

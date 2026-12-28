@@ -1,6 +1,6 @@
 ---
 title: Connect Claude or ChatGPT to MoneyMatter
-description: Connect Claude, ChatGPT or Claude Code to your MoneyMatter account over MCP, choose what the assistant may read, edit or delete, and revoke access when you're done.
+description: Connect Claude, ChatGPT, Claude Code or Antigravity to your MoneyMatter account over MCP, choose what the assistant may read, edit or delete, and revoke access when you're done.
 sidebar:
   order: 1
   label: Connect Claude or ChatGPT
@@ -16,7 +16,7 @@ The assistant signs in through MoneyMatter itself. You never paste a password or
 ## What you need
 
 - A MoneyMatter account. The MCP server is included in every plan and in the free trial.
-- An AI app that can add a remote MCP server by URL. This page covers Claude, ChatGPT and Claude Code.
+- An AI app that can add a remote MCP server by URL. This page covers Claude, ChatGPT, Claude Code and Antigravity.
 - The MoneyMatter MCP address:
 
   ```
@@ -123,7 +123,7 @@ Until you finish step 4, `claude mcp list` shows the server as needing authentic
 <Steps>
 
 1. Open `~/.gemini/config/mcp_config.json`.
-2. Add MoneyMatter under `mcpServers` (you can copy the snippet with your exact server URL from **Settings**, **AI**, **Connectors**):
+2. Paste this configuration (or merge the `moneymatter` entry into your existing `mcpServers`; you can copy the snippet with your exact server URL from **Settings**, **AI**, **Connectors**):
 
    ```json
    {

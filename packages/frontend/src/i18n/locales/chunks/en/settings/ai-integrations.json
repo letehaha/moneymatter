@@ -34,7 +34,7 @@
           "copiedNotification": "Antigravity MCP config copied to clipboard",
           "steps": {
             "openConfig": "Open {path}",
-            "pasteConfig": "Add this configuration under \"mcpServers\":",
+            "pasteConfig": "Paste this configuration (or merge the \"moneymatter\" entry into your existing \"mcpServers\"):",
             "restart": "Save the file and restart Antigravity (agy CLI or ACP-hosted session) to load the server",
             "authorize": "Complete the OAuth sign-in in your browser when prompted. In ACP-hosted or headless environments, sign in once interactively in agy or open the authorization URL printed by the client."
           }
