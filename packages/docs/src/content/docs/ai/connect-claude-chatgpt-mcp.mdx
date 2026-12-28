@@ -118,6 +118,29 @@ ChatGPT asks you to confirm before it runs a tool that changes data.
 
 Until you finish step 4, `claude mcp list` shows the server as needing authentication. That's expected.
 
+## Connect Antigravity
+
+<Steps>
+
+1. Open `~/.gemini/config/mcp_config.json`.
+2. Add MoneyMatter under `mcpServers` (you can copy the snippet with your exact server URL from **Settings**, **AI**, **Connectors**):
+
+   ```json
+   {
+     "mcpServers": {
+       "moneymatter": {
+         "disabled": false,
+         "serverUrl": "https://mcp.moneymatter.app/mcp"
+       }
+     }
+   }
+   ```
+
+3. Save the file and restart Antigravity (`agy` CLI or your ACP-hosted session) so it loads the server.
+4. Complete the OAuth sign-in in your browser when prompted, choose what Antigravity may do, then click **Approve**. In ACP-hosted or headless environments, sign in once interactively in `agy` or open the authorization URL printed by the client.
+
+</Steps>
+
 ## Other AI apps
 
 Any app that supports remote MCP servers with OAuth sign-in can connect. Add a server with the address `https://mcp.moneymatter.app/mcp`, and the app sends you to MoneyMatter to approve access. The full list of tools is in the [server card](https://moneymatter.app/.well-known/mcp/server-card.json).

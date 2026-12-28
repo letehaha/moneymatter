@@ -28,6 +28,16 @@
             "clickAdd": "Click {action}",
             "authorize": "You will be redirected to MoneyMatter to authorize access"
           }
+        },
+        "antigravity": {
+          "copyConfig": "Copy config",
+          "copiedNotification": "Antigravity MCP config copied to clipboard",
+          "steps": {
+            "openConfig": "Open {path}",
+            "pasteConfig": "Add this configuration under \"mcpServers\":",
+            "restart": "Save the file and restart Antigravity (agy CLI or ACP-hosted session) to load the server",
+            "authorize": "Complete the OAuth sign-in in your browser when prompted. In ACP-hosted or headless environments, sign in once interactively in agy or open the authorization URL printed by the client."
+          }
         }
       },
       "actions": {
