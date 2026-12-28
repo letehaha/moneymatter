@@ -6,10 +6,12 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
+import { connection as dbConnection } from '@models/connection';
 import Transactions from '@models/transactions.model';
+import * as transactionsLinking from '@services/transactions/transactions-linking/link-transactions';
 import * as helpers from '@tests/helpers';
 import { getMockedWalutomatFxPair, getMockedWalutomatHistory } from '@tests/mocks/walutomat/data';
 import {
@@ -520,6 +522,33 @@ describe('Walutomat Data Provider E2E', () => {
 
       expect(transactions.length).toBe(1);
       expect(transactions[0]!.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+
+      // A database error while linking aborts the sync transaction: the sync must fail, not report success without its rows.
+      const { syncedAccounts: usdAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+        connectionId,
+        accountExternalIds: ['wallet-usd'],
+        raw: true,
+      });
+      const usdAccountId = usdAccounts[0]!.id;
+      global.mswMockServer.use(
+        getWalutomatHistoryByCurrencyMock({ responseByCurrency: { EUR: [fxPair.eurSide], USD: [fxPair.usdSide] } }),
+      );
+      const linkSpy = jest
+        .spyOn(transactionsLinking, 'linkTransactions')
+        .mockImplementationOnce(() => dbConnection.sequelize.query('SELECT 1/0') as never);
+      const syncUsd = () =>
+        helpers.bankDataProviders.syncTransactionsForAccount({ connectionId, accountId: usdAccountId });
+      const usdRows = () => Transactions.findAll({ where: { accountId: usdAccountId } });
+
+      const failed = await syncUsd();
+      expect({ status: failed.status, rows: (await usdRows()).length }).toEqual({ status: 500, rows: 0 });
+      linkSpy.mockRestore();
+
+      expect((await syncUsd()).status).toBe(200);
+      const [usdTx] = await usdRows();
+      const eurTx = await Transactions.findByPk(transactions[0]!.id);
+      expect(usdTx!.transferId).toBeTruthy();
+      expect(eurTx!.transferId).toBe(usdTx!.transferId);
     });
   });
 

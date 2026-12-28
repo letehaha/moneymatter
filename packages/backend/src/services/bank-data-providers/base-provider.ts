@@ -9,7 +9,7 @@ import { connection as dbConnection, runOutsideTransaction } from '@models/conne
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
 import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
-import { isDeadlockError } from '@services/common/retry-on-deadlock';
+import { isDeadlockError, isDeadlockRetryPending } from '@services/common/retry-on-deadlock';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 
@@ -290,7 +290,8 @@ export abstract class BaseBankDataProvider {
    * Wrap a provider's inline sync work with the shared status lifecycle:
    * SYNCING → work → updateLastSync → auto-link transfers → emit event →
    * COMPLETED. On error, log via `errorLogMessage`, record FAILED with the error
-   * message, then rethrow.
+   * message, then rethrow. A deadlock the caller's `retryOnDeadlock` is about to
+   * retry is rethrown with the status left at SYNCING.
    *
    * `work` must return an object containing `transactionIds` — the ids created
    * during persistence — so the emit event can carry them. `extraAutoLinkCandidateIds`
@@ -372,9 +373,13 @@ export abstract class BaseBankDataProvider {
           connectionId,
           reason: error.message,
         });
-      } else if (isDeadlockError(error)) {
-        // Propagates to syncTransactionsForAccount, which retries it; a failed retry is reported upstream.
-        logger.info('[Bank Sync] Sync deadlocked with a concurrent sync', { accountId: systemAccountId, connectionId });
+      } else if (isDeadlockError(error) && isDeadlockRetryPending()) {
+        // The caller runs this sync again, so the account stays SYNCING: FAILED here reaches the UI as a final failure.
+        logger.info('[Bank Sync] Sync deadlocked with a concurrent sync, retrying', {
+          accountId: systemAccountId,
+          connectionId,
+        });
+        throw error;
       } else {
         logger.error({ message: errorLogMessage, error: error as Error });
       }

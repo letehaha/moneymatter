@@ -10,7 +10,7 @@ jest.mock('@models/connection', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { retryOnDeadlock } from './retry-on-deadlock';
+import { isDeadlockRetryPending, retryOnDeadlock } from './retry-on-deadlock';
 
 const makeDbError = ({ code }: { code: string }) =>
   new DatabaseError(Object.assign(new Error('db error'), { code, sql: '' }));
@@ -53,5 +53,27 @@ describe('retryOnDeadlock', () => {
 
     await expect(retryOnDeadlock({ fn })).rejects.toBe(deadlock);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a pending retry only during the first attempt outside a transaction', async () => {
+    const deadlock = makeDbError({ code: '40P01' });
+    const seen: boolean[] = [];
+    const fn = async () => {
+      seen.push(isDeadlockRetryPending());
+      throw deadlock;
+    };
+
+    expect(isDeadlockRetryPending()).toBe(false);
+    await expect(retryOnDeadlock({ fn })).rejects.toBe(deadlock);
+    expect(seen).toEqual([true, false]);
+
+    mockNamespaceGet.mockReturnValue({ finished: undefined });
+    await expect(retryOnDeadlock({ fn })).rejects.toBe(deadlock);
+    expect(seen).toEqual([true, false, false]);
+
+    // A finished transaction left in CLS must not disable the retry.
+    mockNamespaceGet.mockReturnValue({ finished: 'commit' });
+    await expect(retryOnDeadlock({ fn })).rejects.toBe(deadlock);
+    expect(seen).toEqual([true, false, false, true, false]);
   });
 });

@@ -11,7 +11,7 @@ import { retryOnDeadlock } from '@services/common/retry-on-deadlock';
 
 import { AccountUnlinkedDuringSyncError } from '../base-provider';
 import { bankProviderRegistry } from '../registry';
-import { SyncStatus, setAccountSyncStatus } from '../sync/sync-status-tracker';
+import { SyncStatus, getAccountSyncStatus, isActiveSync, setAccountSyncStatus } from '../sync/sync-status-tracker';
 
 // Must outlive the 20 minute stale-sync threshold, or the lock expires while the account still reports SYNCING.
 const SYNC_LOCK_TTL_SECONDS = 60 * 30;
@@ -88,10 +88,51 @@ const runAccountSync = withTransaction(
   },
 );
 
+const failIfStillSyncing = async ({
+  accountId,
+  userId,
+  message,
+}: {
+  accountId: string;
+  userId: number;
+  message: string;
+}) => {
+  try {
+    const stored = await getAccountSyncStatus(accountId as RecordId);
+    if (stored && isActiveSync({ status: stored.status })) {
+      await setAccountSyncStatus({
+        accountId: accountId as RecordId,
+        status: SyncStatus.FAILED,
+        error: message,
+        userId,
+      });
+    }
+  } catch (statusError) {
+    logger.warn('[Bank Sync] Failed to mark the account FAILED after its retry failed', {
+      accountId,
+      error: (statusError as Error).message,
+    });
+  }
+};
+
 // Two syncs of one user can deadlock on rows they both write (payees, transfer pairs).
 // The retry stays inside the lock so another sync can't take the account in between.
 export const syncTransactionsForAccount = (params: { connectionId: string; userId: number; accountId: string }) =>
   withAccountSyncLock({
     accountIds: [params.accountId],
-    fn: () => retryOnDeadlock({ fn: () => runAccountSync(params) }),
+    fn: async () => {
+      let attempts = 0;
+      try {
+        return await retryOnDeadlock({
+          fn: () => {
+            attempts += 1;
+            return runAccountSync(params);
+          },
+        });
+      } catch (error) {
+        // The deadlocked first attempt left the account SYNCING, and a retry that fails before the provider runs writes no status.
+        if (attempts > 1) await failIfStillSyncing({ ...params, message: (error as Error).message });
+        throw error;
+      }
+    },
   });

@@ -24,6 +24,7 @@ import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { getOwnedUserDefaultCategoryId } from '@services/categories/owned-category';
+import { isDeadlockError, isDeadlockRetryPending } from '@services/common/retry-on-deadlock';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
 import { applyLoanPaymentTags } from '@services/loans/apply-loan-payment-tags';
@@ -947,7 +948,7 @@ export const createTransaction = withTransaction(
 
       return transactions;
     } catch (e) {
-      if (process.env.NODE_ENV !== 'test') {
+      if (process.env.NODE_ENV !== 'test' && !(isDeadlockError(e) && isDeadlockRetryPending())) {
         logger.error(e as Error);
       }
       throw e;

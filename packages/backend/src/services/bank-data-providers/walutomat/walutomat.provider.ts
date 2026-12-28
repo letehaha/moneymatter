@@ -9,6 +9,7 @@ import BankDataProviderConnections from '@models/bank-data-provider-connections.
 import { findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
 import { BaseBankDataProvider, ProviderAccount, ProviderMetadata } from '@services/bank-data-providers';
+import { abortsTransaction } from '@services/transactions/create-transaction';
 import { linkTransactions } from '@services/transactions/transactions-linking/link-transactions';
 import { Op, Sequelize } from 'sequelize';
 
@@ -292,6 +293,7 @@ export class WalutomatProvider extends BaseBankDataProvider {
             await writeBankBalanceWithHistory({ account, balance: balanceMoney });
           }
         } catch (error) {
+          if (abortsTransaction(error)) throw error;
           // Info-only: transactions are already synced; next sync retries the balance.
           const errorMsg = error instanceof Error ? error.message : String(error);
           logger.info(`[Walutomat] Failed to update balance for account ${account.id}: ${errorMsg}`);
@@ -386,6 +388,8 @@ export class WalutomatProvider extends BaseBankDataProvider {
           await linkTransactions({ userId, ids: [pair] });
           linkedCount += 1;
         } catch (error) {
+          // Never swallow these: the sync transaction is aborted, so its COMMIT would discard every synced row.
+          if (abortsTransaction(error)) throw error;
           const errorMsg = error instanceof Error ? error.message : String(error);
           logger.warn(`[Walutomat] Failed to auto-link FX pair ${pair[0]} <-> ${pair[1]}: ${errorMsg}`);
         }
@@ -395,6 +399,7 @@ export class WalutomatProvider extends BaseBankDataProvider {
 
       logger.info(`[Walutomat] Auto-linked ${linkedCount} FX transfer pair(s) for user ${userId}`);
     } catch (error) {
+      if (abortsTransaction(error)) throw error;
       // Non-critical — don't fail the sync if linking fails
       const errorMsg = error instanceof Error ? error.message : String(error);
       logger.warn(`[Walutomat] Failed to auto-link FX transfers: ${errorMsg}`);
