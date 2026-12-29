@@ -148,7 +148,9 @@ ${PREMIUM_PRICING}
 - Cash forecast: the budget's side panel projects the closing balance of the budget's accounts at the
   end of the current period from recurring income, bills still due and money assigned but not spent.
   It also lists scheduled payments and which lines cannot cover them. Current period only.
-- Not supported today: "safe to spend", percentage rules like 50/30/20, budgets by tag or payee.
+- Safe to spend: for the current period, the side panel shows what is left of the available money after
+  the bills still scheduled in the budget's lines.
+- Not supported today: percentage rules like 50/30/20, budgets by tag or payee.
 - Debt payoff: the Loans feature projects the payoff date and remaining balance.
 
 ## Savings goals

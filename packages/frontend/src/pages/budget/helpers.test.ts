@@ -64,6 +64,7 @@ import {
   lineIdsWithHistory,
   pickTakeBackLine,
   scheduledCoverage,
+  safeToSpend,
   scheduledForLines,
   spentSummaryOf,
   setGoalFrequency,
@@ -1167,6 +1168,41 @@ describe('scheduledCoverage', () => {
       { id: 'first', short: 0 },
       { id: 'second', short: 50 },
     ]);
+  });
+});
+
+describe('safeToSpend', () => {
+  const item = ({ amount, lineId = 'home' }: { amount: number; lineId?: string | null }) => ({ amount, lineId });
+
+  it('takes the scheduled outflows off available, whatever inflows are expected', () => {
+    const items = [item({ amount: -500 }), item({ amount: -200, lineId: 'fun' }), item({ amount: 300 })];
+    expect(safeToSpend({ items, available: 1000, decimals: 2 })).toEqual({ upcoming: 700, amount: 300 });
+  });
+
+  it('goes below zero when available is short or already negative', () => {
+    const items = [item({ amount: -500 })];
+    expect(safeToSpend({ items, available: 400, decimals: 2 })).toEqual({ upcoming: 500, amount: -100 });
+    expect(safeToSpend({ items, available: -20, decimals: 2 })).toEqual({ upcoming: 500, amount: -520 });
+  });
+
+  it('leaves out bills outside every line', () => {
+    const items = [item({ amount: -500, lineId: null }), item({ amount: -40 })];
+    expect(safeToSpend({ items, available: 100, decimals: 2 })).toEqual({ upcoming: 40, amount: 60 });
+    expect(safeToSpend({ items: items.slice(0, 1), available: 100, decimals: 2 })).toBeNull();
+  });
+
+  it('is null with nothing to take off', () => {
+    expect(safeToSpend({ items: [], available: 100, decimals: 2 })).toBeNull();
+    expect(safeToSpend({ items: [item({ amount: 300 })], available: 100, decimals: 2 })).toBeNull();
+  });
+
+  it('drops float noise at the currency decimals', () => {
+    const items = [item({ amount: -0.1 }), item({ amount: -0.2 })];
+    expect(safeToSpend({ items, available: 0.3, decimals: 2 })).toEqual({ upcoming: 0.3, amount: 0 });
+    expect(safeToSpend({ items: [item({ amount: -0.00000001 })], available: 1, decimals: 8 })).toEqual({
+      upcoming: 0.00000001,
+      amount: 0.99999999,
+    });
   });
 });
 
