@@ -339,7 +339,7 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
     });
   });
 
-  it('returns an empty result when nothing is scheduled, puts an overdue payment on today and honours maxOccurrences', async () => {
+  it('returns an empty result when nothing is scheduled, puts an overdue payment on today, honours maxOccurrences and drops a bill once its payment is linked', async () => {
     const { planId, account, current, next } = await setup();
 
     const result = await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true });
@@ -393,6 +393,26 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
 
     await helpers.updateTransaction({ id: plannedLate.id, payload: { excludeFromStats: true }, raw: true });
     expect(await lateItems()).toEqual([]);
+
+    const rent = await subscription({
+      name: 'Rent',
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      startDate: today,
+      dueDate: today,
+      accountId: account.id,
+    });
+    const rentItems = async () =>
+      (await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true })).items.filter(
+        (item) => item.name === 'Rent',
+      );
+    expect(await rentItems()).toHaveLength(1);
+
+    const [payment] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 20 }),
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: rent.id, transactionIds: [payment.id], raw: true });
+    expect(await rentItems()).toEqual([]);
   });
 
   it('404s on an unknown plan or a period outside the plan', async () => {
