@@ -249,6 +249,13 @@ describe('GET /subscriptions/occurrences', () => {
     expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-2, 5].map((days) => day({ days })));
     await helpers.unlinkTransactionsFromSubscription({ id: paidByLink.id, transactionIds: paymentIds, raw: true });
     expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-9, 5].map((days) => day({ days })));
+    // Weekly tolerance is 3 days.
+    const tooEarly = await pay({ days: -13 });
+    await helpers.linkTransactionsToSubscription({ id: paidByLink.id, transactionIds: [tooEarly], raw: true });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-9, 5].map((days) => day({ days })));
+    const early = await pay({ days: -12 });
+    await helpers.linkTransactionsToSubscription({ id: paidByLink.id, transactionIds: [early], raw: true });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-2, 5].map((days) => day({ days })));
 
     // Each payment is a day from the next date too, yet covers only its own, closed one.
     const daily = await subscription({
@@ -300,6 +307,27 @@ describe('GET /subscriptions/occurrences', () => {
       raw: true,
     });
     expect(await dueDatesOf({ name: 'Reverted' })).toEqual([day({ days: 5 })]);
+
+    // A paid period moved off its date still counts as closed.
+    const moved = await subscription({
+      name: 'Moved',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: day({ days: -9 }),
+      dueDate: day({ days: -9 }),
+      maxOccurrences: 3,
+    });
+    const { id: movedFirstId } = await helpers.getOpenSubscriptionPeriod({ id: moved.id });
+    await helpers.payOpenSubscriptionPeriod({ id: moved.id });
+    const { id: movedSecondId } = await helpers.getOpenSubscriptionPeriod({ id: moved.id });
+    await helpers.moveSubscriptionPeriod({
+      id: moved.id,
+      periodId: movedSecondId,
+      dueDate: day({ days: -1 }),
+      raw: true,
+    });
+    await helpers.payOpenSubscriptionPeriod({ id: moved.id });
+    await helpers.revertSubscriptionPeriod({ id: moved.id, periodId: movedFirstId, raw: true });
+    expect(await dueDatesOf({ name: 'Moved' })).toEqual([-9, 5].map((days) => day({ days })));
 
     // No due date: the next one is estimated from the payment, so the payment doesn't cover it.
     const estimated = await subscription({

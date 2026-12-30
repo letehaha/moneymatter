@@ -87,7 +87,7 @@ const occurrencesInRange = ({
  * after it. The next one is the open period on its own due date, or the payment-based
  * estimate. Needs `scheduleInclude` loaded.
  */
-export const paymentDatesInRange = ({
+export const paymentOccurrencesInRange = ({
   subscription,
   from,
   until,
@@ -95,7 +95,7 @@ export const paymentDatesInRange = ({
   subscription: ScheduledSubscription;
   from: string;
   until: string;
-}): string[] => {
+}): ScheduledDate[] => {
   const next = nextPayment({ subscription });
   return occurrencesInRange({
     rule: {
@@ -107,8 +107,11 @@ export const paymentDatesInRange = ({
     originDueDate: next?.dueDate,
     from,
     until,
-  }).map(({ dueDate }) => dueDate);
+  });
 };
+
+export const paymentDatesInRange = (params: Parameters<typeof paymentOccurrencesInRange>[0]): string[] =>
+  paymentOccurrencesInRange(params).map(({ dueDate }) => dueDate);
 
 type ScheduleRangeParams = {
   subscription: ScheduleFields & Pick<Subscriptions, 'startDate' | 'dueDate' | 'endDate'>;

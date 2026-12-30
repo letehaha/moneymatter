@@ -24,9 +24,9 @@ import { getExchangeRate } from '@services/user-exchange-rate';
 import { subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { paymentDatesInRange, scheduleInclude } from './get-upcoming-payments';
+import { paymentOccurrencesInRange, scheduleInclude } from './get-upcoming-payments';
 import { matchToleranceDays, pickNearestOpenPeriod } from './period-match-window';
-import { scheduleRuleOf } from './schedule-rule';
+import { periodNominalDate, scheduleRuleOf } from './schedule-rule';
 
 export interface RecurringOccurrence {
   subscriptionId: RecordId;
@@ -47,7 +47,7 @@ export interface RecurringOccurrence {
 
 const EARLIEST_DAY = '1900-01-01';
 
-type ClosedPeriod = Pick<SubscriptionPeriods, 'subscriptionId' | 'dueDate' | 'transactionId'>;
+type ClosedPeriod = Pick<SubscriptionPeriods, 'subscriptionId' | 'dueDate' | 'nominalDueDate' | 'transactionId'>;
 
 /** Paid and skipped periods per subscription. */
 const loadClosedPeriods = async ({ subscriptions }: { subscriptions: Subscriptions[] }) => {
@@ -56,7 +56,7 @@ const loadClosedPeriods = async ({ subscriptions }: { subscriptions: Subscriptio
       subscriptionId: { [Op.in]: subscriptions.map((sub) => sub.id) },
       status: { [Op.in]: [SUBSCRIPTION_PERIOD_STATUSES.paid, SUBSCRIPTION_PERIOD_STATUSES.skipped] },
     },
-    attributes: ['subscriptionId', 'dueDate', 'transactionId'],
+    attributes: ['subscriptionId', 'dueDate', 'nominalDueDate', 'transactionId'],
   });
   return Map.groupBy(periods, (period) => period.subscriptionId);
 };
@@ -82,7 +82,7 @@ const withoutLinkedPayments = ({
   const covered = new Set(
     subscription.transactions
       .filter((tx) => !settled.has(tx.id))
-      .map((tx) => pickNearestOpenPeriod({ ...rule, periods, transactionTime: tx.time })?.dueDate),
+      .flatMap((tx) => pickNearestOpenPeriod({ ...rule, periods, transactionTime: tx.time })?.dueDate ?? []),
   );
   return dates.filter((date) => !covered.has(date));
 };
@@ -144,17 +144,17 @@ const unpaidOccurrences = ({
   until: string;
   closed: ClosedPeriod[];
 }) => {
-  // A reverted period can be open before ones that are already closed.
-  const closedDates = new Set(closed.map((period) => period.dueDate));
-  const dates = paymentDatesInRange({ subscription, from: EARLIEST_DAY, until }).filter(
-    (date) => !closedDates.has(date),
-  );
+  // A reverted period can be open before ones that are already closed. Moved periods match on their nominal date.
+  const closedNominals = new Set(closed.map((period) => periodNominalDate({ period })));
+  const dates = paymentOccurrencesInRange({ subscription, from: EARLIEST_DAY, until })
+    .filter(({ nominal }) => !closedNominals.has(nominal))
+    .map(({ dueDate }) => dueDate);
   const capped =
     subscription.maxOccurrences === null
       ? dates
       : dates.slice(0, Math.max(0, subscription.maxOccurrences - closed.length));
 
-  // Only the earliest unpaid date can be overdue, as one period is open at a time.
+  // An overdue payment counts once, on today, so only the earliest unpaid date can be overdue.
   return withoutLinkedPayments({ dates: capped, closed, subscription }).flatMap((date, index) => {
     if (date >= today) return [{ day: date, dueDate: date }];
     if (index === 0) return [{ day: today, dueDate: date }];
