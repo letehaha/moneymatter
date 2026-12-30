@@ -112,6 +112,46 @@
         "successNotification": "iPhone Add Expense settings updated",
         "errorNotification": "Failed to update iPhone Add Expense settings"
       },
+      "review": {
+        "label": "Review",
+        "description": "Choose what lands in the review list when new transactions arrive.",
+        "successNotification": "Review settings saved",
+        "uncategorized": {
+          "label": "Uncategorized transactions",
+          "description": "Transactions that didn't get a category."
+        },
+        "newPayees": {
+          "label": "New payees",
+          "description": "Payees created automatically from bank transactions."
+        },
+        "assetPayments": {
+          "label": "Loan and vehicle payments",
+          "description": "Transactions that look like a payment for a loan, vehicle or other asset. Nothing is linked until you confirm it."
+        },
+        "transfers": {
+          "label": "Matched transfers",
+          "description": "Transfers between your accounts that were linked automatically. When this is off, transfers don't show up in the review at all."
+        },
+        "checkAll": {
+          "label": "Check every new transaction",
+          "description": "Transactions from these sources wait in the review list even when nothing is missing."
+        },
+        "checkBankSync": {
+          "label": "Bank sync"
+        },
+        "checkImports": {
+          "label": "File imports (CSV, AI, OFX, etc.)"
+        },
+        "checkMcp": {
+          "label": "AI assistants (MCP)"
+        },
+        "requiredTags": {
+          "label": "Required tags",
+          "description": "Expenses without any of these tags need a review.",
+          "placeholder": "Select tags",
+          "tooMany": "You can choose up to {count} tags."
+        }
+      },
       "showUpcomingTransactions": {
         "label": "Show upcoming transactions",
         "description": "Pin a section with your pending planned transactions and with scheduled payments that are overdue or due within the next 3 days at the top of the transactions list.",

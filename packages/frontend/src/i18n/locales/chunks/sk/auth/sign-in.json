@@ -22,6 +22,47 @@
         "passkeyFailed": "Prihlásenie pomocou prístupového kľúča sa nepodarilo. Skúste to znovu, prosím."
       }
     },
+    "twoFactor": {
+      "titles": {
+        "totp": "Dvojfaktorové overenie",
+        "otp": "Skontrolujte si svoj email",
+        "backupCode": "Použite záložný kód"
+      },
+      "subtitles": {
+        "totp": "Zadajte kód z overovacej aplikácie.",
+        "otp": "Zadajte kód, ktorý sme vám poslali emailom. Jeho platnosť vyprší o 3 minúty.",
+        "backupCode": "Zadajte jeden zo záložných kódov, ktoré ste si uložili pri zapnutí dvojfaktorového overenia. Každý kód funguje iba raz."
+      },
+      "labels": {
+        "authenticator": "Kód z overovacej aplikácie",
+        "emailCode": "Kód z emailu",
+        "backupCode": "Záložný kód"
+      },
+      "placeholders": {
+        "backupCode": "XXXXX-XXXXX"
+      },
+      "trustDevice": "Dôverovať tomuto zariadeniu 30 dní",
+      "submitButton": "Overiť",
+      "moreOptions": "Ďalšie možnosti",
+      "useAuthenticator": "Overovacia aplikácia",
+      "useBackupCode": "Záložný kód",
+      "emailCode": "Poslať kód emailom",
+      "resendEmailCode": "Poslať nový kód",
+      "findBackupCodes": "Kde nájsť záložné kódy",
+      "backToSignIn": "Späť na prihlásenie",
+      "emailCodeSent": "Kód bol odoslaný na váš email",
+      "errors": {
+        "invalidCode": "Nesprávny kód. Skúste to znova.",
+        "invalidBackupCode": "Tento záložný kód je nesprávny alebo už bol použitý.",
+        "codeExpired": "Platnosť tohto kódu vypršala. Pošlite si nový.",
+        "emailCodeNotSent": "Kód sa nepodarilo odoslať. Skúste to znova alebo použite záložný kód.",
+        "tooManyAttempts": "Príliš veľa nesprávnych kódov. Pošlite si nový kód alebo sa prihláste znova.",
+        "tooManyAttemptsSignInAgain": "Príliš veľa nesprávnych kódov. Prihláste sa znova.",
+        "locked": "Príliš veľa nesprávnych kódov. Skúste to znova o 15 minút.",
+        "signInExpired": "Platnosť tohto prihlásenia vypršala. Vráťte sa späť a znova zadajte heslo.",
+        "generic": "Kód sa nepodarilo overiť. Skúste to znova."
+      }
+    },
     "shared": {
       "divider": "alebo pokračujte pomocou",
       "passkeyButton": {

@@ -219,6 +219,7 @@
       "suggestError": "Navrhnuté zhody sa nepodarilo načítať",
       "linkSuccess": "Transakcie boli úspešne prepojené",
       "linkError": "Transakcie sa nepodarilo prepojiť",
+      "emptyPeriod": "V tomto období nie je nič splatné",
       "emptyState": {
         "title": "Zatiaľ žiadne pravidelné platby",
         "description": "Pridajte prvý pravidelný poplatok alebo účet a začnite sledovať pravidelné platby"
@@ -408,6 +409,13 @@
           "notesEmpty": "Žiadne",
           "tagsMore": "+{count} ďalších"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "Žiadna plánovaná splátka",
+        "noPaymentDay": "Bez dňa splátky",
+        "emptyTitle": "Žiadne úvery na splácanie",
+        "emptyDescription": "Pridajte úver a jeho najbližšia splátka sa zobrazí tu.",
+        "loadError": "Vaše úvery sa nepodarilo načítať."
       }
     }
   }

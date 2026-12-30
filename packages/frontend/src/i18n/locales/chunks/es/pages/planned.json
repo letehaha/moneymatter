@@ -219,6 +219,7 @@
       "suggestError": "Error al cargar coincidencias sugeridas",
       "linkSuccess": "Transacciones vinculadas correctamente",
       "linkError": "Error al vincular transacciones",
+      "emptyPeriod": "Nothing due in this period",
       "emptyState": {
         "title": "Aún no hay cargos recurrentes",
         "description": "Añada su primer cargo recurrente o factura para empezar a registrar pagos recurrentes"
@@ -408,6 +409,13 @@
           "notesEmpty": "Ninguna",
           "tagsMore": "+{count} más"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "No planned payment",
+        "noPaymentDay": "No payment day",
+        "emptyTitle": "No loans to pay",
+        "emptyDescription": "Add a loan to see its next payment here.",
+        "loadError": "Couldn't load your loans."
       }
     }
   }

@@ -1126,6 +1126,25 @@ export const scheduledCoverage = <T extends Pick<BudgetPlanScheduledItem, 'date'
 
 export type ScheduledCoverage = ReturnType<typeof scheduledCoverage<BudgetPlanScheduledItem>>;
 
+/**
+ * `available` minus the scheduled outflows, before any auto-cover; `null` when there are none.
+ * Bills outside every line are left out: paying one never lowers `available`.
+ */
+export const safeToSpend = ({
+  items,
+  available,
+  decimals,
+}: {
+  items: Pick<BudgetPlanScheduledItem, 'amount' | 'lineId'>[];
+  available: number;
+  decimals: number;
+}) => {
+  const bills = items.filter((item) => item.amount < 0 && item.lineId !== null);
+  if (!bills.length) return null;
+  const upcoming = trimAmountNoise({ value: bills.reduce((sum, bill) => sum - bill.amount, 0), decimals });
+  return { upcoming, amount: trimAmountNoise({ value: available - upcoming, decimals }) };
+};
+
 export const scheduledItemKey = ({ item }: { item: Pick<BudgetPlanScheduledItem, 'source' | 'id' | 'date'> }) =>
   `${item.source}-${item.id}-${item.date}`;
 

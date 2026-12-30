@@ -6,6 +6,7 @@
     "investments": "投资",
     "loans": "贷款",
     "allTransactions": "所有交易记录",
+    "review": "Review",
     "transactions": "交易记录",
     "transactionGroups": "交易组",
     "trash": "Trash",
@@ -113,7 +114,8 @@
       "toggle": "Holiday mode",
       "playMusic": "Play music",
       "pauseMusic": "Pause music"
-    }
+    },
+    "reviewCount": "Review: {count} item | Review: {count} items"
   },
   "themeSelector": {
     "light": "浅色",

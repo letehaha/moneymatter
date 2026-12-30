@@ -213,7 +213,7 @@
     "excludeFromStats": {
       "label": "Von Statistiken ausgeschlossen",
       "tooltip": "Wird aus Berichten, Dashboard-Widgets, Budgetplänen und Trackern herausgehalten. Zählt weiterhin zu deinem Saldo und bleibt in der Transaktionsliste.",
-      "sideTooltip": "The {account} side is excluded from stats"
+      "sideTooltip": "Die Seite {account} ist von Statistiken ausgeschlossen"
     },
     "planned": {
       "label": "Geplant",
@@ -386,6 +386,7 @@
       "deletePlanTitle": "Geplante Transaktion löschen?",
       "deletePlanDescription": "Es bleibt 30 Tage im Papierkorb und du kannst es bis dahin wiederherstellen.",
       "plansLoadFailed": "Geplante Transaktionen konnten nicht geladen werden",
+      "loansLoadFailed": "Anstehende Kreditrückzahlungen konnten nicht geladen werden",
       "confirmAction": "Bestätigen",
       "confirmTooltip": "Das Geld wurde bewegt — erfasse es und aktualisiere den Kontostand",
       "confirmPlanSuccess": "Planung erfasst — Kontostand aktualisiert",

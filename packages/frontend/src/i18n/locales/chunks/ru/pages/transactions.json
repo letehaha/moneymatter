@@ -386,6 +386,7 @@
       "deletePlanTitle": "Удалить запланированную транзакцию?",
       "deletePlanDescription": "Это действие нельзя отменить.",
       "plansLoadFailed": "Не удалось загрузить запланированные транзакции",
+      "loansLoadFailed": "Couldn't load upcoming loan payments",
       "confirmAction": "Подтвердить",
       "confirmTooltip": "Деньги перемещены — записать операцию и обновить баланс",
       "confirmPlanSuccess": "План записан — баланс обновлён",

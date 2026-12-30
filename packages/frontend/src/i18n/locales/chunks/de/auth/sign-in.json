@@ -22,6 +22,47 @@
         "passkeyFailed": "Anmeldung mit Passkey fehlgeschlagen. Bitte versuche es erneut."
       }
     },
+    "twoFactor": {
+      "titles": {
+        "totp": "Zwei-Faktor-Authentifizierung",
+        "otp": "Prüfe deine E-Mails",
+        "backupCode": "Backup-Code verwenden"
+      },
+      "subtitles": {
+        "totp": "Gib den Code aus deiner Authenticator-App ein.",
+        "otp": "Gib den Code ein, den wir an deine E-Mail-Adresse gesendet haben. Er läuft in 3 Minuten ab.",
+        "backupCode": "Gib einen der Backup-Codes ein, die du beim Aktivieren der Zwei-Faktor-Authentifizierung gespeichert hast. Jeder Code funktioniert einmal."
+      },
+      "labels": {
+        "authenticator": "Code aus deiner Authenticator-App",
+        "emailCode": "Code aus deiner E-Mail",
+        "backupCode": "Backup-Code"
+      },
+      "placeholders": {
+        "backupCode": "XXXXX-XXXXX"
+      },
+      "trustDevice": "Diesem Gerät 30 Tage lang vertrauen",
+      "submitButton": "Bestätigen",
+      "moreOptions": "Weitere Optionen",
+      "useAuthenticator": "Authenticator-App",
+      "useBackupCode": "Backup-Code",
+      "emailCode": "Code per E-Mail senden",
+      "resendEmailCode": "Neuen Code senden",
+      "findBackupCodes": "Wo du Backup-Codes findest",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "emailCodeSent": "Code an deine E-Mail-Adresse gesendet",
+      "errors": {
+        "invalidCode": "Falscher Code. Versuche es erneut.",
+        "invalidBackupCode": "Dieser Backup-Code ist falsch oder wurde bereits verwendet.",
+        "codeExpired": "Dieser Code ist abgelaufen. Sende einen neuen.",
+        "emailCodeNotSent": "Der Code konnte nicht gesendet werden. Versuche es erneut oder verwende einen Backup-Code.",
+        "tooManyAttempts": "Zu viele falsche Codes. Sende einen neuen Code oder melde dich erneut an.",
+        "tooManyAttemptsSignInAgain": "Zu viele falsche Codes. Melde dich erneut an.",
+        "locked": "Zu viele falsche Codes. Versuche es in 15 Minuten erneut.",
+        "signInExpired": "Diese Anmeldung ist abgelaufen. Gehe zurück und gib dein Passwort erneut ein.",
+        "generic": "Der Code konnte nicht überprüft werden. Versuche es erneut."
+      }
+    },
     "shared": {
       "divider": "Oder fortfahren mit",
       "passkeyButton": {

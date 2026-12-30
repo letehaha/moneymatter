@@ -18,7 +18,7 @@ import { ROUTES_NAMES } from '@/routes/constants';
 import { useRootStore } from '@/stores';
 import { useQuery } from '@tanstack/vue-query';
 import { ArrowUpRightIcon, ListIcon } from '@lucide/vue';
-import { differenceInCalendarDays, format, isAfter, parseISO } from 'date-fns';
+import { compareDesc, differenceInCalendarDays, format, isAfter, parseISO } from 'date-fns';
 import { SUBSCRIPTION_PERIOD_STATUSES } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
@@ -38,6 +38,8 @@ import { useScheduledConfig, useWidgetConfigFlag } from './use-include-planned-c
 // Days ahead threshold for "upcoming" payments shown in the widget.
 const UPCOMING_DAYS_WINDOW = 3;
 const MAX_DISPLAY = 20;
+// Over-fetch accounts for deduplication and grouping.
+const TX_FETCH_LIMIT = 40;
 
 const { isAppInitialized } = storeToRefs(useRootStore());
 const { formatAmountByCurrencyCode, formatBaseCurrency } = useFormatCurrency();
@@ -65,18 +67,22 @@ const { data: transactions, isFetching: isTxFetching } = useQuery({
     includePlanned,
     excludedCategoryIds,
   ],
-  queryFn: () =>
-    // `to` keeps future-dated plans out of the page, so a backlog of them can't fill it
-    // and blank the widget. Over-fetch accounts for deduplication and grouping.
-    apiLoadTransactions({
-      limit: 40,
+  queryFn: async () => {
+    const params = {
+      limit: TX_FETCH_LIMIT,
       offset: 0,
       transferNatures: transferNatures.value,
       excludeBalanceAdjustments: excludeBalanceAdjustments.value || undefined,
       excludedCategoryIds: excludedCategoryIds.value.length > 0 ? excludedCategoryIds.value : undefined,
-      ...(includePlanned.value ? {} : { isPlanned: false }),
-      to: new Date().toISOString(),
-    }),
+    };
+    // Banks date some real rows ahead of today, so only plans stop at now: a backlog of
+    // future-dated plans would otherwise fill the page and blank the widget.
+    const [real, planned] = await Promise.all([
+      apiLoadTransactions({ ...params, isPlanned: false }),
+      includePlanned.value ? apiLoadTransactions({ ...params, isPlanned: true, to: new Date().toISOString() }) : [],
+    ]);
+    return [...real, ...planned].sort((a, b) => compareDesc(a.time, b.time)).slice(0, TX_FETCH_LIMIT);
+  },
   staleTime: Infinity,
   placeholderData: [],
   enabled: computed(() => isAppInitialized.value && isScheduledConfigReady.value),
@@ -116,11 +122,10 @@ const sortedScheduledItems = computed<SubscriptionListItem[]>(() => {
   });
 });
 
-// Planned rows can carry a future date, which would otherwise put money that hasn't
-// moved yet at the top of "latest records".
+// A planned row dated in the future is money that hasn't moved yet.
 const pastTransactions = computed(() => {
   const now = new Date();
-  return (transactions.value ?? []).filter((tx) => !isAfter(new Date(tx.time), now));
+  return (transactions.value ?? []).filter((tx) => !tx.isPlanned || !isAfter(new Date(tx.time), now));
 });
 
 // Scheduled rows consume slots first; transactions fill whatever remains up to MAX_DISPLAY.

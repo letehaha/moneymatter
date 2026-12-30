@@ -387,6 +387,25 @@
           "includeTransfersDescription": "Transfers auf eigene Konten und Portfolios als Ausgaben werten"
         }
       },
+      "trackedSecurities": {
+        "chooseSecurities": "Wertpapiere auswählen",
+        "empty": {
+          "title": "Noch keine Wertpapiere",
+          "description": "Füge Wertpapiere hinzu, um hier ihre aktuellen Kurse zu sehen."
+        },
+        "locked": {
+          "title": "Upgrade für Wertpapier-Tracking",
+          "description": "Dein aktueller Tarif enthält kein Kurs-Tracking.",
+          "action": "Tarife ansehen"
+        },
+        "dialog": {
+          "searchPlaceholder": "Nach Name oder Ticker suchen",
+          "hint": "Suche nach einer Aktie, einem ETF oder Krypto, um sie zu tracken.",
+          "noResults": "Keine Wertpapiere gefunden",
+          "searchError": "Suche fehlgeschlagen. Versuche es erneut.",
+          "saveError": "Getrackte Wertpapiere konnten nicht aktualisiert werden"
+        }
+      },
       "emptyState": "Keine Daten im ausgewählten Zeitintervall vorhanden.",
       "registry": {
         "balanceTrend": {
@@ -475,6 +494,10 @@
         "tagAnalysis": {
           "name": "Tag-Analyse",
           "description": "Sieh dir an, wie sich deine Ausgaben auf ausgewählte Tags wie Bedürfnisse, Wünsche und Ersparnisse verteilen"
+        },
+        "trackedSecurities": {
+          "name": "Getrackte Wertpapiere",
+          "description": "Aktuelle Kurse der Aktien, ETFs und Kryptowährungen, die du auswählst"
         }
       }
     },

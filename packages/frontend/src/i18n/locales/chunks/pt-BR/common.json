@@ -32,7 +32,8 @@
       "unarchive": "Unarchive",
       "learnMore": "Saiba mais",
       "undo": "Undo",
-      "more": "More"
+      "more": "More",
+      "continue": "Continue"
     },
     "ui": {
       "close": "Fechar",
@@ -505,6 +506,7 @@
     "seePlans": "Ver planos",
     "trialStartFailed": "Não foi possível iniciar o teste gratuito. Tente de novo.",
     "updatePaymentMethod": "Atualizar a forma de pagamento",
+    "premiumPoolFull": "Premium is in beta and every spot is taken right now. Check back soon, or write to support{'@'}moneymatter.app if you'd like to join.",
     "planRequired": {
       "essential": "Incluído no plano Essential",
       "plus": "Incluído no plano Plus",

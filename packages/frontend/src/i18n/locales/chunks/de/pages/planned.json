@@ -219,6 +219,7 @@
       "suggestError": "Vorgeschlagene Treffer konnten nicht geladen werden",
       "linkSuccess": "Transaktionen erfolgreich verknüpft",
       "linkError": "Verknüpfen der Transaktionen fehlgeschlagen",
+      "emptyPeriod": "In diesem Zeitraum ist nichts fällig",
       "emptyState": {
         "title": "Noch keine wiederkehrenden Zahlungen",
         "description": "Füge deine erste wiederkehrende Abbuchung oder Rechnung hinzu, um wiederkehrende Zahlungen zu verfolgen"
@@ -408,6 +409,13 @@
           "notesEmpty": "Keine",
           "tagsMore": "+{count} weitere"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "Keine geplante Zahlung",
+        "noPaymentDay": "Kein Zahlungstag",
+        "emptyTitle": "Keine Kredite zu zahlen",
+        "emptyDescription": "Füge einen Kredit hinzu, um hier die nächste Zahlung zu sehen.",
+        "loadError": "Deine Kredite konnten nicht geladen werden."
       }
     }
   }

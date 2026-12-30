@@ -1,0 +1,65 @@
+{
+  "review": {
+    "title": "Kontrola",
+    "settings": "Nastavenia kontroly",
+    "tabs": {
+      "all": "Všetko",
+      "transfers": "Prevody",
+      "payments": "Platby",
+      "uncategorized": "Bez kategórie",
+      "missingTags": "Chýbajúce značky",
+      "newPayees": "Nové protistrany",
+      "synced": "Práve pridané"
+    },
+    "empty": {
+      "title": "Nie je čo kontrolovať",
+      "description": "Tu sa zobrazia nové transakcie a protistrany, ktoré vyžadujú vašu pozornosť."
+    },
+    "select": "Vybrať",
+    "skip": "Preskočiť",
+    "skipCount": "Preskočiť vybrané ({count})",
+    "skipAll": "Preskočiť všetko",
+    "reject": "Odmietnuť",
+    "markReviewed": "Označiť ako skontrolované",
+    "waiting": "Čaká na kontrolu",
+    "category": "Kategória",
+    "categoryQuestion": "Vyberte kategóriu",
+    "tagQuestion": "Vyberte značku",
+    "tagPlaceholder": "Vyberte značku",
+    "nothingToAnswer": "Nič tu nechýba. Po prezretí stlačte Hotovo.",
+    "resizeList": "Zmeniť veľkosť zoznamu",
+    "bulk": {
+      "description": "Preskočením sa odstránia z tohto zoznamu. Nič sa na nich nezmení."
+    },
+    "skipAllConfirm": {
+      "title": "Preskočiť všetko v tomto zozname?",
+      "description": "Položky zmiznú zo zoznamu. Vaše transakcie a protistrany zostanú bez zmeny."
+    },
+    "transfer": {
+      "question": "Je toto druhá strana prevodu?",
+      "confirmHint": "{action}: zostanú ako jeden prevod.",
+      "rejectHint": "{action}: rozdelia sa na dve transakcie.",
+      "daysApart": "Rozdiel {count} deň | Rozdiel {count} dni | Rozdiel {count} dní"
+    },
+    "payment": {
+      "question": "Je to platba k položke {name}?",
+      "confirmLoanHint": "{action}: platba sa prepojí a zníži sa dlžná suma.",
+      "confirmAssetHint": "{action}: platba sa prepojí s týmto majetkom.",
+      "rejectHint": "{action}: zostane ako bežný výdavok.",
+      "leftToPay": "Zostáva zaplatiť {amount}"
+    },
+    "payee": {
+      "question": "Ponechať ako novú protistranu?",
+      "confirmHint": "{action}: protistrana sa ponechá.",
+      "rejectHint": "{action}: protistrana sa zmaže a už sa nikdy znova nepridá. Transakcie zostanú.",
+      "categoryQuestion": "Priraďte protistrane predvolenú kategóriu (voliteľné)",
+      "transactions": "{count} transakcia | {count} transakcie | {count} transakcií"
+    },
+    "errors": {
+      "load": "Zoznam na kontrolu sa nepodarilo načítať",
+      "dismiss": "Nepodarilo sa preskočiť. Skúste to znova.",
+      "save": "Nepodarilo sa uložiť. Skúste to znova.",
+      "otherSide": "Druhú stranu tohto prevodu sa nepodarilo načítať."
+    }
+  }
+}

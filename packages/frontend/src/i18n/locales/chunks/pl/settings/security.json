@@ -8,6 +8,7 @@
         "loginMethods": "Login methods",
         "activeSessions": "Active sessions",
         "password": "Password",
+        "twoFactor": "2FA",
         "dangerZone": "Danger zone"
       },
       "loginMethods": {
@@ -127,6 +128,70 @@
         "errors": {
           "incorrectCurrentPassword": "Current password is incorrect.",
           "passwordAlreadySet": "Your account already has a password. Use the form to change it."
+        }
+      },
+      "twoFactor": {
+        "title": "Two-factor authentication",
+        "statusOn": "On",
+        "rows": {
+          "authenticator": {
+            "label": "Authenticator app",
+            "descriptionOff": "Ask for a code from an authenticator app when you sign in with your password.",
+            "descriptionOn": "Signing in with your password also asks for a code from the app.",
+            "descriptionNoPassword": "Two-factor authentication protects password sign-in. Set a password to use it."
+          },
+          "backupCodes": {
+            "label": "Backup codes",
+            "description": "Single-use codes for when you cannot use the app."
+          },
+          "trustedDevices": {
+            "label": "Trusted devices",
+            "description": "Browsers that sign in without a code: {count}"
+          }
+        },
+        "buttons": {
+          "setPassword": "Set a password",
+          "turnOn": "Turn on",
+          "turnOff": "Turn off",
+          "regenerate": "Regenerate",
+          "savedCodes": "I've saved the codes",
+          "forgetAll": "Forget all"
+        },
+        "setup": {
+          "title": "Set up authenticator app",
+          "passwordTitle": "Turn on two-factor authentication",
+          "iosNote": "The iOS app does not support two-factor authentication yet. While it is on, email and password sign-in will not work there.",
+          "steps": {
+            "install": "Install an authenticator app on your phone",
+            "scan": "Scan this QR code with the app",
+            "code": "Enter the 6-digit code from the app"
+          },
+          "qrAlt": "QR code for your authenticator app",
+          "cantScan": "Can't scan the QR code?",
+          "manualHint": "Enter this key in the app by hand:",
+          "copyKey": "Copy key",
+          "codeLabel": "6-digit code from the app"
+        },
+        "backupCodes": {
+          "title": "Save your backup codes",
+          "newTitle": "Regenerate backup codes",
+          "replaceNote": "Your current backup codes stop working.",
+          "hint": "Each code signs you in once if you lose your authenticator app. They are not shown again.",
+          "copy": "Copy",
+          "download": "Download"
+        },
+        "disable": {
+          "title": "Turn off two-factor authentication"
+        },
+        "notifications": {
+          "turnedOn": "Two-factor authentication is on",
+          "turnedOff": "Two-factor authentication is off",
+          "trustedDevicesForgotten": "Trusted devices forgotten. They need a code at the next sign-in."
+        },
+        "errors": {
+          "incorrectPassword": "Incorrect password",
+          "invalidCode": "Wrong code. Try again.",
+          "generic": "Something went wrong. Try again."
         }
       },
       "dangerZone": "Danger zone",

@@ -501,6 +501,8 @@
       "breakdown": "Breakdown",
       "carriedOver": "Carried over",
       "autoCovered": "Auto-covered",
+      "upcomingExpenses": "Upcoming expenses",
+      "safeToSpend": "Safe to spend",
       "pace": "Spending pace",
       "spent": "Spent",
       "elapsed": "Period elapsed",

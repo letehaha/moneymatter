@@ -84,9 +84,9 @@
     "unmatchNotAllowed": "Nur eine Buchung, die mit einer Buchung deiner Bank zusammengeführt wurde, kann wieder getrennt werden.",
     "unmatchSyncRunning": "Dieses Konto wird gerade mit deiner Bank synchronisiert. Versuche es erneut, wenn die Synchronisierung abgeschlossen ist.",
     "oppositeLegOnBankAccount": "Die Gegenseite dieser Umbuchung wurde von deiner Bank synchronisiert, daher ist diese Änderung dort nicht zulässig.",
-    "oppositeLegNotAllowed": "Details for the other side can only be set on a transfer between two accounts.",
-    "oppositeLegExclusionNotAllowed": "Only the owner of the other account can exclude its side from stats.",
-    "categoryRequired": "This transaction needs a category.",
+    "oppositeLegNotAllowed": "Details für die Gegenseite können nur bei einer Überweisung zwischen zwei Konten festgelegt werden.",
+    "oppositeLegExclusionNotAllowed": "Nur der Eigentümer des anderen Kontos kann dessen Seite von Statistiken ausschließen.",
+    "categoryRequired": "Diese Buchung benötigt eine Kategorie.",
     "bothRefundFieldsNotAllowed": "Du kannst nicht gleichzeitig \"refundedByTxIds\" und \"refundsTargets\" verwenden. Bitte entscheide dich für eines von beiden.",
     "oppositeTransactionNotFound": "Gegenbuchung zum Aktualisieren wurde nicht gefunden",
     "transactionIdNotExist": "Transaktion mit der angegebenen ID existiert nicht!",
@@ -108,7 +108,7 @@
     "linkValuationNotAllowed": "Eine Bewertung kann nicht als Umbuchung verknüpft werden.",
     "valuationReadonlyFields": "Betrag, Typ, Konto, Datum und geplanter Status einer Bewertung können nicht geändert werden. Lege den Wert stattdessen für sein Datum erneut fest.",
     "invalidTagIds": "Eine oder mehrere Tag-IDs sind ungültig oder gehören nicht zu diesem Nutzer",
-    "cannotEditPortfolioLinkedTransaction": "Transaktion, die mit einem Portfolio verknüpft ist, kann nicht bearbeitet werden. Hebe zuerst die Verknüpfung auf.",
+    "cannotEditPortfolioLinkedTransaction": "Betrag, Datum, Typ und Konto einer Buchung, die mit einem Investment verknüpft ist, können nicht geändert werden. Trenne die Verknüpfung zuerst.",
     "refFieldsRequiredForTransferToPortfolio": "Referenzwährung und Referenzbetrag müssen für Portfolio-Umbuchungen festgelegt sein.",
     "vehicleAccountReadonly": "Dieses Konto führt ein Fahrzeug. Dessen Wert kann nur auf der Fahrzeug-Seite geändert werden.",
     "assetAccountReadonly": "Ein Vermögenswert akzeptiert keine Einnahmen, Ausgaben oder Umbuchungen. Sein Wert ändert sich nur über \"Wert festlegen\".",
@@ -365,6 +365,9 @@
       "tooManySections": "Eine Watchlist kann höchstens {{max}} Bereiche haben",
       "tooManyAlerts": "Ein Wertpapier auf der Watchlist kann höchstens {{max}} Benachrichtigungen haben"
     },
+    "trackedSecurities": {
+      "tooMany": "Du kannst bis zu {{max}} Wertpapiere tracken."
+    },
     "watchlistAlert": {
       "closeAbove": "{{symbol}} schloss über {{price}} {{currency}}",
       "closeBelow": "{{symbol}} schloss unter {{price}} {{currency}}",
@@ -508,17 +511,18 @@
       "rateLimited": "Rate-Limit von Synci erreicht. Bitte versuche es in einer Minute erneut.",
       "accountNoExternalId": "Dieses Synci-Konto hat keine externe ID und kann nicht synchronisiert werden.",
       "accountNotFound": "Synci-Konto nicht gefunden. Prüfe, ob es in Synci noch existiert und dein API-Token Zugriff darauf hat.",
-      "managedUnavailable": "Bank sync isn't available right now. Try again later.",
-      "managedEmailConflict": "We couldn't set up bank sync for your account. Contact support.",
-      "managedPlanEnded": "Your plan doesn't include bank sync. Upgrade to Premium to use it.",
+      "managedUnavailable": "Die Banksynchronisierung ist derzeit nicht verfügbar. Versuche es später erneut.",
+      "managedEmailConflict": "Wir konnten die Banksynchronisierung für dein Konto nicht einrichten. Wende dich an den Support.",
+      "managedPlanEnded": "Dein Tarif enthält keine Banksynchronisierung. Führe ein Upgrade auf Premium durch, um sie zu nutzen.",
+      "managedPoolFull": "Alle Plätze für Bankanbindungen sind gerade belegt, entschuldige die Unannehmlichkeiten. Wir fügen sehr bald weitere hinzu. Schreib an support@moneymatter.app, wenn du nicht warten kannst.",
       "managedTrialRemoved": {
-        "title": "Your bank sync trial has ended",
-        "message": "We removed the bank connection. Your accounts and transactions are still here, and you can keep adding transactions yourself. Upgrade to Premium to connect your bank again."
+        "title": "Dein Testzeitraum für die Banksynchronisierung ist beendet",
+        "message": "Wir haben die Bankverbindung entfernt. Deine Konten und Umsätze sind weiterhin vorhanden und du kannst selbst weitere Buchungen hinzufügen. Führe ein Upgrade auf Premium durch, um deine Bank wieder zu verbinden."
       },
-      "managedReconnect": "This bank sync needs to be set up again. Open it and reconnect your banks.",
-      "managedCleanupFailed": "We couldn't remove your bank connections, so nothing was deleted. Try again in a few minutes.",
-      "managedConnectionName": "Bank sync",
-      "managedAccountNotShared": "This account is no longer shared with MoneyMatter. Open the bank connection and choose \"Add or manage banks\" to share it again, or unlink the account."
+      "managedReconnect": "Diese Banksynchronisierung muss neu eingerichtet werden. Öffne sie und verbinde deine Banken erneut.",
+      "managedCleanupFailed": "Wir konnten deine Bankverbindungen nicht entfernen, daher wurde nichts gelöscht. Versuche es in ein paar Minuten erneut.",
+      "managedConnectionName": "Banksynchronisierung",
+      "managedAccountNotShared": "Dieses Konto wird nicht mehr mit MoneyMatter geteilt. Öffne die Bankverbindung und wähle „Banken hinzufügen oder verwalten“, um es erneut zu teilen, oder trenne die Verknüpfung des Kontos."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Ungültiges Format der Walutomat-Zugangsdaten. API-Schlüssel und privater Schlüssel sind erforderlich.",
@@ -1017,6 +1021,8 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Dein Konto hat bereits ein Passwort.",
+      "emailCodeSignInOnly": "Codes per E-Mail können nur zum Abschließen der Anmeldung verwendet werden.",
+      "emailCodeNotSent": "Der Code konnte nicht gesendet werden. Versuche es erneut oder verwende deine Authenticator-App bzw. einen Backup-Code.",
       "passwordTooShort": "Das Passwort ist zu kurz.",
       "passwordTooLong": "Das Passwort ist zu lang.",
       "reauthenticationRequired": "Melde dich aus Sicherheitsgründen erneut an, um diese Änderung vorzunehmen.",
@@ -1096,9 +1102,10 @@
     "checkoutBlocked": "Du hast bis zum {{date}} ein Geschenk-Abo. Du kannst ein Abo abschließen, sobald es endet."
   },
   "billing": {
-    "premiumUnavailable": "Premium isn't available to buy right now.",
-    "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again.",
-    "bankTrialUnavailable": "The bank sync trial isn't available on your account."
+    "premiumUnavailable": "Premium kann derzeit nicht gekauft werden.",
+    "premiumPoolFull": "Premium befindet sich in der Beta und alle Plätze sind gerade belegt. Schau bald wieder vorbei oder schreib an support@moneymatter.app, wenn du teilnehmen möchtest.",
+    "higherPlanActive": "Du hast {{plan}}, was sich weiterhin verlängert. Kündige {{plan}} zuerst und versuche es dann erneut.",
+    "bankTrialUnavailable": "Der Testzeitraum für die Banksynchronisierung ist für dein Konto nicht verfügbar."
   },
   "sharing": {
     "permissions": {
@@ -1121,5 +1128,8 @@
       "notificationSettings": "Benachrichtigungseinstellungen",
       "help": "Hilfe"
     }
+  },
+  "review": {
+    "itemNotFound": "Dies hat sich geändert, seit du es geöffnet hast. Prüfe es und speichere erneut."
   }
 }

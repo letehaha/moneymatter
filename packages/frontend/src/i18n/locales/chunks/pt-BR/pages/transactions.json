@@ -386,6 +386,7 @@
       "deletePlanTitle": "Excluir transação agendada?",
       "deletePlanDescription": "Não é possível desfazer esta ação.",
       "plansLoadFailed": "Não foi possível carregar as transações agendadas",
+      "loansLoadFailed": "Couldn't load upcoming loan payments",
       "confirmAction": "Confirmar",
       "confirmTooltip": "O dinheiro já foi movimentado — registre a transação e atualize o saldo",
       "confirmPlanSuccess": "Lançamento registrado — saldo atualizado",

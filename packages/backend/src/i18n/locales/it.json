@@ -365,6 +365,9 @@
       "tooManySections": "Una watchlist può avere al massimo {{max}} sezioni",
       "tooManyAlerts": "Un titolo della watchlist può avere al massimo {{max}} avvisi"
     },
+    "trackedSecurities": {
+      "tooMany": "È possibile monitorare fino a {{max}} titoli."
+    },
     "watchlistAlert": {
       "closeAbove": "{{symbol}} ha chiuso sopra {{price}} {{currency}}",
       "closeBelow": "{{symbol}} ha chiuso sotto {{price}} {{currency}}",
@@ -511,6 +514,7 @@
       "managedUnavailable": "La sincronizzazione bancaria non è disponibile al momento. Riprovare più tardi.",
       "managedEmailConflict": "Impossibile configurare la sincronizzazione bancaria per questo profilo. Contattare l'assistenza.",
       "managedPlanEnded": "Il piano non include la sincronizzazione bancaria. Passare a Premium per utilizzarla.",
+      "managedPoolFull": "Al momento tutti i posti per le connessioni bancarie sono occupati, ci scusiamo per il disagio. Ne aggiungeremo altri a breve. Scrivere a support@moneymatter.app se non si può aspettare.",
       "managedTrialRemoved": {
         "title": "La prova della sincronizzazione bancaria è terminata",
         "message": "La connessione bancaria è stata rimossa. Conti e transazioni sono ancora qui ed è possibile continuare ad aggiungere transazioni manualmente. Passare a Premium per collegare di nuovo la banca."
@@ -1017,6 +1021,8 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Il profilo ha già una password.",
+      "emailCodeSignInOnly": "I codici inviati via email possono essere usati solo per completare l'accesso.",
+      "emailCodeNotSent": "Impossibile inviare il codice. Riprovare oppure usare l'app di autenticazione o un codice di backup.",
       "passwordTooShort": "La password è troppo corta.",
       "passwordTooLong": "La password è troppo lunga.",
       "reauthenticationRequired": "Per motivi di sicurezza, accedere di nuovo per effettuare questa modifica.",
@@ -1097,6 +1103,7 @@
   },
   "billing": {
     "premiumUnavailable": "Premium non è acquistabile al momento.",
+    "premiumPoolFull": "Premium è in beta e al momento tutti i posti sono occupati. Ricontrollare a breve oppure scrivere a support@moneymatter.app per partecipare.",
     "higherPlanActive": "Il piano attivo è {{plan}}, che si rinnova ancora. Annullare prima {{plan}}, poi riprovare.",
     "bankTrialUnavailable": "La prova della sincronizzazione bancaria non è disponibile per questo profilo."
   },
@@ -1121,5 +1128,8 @@
       "notificationSettings": "Impostazioni delle notifiche",
       "help": "Aiuto"
     }
+  },
+  "review": {
+    "itemNotFound": "L'elemento è cambiato da quando è stato aperto. Controllarlo e salvare di nuovo."
   }
 }

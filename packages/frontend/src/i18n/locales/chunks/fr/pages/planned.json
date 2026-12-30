@@ -219,6 +219,7 @@
       "suggestError": "Impossible de charger les suggestions de correspondances",
       "linkSuccess": "Opérations associées avec succès",
       "linkError": "Impossible d'associer les opérations",
+      "emptyPeriod": "Nothing due in this period",
       "emptyState": {
         "title": "Aucun paiement récurrent pour l'instant",
         "description": "Ajoutez votre première charge récurrente ou facture pour commencer le suivi de vos paiements récurrents"
@@ -408,6 +409,13 @@
           "notesEmpty": "Aucune",
           "tagsMore": "+{count} de plus"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "No planned payment",
+        "noPaymentDay": "No payment day",
+        "emptyTitle": "No loans to pay",
+        "emptyDescription": "Add a loan to see its next payment here.",
+        "loadError": "Couldn't load your loans."
       }
     }
   }

@@ -28,12 +28,27 @@
             "clickAdd": "Klik {action}",
             "authorize": "Anda akan diarahkan ke MoneyMatter untuk mengotorisasi akses"
           }
+        },
+        "antigravity": {
+          "copyConfig": "Copy config",
+          "copiedNotification": "Antigravity MCP config copied to clipboard",
+          "steps": {
+            "openConfig": "Open {path}",
+            "pasteConfig": "Paste this configuration (or merge the \"moneymatter\" entry into your existing \"mcpServers\"):",
+            "restart": "Save the file and restart Antigravity (agy CLI or ACP-hosted session) to load the server",
+            "authorize": "Complete the OAuth sign-in in your browser when prompted. In ACP-hosted or headless environments, sign in once interactively in agy or open the authorization URL printed by the client."
+          }
         }
       },
       "actions": {
         "addCustomConnector": "Tambah konektor khusus",
         "addConnector": "Tambah konektor",
         "add": "Tambah"
+      },
+      "automation": {
+        "title": "Automation",
+        "zapierDescription": "Use Zapier to create transactions from other apps, or send new ones to them.",
+        "openZapier": "Open Zapier"
       },
       "connectedApps": {
         "title": "Aplikasi Terhubung",

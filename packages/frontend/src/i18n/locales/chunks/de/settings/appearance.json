@@ -65,9 +65,9 @@
         }
       },
       "sidebar": {
-        "title": "Abschnitte der Seitenleiste",
-        "manageAction": "Customize",
-        "manageDescription": "Reorder pages and choose what the sidebar shows."
+        "title": "Seitenleiste",
+        "manageAction": "Anpassen",
+        "manageDescription": "Seiten neu anordnen und festlegen, was in der Seitenleiste angezeigt wird."
       },
       "header": {
         "title": "Kopfzeile",

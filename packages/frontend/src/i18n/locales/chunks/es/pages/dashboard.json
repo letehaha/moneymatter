@@ -387,6 +387,25 @@
           "includeTransfersDescription": "Cuenta transferencias a tus propias cuentas y portafolios como gastos"
         }
       },
+      "trackedSecurities": {
+        "chooseSecurities": "Choose securities",
+        "empty": {
+          "title": "No securities yet",
+          "description": "Add securities to see their latest prices here."
+        },
+        "locked": {
+          "title": "Upgrade to track securities",
+          "description": "Your current plan doesn't include price tracking.",
+          "action": "See plans"
+        },
+        "dialog": {
+          "searchPlaceholder": "Search by name or ticker",
+          "hint": "Search for a stock, ETF or crypto to start tracking it.",
+          "noResults": "No securities found",
+          "searchError": "Search failed. Try again.",
+          "saveError": "Couldn't update tracked securities"
+        }
+      },
       "emptyState": "No hay datos en el intervalo de tiempo seleccionado.",
       "registry": {
         "balanceTrend": {
@@ -475,6 +494,10 @@
         "tagAnalysis": {
           "name": "Análisis de etiquetas",
           "description": "Mira cómo tu gasto se divide entre las etiquetas elegidas, como necesidades, deseos y ahorros"
+        },
+        "trackedSecurities": {
+          "name": "Tracked securities",
+          "description": "Latest prices of the stocks, ETFs and crypto you pick"
         }
       }
     },

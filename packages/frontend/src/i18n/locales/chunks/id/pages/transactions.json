@@ -386,6 +386,7 @@
       "deletePlanTitle": "Hapus transaksi terencana?",
       "deletePlanDescription": "Tindakan ini tidak dapat dibatalkan.",
       "plansLoadFailed": "Tidak dapat memuat transaksi terencana",
+      "loansLoadFailed": "Couldn't load upcoming loan payments",
       "confirmAction": "Konfirmasi",
       "confirmTooltip": "Uang sudah berpindah — catat dan perbarui saldo",
       "confirmPlanSuccess": "Rencana dicatat — saldo diperbarui",

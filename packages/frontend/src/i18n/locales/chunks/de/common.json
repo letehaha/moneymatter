@@ -32,7 +32,8 @@
       "unarchive": "Archivierung aufheben",
       "learnMore": "Mehr erfahren",
       "undo": "Rückgängig",
-      "more": "Mehr"
+      "more": "Mehr",
+      "continue": "Weiter"
     },
     "ui": {
       "close": "Schließen",
@@ -505,6 +506,7 @@
     "seePlans": "Tarife ansehen",
     "trialStartFailed": "Kostenloser Testzeitraum konnte nicht gestartet werden. Versuche es erneut.",
     "updatePaymentMethod": "Zahlungsmethode aktualisieren",
+    "premiumPoolFull": "Premium befindet sich in der Beta und alle Plätze sind gerade belegt. Schau bald wieder vorbei oder schreib an support{'@'}moneymatter.app, wenn du teilnehmen möchtest.",
     "planRequired": {
       "essential": "Enthalten im Essential-Tarif",
       "plus": "Enthalten im Plus-Tarif",

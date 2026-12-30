@@ -6,6 +6,7 @@
     "investments": "Investissements",
     "loans": "Emprunts",
     "allTransactions": "Toutes les opérations",
+    "review": "Review",
     "transactions": "Opérations",
     "transactionGroups": "Groupes",
     "trash": "Trash",
@@ -113,7 +114,8 @@
       "toggle": "Holiday mode",
       "playMusic": "Play music",
       "pauseMusic": "Pause music"
-    }
+    },
+    "reviewCount": "Review: {count} item | Review: {count} items"
   },
   "themeSelector": {
     "light": "Clair",
