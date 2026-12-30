@@ -220,6 +220,130 @@ describe('GET /subscriptions/occurrences', () => {
     ]);
     expect(datesOf({ occurrences: ignoringExpired, name: 'At tolerance' })).toEqual([]);
 
+    const pay = async ({ days }: { days: number }) => {
+      const [payment] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 20,
+          time: `${day({ days })}T00:00:00.000Z`,
+        }),
+        raw: true,
+      });
+      return payment.id;
+    };
+    const dueDatesOf = async ({ name }: { name: string }) =>
+      (await helpers.getSubscriptionOccurrences({ ...range, raw: true }))
+        .filter((occurrence) => occurrence.name === name)
+        .map((occurrence) => occurrence.dueDate);
+
+    const paidByLink = await subscription({
+      name: 'Paid by link',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: day({ days: -9 }),
+      dueDate: day({ days: -9 }),
+      maxOccurrences: 3,
+    });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-9, 5].map((days) => day({ days })));
+    const paymentIds = [await pay({ days: -9 })];
+    await helpers.linkTransactionsToSubscription({ id: paidByLink.id, transactionIds: paymentIds, raw: true });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-2, 5].map((days) => day({ days })));
+    await helpers.unlinkTransactionsFromSubscription({ id: paidByLink.id, transactionIds: paymentIds, raw: true });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-9, 5].map((days) => day({ days })));
+    // Weekly tolerance is 3 days.
+    const tooEarly = await pay({ days: -13 });
+    await helpers.linkTransactionsToSubscription({ id: paidByLink.id, transactionIds: [tooEarly], raw: true });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-9, 5].map((days) => day({ days })));
+    const early = await pay({ days: -12 });
+    await helpers.linkTransactionsToSubscription({ id: paidByLink.id, transactionIds: [early], raw: true });
+    expect(await dueDatesOf({ name: 'Paid by link' })).toEqual([-2, 5].map((days) => day({ days })));
+
+    // Each payment is a day from the next date too, yet covers only its own, closed one.
+    const daily = await subscription({
+      name: 'Daily',
+      frequency: SUBSCRIPTION_FREQUENCIES.custom,
+      intervalUnit: SUBSCRIPTION_INTERVAL_UNITS.day,
+      intervalCount: 1,
+      startDate: day({ days: -1 }),
+      dueDate: day({ days: -1 }),
+      maxOccurrences: 3,
+    });
+    await helpers.payOpenSubscriptionPeriod({ id: daily.id });
+    await helpers.linkTransactionsToSubscription({
+      id: daily.id,
+      transactionIds: [await pay({ days: -1 }), await pay({ days: -1 })],
+      raw: true,
+    });
+    expect(await dueDatesOf({ name: 'Daily' })).toEqual([0, 1].map((days) => day({ days })));
+
+    // Nearer the next date, but it already settled the late one.
+    const paidLate = await subscription({
+      name: 'Paid late',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: day({ days: -6 }),
+      dueDate: day({ days: -6 }),
+    });
+    const latePayment = await pay({ days: 0 });
+    const { id: periodId } = await helpers.getOpenSubscriptionPeriod({ id: paidLate.id });
+    await helpers.markSubscriptionPeriodPaid({ id: paidLate.id, periodId, transactionId: latePayment, raw: true });
+    await helpers.linkTransactionsToSubscription({ id: paidLate.id, transactionIds: [latePayment], raw: true });
+    expect(await dueDatesOf({ name: 'Paid late' })).toEqual([1, 8, 15, 22].map((days) => day({ days })));
+
+    // Reverted, then linked: the paid period after it doesn't become due.
+    const reverted = await subscription({
+      name: 'Reverted',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: day({ days: -9 }),
+      dueDate: day({ days: -9 }),
+      maxOccurrences: 3,
+    });
+    const { id: firstPeriodId } = await helpers.getOpenSubscriptionPeriod({ id: reverted.id });
+    await helpers.payOpenSubscriptionPeriod({ id: reverted.id });
+    await helpers.payOpenSubscriptionPeriod({ id: reverted.id });
+    await helpers.revertSubscriptionPeriod({ id: reverted.id, periodId: firstPeriodId, raw: true });
+    expect(await dueDatesOf({ name: 'Reverted' })).toEqual([-9, 5].map((days) => day({ days })));
+    await helpers.linkTransactionsToSubscription({
+      id: reverted.id,
+      transactionIds: [await pay({ days: -9 })],
+      raw: true,
+    });
+    expect(await dueDatesOf({ name: 'Reverted' })).toEqual([day({ days: 5 })]);
+
+    // A paid period moved off its date still counts as closed.
+    const moved = await subscription({
+      name: 'Moved',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: day({ days: -9 }),
+      dueDate: day({ days: -9 }),
+      maxOccurrences: 3,
+    });
+    const { id: movedFirstId } = await helpers.getOpenSubscriptionPeriod({ id: moved.id });
+    await helpers.payOpenSubscriptionPeriod({ id: moved.id });
+    const { id: movedSecondId } = await helpers.getOpenSubscriptionPeriod({ id: moved.id });
+    await helpers.moveSubscriptionPeriod({
+      id: moved.id,
+      periodId: movedSecondId,
+      dueDate: day({ days: -1 }),
+      raw: true,
+    });
+    await helpers.payOpenSubscriptionPeriod({ id: moved.id });
+    await helpers.revertSubscriptionPeriod({ id: moved.id, periodId: movedFirstId, raw: true });
+    expect(await dueDatesOf({ name: 'Moved' })).toEqual([-9, 5].map((days) => day({ days })));
+
+    // No due date: the next one is estimated from the payment, so the payment doesn't cover it.
+    const estimated = await subscription({
+      name: 'Estimated daily',
+      frequency: SUBSCRIPTION_FREQUENCIES.custom,
+      intervalUnit: SUBSCRIPTION_INTERVAL_UNITS.day,
+      intervalCount: 1,
+      startDate: day({ days: -1 }),
+    });
+    await helpers.linkTransactionsToSubscription({
+      id: estimated.id,
+      transactionIds: [await pay({ days: 0 })],
+      raw: true,
+    });
+    expect((await dueDatesOf({ name: 'Estimated daily' }))[0]).toBe(day({ days: 1 }));
+
     // No dueDate: later dates keep the latest payment's day, never the start date's.
     const paidDay = day({ days: -5 });
     const insurance = await subscription({

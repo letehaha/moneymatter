@@ -24,8 +24,9 @@ import { getExchangeRate } from '@services/user-exchange-rate';
 import { subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { paymentDatesInRange, scheduleInclude } from './get-upcoming-payments';
+import { paymentOccurrencesInRange, scheduleInclude } from './get-upcoming-payments';
 import { matchToleranceDays, pickNearestOpenPeriod } from './period-match-window';
+import { periodNominalDate, scheduleRuleOf } from './schedule-rule';
 
 export interface RecurringOccurrence {
   subscriptionId: RecordId;
@@ -46,17 +47,44 @@ export interface RecurringOccurrence {
 
 const EARLIEST_DAY = '1900-01-01';
 
-const consumedPeriodCounts = async ({ subscriptions }: { subscriptions: Subscriptions[] }) => {
-  const capped = subscriptions.filter((sub) => sub.maxOccurrences !== null).map((sub) => sub.id);
-  if (!capped.length) return new Map<string, number>();
-  const rows = await SubscriptionPeriods.count({
+type ClosedPeriod = Pick<SubscriptionPeriods, 'subscriptionId' | 'dueDate' | 'nominalDueDate' | 'transactionId'>;
+
+/** Paid and skipped periods per subscription. */
+const loadClosedPeriods = async ({ subscriptions }: { subscriptions: Subscriptions[] }) => {
+  const periods: ClosedPeriod[] = await SubscriptionPeriods.findAll({
     where: {
-      subscriptionId: { [Op.in]: capped },
+      subscriptionId: { [Op.in]: subscriptions.map((sub) => sub.id) },
       status: { [Op.in]: [SUBSCRIPTION_PERIOD_STATUSES.paid, SUBSCRIPTION_PERIOD_STATUSES.skipped] },
     },
-    group: ['subscriptionId'],
+    attributes: ['subscriptionId', 'dueDate', 'nominalDueDate', 'transactionId'],
   });
-  return new Map(rows.map((row) => [row.subscriptionId as string, Number(row.count)]));
+  return Map.groupBy(periods, (period) => period.subscriptionId);
+};
+
+/**
+ * Drops the dates covered by a linked payment that settled no period. Each payment covers its nearest
+ * date; closed periods compete too, so an extra payment for a closed one leaves the next date due.
+ */
+const withoutLinkedPayments = ({
+  dates,
+  closed,
+  subscription,
+}: {
+  dates: string[];
+  closed: ClosedPeriod[];
+  subscription: Subscriptions;
+}): string[] => {
+  // Without a due date the next payment is already estimated from the linked ones.
+  if (subscription.dueDate === null) return dates;
+  const rule = scheduleRuleOf({ subscription });
+  const settled = new Set(closed.map((period) => period.transactionId));
+  const periods = [...closed, ...dates.map((dueDate) => ({ dueDate }))];
+  const covered = new Set(
+    subscription.transactions
+      .filter((tx) => !settled.has(tx.id))
+      .flatMap((tx) => pickNearestOpenPeriod({ ...rule, periods, transactionTime: tx.time })?.dueDate ?? []),
+  );
+  return dates.filter((date) => !covered.has(date));
 };
 
 /** Local days of the given pending planned rows, per subscription they are linked to. */
@@ -109,19 +137,25 @@ const unpaidOccurrences = ({
   subscription,
   today,
   until,
-  consumed,
+  closed,
 }: {
   subscription: Subscriptions;
   today: string;
   until: string;
-  consumed: number;
+  closed: ClosedPeriod[];
 }) => {
-  const dates = paymentDatesInRange({ subscription, from: EARLIEST_DAY, until });
+  // A reverted period can be open before ones that are already closed. Moved periods match on their nominal date.
+  const closedNominals = new Set(closed.map((period) => periodNominalDate({ period })));
+  const dates = paymentOccurrencesInRange({ subscription, from: EARLIEST_DAY, until })
+    .filter(({ nominal }) => !closedNominals.has(nominal))
+    .map(({ dueDate }) => dueDate);
   const capped =
-    subscription.maxOccurrences === null ? dates : dates.slice(0, Math.max(0, subscription.maxOccurrences - consumed));
+    subscription.maxOccurrences === null
+      ? dates
+      : dates.slice(0, Math.max(0, subscription.maxOccurrences - closed.length));
 
-  // The schedule steps from the next payment, so only the first date can be overdue.
-  return capped.flatMap((date, index) => {
+  // An overdue payment counts once, on today, so only the earliest unpaid date can be overdue.
+  return withoutLinkedPayments({ dates: capped, closed, subscription }).flatMap((date, index) => {
     if (date >= today) return [{ day: date, dueDate: date }];
     if (index === 0) return [{ day: today, dueDate: date }];
     return [];
@@ -158,7 +192,7 @@ const withoutPlanned = <T extends { dueDate: string }>({
 /**
  * Projected payments of the user's active subscriptions with an expected amount, on days in
  * `[from, to]` (inclusive) from today on. Nothing before today: an overdue open period counts
- * once, on today. An occurrence that one of `coveringPlannedIds` is linked to is dropped.
+ * once, on today. An occurrence covered by a linked real payment or one of `coveringPlannedIds` is dropped.
  */
 export const getRecurringOccurrences = async ({
   userId,
@@ -183,8 +217,8 @@ export const getRecurringOccurrences = async ({
   });
   if (!subscriptions.length) return [];
 
-  const [consumedById, plannedDaysById] = await Promise.all([
-    consumedPeriodCounts({ subscriptions }),
+  const [closedById, plannedDaysById] = await Promise.all([
+    loadClosedPeriods({ subscriptions }),
     coveringPlannedIds.length
       ? linkedPlannedDays({ userId, subscriptions, plannedIds: coveringPlannedIds, timezone })
       : new Map<string, string[]>(),
@@ -201,7 +235,7 @@ export const getRecurringOccurrences = async ({
           subscription,
           today,
           until,
-          consumed: consumedById.get(subscription.id) ?? 0,
+          closed: closedById.get(subscription.id) ?? [],
         }),
         plannedDays: plannedDaysById.get(subscription.id) ?? [],
         subscription,
