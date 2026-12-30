@@ -13,7 +13,7 @@ import { Includeable, Op, QueryTypes, literal } from 'sequelize';
 
 import { matchToleranceDays, pickNearestOpenPeriod } from './period-match-window';
 import { periodNominalDate, scheduleRuleOf, type ScheduleFields } from './schedule-rule';
-import { resolveNextExpectedOccurrence } from './subscription-date.utils';
+import { estimateRule, resolveNextExpectedOccurrence } from './subscription-date.utils';
 
 /** What `nextPaymentDate` reads: linked real payments and the earliest open period. */
 export const scheduleInclude: Includeable[] = [
@@ -98,10 +98,11 @@ export const paymentDatesInRange = ({
 }): string[] => {
   const next = nextPayment({ subscription });
   return occurrencesInRange({
-    rule: {
+    rule: estimateRule({
       ...scheduleRuleOf({ subscription }),
-      anchorDay: subscription.anchorDay ?? Number(subscription.startDate.slice(8, 10)),
-    },
+      startDate: subscription.startDate,
+      transactions: subscription.transactions,
+    }),
     endDate: subscription.endDate,
     origin: next?.nominal ?? null,
     originDueDate: next?.dueDate,

@@ -3,7 +3,7 @@ import { toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
-import { startOfDay } from 'date-fns';
+import { addMonths, startOfDay } from 'date-fns';
 
 const day = ({ days }: { days: number }) => toUtcDateString(new Date(Date.now() + days * 86_400_000));
 
@@ -219,6 +219,33 @@ describe('GET /subscriptions/occurrences', () => {
       expect.objectContaining({ name: 'Stale plan', date: day({ days: 0 }) }),
     ]);
     expect(datesOf({ occurrences: ignoringExpired, name: 'At tolerance' })).toEqual([]);
+
+    // No dueDate: later dates keep the latest payment's day, never the start date's.
+    const paidDay = day({ days: -5 });
+    const insurance = await subscription({
+      name: 'Insurance',
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      startDate: `${day({ days: -100 }).slice(0, 8)}${paidDay.endsWith('-01') ? '15' : '01'}`,
+      accountId: account.id,
+    });
+    const [payment] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: account.id, time: `${paidDay}T12:00:00.000Z` }),
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: insurance.id, transactionIds: [payment.id], raw: true });
+    const hundredDays = { from: day({ days: 0 }), to: day({ days: 100 }) };
+    const insuranceDates = datesOf({
+      occurrences: await helpers.getSubscriptionOccurrences({ ...hundredDays, raw: true }),
+      name: 'Insurance',
+    });
+    expect(insuranceDates).toEqual(
+      [1, 2, 3, 4]
+        .map((months) => toUtcDateString(addMonths(new Date(`${paidDay}T12:00:00Z`), months)))
+        .filter((date) => date <= hundredDays.to),
+    );
+    expect((await helpers.getSubscriptionById({ id: insurance.id, raw: true })).nextExpectedDate).toBe(
+      insuranceDates[0],
+    );
 
     // No dueDate, so no open period: the first date is estimated from UTC today.
     await subscription({ name: 'Estimated', frequency: SUBSCRIPTION_FREQUENCIES.weekly, startDate: day({ days: 0 }) });

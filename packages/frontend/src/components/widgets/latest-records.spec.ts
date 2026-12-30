@@ -1,9 +1,12 @@
 import { loadTransactions } from '@/api/transactions';
 import type { DashboardWidgetConfig } from '@/api/user-settings';
+import { ROUTES_NAMES } from '@/routes/constants';
+import type { RecordId } from '@bt/shared/types';
 import { createTestingPinia } from '@pinia/testing';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import * as dataMocks from '@tests/mocks';
 import { flushPromises, mount } from '@vue/test-utils';
+import { addHours } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, provide, ref } from 'vue';
 import { createI18n } from 'vue-i18n';
@@ -40,7 +43,10 @@ const mountLatestRecords = async ({ config }: { config?: Record<string, unknown>
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: { template: '<div />' } }],
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/transactions', name: ROUTES_NAMES.transactions, component: { template: '<div />' } },
+    ],
   });
   const i18n = createI18n({
     legacy: false,
@@ -89,18 +95,21 @@ const mountLatestRecords = async ({ config }: { config?: Record<string, unknown>
   return { wrapper, widgetConfigRef };
 };
 
+beforeEach(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  });
+  vi.mocked(loadTransactions).mockReset();
+});
+
 describe('LatestRecords excluded categories', () => {
   beforeEach(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    });
-    vi.mocked(loadTransactions).mockReset();
     vi.mocked(loadTransactions).mockResolvedValue([]);
   });
 
@@ -142,5 +151,56 @@ describe('LatestRecords excluded categories', () => {
       }),
     );
     expect(wrapper.find('[data-testid="lr-excluded-badge"]').text()).toContain('1');
+  });
+});
+
+describe('LatestRecords future-dated rows', () => {
+  const hoursFromNow = ({ hours }: { hours: number }) => addHours(new Date(), hours);
+
+  it('shows a real row the bank dated ahead of today, and cuts off only planned rows at now', async () => {
+    const realAhead = dataMocks.buildExternalIncomeTransaction({
+      id: 'real-ahead' as RecordId,
+      time: hoursFromNow({ hours: 24 }),
+      isPlanned: false,
+    });
+    const realPast = dataMocks.buildExternalIncomeTransaction({
+      id: 'real-past' as RecordId,
+      time: hoursFromNow({ hours: -1 }),
+      isPlanned: false,
+    });
+    const plannedPast = dataMocks.buildSystemExpenseTransaction({
+      id: 'planned-past' as RecordId,
+      time: hoursFromNow({ hours: -0.5 }),
+      isPlanned: true,
+    });
+    const plannedAhead = dataMocks.buildSystemExpenseTransaction({
+      id: 'planned-ahead' as RecordId,
+      time: hoursFromNow({ hours: 1 }),
+      isPlanned: true,
+    });
+    vi.mocked(loadTransactions).mockImplementation(async ({ isPlanned }) =>
+      isPlanned ? [plannedAhead, plannedPast] : [realAhead, realPast],
+    );
+
+    const { wrapper } = await mountLatestRecords();
+
+    const calls = vi.mocked(loadTransactions).mock.calls.map(([params]) => params);
+    const realCall = calls.find((params) => params.isPlanned === false);
+    expect(realCall).toBeDefined();
+    expect(realCall).not.toHaveProperty('to');
+    const plannedCall = calls.find((params) => params.isPlanned === true);
+    expect(new Date(plannedCall!.to!).getTime()).toBeLessThanOrEqual(Date.now());
+
+    const shown = wrapper.findComponent({ name: 'TransactionsList' }).props('transactions') as { id: string }[];
+    expect(shown.map(({ id }) => id)).toEqual(['real-ahead', 'planned-past', 'real-past']);
+  });
+
+  it('asks for no planned rows when the widget hides them', async () => {
+    vi.mocked(loadTransactions).mockResolvedValue([]);
+
+    await mountLatestRecords({ config: { includePlanned: false } });
+
+    const calls = vi.mocked(loadTransactions).mock.calls.map(([params]) => params);
+    expect(calls).toEqual([expect.objectContaining({ isPlanned: false })]);
   });
 });
