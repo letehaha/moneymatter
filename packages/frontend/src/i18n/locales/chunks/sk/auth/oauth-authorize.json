@@ -6,7 +6,7 @@
       "description": "Táto aplikácia žiada o tieto oprávnenia:",
       "approve": "Schváliť",
       "deny": "Zamietnuť",
-      "footer": "Prístup môžete kedykoľvek zrušiť v časti Nastavenia → AI → Konektory (MCP).",
+      "footer": "Prístup môžete kedykoľvek zrušiť v časti Nastavenia → AI → Konektory.",
       "error": "Spracovanie požiadavky sa nepodarilo. Skúste to znovu, prosím.",
       "unexpected_response": "Neočakávaná odpoveď zo servera. Skúste to znovu, prosím.",
       "always_granted": "Vždy povolené",

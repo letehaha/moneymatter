@@ -365,6 +365,9 @@
       "tooManySections": "A watchlist can have at most {{max}} sections",
       "tooManyAlerts": "A watchlist security can have at most {{max}} alerts"
     },
+    "trackedSecurities": {
+      "tooMany": "You can track up to {{max}} securities."
+    },
     "watchlistAlert": {
       "closeAbove": "{{symbol}} closed above {{price}} {{currency}}",
       "closeBelow": "{{symbol}} closed below {{price}} {{currency}}",
@@ -511,6 +514,7 @@
       "managedUnavailable": "Bank sync isn't available right now. Try again later.",
       "managedEmailConflict": "We couldn't set up bank sync for your account. Contact support.",
       "managedPlanEnded": "Your plan doesn't include bank sync. Upgrade to Premium to use it.",
+      "managedPoolFull": "All bank connection spots are taken right now, sorry for the inconvenience. We're adding more very soon. Write to support@moneymatter.app if you can't wait.",
       "managedTrialRemoved": {
         "title": "Your bank sync trial has ended",
         "message": "We removed the bank connection. Your accounts and transactions are still here, and you can keep adding transactions yourself. Upgrade to Premium to connect your bank again."
@@ -1017,6 +1021,8 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Tu cuenta ya tiene una contraseña.",
+      "emailCodeSignInOnly": "Emailed codes can only be used to finish signing in.",
+      "emailCodeNotSent": "We couldn't send the code. Try again, or use your authenticator app or a backup code.",
       "passwordTooShort": "La contraseña es demasiado corta.",
       "passwordTooLong": "La contraseña es demasiado larga.",
       "reauthenticationRequired": "Por su seguridad, inicie sesión de nuevo para hacer este cambio.",
@@ -1097,6 +1103,7 @@
   },
   "billing": {
     "premiumUnavailable": "Premium isn't available to buy right now.",
+    "premiumPoolFull": "Premium is in beta and every spot is taken right now. Check back soon, or write to support@moneymatter.app if you'd like to join.",
     "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again.",
     "bankTrialUnavailable": "The bank sync trial isn't available on your account."
   },
@@ -1121,5 +1128,8 @@
       "notificationSettings": "Notification settings",
       "help": "Help"
     }
+  },
+  "review": {
+    "itemNotFound": "This has changed since you opened it. Check it and save again."
   }
 }

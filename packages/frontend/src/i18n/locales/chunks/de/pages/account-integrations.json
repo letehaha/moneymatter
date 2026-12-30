@@ -2,15 +2,15 @@
   "pages": {
     "integrations": {
       "addDialog": {
-        "titleSelect": "Integration hinzufügen",
+        "titleSelect": "Bank verbinden",
         "titleConnect": "{provider} verbinden",
         "selectProviderHint": "Wo hast du dein Konto? Wähle eine Region, um zu sehen, was dort funktioniert.",
         "betaBadge": "Beta",
-        "notConnectedTitle": "No bank was connected",
-        "notConnectedDescription": "You left before finishing. You can start again any time.",
-        "trialStartedTitle": "Your free trial has started",
-        "trialStartedDescription": "One step left: connect your bank.",
-        "loadFailed": "We couldn't load the list of banks."
+        "notConnectedTitle": "Keine Bank verbunden",
+        "notConnectedDescription": "Du hast den Vorgang vor dem Abschluss abgebrochen. Du kannst jederzeit neu starten.",
+        "trialStartedTitle": "Dein kostenloser Testzeitraum hat begonnen",
+        "trialStartedDescription": "Nur noch ein Schritt: Verbinde deine Bank.",
+        "loadFailed": "Die Liste der Banken konnte nicht geladen werden."
       },
       "providers": {
         "monobank": {
@@ -226,8 +226,8 @@
       },
       "common": {
         "selectAll": "Alles auswählen",
-        "accountsToAdd": "Accounts to add",
-        "selectedCount": "{selected} of {total}",
+        "accountsToAdd": "Hinzuzufügende Konten",
+        "selectedCount": "{selected} von {total}",
         "noCurrencyBadge": "Keine Währung",
         "currencyPicker": {
           "placeholder": "Währung wählen",
@@ -284,63 +284,63 @@
         "consentExpired": "Die Zustimmung einer Bank ist abgelaufen. Erneuere sie in Synci, um die Synchronisierung fortzusetzen."
       },
       "managed": {
-        "title": "We set up the connection for you",
-        "description": "Works with banks in the EU and UK only",
-        "tabManaged": "EU & UK banks",
-        "tabOwn": "Other banks & services",
+        "title": "Wir richten die Verbindung für dich ein",
+        "description": "Funktioniert nur mit Banken in der EU und in Großbritannien",
+        "tabManaged": "EU- & UK-Banken",
+        "tabOwn": "Andere Banken & Dienste",
         "premiumBadge": "Premium",
-        "trialBadge": "Free for {days} days, {count} bank | Free for {days} days, {count} banks",
-        "openFailed": "Couldn't open the bank page. Try again.",
-        "connectFailed": "Your bank wasn't connected. Try again.",
-        "manageBanks": "Add or manage banks",
+        "trialBadge": "{days} Tage kostenlos, {count} Bank | {days} Tage kostenlos, {count} Banken",
+        "openFailed": "Die Bankseite konnte nicht geöffnet werden. Versuche es erneut.",
+        "connectFailed": "Deine Bank konnte nicht verbunden werden. Versuche es erneut.",
+        "manageBanks": "Banken hinzufügen oder verwalten",
         "trialEnds": {
-          "month": "Your free trial ends on {date}. After that, Premium continues at {price} a month and your bank stays connected.",
-          "year": "Your free trial ends on {date}. After that, Premium continues at {price} a year and your bank stays connected."
+          "month": "Dein kostenloser Testzeitraum endet am {date}. Danach läuft Premium für {price} pro Monat weiter und deine Bank bleibt verbunden.",
+          "year": "Dein kostenloser Testzeitraum endet am {date}. Danach läuft Premium für {price} pro Jahr weiter und deine Bank bleibt verbunden."
         },
-        "trialCanceled": "Your bank sync trial ends on {date}. After that, syncing stops and the bank connection is removed. Your accounts and transactions stay.",
-        "planEnded": "Syncing stopped because your plan no longer includes bank sync. Upgrade before {date} to keep your banks connected. Your accounts and transactions stay either way.",
-        "planEndedSoon": "Syncing stopped because your access to bank sync ended. The bank connection will be removed soon. Your accounts and transactions stay.",
-        "restored": "This bank sync needs to be set up again. Reconnect your banks to continue syncing.",
-        "includedBadge": "Included in your plan",
-        "connectButton": "Connect your bank",
-        "startTrialButton": "Start free trial",
+        "trialCanceled": "Dein Testzeitraum für die Banksynchronisierung endet am {date}. Danach wird die Synchronisierung gestoppt und die Bankverbindung entfernt. Deine Konten und Umsätze bleiben erhalten.",
+        "planEnded": "Die Synchronisierung wurde gestoppt, weil dein Tarif keine Banksynchronisierung mehr enthält. Führe vor dem {date} ein Upgrade durch, damit deine Banken verbunden bleiben. Deine Konten und Umsätze bleiben in jedem Fall erhalten.",
+        "planEndedSoon": "Die Synchronisierung wurde gestoppt, weil dein Zugriff auf die Banksynchronisierung endete. Die Bankverbindung wird in Kürze entfernt. Deine Konten und Umsätze bleiben erhalten.",
+        "restored": "Diese Banksynchronisierung muss neu eingerichtet werden. Verbinde deine Banken erneut, um weiter zu synchronisieren.",
+        "includedBadge": "In deinem Tarif enthalten",
+        "connectButton": "Bank verbinden",
+        "startTrialButton": "Kostenlosen Testzeitraum starten",
         "trialNote": {
-          "month": "Card required. {price} a month after the trial, cancel any time.",
-          "year": "Card required. {price} a year after the trial, cancel any time."
+          "month": "Karte erforderlich. Danach {price} pro Monat, jederzeit kündbar.",
+          "year": "Karte erforderlich. Danach {price} pro Jahr, jederzeit kündbar."
         },
         "cycle": {
-          "month": "Monthly",
-          "year": "Yearly"
+          "month": "Monatlich",
+          "year": "Jährlich"
         },
-        "yearlySavings": "Save {amount} with yearly",
-        "trialStarting": "Starting your trial…",
-        "trialDelayed": "This is taking longer than usual. Refresh the page in a minute.",
-        "checkoutFailed": "Couldn't open the checkout page. Try again.",
-        "bankLimit": "Up to {count} bank | Up to {count} banks",
-        "premiumNote": "Included in Premium, up to {count} bank | Included in Premium, up to {count} banks",
-        "finishTitle": "Finish connecting your bank",
+        "yearlySavings": "Spare {amount} im Jahresabo",
+        "trialStarting": "Testzeitraum wird gestartet…",
+        "trialDelayed": "Das dauert länger als üblich. Lade die Seite in einer Minute neu.",
+        "checkoutFailed": "Der Checkout konnte nicht geöffnet werden. Versuche es erneut.",
+        "bankLimit": "Bis zu {count} Bank | Bis zu {count} Banken",
+        "premiumNote": "In Premium enthalten, bis zu {count} Bank | In Premium enthalten, bis zu {count} Banken",
+        "finishTitle": "Bankverbindung abschließen",
         "steps": {
           "card": {
-            "title": "Add your card",
-            "description": "You pay nothing for {days} day. | You pay nothing for {days} days."
+            "title": "Karte hinzufügen",
+            "description": "Karte Du zahlst {days} Tag lang nichts. | Du zahlst {days} Tage lang nichts."
           },
           "pick": {
-            "title": "Pick your bank on Synci",
-            "description": "Synci is our bank connection partner. You don't need an account there."
+            "title": "Bank bei Synci auswählen",
+            "description": "Synci ist unser Partner für Bankverbindungen. Du brauchst dort kein Konto."
           },
           "approve": {
-            "title": "Approve access at your bank",
-            "description": "You log in on your bank's own page."
+            "title": "Zugriff bei deiner Bank freigeben",
+            "description": "Du meldest dich auf der eigenen Seite deiner Bank an."
           },
           "choose": {
-            "title": "Choose which accounts to add",
-            "description": "You come back to MoneyMatter for this step."
+            "title": "Auswählen, welche Konten hinzugefügt werden sollen",
+            "description": "Für diesen Schritt kehrst du zu MoneyMatter zurück."
           }
         },
         "elsewhere": {
-          "title": "Bank in another country?",
-          "description": "Connect it through a service like Lunch Flow or SimpleFIN.",
-          "action": "See other options"
+          "title": "Bank in einem anderen Land?",
+          "description": "Verbinde sie über einen Dienst wie Lunch Flow oder SimpleFIN.",
+          "action": "Andere Optionen anzeigen"
         }
       },
       "walutomat": {
@@ -486,7 +486,7 @@
           "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte verbinde deine Bankverbindung erneut, um fortzufahren.",
           "loadFailed": "Verfügbare Konten konnten nicht geladen werden. Bitte versuche es erneut.",
           "noAdditionalAccounts": "Keine zusätzlichen Konten zum Verbinden verfügbar.",
-          "connectSelectedButton": "Ausgewählte Konten verbinden ({count})",
+          "connectSelectedButton": "{count} Konto verbinden | {count} Konten verbinden",
           "selectAccountsButton": "Konten auswählen",
           "alreadyConnected": "Bereits verbunden",
           "creditLimitMeta": "Limit {amount}"
@@ -527,7 +527,7 @@
         },
         "editName": {
           "title": "Verbindung bearbeiten",
-          "description": "Aktualisiere den Anzeigenamen oder den Portal-Link des Instituts für diese Verbindung.",
+          "description": "Name, Logo oder Portal-Link des Instituts für diese Verbindung aktualisieren.",
           "label": "Verbindungsname",
           "externalUrlLabel": "Externe URL (optional)",
           "externalUrlPlaceholder": "https://bridge.example.com",

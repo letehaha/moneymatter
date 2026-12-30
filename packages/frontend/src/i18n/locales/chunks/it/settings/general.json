@@ -112,6 +112,46 @@
         "successNotification": "Impostazioni di Aggiungi spesa su iPhone aggiornate",
         "errorNotification": "Aggiornamento delle impostazioni di Aggiungi spesa su iPhone non riuscito"
       },
+      "review": {
+        "label": "Revisione",
+        "description": "Scegliere cosa finisce nell'elenco di revisione quando arrivano nuove transazioni.",
+        "successNotification": "Impostazioni di revisione salvate",
+        "uncategorized": {
+          "label": "Transazioni senza categoria",
+          "description": "Transazioni a cui non è stata assegnata una categoria."
+        },
+        "newPayees": {
+          "label": "Nuovi beneficiari",
+          "description": "Beneficiari creati automaticamente dalle transazioni bancarie."
+        },
+        "assetPayments": {
+          "label": "Pagamenti di prestiti e veicoli",
+          "description": "Transazioni che sembrano un pagamento per un prestito, un veicolo o un altro asset. Nulla viene collegato finché non lo si conferma."
+        },
+        "transfers": {
+          "label": "Trasferimenti abbinati",
+          "description": "Trasferimenti tra i propri conti collegati automaticamente. Se l'opzione è disattivata, i trasferimenti non compaiono affatto nella revisione."
+        },
+        "checkAll": {
+          "label": "Controllare ogni nuova transazione",
+          "description": "Le transazioni da queste origini restano nell'elenco di revisione anche quando non manca nulla."
+        },
+        "checkBankSync": {
+          "label": "Sincronizzazione bancaria"
+        },
+        "checkImports": {
+          "label": "Importazioni da file (CSV, IA, OFX, ecc.)"
+        },
+        "checkMcp": {
+          "label": "Assistenti IA (MCP)"
+        },
+        "requiredTags": {
+          "label": "Etichette obbligatorie",
+          "description": "Le spese prive di tutte queste etichette richiedono una revisione.",
+          "placeholder": "Selezionare le etichette",
+          "tooMany": "È possibile scegliere fino a {count} etichette."
+        }
+      },
       "showUpcomingTransactions": {
         "label": "Mostra transazioni in scadenza",
         "description": "Fissare in cima all'elenco delle transazioni una sezione con le transazioni pianificate in attesa e con i pagamenti pianificati scaduti o in scadenza nei prossimi 3 giorni.",

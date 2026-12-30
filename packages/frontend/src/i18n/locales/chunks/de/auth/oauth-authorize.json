@@ -6,7 +6,7 @@
       "description": "Diese App fordert folgende Berechtigungen an:",
       "approve": "Genehmigen",
       "deny": "Ablehnen",
-      "footer": "Du kannst den Zugriff jederzeit unter Einstellungen → KI → Konnektoren (MCP) widerrufen.",
+      "footer": "Du kannst den Zugriff jederzeit unter Einstellungen → KI → Konnektoren widerrufen.",
       "error": "Anfrage konnte nicht verarbeitet werden. Bitte versuche es erneut.",
       "unexpected_response": "Unerwartete Antwort vom Server. Bitte versuche es erneut.",
       "always_granted": "Immer gewährt",

@@ -28,6 +28,16 @@
             "clickAdd": "Fare clic su {action}",
             "authorize": "Si verrà reindirizzati a MoneyMatter per autorizzare l'accesso"
           }
+        },
+        "antigravity": {
+          "copyConfig": "Copia configurazione",
+          "copiedNotification": "Configurazione MCP di Antigravity copiata negli appunti",
+          "steps": {
+            "openConfig": "Aprire {path}",
+            "pasteConfig": "Incollare questa configurazione (o unire la voce \"moneymatter\" ai \"mcpServers\" esistenti):",
+            "restart": "Salvare il file e riavviare Antigravity (CLI agy o sessione ospitata tramite ACP) per caricare il server",
+            "authorize": "Completare l'accesso OAuth nel browser quando richiesto. Negli ambienti ospitati tramite ACP o headless, accedere una volta in modo interattivo in agy oppure aprire l'URL di autorizzazione mostrato dal client."
+          }
         }
       },
       "actions": {
@@ -35,11 +45,16 @@
         "addConnector": "Add connector",
         "add": "Aggiungi"
       },
+      "automation": {
+        "title": "Automazione",
+        "zapierDescription": "Usare Zapier per creare transazioni da altre app o per inviare loro quelle nuove.",
+        "openZapier": "Apri Zapier"
+      },
       "connectedApps": {
         "title": "Connettori attivi",
         "description": "App con accesso ai dati finanziari. È possibile revocare l'accesso in qualsiasi momento.",
         "emptyTitle": "Ancora nessuna app collegata.",
-        "emptyDescription": "Usare i pulsanti qui sopra per collegare un assistente IA.",
+        "emptyDescription": "Usare i pulsanti qui sopra per collegare un'app.",
         "connectedAt": "Collegata: {date}",
         "lastUsed": "Ultimo utilizzo: {time}",
         "scope": "Ambito: {scopes}",

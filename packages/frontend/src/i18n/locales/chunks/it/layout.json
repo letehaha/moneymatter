@@ -6,6 +6,7 @@
     "investments": "Investimenti",
     "loans": "Prestiti & Finanziamenti",
     "allTransactions": "Tutte le transazioni",
+    "review": "Revisione",
     "transactions": "Transazioni",
     "transactionGroups": "Gruppi",
     "trash": "Cestino",
@@ -113,7 +114,8 @@
       "toggle": "Modalità festiva",
       "playMusic": "Riproduci musica",
       "pauseMusic": "Metti in pausa la musica"
-    }
+    },
+    "reviewCount": "Da revisionare: {count} elemento | Da revisionare: {count} elementi"
   },
   "themeSelector": {
     "light": "Chiaro",

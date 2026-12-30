@@ -365,6 +365,9 @@
       "tooManySections": "Zoznam sledovaných môže mať najviac {{max}} sekcií",
       "tooManyAlerts": "Cenný papier v zozname sledovaných môže mať najviac {{max}} upozornení"
     },
+    "trackedSecurities": {
+      "tooMany": "Maximálny počet sledovaných cenných papierov: {{max}}."
+    },
     "watchlistAlert": {
       "closeAbove": "{{symbol}} zatvoril nad {{price}} {{currency}}",
       "closeBelow": "{{symbol}} zatvoril pod {{price}} {{currency}}",
@@ -511,6 +514,7 @@
       "managedUnavailable": "Synchronizácia s bankou momentálne nie je dostupná. Skúste to znova neskôr.",
       "managedEmailConflict": "Synchronizáciu s bankou sa pre váš účet nepodarilo nastaviť. Kontaktujte podporu.",
       "managedPlanEnded": "Váš plán nezahŕňa synchronizáciu s bankou. Ak ju chcete používať, prejdite na Premium.",
+      "managedPoolFull": "Všetky miesta na prepojenie s bankou sú momentálne obsadené, ospravedlňujeme sa za nepríjemnosti. Už čoskoro pridáme ďalšie. Ak nemôžete čakať, napíšte na support@moneymatter.app.",
       "managedTrialRemoved": {
         "title": "Skúšobné obdobie synchronizácie s bankou sa skončilo",
         "message": "Bankové prepojenie sme odstránili. Vaše účty a transakcie tu zostali a transakcie môžete naďalej pridávať manuálne. Ak chcete banku znova prepojiť, prejdite na Premium."
@@ -1017,6 +1021,8 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Váš účet už má heslo.",
+      "emailCodeSignInOnly": "Kódy zaslané emailom možno použiť iba na dokončenie prihlásenia.",
+      "emailCodeNotSent": "Kód sa nepodarilo odoslať. Skúste to znova alebo použite overovaciu aplikáciu či záložný kód.",
       "passwordTooShort": "Heslo je príliš krátke.",
       "passwordTooLong": "Heslo je príliš dlhé.",
       "reauthenticationRequired": "Z bezpečnostných dôvodov sa na vykonanie tejto zmeny prihláste znova.",
@@ -1097,6 +1103,7 @@
   },
   "billing": {
     "premiumUnavailable": "Premium momentálne nie je možné kúpiť.",
+    "premiumPoolFull": "Plán Premium je v beta verzii a všetky miesta sú momentálne obsadené. Skúste to znova čoskoro alebo napíšte na support@moneymatter.app, ak sa chcete pridať.",
     "higherPlanActive": "Máte plán {{plan}}, ktorý sa stále obnovuje. Najprv zrušte plán {{plan}} a potom to skúste znova.",
     "bankTrialUnavailable": "Skúšobné obdobie synchronizácie s bankou nie je pre váš účet dostupné."
   },
@@ -1121,5 +1128,8 @@
       "notificationSettings": "Nastavenia oznámení",
       "help": "Pomocník"
     }
+  },
+  "review": {
+    "itemNotFound": "Táto položka sa od otvorenia zmenila. Skontrolujte ju a uložte znova."
   }
 }

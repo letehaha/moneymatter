@@ -6,6 +6,7 @@
     "investments": "Investície",
     "loans": "Pôžičky",
     "allTransactions": "Všetky transakcie",
+    "review": "Kontrola",
     "transactions": "Transakcie",
     "transactionGroups": "Skupiny",
     "trash": "Kôš",
@@ -113,7 +114,8 @@
       "toggle": "Sviatočný režim",
       "playMusic": "Prehrať hudbu",
       "pauseMusic": "Pozastaviť hudbu"
-    }
+    },
+    "reviewCount": "Kontrola: {count} položka | Kontrola: {count} položky | Kontrola: {count} položiek"
   },
   "themeSelector": {
     "light": "Svetlý",

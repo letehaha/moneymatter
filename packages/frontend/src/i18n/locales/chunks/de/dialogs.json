@@ -36,7 +36,7 @@
     "createPortfolio": {
       "title": "Portfolio erstellen",
       "description": "Erstelle ein neues Investment-Portfolio, um deine Bestände und Transaktionen zu verfolgen.",
-      "assetSupportNotice": "Unterstützt derzeit Aktien, ETFs und Krypto. Anleihen, Optionen & weitere Wertpapiere stehen auf der {roadmapLink} – teile deine Wünsche über {feedbackLink}.",
+      "assetSupportNotice": "Kurse aktualisieren sich automatisch für Aktien, ETFs und Krypto. Für Anleihen, Optionen und alles andere füge ein eigenes Investment hinzu und gib die Kurse selbst ein. Du wünschst dir automatische Kurse für weitere Werte? Nutze {roadmapLink} oder {feedbackLink}.",
       "assetSupportRoadmapLink": "Roadmap",
       "assetSupportFeedbackLink": "Funktion vorschlagen",
       "form": {
@@ -83,7 +83,7 @@
       "detailsTitle": "Transaktionsdetails",
       "title": "Transaktion verwalten",
       "description": "Transaktion erstellen oder bearbeiten",
-      "oppositeLegLoadError": "Couldn't load the other side of this transfer. Try again.",
+      "oppositeLegLoadError": "Die Gegenseite dieser Überweisung konnte nicht geladen werden. Versuche es erneut.",
       "linkSection": {
         "linkButton": "Gegenbuchung verknüpfen",
         "title": "Finde die Gegenbuchung dieser Umbuchung",
@@ -204,12 +204,12 @@
         "selectPortfolioPlaceholder": "Portfolio auswählen",
         "noPortfoliosExist": "Keine Portfolios vorhanden",
         "sides": {
-          "split": "Set for each side",
-          "merge": "Same for both sides",
-          "attachmentsDiffer": "Each side has different files. Make the files match to combine them.",
-          "bankPaymentType": "The bank sets this side's payment type, so the sides can't be combined.",
-          "splitFieldAriaLabel": "{field}: set for each side",
-          "excludeFromStatsAriaLabel": "Exclude from stats: {account}"
+          "split": "Für jede Seite festlegen",
+          "merge": "Für beide Seiten gleich",
+          "attachmentsDiffer": "Beide Seiten haben unterschiedliche Dateien. Gleiche die Dateien an, um sie zu kombinieren.",
+          "bankPaymentType": "Die Bank legt die Zahlungsart dieser Seite fest, daher lassen sich die Seiten nicht kombinieren.",
+          "splitFieldAriaLabel": "{field}: für jede Seite festgelegt",
+          "excludeFromStatsAriaLabel": "Aus Statistiken ausschließen: {account}"
         },
         "validation": {
           "required": "Dieses Feld ist erforderlich",
@@ -223,7 +223,7 @@
         },
         "attachments": {
           "label": "Anhänge",
-          "sideTitle": "Attachments for {account}",
+          "sideTitle": "Anhänge für {account}",
           "loading": "Anhänge werden geladen…",
           "listLoadFailed": "Anhänge konnten nicht geladen werden. Schließe diesen Dialog und öffne ihn erneut, um es noch einmal zu versuchen.",
           "hint": "Bis zu {max} Dateien, jeweils {size}. JPEG, PNG, WebP oder PDF.",
@@ -345,7 +345,7 @@
         "exceedsTransactionTotal": "Aufgeteilte Beträge übersteigen den Gesamtbetrag der Transaktion",
         "cancelButton": "Abbrechen",
         "removeSplitsButton": "Aufteilungen entfernen",
-        "saveSplitsButton": "Aufteilungen speichern",
+        "saveSplitsButton": "Speichern",
         "errors": {
           "amountMustBePositive": "Betrag muss positiv sein",
           "duplicateCategory": "Doppelte Kategorie"
@@ -866,7 +866,7 @@
     },
     "subscriptionMarkPaid": {
       "title": "Zahlung erfassen",
-      "description": "Eine Zahlung für {name} erfassen",
+      "description": "Fügt eine Buchung für {name} zum untenstehenden Konto hinzu und markiert diese Zahlung als bezahlt.",
       "chooseDescription": "Wie möchtest du diese Zahlung für {name} erfassen?",
       "amountLabel": "Betrag",
       "amountPlaceholder": "0.00",
@@ -971,8 +971,8 @@
         "dateLabel": "Kursdatum",
         "replaceNote": "Für dieses Datum existiert bereits ein Kurs von {price}. Beim Speichern wird er ersetzt.",
         "replaceUnknownNote": "Falls für dieses Datum bereits ein Kurs existiert, wird er ersetzt.",
-        "aiNote": "Don't want to type prices? {link}",
-        "aiNoteLink": "Connect Claude or ChatGPT"
+        "aiNote": "Kurse nicht selbst eintippen? {link}",
+        "aiNoteLink": "Claude oder ChatGPT verbinden"
       },
       "errors": {
         "price": "Gib einen Kurs von 0 bis 9.999.999.999 ein",

@@ -219,6 +219,7 @@
       "suggestError": "Failed to load suggested matches",
       "linkSuccess": "Transactions linked successfully",
       "linkError": "Failed to link transactions",
+      "emptyPeriod": "Nothing due in this period",
       "emptyState": {
         "title": "No recurring payments yet",
         "description": "Add your first recurring charge or bill to start tracking recurring payments"
@@ -408,6 +409,13 @@
           "notesEmpty": "None",
           "tagsMore": "+{count} more"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "No planned payment",
+        "noPaymentDay": "No payment day",
+        "emptyTitle": "No loans to pay",
+        "emptyDescription": "Add a loan to see its next payment here.",
+        "loadError": "Couldn't load your loans."
       }
     }
   }

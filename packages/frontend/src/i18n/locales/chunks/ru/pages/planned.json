@@ -219,6 +219,7 @@
       "suggestError": "Не удалось загрузить предложенные совпадения",
       "linkSuccess": "Транзакции успешно связаны",
       "linkError": "Не удалось связать транзакции",
+      "emptyPeriod": "Nothing due in this period",
       "emptyState": {
         "title": "Регулярных платежей пока нет",
         "description": "Добавьте первый регулярный платёж или счёт, чтобы начать отслеживание"
@@ -408,6 +409,13 @@
           "notesEmpty": "Нет",
           "tagsMore": "+ ещё {count}"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "No planned payment",
+        "noPaymentDay": "No payment day",
+        "emptyTitle": "No loans to pay",
+        "emptyDescription": "Add a loan to see its next payment here.",
+        "loadError": "Couldn't load your loans."
       }
     }
   }

@@ -6,7 +6,7 @@
       "tabs": {
         "features": "AI 功能",
         "models": "AI models",
-        "connectedApps": "Connectors (MCP)",
+        "connectedApps": "Connectors",
         "invalidConnectionsTooltip": "One of your AI models needs attention"
       },
       "credentialStatus": {

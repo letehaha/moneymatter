@@ -28,6 +28,16 @@
             "clickAdd": "Kliknite na {action}",
             "authorize": "Po presmerovaní do MoneyMatter povoľte prístup"
           }
+        },
+        "antigravity": {
+          "copyConfig": "Kopírovať konfiguráciu",
+          "copiedNotification": "Konfigurácia MCP pre Antigravity bola skopírovaná do schránky",
+          "steps": {
+            "openConfig": "Otvorte {path}",
+            "pasteConfig": "Vložte túto konfiguráciu (alebo pridajte položku „moneymatter“ do existujúcej sekcie „mcpServers“):",
+            "restart": "Uložte súbor a reštartujte Antigravity (agy CLI alebo reláciu hostovanú cez ACP), aby sa server načítal",
+            "authorize": "Po výzve dokončite prihlásenie cez OAuth v prehliadači. V prostrediach hostovaných cez ACP alebo bez grafického rozhrania sa raz prihláste interaktívne v agy alebo otvorte autorizačnú URL adresu, ktorú vypíše klient."
+          }
         }
       },
       "actions": {
@@ -35,11 +45,16 @@
         "addConnector": "Pridať konektor",
         "add": "Pridať"
       },
+      "automation": {
+        "title": "Automatizácia",
+        "zapierDescription": "Pomocou Zapieru môžete vytvárať transakcie z iných aplikácií alebo do nich posielať nové.",
+        "openZapier": "Otvoriť Zapier"
+      },
       "connectedApps": {
         "title": "Aktívne konektory",
         "description": "Aplikácie, ktoré majú prístup k vašim finančným údajom. Prístup môžete kedykoľvek odobrať.",
         "emptyTitle": "Zatiaľ nie sú pripojené žiadne aplikácie.",
-        "emptyDescription": "Pomocou tlačidiel vyššie pripojte AI asistenta.",
+        "emptyDescription": "Pomocou tlačidiel vyššie pripojte aplikáciu.",
         "connectedAt": "Pripojené: {date}",
         "lastUsed": "Naposledy použité: {time}",
         "scope": "Rozsah: {scopes}",

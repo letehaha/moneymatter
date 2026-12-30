@@ -50,7 +50,7 @@
         "lifetime": "{plan} · Lebenslang",
         "lifetimeMeta": "Alles aus Plus. Keine Verlängerung, keine Karte hinterlegt.",
         "lifetimePurchaseMeta": "Keine Verlängerung, keine Karte hinterlegt.",
-        "earlyAdopterNote": "Danke, dass du von Anfang an dabei bist. Alles aus Plus im heutigen Umfang gehört dir lebenslang. Funktionen, die wir ab jetzt hinzufügen, und alles, was uns pro Benutzer Kosten verursacht, gehört zu den kostenpflichtigen Tarifen. Möchtest du sie? 50% Rabatt auf jeden Tarif, für immer, automatisch beim Checkout angewendet.",
+        "earlyAdopterNote": "Danke, dass du von Anfang an dabei bist. Alles, was heute in Plus enthalten ist, gehört dir für immer. Funktionen, die wir ab jetzt hinzufügen, sowie alles, was uns pro Nutzer im Betrieb kostet, gehören zu den kostenpflichtigen Tarifen. Du möchtest sie nutzen? 50 % Rabatt auf Essential und Plus, dauerhaft, wird an der Kasse automatisch angewendet.",
         "seats": "1 Haushaltsplatz | {count} Haushaltsplätze",
         "subscription": "{tier} · {cycle}",
         "trial": "Noch {count} Tag in deinem Testzeitraum | Noch {count} Tage in deinem Testzeitraum",
@@ -104,7 +104,7 @@
         "billedToday": "Heute abgerechnet. Jederzeit kündbar.",
         "earlyAdopter": "50% Rabatt für immer, wird beim Checkout angewendet",
         "afterGift": "Verfügbar, nachdem dein Geschenk am {date} endet",
-        "webOnly": "Available on the web after your App Store subscription ends."
+        "webOnly": "Nach Ende deines App-Store-Abos im Web verfügbar."
       },
       "gift": {
         "title": "Geschenkcode einlösen",
@@ -166,13 +166,13 @@
         "premium": {
           "name": "Premium",
           "tagline": "Bank-Synchronisierung, die wir für dich ausführen. Geplant – hilf uns bei der Priorisierung.",
-          "taglineOnSale": "Bank sync we run for you.",
+          "taglineOnSale": "Banksynchronisierung, die wir für dich betreiben.",
           "priceTba": "Preis wird noch bekannt gegeben",
           "priceNote": "Preisgestaltung erfolgt, sobald die Kosten für die Bank-Synchronisierung feststehen.",
           "features": {
             "everythingInPlus": "Alles aus Plus",
-            "builtInBankSync": "In die App integrierte Bank-Synchronisierung – kein Drittanbieter-Konto erforderlich",
-            "realtimePrices": "Echtzeit-Kurse für Wertpapiere",
+            "builtInBankSync": "In die App integrierte Banksynchronisierung – 2 Banken enthalten mit unbegrenzten Konten, kein Drittanbieterkonto nötig",
+            "realtimePrices": "Echtzeit-Wertpapierkurse (demnächst verfügbar)",
             "higherAiCap": "KI-Funktionen mit unserem Schlüssel, höheres Limit",
             "seats": "10 Haushaltsplätze"
           }

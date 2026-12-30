@@ -1,0 +1,65 @@
+{
+  "review": {
+    "title": "Revisione",
+    "settings": "Impostazioni di revisione",
+    "tabs": {
+      "all": "Tutti",
+      "transfers": "Trasferimenti",
+      "payments": "Pagamenti",
+      "uncategorized": "Senza categoria",
+      "missingTags": "Etichette mancanti",
+      "newPayees": "Nuovi beneficiari",
+      "synced": "Appena aggiunti"
+    },
+    "empty": {
+      "title": "Niente da revisionare",
+      "description": "Qui compaiono le nuove transazioni e i nuovi beneficiari che richiedono attenzione."
+    },
+    "select": "Seleziona",
+    "skip": "Salta",
+    "skipCount": "Salta {count} selezionati",
+    "skipAll": "Salta tutti",
+    "reject": "Rifiuta",
+    "markReviewed": "Segna come revisionato",
+    "waiting": "In attesa di revisione",
+    "category": "Categoria",
+    "categoryQuestion": "Scegliere una categoria",
+    "tagQuestion": "Scegliere un'etichetta",
+    "tagPlaceholder": "Scegliere un'etichetta",
+    "nothingToAnswer": "Qui non manca nulla. Premere Completato dopo averlo visto.",
+    "resizeList": "Ridimensionare l'elenco",
+    "bulk": {
+      "description": "Saltare gli elementi li rimuove da questo elenco, senza modificarli."
+    },
+    "skipAllConfirm": {
+      "title": "Saltare tutto ciò che è in questo elenco?",
+      "description": "Gli elementi escono dall'elenco. Transazioni e beneficiari restano invariati."
+    },
+    "transfer": {
+      "question": "È l'altra parte del trasferimento?",
+      "confirmHint": "{action} li mantiene come un unico trasferimento.",
+      "rejectHint": "{action} li separa in due transazioni.",
+      "daysApart": "a {count} giorno di distanza | a {count} giorni di distanza"
+    },
+    "payment": {
+      "question": "È un pagamento per {name}?",
+      "confirmLoanHint": "{action} lo collega e riduce l'importo dovuto.",
+      "confirmAssetHint": "{action} lo collega a questo asset.",
+      "rejectHint": "{action} lo mantiene come una normale spesa.",
+      "leftToPay": "{amount} ancora da pagare"
+    },
+    "payee": {
+      "question": "Mantenere come nuovo beneficiario?",
+      "confirmHint": "{action} mantiene il beneficiario.",
+      "rejectHint": "{action} lo elimina e non lo aggiunge mai più.\nLe transazioni restano.",
+      "categoryQuestion": "Assegnare una categoria predefinita al beneficiario (facoltativo)",
+      "transactions": "{count} transazione | {count} transazioni"
+    },
+    "errors": {
+      "load": "Impossibile caricare l'elenco di revisione",
+      "dismiss": "Impossibile saltare. Riprovare.",
+      "save": "Impossibile salvare. Riprovare.",
+      "otherSide": "Impossibile caricare l'altra parte di questo trasferimento."
+    }
+  }
+}

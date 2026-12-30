@@ -387,6 +387,25 @@
           "includeTransfersDescription": "Počítať prevody na vaše vlastné účty a portfóliá ako výdavky"
         }
       },
+      "trackedSecurities": {
+        "chooseSecurities": "Vybrať cenné papiere",
+        "empty": {
+          "title": "Zatiaľ žiadne cenné papiere",
+          "description": "Pridajte cenné papiere a uvidíte tu ich najnovšie ceny."
+        },
+        "locked": {
+          "title": "Prejdite na vyšší plán a sledujte cenné papiere",
+          "description": "Váš aktuálny plán nezahŕňa sledovanie cien.",
+          "action": "Zobraziť plány"
+        },
+        "dialog": {
+          "searchPlaceholder": "Hľadať podľa názvu alebo tickera",
+          "hint": "Vyhľadajte akciu, ETF alebo kryptomenu, ktorú chcete sledovať.",
+          "noResults": "Nenašli sa žiadne cenné papiere",
+          "searchError": "Vyhľadávanie zlyhalo. Skúste to znova.",
+          "saveError": "Sledované cenné papiere sa nepodarilo aktualizovať"
+        }
+      },
       "emptyState": "Za vybraný časový interval nie sú žiadne údaje.",
       "registry": {
         "balanceTrend": {
@@ -475,6 +494,10 @@
         "tagAnalysis": {
           "name": "Analýza značiek",
           "description": "Pozrite si, ako sa vaše výdavky rozdeľujú medzi vybrané značky, napríklad potreby, priania a úspory"
+        },
+        "trackedSecurities": {
+          "name": "Sledované cenné papiere",
+          "description": "Najnovšie ceny vybraných akcií, ETF a kryptomien"
         }
       }
     },

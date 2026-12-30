@@ -8,6 +8,7 @@
         "loginMethods": "Spôsoby prihlásenia",
         "activeSessions": "Aktívne relácie",
         "password": "Heslo",
+        "twoFactor": "2FA",
         "dangerZone": "Nebezpečná zóna"
       },
       "loginMethods": {
@@ -127,6 +128,70 @@
         "errors": {
           "incorrectCurrentPassword": "Súčasné heslo je nesprávne.",
           "passwordAlreadySet": "Váš účet už má nastavené heslo. Na jeho zmenu použite formulár."
+        }
+      },
+      "twoFactor": {
+        "title": "Dvojfaktorové overenie",
+        "statusOn": "Zap.",
+        "rows": {
+          "authenticator": {
+            "label": "Overovacia aplikácia",
+            "descriptionOff": "Pri prihlásení heslom vyžadovať kód z overovacej aplikácie.",
+            "descriptionOn": "Pri prihlásení heslom sa vyžaduje aj kód z aplikácie.",
+            "descriptionNoPassword": "Dvojfaktorové overenie chráni prihlásenie heslom. Ak ho chcete používať, nastavte si heslo."
+          },
+          "backupCodes": {
+            "label": "Záložné kódy",
+            "description": "Jednorazové kódy pre prípad, že nemôžete použiť aplikáciu."
+          },
+          "trustedDevices": {
+            "label": "Dôveryhodné zariadenia",
+            "description": "Prehliadače s prihlásením bez kódu: {count}"
+          }
+        },
+        "buttons": {
+          "setPassword": "Nastaviť heslo",
+          "turnOn": "Zapnúť",
+          "turnOff": "Vypnúť",
+          "regenerate": "Vygenerovať znova",
+          "savedCodes": "Kódy mám uložené",
+          "forgetAll": "Zabudnúť všetky"
+        },
+        "setup": {
+          "title": "Nastavenie overovacej aplikácie",
+          "passwordTitle": "Zapnúť dvojfaktorové overenie",
+          "iosNote": "Aplikácia pre iOS zatiaľ nepodporuje dvojfaktorové overenie. Kým je zapnuté, prihlásenie emailom a heslom v nej nebude fungovať.",
+          "steps": {
+            "install": "Nainštalujte si do telefónu overovaciu aplikáciu",
+            "scan": "Naskenujte tento QR kód v aplikácii",
+            "code": "Zadajte 6-miestny kód z aplikácie"
+          },
+          "qrAlt": "QR kód pre overovaciu aplikáciu",
+          "cantScan": "Nedá sa QR kód naskenovať?",
+          "manualHint": "Zadajte tento kľúč do aplikácie ručne:",
+          "copyKey": "Kopírovať kľúč",
+          "codeLabel": "6-miestny kód z aplikácie"
+        },
+        "backupCodes": {
+          "title": "Uložte si záložné kódy",
+          "newTitle": "Vygenerovať nové záložné kódy",
+          "replaceNote": "Vaše aktuálne záložné kódy prestanú fungovať.",
+          "hint": "Ak stratíte prístup k overovacej aplikácii, každým kódom sa môžete prihlásiť raz. Kódy sa už znova nezobrazia.",
+          "copy": "Kopírovať",
+          "download": "Stiahnuť"
+        },
+        "disable": {
+          "title": "Vypnúť dvojfaktorové overenie"
+        },
+        "notifications": {
+          "turnedOn": "Dvojfaktorové overenie je zapnuté",
+          "turnedOff": "Dvojfaktorové overenie je vypnuté",
+          "trustedDevicesForgotten": "Dôveryhodné zariadenia boli zabudnuté. Pri ďalšom prihlásení budú vyžadovať kód."
+        },
+        "errors": {
+          "incorrectPassword": "Nesprávne heslo",
+          "invalidCode": "Nesprávny kód. Skúste to znova.",
+          "generic": "Niečo sa pokazilo. Skúste znova."
         }
       },
       "dangerZone": "Nebezpečná zóna",

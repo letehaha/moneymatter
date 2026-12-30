@@ -387,6 +387,25 @@
           "includeTransfersDescription": "Conteggiare come spesa i trasferimenti verso i propri conti e portafogli"
         }
       },
+      "trackedSecurities": {
+        "chooseSecurities": "Scegli titoli",
+        "empty": {
+          "title": "Ancora nessun titolo",
+          "description": "Aggiungere titoli per vederne qui gli ultimi prezzi."
+        },
+        "locked": {
+          "title": "Passare a un piano superiore per monitorare i titoli",
+          "description": "Il piano attuale non include il monitoraggio dei prezzi.",
+          "action": "Vedi piani"
+        },
+        "dialog": {
+          "searchPlaceholder": "Cercare per nome o ticker",
+          "hint": "Cercare un'azione, un ETF o una criptovaluta per iniziare a monitorarla.",
+          "noResults": "Nessun titolo trovato",
+          "searchError": "Ricerca non riuscita. Riprovare.",
+          "saveError": "Impossibile aggiornare i titoli monitorati"
+        }
+      },
       "emptyState": "Nessun dato nell'intervallo di tempo selezionato.",
       "registry": {
         "balanceTrend": {
@@ -475,6 +494,10 @@
         "tagAnalysis": {
           "name": "Analisi etichette",
           "description": "Vedere come si distribuisce la spesa tra le etichette scelte, ad esempio necessità, desideri e risparmi"
+        },
+        "trackedSecurities": {
+          "name": "Titoli monitorati",
+          "description": "Ultimi prezzi delle azioni, degli ETF e delle criptovalute scelti"
         }
       }
     },

@@ -22,6 +22,47 @@
         "passkeyFailed": "Failed to sign in with passkey. Please try again."
       }
     },
+    "twoFactor": {
+      "titles": {
+        "totp": "Two-factor authentication",
+        "otp": "Check your email",
+        "backupCode": "Use a backup code"
+      },
+      "subtitles": {
+        "totp": "Enter the code from your authenticator app.",
+        "otp": "Enter the code we sent to your email. It expires in 3 minutes.",
+        "backupCode": "Enter one of the backup codes you saved when you turned on two-factor authentication. Each code works once."
+      },
+      "labels": {
+        "authenticator": "Code from your authenticator app",
+        "emailCode": "Code from your email",
+        "backupCode": "Backup code"
+      },
+      "placeholders": {
+        "backupCode": "XXXXX-XXXXX"
+      },
+      "trustDevice": "Trust this device for 30 days",
+      "submitButton": "Verify",
+      "moreOptions": "More options",
+      "useAuthenticator": "Authenticator app",
+      "useBackupCode": "Backup code",
+      "emailCode": "Email me a code",
+      "resendEmailCode": "Send a new code",
+      "findBackupCodes": "Where to find backup codes",
+      "backToSignIn": "Back to sign in",
+      "emailCodeSent": "Code sent to your email",
+      "errors": {
+        "invalidCode": "Wrong code. Try again.",
+        "invalidBackupCode": "This backup code is wrong or already used.",
+        "codeExpired": "This code expired. Send a new one.",
+        "emailCodeNotSent": "We couldn't send the code. Try again or use a backup code.",
+        "tooManyAttempts": "Too many wrong codes. Send a new code or sign in again.",
+        "tooManyAttemptsSignInAgain": "Too many wrong codes. Sign in again.",
+        "locked": "Too many wrong codes. Try again in 15 minutes.",
+        "signInExpired": "This sign-in expired. Go back and enter your password again.",
+        "generic": "Could not verify the code. Try again."
+      }
+    },
     "shared": {
       "divider": "Or continue with",
       "passkeyButton": {

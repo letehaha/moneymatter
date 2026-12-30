@@ -6,7 +6,7 @@
       "tabs": {
         "features": "Funkcie AI",
         "models": "Modely AI",
-        "connectedApps": "Konektory (MCP)",
+        "connectedApps": "Konektory",
         "invalidConnectionsTooltip": "Jeden z vašich modelov AI vyžaduje pozornosť"
       },
       "credentialStatus": {

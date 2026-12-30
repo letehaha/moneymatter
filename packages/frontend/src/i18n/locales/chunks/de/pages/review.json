@@ -1,0 +1,65 @@
+{
+  "review": {
+    "title": "Prüfen",
+    "settings": "Prüfeinstellungen",
+    "tabs": {
+      "all": "Alle",
+      "transfers": "Umbuchungen",
+      "payments": "Zahlungen",
+      "uncategorized": "Nicht kategorisiert",
+      "missingTags": "Fehlende Tags",
+      "newPayees": "Neue Zahlungsempfänger",
+      "synced": "Neu hinzugefügt"
+    },
+    "empty": {
+      "title": "Nichts zu prüfen",
+      "description": "Neue Umsätze und Zahlungsempfänger, die deine Aufmerksamkeit erfordern, erscheinen hier."
+    },
+    "select": "Auswählen",
+    "skip": "Überspringen",
+    "skipCount": "{count} ausgewählte überspringen",
+    "skipAll": "Alle überspringen",
+    "reject": "Ablehnen",
+    "markReviewed": "Als geprüft markieren",
+    "waiting": "Wartet auf Prüfung",
+    "category": "Kategorie",
+    "categoryQuestion": "Kategorie wählen",
+    "tagQuestion": "Tag wählen",
+    "tagPlaceholder": "Tag auswählen",
+    "nothingToAnswer": "Hier fehlt nichts. Drücke \"Fertig\", sobald du es gesehen hast.",
+    "resizeList": "Listengröße ändern",
+    "bulk": {
+      "description": "Durch Überspringen werden sie aus dieser Liste entfernt. An ihnen selbst ändert sich nichts."
+    },
+    "skipAllConfirm": {
+      "title": "Alles in dieser Liste überspringen?",
+      "description": "Die Einträge verlassen die Liste. Deine Umsätze und Zahlungsempfänger bleiben unverändert."
+    },
+    "transfer": {
+      "question": "Ist dies die Gegenseite der Überweisung?",
+      "confirmHint": "{action} belässt sie als eine Umbuchung.",
+      "rejectHint": "{action} teilt sie in zwei Buchungen auf.",
+      "daysApart": "{count} Tag auseinander | {count} Tage auseinander"
+    },
+    "payment": {
+      "question": "Ist dies eine Zahlung für {name}?",
+      "confirmLoanHint": "{action} verknüpft sie und senkt deine Restschuld.",
+      "confirmAssetHint": "{action} verknüpft sie mit diesem Vermögenswert.",
+      "rejectHint": "{action} belässt sie als normale Ausgabe.",
+      "leftToPay": "Noch {amount} offen"
+    },
+    "payee": {
+      "question": "Als neuen Zahlungsempfänger behalten?",
+      "confirmHint": "{action} behält den Zahlungsempfänger.",
+      "rejectHint": "{action} löscht ihn und fügt ihn nie wieder hinzu. Buchungen bleiben erhalten.",
+      "categoryQuestion": "Standardkategorie für den Zahlungsempfänger festlegen (optional)",
+      "transactions": "{count} Transaktion | {count} Transaktionen"
+    },
+    "errors": {
+      "load": "Prüfliste konnte nicht geladen werden",
+      "dismiss": "Überspringen fehlgeschlagen. Versuche es erneut.",
+      "save": "Speichern fehlgeschlagen. Versuche es erneut.",
+      "otherSide": "Gegenseite dieser Umbuchung konnte nicht geladen werden."
+    }
+  }
+}
