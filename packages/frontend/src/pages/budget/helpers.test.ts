@@ -1199,6 +1199,10 @@ describe('safeToSpend', () => {
   it('drops float noise at the currency decimals', () => {
     const items = [item({ amount: -0.1 }), item({ amount: -0.2 })];
     expect(safeToSpend({ items, available: 0.3, decimals: 2 })).toEqual({ upcoming: 0.3, amount: 0 });
+    expect(safeToSpend({ items: [item({ amount: -0.1 })], available: 0.3, decimals: 2 })).toEqual({
+      upcoming: 0.1,
+      amount: 0.2,
+    });
     expect(safeToSpend({ items: [item({ amount: -0.00000001 })], available: 1, decimals: 8 })).toEqual({
       upcoming: 0.00000001,
       amount: 0.99999999,
