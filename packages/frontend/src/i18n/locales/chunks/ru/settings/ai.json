@@ -6,7 +6,7 @@
       "tabs": {
         "features": "ИИ функции",
         "models": "ИИ модели",
-        "connectedApps": "Connectors (MCP)",
+        "connectedApps": "Connectors",
         "invalidConnectionsTooltip": "Одна из ваших моделей ИИ требует внимания"
       },
       "credentialStatus": {

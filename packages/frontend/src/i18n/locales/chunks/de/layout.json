@@ -6,6 +6,7 @@
     "investments": "Investments",
     "loans": "Kredite",
     "allTransactions": "Alle Transaktionen",
+    "review": "Prüfen",
     "transactions": "Transaktionen",
     "transactionGroups": "Gruppen",
     "trash": "Papierkorb",
@@ -36,16 +37,16 @@
     "hideAmounts": "Beträge ausblenden",
     "resize": "Seitenleiste anpassen",
     "manage": {
-      "title": "Customize sidebar",
-      "description": "Drag pages to reorder them or to move them in and out of groups.",
-      "menu": "Menu",
-      "accountSections": "Account list",
-      "emptyGroup": "Drop pages here",
-      "reset": "Reset to default",
-      "saved": "Sidebar saved",
-      "loadFailed": "Couldn't load the sidebar editor. Try again.",
-      "expandGroup": "Expand {group}",
-      "collapseGroup": "Collapse {group}"
+      "title": "Seitenleiste anpassen",
+      "description": "Ziehe Seiten, um sie neu anzuordnen oder in und aus Gruppen zu verschieben.",
+      "menu": "Menü",
+      "accountSections": "Kontoliste",
+      "emptyGroup": "Seiten hier ablegen",
+      "reset": "Auf Standard zurücksetzen",
+      "saved": "Seitenleiste gespeichert",
+      "loadFailed": "Der Seitenleisten-Editor konnte nicht geladen werden. Versuche es erneut.",
+      "expandGroup": "{group} aufklappen",
+      "collapseGroup": "{group} zuklappen"
     },
     "settings": {
       "hideZeroBalances": {
@@ -113,7 +114,8 @@
       "toggle": "Feiertagsmodus",
       "playMusic": "Musik abspielen",
       "pauseMusic": "Musik pausieren"
-    }
+    },
+    "reviewCount": "Prüfen: {count} Eintrag | Prüfen: {count} Einträge"
   },
   "themeSelector": {
     "light": "Hell",

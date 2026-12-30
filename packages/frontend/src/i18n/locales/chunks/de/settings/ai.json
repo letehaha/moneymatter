@@ -6,7 +6,7 @@
       "tabs": {
         "features": "KI-Funktionen",
         "models": "KI-Modelle",
-        "connectedApps": "Konnektoren (MCP)",
+        "connectedApps": "Konnektoren",
         "invalidConnectionsTooltip": "Eines deiner KI-Modelle erfordert Aufmerksamkeit"
       },
       "credentialStatus": {

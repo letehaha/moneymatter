@@ -6,7 +6,7 @@
       "description": "Questa app sta richiedendo i seguenti permessi:",
       "approve": "Approva",
       "deny": "Nega",
-      "footer": "L'accesso può essere revocato in qualsiasi momento da Impostazioni > Integrazioni IA.",
+      "footer": "L'accesso può essere revocato in qualsiasi momento da Impostazioni → IA → Connettori.",
       "error": "Impossibile elaborare la richiesta. Riprovare.",
       "unexpected_response": "Risposta inattesa dal server. Riprovare.",
       "always_granted": "Sempre concesso",

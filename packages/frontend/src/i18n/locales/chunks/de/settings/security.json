@@ -8,6 +8,7 @@
         "loginMethods": "Anmeldemethoden",
         "activeSessions": "Aktive Sitzungen",
         "password": "Passwort",
+        "twoFactor": "2FA",
         "dangerZone": "Gefahrenzone"
       },
       "loginMethods": {
@@ -127,6 +128,70 @@
         "errors": {
           "incorrectCurrentPassword": "Das aktuelle Passwort ist falsch.",
           "passwordAlreadySet": "Dein Konto hat bereits ein Passwort. Verwende das Formular, um es zu ändern."
+        }
+      },
+      "twoFactor": {
+        "title": "Zwei-Faktor-Authentifizierung",
+        "statusOn": "Aktiv",
+        "rows": {
+          "authenticator": {
+            "label": "Authenticator-App",
+            "descriptionOff": "Fordere bei der Anmeldung mit deinem Passwort einen Code aus einer Authenticator-App an.",
+            "descriptionOn": "Bei der Anmeldung mit deinem Passwort wird zusätzlich ein Code aus der App abgefragt.",
+            "descriptionNoPassword": "Die Zwei-Faktor-Authentifizierung schützt die Anmeldung per Passwort. Lege ein Passwort fest, um sie zu nutzen."
+          },
+          "backupCodes": {
+            "label": "Backup-Codes",
+            "description": "Einmalcodes für den Fall, dass du die App nicht nutzen kannst."
+          },
+          "trustedDevices": {
+            "label": "Vertrauenswürdige Geräte",
+            "description": "Browser, die sich ohne Code anmelden: {count}"
+          }
+        },
+        "buttons": {
+          "setPassword": "Passwort festlegen",
+          "turnOn": "Aktivieren",
+          "turnOff": "Deaktivieren",
+          "regenerate": "Neu generieren",
+          "savedCodes": "Ich habe die Codes gespeichert",
+          "forgetAll": "Alle verwerfen"
+        },
+        "setup": {
+          "title": "Authenticator-App einrichten",
+          "passwordTitle": "Zwei-Faktor-Authentifizierung aktivieren",
+          "iosNote": "Die iOS-App unterstützt die Zwei-Faktor-Authentifizierung noch nicht. Solange sie aktiv ist, funktioniert die Anmeldung per E-Mail und Passwort dort nicht.",
+          "steps": {
+            "install": "Installiere eine Authenticator-App auf deinem Smartphone",
+            "scan": "Scanne diesen QR-Code mit der App",
+            "code": "Gib den 6-stelligen Code aus der App ein"
+          },
+          "qrAlt": "QR-Code für deine Authenticator-App",
+          "cantScan": "Du kannst den QR-Code nicht scannen?",
+          "manualHint": "Gib diesen Schlüssel manuell in die App ein:",
+          "copyKey": "Schlüssel kopieren",
+          "codeLabel": "6-stelliger Code aus der App"
+        },
+        "backupCodes": {
+          "title": "Speichere deine Backup-Codes",
+          "newTitle": "Backup-Codes neu generieren",
+          "replaceNote": "Deine aktuellen Backup-Codes funktionieren nicht mehr.",
+          "hint": "Jeder Code meldet dich einmal an, falls du deine Authenticator-App verlierst. Sie werden nicht erneut angezeigt.",
+          "copy": "Kopieren",
+          "download": "Herunterladen"
+        },
+        "disable": {
+          "title": "Zwei-Faktor-Authentifizierung deaktivieren"
+        },
+        "notifications": {
+          "turnedOn": "Die Zwei-Faktor-Authentifizierung ist aktiv",
+          "turnedOff": "Die Zwei-Faktor-Authentifizierung ist deaktiviert",
+          "trustedDevicesForgotten": "Vertrauenswürdige Geräte verworfen. Bei der nächsten Anmeldung wird ein Code benötigt."
+        },
+        "errors": {
+          "incorrectPassword": "Falsches Passwort",
+          "invalidCode": "Falscher Code. Versuche es erneut.",
+          "generic": "Etwas ist schiefgelaufen. Versuche es erneut."
         }
       },
       "dangerZone": "Gefahrenzone",

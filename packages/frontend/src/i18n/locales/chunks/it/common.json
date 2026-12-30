@@ -32,7 +32,8 @@
       "unarchive": "Ripristina",
       "learnMore": "Maggiori informazioni",
       "undo": "Annulla",
-      "more": "Altro"
+      "more": "Altro",
+      "continue": "Continua"
     },
     "ui": {
       "close": "Chiudi",
@@ -505,6 +506,7 @@
     "seePlans": "Vedi piani",
     "trialStartFailed": "Impossibile avviare la prova gratuita. Riprovare.",
     "updatePaymentMethod": "Aggiorna il metodo di pagamento",
+    "premiumPoolFull": "Premium è in beta e al momento tutti i posti sono occupati. Ricontrollare a breve oppure scrivere a support{'@'}moneymatter.app per partecipare.",
     "planRequired": {
       "essential": "Incluso nel piano Essential",
       "plus": "Incluso nel piano Plus",

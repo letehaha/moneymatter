@@ -112,6 +112,46 @@
         "successNotification": "Einstellungen für \"Ausgabe hinzufügen (iPhone)\" aktualisiert",
         "errorNotification": "Einstellungen für \"Ausgabe hinzufügen (iPhone)\" konnten nicht aktualisiert werden"
       },
+      "review": {
+        "label": "Prüfen",
+        "description": "Lege fest, was in der Prüfliste landet, wenn neue Umsätze eintreffen.",
+        "successNotification": "Prüfeinstellungen gespeichert",
+        "uncategorized": {
+          "label": "Nicht kategorisierte Umsätze",
+          "description": "Umsätze, die keine Kategorie erhalten haben."
+        },
+        "newPayees": {
+          "label": "Neue Zahlungsempfänger",
+          "description": "Zahlungsempfänger, die automatisch aus Bankumsätzen erstellt wurden."
+        },
+        "assetPayments": {
+          "label": "Kredit- und Fahrzeugzahlungen",
+          "description": "Umsätze, die wie eine Zahlung für einen Kredit, ein Fahrzeug oder einen anderen Vermögenswert aussehen. Nichts wird verknüpft, bis du es bestätigst."
+        },
+        "transfers": {
+          "label": "Zugeordnete Überweisungen",
+          "description": "Umbuchungen zwischen deinen Konten, die automatisch verknüpft wurden. Wenn dies aus ist, tauchen Umbuchungen gar nicht in der Prüfung auf."
+        },
+        "checkAll": {
+          "label": "Jeden neuen Umsatz prüfen",
+          "description": "Umsätze aus diesen Quellen warten in der Prüfliste, selbst wenn nichts fehlt."
+        },
+        "checkBankSync": {
+          "label": "Banksynchronisierung"
+        },
+        "checkImports": {
+          "label": "Dateiimporte (CSV, AI, OFX usw.)"
+        },
+        "checkMcp": {
+          "label": "KI-Assistenten (MCP)"
+        },
+        "requiredTags": {
+          "label": "Erforderliche Tags",
+          "description": "Ausgaben ohne eines dieser Tags müssen geprüft werden.",
+          "placeholder": "Tags auswählen",
+          "tooMany": "Du kannst bis zu {count} Tags auswählen."
+        }
+      },
       "showUpcomingTransactions": {
         "label": "Anstehende Transaktionen anzeigen",
         "description": "Hefte einen Bereich mit deinen ausstehenden geplanten Transaktionen sowie überfälligen oder in den nächsten 3 Tagen fälligen Zahlungen oben an die Transaktionsliste an.",

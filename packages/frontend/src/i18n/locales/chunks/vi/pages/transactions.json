@@ -386,6 +386,7 @@
       "deletePlanTitle": "Delete planned transaction?",
       "deletePlanDescription": "It stays in Trash for 30 days and you can restore it until then.",
       "plansLoadFailed": "Couldn't load planned transactions",
+      "loansLoadFailed": "Couldn't load upcoming loan payments",
       "confirmAction": "Confirm",
       "confirmTooltip": "The money moved — record it and update the balance",
       "confirmPlanSuccess": "Plan recorded — balance updated",

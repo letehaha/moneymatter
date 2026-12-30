@@ -386,6 +386,7 @@
       "deletePlanTitle": "¿Eliminar la transacción planificada?",
       "deletePlanDescription": "Esta acción no se puede deshacer.",
       "plansLoadFailed": "No se pudieron cargar las transacciones planificadas",
+      "loansLoadFailed": "Couldn't load upcoming loan payments",
       "confirmAction": "Confirmar",
       "confirmTooltip": "El dinero se movió — regístrelo y actualice el saldo",
       "confirmPlanSuccess": "Plan registrado — saldo actualizado",

@@ -386,6 +386,7 @@
       "deletePlanTitle": "Supprimer l'opération prévisionnelle ?",
       "deletePlanDescription": "Cette action est irréversible.",
       "plansLoadFailed": "Impossible de charger les opérations prévisionnelles",
+      "loansLoadFailed": "Couldn't load upcoming loan payments",
       "confirmAction": "Confirmer",
       "confirmTooltip": "Les fonds ont bougé — enregistrer l'opération et mettre à jour le solde",
       "confirmPlanSuccess": "Prévision enregistrée — solde mis à jour",

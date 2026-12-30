@@ -112,6 +112,46 @@
         "successNotification": "Nastavenia skratky Pridať výdavok na iPhone sa aktualizovali",
         "errorNotification": "Nastavenia skratky Pridať výdavok na iPhone sa nepodarilo aktualizovať"
       },
+      "review": {
+        "label": "Kontrola",
+        "description": "Vyberte, čo sa má pri nových transakciách zaradiť do zoznamu na kontrolu.",
+        "successNotification": "Nastavenia kontroly boli uložené",
+        "uncategorized": {
+          "label": "Transakcie bez kategórie",
+          "description": "Transakcie, ktorým nebola priradená kategória."
+        },
+        "newPayees": {
+          "label": "Nové protistrany",
+          "description": "Protistrany vytvorené automaticky z bankových transakcií."
+        },
+        "assetPayments": {
+          "label": "Platby za úvery a vozidlá",
+          "description": "Transakcie, ktoré vyzerajú ako platba za úver, vozidlo alebo iný majetok. Kým to nepotvrdíte, nič sa neprepojí."
+        },
+        "transfers": {
+          "label": "Spárované prevody",
+          "description": "Prevody medzi vašimi účtami, ktoré boli prepojené automaticky. Keď je táto možnosť vypnutá, prevody sa v kontrole vôbec nezobrazia."
+        },
+        "checkAll": {
+          "label": "Kontrolovať každú novú transakciu",
+          "description": "Transakcie z týchto zdrojov čakajú v zozname na kontrolu, aj keď im nič nechýba."
+        },
+        "checkBankSync": {
+          "label": "Synchronizácia s bankou"
+        },
+        "checkImports": {
+          "label": "Importy súborov (CSV, AI, OFX atď.)"
+        },
+        "checkMcp": {
+          "label": "AI asistenti (MCP)"
+        },
+        "requiredTags": {
+          "label": "Povinné značky",
+          "description": "Výdavky bez ktorejkoľvek z týchto značiek vyžadujú kontrolu.",
+          "placeholder": "Vyberte značky",
+          "tooMany": "Maximálny počet značiek: {count}."
+        }
+      },
       "showUpcomingTransactions": {
         "label": "Zobraziť nadchádzajúce transakcie",
         "description": "Pripnite na vrch zoznamu transakcií sekciu s čakajúcimi plánovanými transakciami a s naplánovanými platbami, ktoré sú po splatnosti alebo splatné v nasledujúcich 3 dňoch.",

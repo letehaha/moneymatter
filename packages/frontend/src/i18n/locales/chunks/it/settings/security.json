@@ -8,6 +8,7 @@
         "loginMethods": "Metodi di accesso",
         "activeSessions": "Sessioni attive",
         "password": "Password",
+        "twoFactor": "2FA",
         "dangerZone": "Zona pericolosa"
       },
       "loginMethods": {
@@ -127,6 +128,70 @@
         "errors": {
           "incorrectCurrentPassword": "La password attuale non è corretta.",
           "passwordAlreadySet": "Il profilo ha già una password. Usare il modulo per modificarla."
+        }
+      },
+      "twoFactor": {
+        "title": "Autenticazione a due fattori",
+        "statusOn": "Attiva",
+        "rows": {
+          "authenticator": {
+            "label": "App di autenticazione",
+            "descriptionOff": "Richiedere un codice dell'app di autenticazione all'accesso con password.",
+            "descriptionOn": "L'accesso con password richiede anche un codice dell'app.",
+            "descriptionNoPassword": "L'autenticazione a due fattori protegge l'accesso con password. Impostare una password per usarla."
+          },
+          "backupCodes": {
+            "label": "Codici di backup",
+            "description": "Codici monouso da usare quando non è possibile usare l'app."
+          },
+          "trustedDevices": {
+            "label": "Dispositivi attendibili",
+            "description": "Browser che accedono senza codice: {count}"
+          }
+        },
+        "buttons": {
+          "setPassword": "Imposta una password",
+          "turnOn": "Attiva",
+          "turnOff": "Disattiva",
+          "regenerate": "Rigenera",
+          "savedCodes": "Ho salvato i codici",
+          "forgetAll": "Dimentica tutti"
+        },
+        "setup": {
+          "title": "Configurare l'app di autenticazione",
+          "passwordTitle": "Attivare l'autenticazione a due fattori",
+          "iosNote": "L'app iOS non supporta ancora l'autenticazione a due fattori. Finché è attiva, lì non sarà possibile accedere con email e password.",
+          "steps": {
+            "install": "Installare un'app di autenticazione sul telefono",
+            "scan": "Scansionare questo codice QR con l'app",
+            "code": "Inserire il codice a 6 cifre dell'app"
+          },
+          "qrAlt": "Codice QR per l'app di autenticazione",
+          "cantScan": "Non è possibile scansionare il codice QR?",
+          "manualHint": "Inserire manualmente questa chiave nell'app:",
+          "copyKey": "Copia chiave",
+          "codeLabel": "Codice a 6 cifre dell'app"
+        },
+        "backupCodes": {
+          "title": "Salvare i codici di backup",
+          "newTitle": "Rigenerare i codici di backup",
+          "replaceNote": "I codici di backup attuali smetteranno di funzionare.",
+          "hint": "Ogni codice consente di accedere una volta in caso di perdita dell'app di autenticazione. I codici non verranno più mostrati.",
+          "copy": "Copia",
+          "download": "Scarica"
+        },
+        "disable": {
+          "title": "Disattivare l'autenticazione a due fattori"
+        },
+        "notifications": {
+          "turnedOn": "L'autenticazione a due fattori è attiva",
+          "turnedOff": "L'autenticazione a due fattori è disattivata",
+          "trustedDevicesForgotten": "Dispositivi attendibili dimenticati. Al prossimo accesso sarà richiesto un codice."
+        },
+        "errors": {
+          "incorrectPassword": "Password errata",
+          "invalidCode": "Codice errato. Riprovare.",
+          "generic": "Si è verificato un errore. Riprovare."
         }
       },
       "dangerZone": "Zona pericolosa",

@@ -219,6 +219,7 @@
       "suggestError": "Caricamento delle corrispondenze suggerite non riuscito",
       "linkSuccess": "Transazioni collegate con successo",
       "linkError": "Collegamento delle transazioni non riuscito",
+      "emptyPeriod": "Nessuna scadenza in questo periodo",
       "emptyState": {
         "title": "Ancora nessun pagamento ricorrente",
         "description": "Aggiungere il primo addebito ricorrente o la prima bolletta per iniziare a monitorare i pagamenti ricorrenti"
@@ -408,6 +409,13 @@
           "notesEmpty": "Nessuna",
           "tagsMore": "+{count} altre"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "Nessun pagamento pianificato",
+        "noPaymentDay": "Nessun giorno di pagamento",
+        "emptyTitle": "Nessun prestito da pagare",
+        "emptyDescription": "Aggiungere un prestito per visualizzarne qui il prossimo pagamento.",
+        "loadError": "Impossibile caricare i prestiti."
       }
     }
   }

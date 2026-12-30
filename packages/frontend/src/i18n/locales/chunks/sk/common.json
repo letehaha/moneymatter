@@ -32,7 +32,8 @@
       "unarchive": "Zrušiť archiváciu",
       "learnMore": "Zistiť viac",
       "undo": "Vrátiť späť",
-      "more": "Viac"
+      "more": "Viac",
+      "continue": "Pokračovať"
     },
     "ui": {
       "close": "Zavrieť",
@@ -505,6 +506,7 @@
     "seePlans": "Zobraziť plány",
     "trialStartFailed": "Bezplatnú skúšku sa nepodarilo spustiť. Skúste to znova.",
     "updatePaymentMethod": "Aktualizovať spôsob platby",
+    "premiumPoolFull": "Plán Premium je v beta verzii a všetky miesta sú momentálne obsadené. Skúste to znova čoskoro alebo napíšte na support{'@'}moneymatter.app, ak sa chcete pridať.",
     "planRequired": {
       "essential": "Súčasť plánu Essential",
       "plus": "Súčasť plánu Plus",

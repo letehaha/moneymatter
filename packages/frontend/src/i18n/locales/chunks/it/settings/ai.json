@@ -6,7 +6,7 @@
       "tabs": {
         "features": "Funzionalità IA",
         "models": "Modelli IA",
-        "connectedApps": "Connettori (MCP)",
+        "connectedApps": "Connettori",
         "invalidConnectionsTooltip": "Uno dei modelli IA richiede attenzione"
       },
       "credentialStatus": {

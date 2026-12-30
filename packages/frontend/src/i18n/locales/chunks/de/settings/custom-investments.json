@@ -15,77 +15,77 @@
         "sort": {
           "name": "Name, A–Z",
           "oldestPrice": "Ältester Kurs zuerst",
-          "newestPrice": "Newest price first"
+          "newestPrice": "Neueste Kurse zuerst"
         },
         "usage": {
-          "all": "All",
-          "needsPrice": "Needs a price",
-          "used": "In use",
-          "unused": "Not used"
+          "all": "Alle",
+          "needsPrice": "Benötigt einen Kurs",
+          "used": "In Verwendung",
+          "unused": "Nicht verwendet"
         },
-        "updatePriceOf": "Update price of {name}",
-        "noMatches": "No investments match these filters.",
-        "clearFilters": "Clear filters"
+        "updatePriceOf": "Kurs von {name} aktualisieren",
+        "noMatches": "Keine Investments entsprechen diesen Filtern.",
+        "clearFilters": "Filter zurücksetzen"
       },
       "empty": {
-        "title": "No custom investments yet",
-        "description": "Add an investment that isn't listed on any market, then keep its price up to date yourself."
+        "title": "Noch keine eigenen Investments",
+        "description": "Füge ein Investment hinzu, das an keiner Börse gelistet ist, und halte seinen Kurs selbst aktuell."
       },
       "detail": {
-        "notFoundTitle": "Custom investment not found",
-        "notFoundDescription": "It may have been deleted.",
-        "usageTitle": "Used in",
-        "inUse": "You can delete this investment once no portfolio holds it or has trades in it.",
-        "trashedPortfolio": "{name} (in trash)",
-        "notInUse": "No portfolio uses this investment.",
-        "deleteTitle": "Delete {symbol}?",
-        "deleteDescription": "The investment and all its prices will be deleted. This can't be undone.",
+        "notFoundTitle": "Eigenes Investment nicht gefunden",
+        "notFoundDescription": "Es wurde möglicherweise gelöscht.",
+        "usageTitle": "Verwendet in",
+        "inUse": "Du kannst dieses Investment löschen, sobald kein Portfolio es hält oder Trades darin hat.",
+        "trashedPortfolio": "{name} (im Papierkorb)",
+        "notInUse": "Kein Portfolio verwendet dieses Investment.",
+        "deleteTitle": "{symbol} löschen?",
+        "deleteDescription": "Das Investment und alle seine Kurse werden gelöscht. Dies kann nicht rückgängig gemacht werden.",
         "detailsTitle": "Details",
-        "exchange": "Exchange",
-        "lastUpdated": "Last updated {age}, {date}",
-        "heldNote": "Dashed line: no new prices, so the last one is still used.",
+        "exchange": "Börse",
+        "lastUpdated": "Zuletzt aktualisiert: {age}, {date}",
+        "heldNote": "Gestrichelte Linie: keine neuen Kurse, daher wird der letzte Kurs weiter verwendet.",
         "noPrice": {
-          "title": "No price yet",
-          "description": "Your holdings are valued at what you paid for them until you add one."
+          "title": "Noch kein Kurs",
+          "description": "Deine Bestände werden zum Kaufpreis bewertet, bis du einen Kurs hinzufügst."
         }
       },
       "history": {
-        "title": "Price history",
-        "summary": "{count} price since {date} | {count} prices since {date}",
-        "loadError": "Couldn't load the prices",
-        "date": "Date",
-        "price": "Price",
-        "actions": "Actions",
-        "deleteTitle": "Delete the price for {date}?",
-        "deleteDescription": "Holdings and net worth will be recalculated without it."
+        "title": "Kursverlauf",
+        "summary": "{count} Kurs seit {date} | {count} Kurse seit {date}",
+        "loadError": "Kurse konnten nicht geladen werden",
+        "date": "Datum",
+        "price": "Kurs",
+        "actions": "Aktionen",
+        "deleteTitle": "Kurs für {date} löschen?",
+        "deleteDescription": "Bestände und Nettovermögen werden ohne ihn neu berechnet."
       },
       "csv": {
-        "button": "Upload CSV",
-        "title": "Upload prices",
-        "description": "Add many prices at once from a CSV file.",
-        "formatHint": "Two columns: date (YYYY-MM-DD) and price. Up to 2 MB.",
-        "headerNote": "First line read as a header: {header}",
-        "summary": "{count} price, {from} | {count} prices from {from} to {to}",
-        "latestPrice": "Latest price: {price} on {date}",
-        "replaceNote": "Dates that already have a price will be replaced.",
-        "errorsTitle": "{count} line needs fixing | {count} lines need fixing",
-        "errorLine": "Line {line}: {reason}",
-        "moreErrors": "And {count} more",
-        "noPrices": "No prices found in this file",
-        "retryNote": "Some prices may already be saved. Uploading the file again is safe.",
-        "submit": "Upload prices",
-        "readError": "Couldn't read this file",
+        "button": "CSV hochladen",
+        "title": "Kurse hochladen",
+        "description": "Viele Kurse auf einmal aus einer CSV-Datei hinzufügen.",
+        "formatHint": "Zwei Spalten: Datum (JJJJ-MM-TT) und Kurs. Bis zu 2 MB.",
+        "headerNote": "Erste Zeile als Kopfzeile erkannt: {header}",
+        "summary": "{count} Kurs, {from} | {count} Kurse von {from} bis {to}",
+        "latestPrice": "Aktuellster Kurs: {price} am {date}",
+        "replaceNote": "Daten, für die bereits ein Kurs existiert, werden ersetzt.",
+        "errorsTitle": "{count} Zeile muss korrigiert werden | {count} Zeilen müssen korrigiert werden",
+        "errorLine": "Zeile {line}: {reason}",
+        "moreErrors": "Und {count} weitere",
+        "noPrices": "In dieser Datei wurden keine Kurse gefunden",
+        "retryNote": "Einige Kurse wurden möglicherweise bereits gespeichert. Ein erneutes Hochladen der Datei ist unbedenklich.",
+        "submit": "Kurse hochladen",
+        "readError": "Diese Datei konnte nicht gelesen werden",
         "errors": {
-          "malformed": "a quote is not closed or is misplaced",
-          "columns": "expected exactly two columns, date and price",
-          "date": "the date must be a real date in YYYY-MM-DD format",
-          "dateTooEarly": "the date is before 1970-01-01",
-          "dateInFuture": "the date is in the future",
-          "duplicateDate": "this date is already in the file",
-          "price": "the price must be a plain number, such as 1234.56",
-          "ambiguousPrice": "unclear if this is a thousands or a decimal separator; write 1234 or 1.2340",
-          "priceTooHigh": "the price is above 9,999,999,999",
-          "priceTooLow": "the price is too small; only 10 decimal places are kept"
+          "malformed": "ein Anführungszeichen ist nicht geschlossen oder falsch platziert",
+          "columns": "genau zwei Spalten erwartet: Datum und Kurs",
+          "date": "das Datum muss ein gültiges Datum im Format JJJJ-MM-TT sein",
+          "dateTooEarly": "das Datum liegt vor dem 1970-01-01",
+          "dateInFuture": "das Datum liegt in der Zukunft",
+          "duplicateDate": "dieses Datum ist bereits in der Datei vorhanden",
+          "price": "der Kurs muss eine einfache Zahl sein, z. B. 1234.56",
+          "ambiguousPrice": "unklar, ob dies ein Tausender- oder Dezimaltrennzeichen ist; schreibe 1234 oder 1.2340",
+          "priceTooHigh": "der Kurs liegt über 9.999.999.999",
+          "priceTooLow": "der Kurs ist zu klein; es werden nur 10 Nachkommastellen gespeichert"
         }
       }
     }

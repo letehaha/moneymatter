@@ -386,6 +386,7 @@
       "deletePlanTitle": "Eliminare la transazione pianificata?",
       "deletePlanDescription": "Resta nel Cestino per 30 giorni e fino ad allora sarà possibile ripristinarla.",
       "plansLoadFailed": "Impossibile caricare le transazioni pianificate",
+      "loansLoadFailed": "Impossibile caricare i pagamenti dei prestiti in scadenza",
       "confirmAction": "Conferma",
       "confirmTooltip": "Il denaro è stato movimentato: registrarlo e aggiornare il saldo",
       "confirmPlanSuccess": "Pianificazione registrata, saldo aggiornato",

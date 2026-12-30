@@ -6,6 +6,7 @@
     "investments": "Инвестиции",
     "loans": "Кредиты",
     "allTransactions": "Все транзакции",
+    "review": "Review",
     "transactions": "Транзакции",
     "transactionGroups": "Группы",
     "trash": "Корзина",
@@ -113,7 +114,8 @@
       "toggle": "Holiday mode",
       "playMusic": "Play music",
       "pauseMusic": "Pause music"
-    }
+    },
+    "reviewCount": "Review: {count} item | Review: {count} items"
   },
   "themeSelector": {
     "light": "Светлая",

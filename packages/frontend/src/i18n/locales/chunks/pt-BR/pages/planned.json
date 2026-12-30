@@ -219,6 +219,7 @@
       "suggestError": "Não foi possível carregar as correspondências sugeridas",
       "linkSuccess": "Transações vinculadas",
       "linkError": "Não foi possível vincular as transações",
+      "emptyPeriod": "Nothing due in this period",
       "emptyState": {
         "title": "Nenhum pagamento recorrente ainda",
         "description": "Adicione sua primeira assinatura ou conta a pagar para começar a acompanhar seus pagamentos recorrentes"
@@ -408,6 +409,13 @@
           "notesEmpty": "Nenhuma",
           "tagsMore": "+{count}"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "No planned payment",
+        "noPaymentDay": "No payment day",
+        "emptyTitle": "No loans to pay",
+        "emptyDescription": "Add a loan to see its next payment here.",
+        "loadError": "Couldn't load your loans."
       }
     }
   }

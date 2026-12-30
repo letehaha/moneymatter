@@ -22,6 +22,47 @@
         "passkeyFailed": "Accesso con passkey non riuscito. Riprovare."
       }
     },
+    "twoFactor": {
+      "titles": {
+        "totp": "Autenticazione a due fattori",
+        "otp": "Controllare l'email",
+        "backupCode": "Usare un codice di backup"
+      },
+      "subtitles": {
+        "totp": "Inserire il codice dell'app di autenticazione.",
+        "otp": "Inserire il codice inviato via email. Scade tra 3 minuti.",
+        "backupCode": "Inserire uno dei codici di backup salvati all'attivazione dell'autenticazione a due fattori. Ogni codice può essere usato una sola volta."
+      },
+      "labels": {
+        "authenticator": "Codice dell'app di autenticazione",
+        "emailCode": "Codice ricevuto via email",
+        "backupCode": "Codice di backup"
+      },
+      "placeholders": {
+        "backupCode": "XXXXX-XXXXX"
+      },
+      "trustDevice": "Considerare attendibile questo dispositivo per 30 giorni",
+      "submitButton": "Verifica",
+      "moreOptions": "Altre opzioni",
+      "useAuthenticator": "App di autenticazione",
+      "useBackupCode": "Codice di backup",
+      "emailCode": "Inviami un codice via email",
+      "resendEmailCode": "Invia un nuovo codice",
+      "findBackupCodes": "Dove trovare i codici di backup",
+      "backToSignIn": "Torna all'accesso",
+      "emailCodeSent": "Codice inviato via email",
+      "errors": {
+        "invalidCode": "Codice errato. Riprovare.",
+        "invalidBackupCode": "Questo codice di backup è errato o è già stato usato.",
+        "codeExpired": "Questo codice è scaduto. Inviarne uno nuovo.",
+        "emailCodeNotSent": "Impossibile inviare il codice. Riprovare o usare un codice di backup.",
+        "tooManyAttempts": "Troppi codici errati. Inviare un nuovo codice o ripetere l'accesso.",
+        "tooManyAttemptsSignInAgain": "Troppi codici errati. Ripetere l'accesso.",
+        "locked": "Troppi codici errati. Riprovare tra 15 minuti.",
+        "signInExpired": "Questo accesso è scaduto. Tornare indietro e inserire di nuovo la password.",
+        "generic": "Impossibile verificare il codice. Riprovare."
+      }
+    },
     "shared": {
       "divider": "Oppure continuare con",
       "passkeyButton": {

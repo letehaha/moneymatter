@@ -219,6 +219,7 @@
       "suggestError": "Gagal memuat kecocokan yang disarankan",
       "linkSuccess": "Transaksi berhasil dihubungkan",
       "linkError": "Gagal menghubungkan transaksi",
+      "emptyPeriod": "Nothing due in this period",
       "emptyState": {
         "title": "Belum ada biaya berulang",
         "description": "Tambah biaya berulang atau tagihan pertama Anda untuk mulai melacak pembayaran berulang"
@@ -408,6 +409,13 @@
           "notesEmpty": "Tidak ada",
           "tagsMore": "+{count} lainnya"
         }
+      },
+      "loans": {
+        "noPlannedPayment": "No planned payment",
+        "noPaymentDay": "No payment day",
+        "emptyTitle": "No loans to pay",
+        "emptyDescription": "Add a loan to see its next payment here.",
+        "loadError": "Couldn't load your loans."
       }
     }
   }

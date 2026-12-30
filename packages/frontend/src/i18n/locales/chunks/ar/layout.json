@@ -6,6 +6,7 @@
     "investments": "الاستثمارات",
     "loans": "القروض",
     "allTransactions": "كل المعاملات",
+    "review": "Review",
     "transactions": "المعاملات",
     "transactionGroups": "المجموعات",
     "trash": "Trash",
@@ -113,7 +114,8 @@
       "toggle": "Holiday mode",
       "playMusic": "Play music",
       "pauseMusic": "Pause music"
-    }
+    },
+    "reviewCount": "Review: {count} item | Review: {count} items"
   },
   "themeSelector": {
     "light": "فاتح",
