@@ -501,6 +501,8 @@
       "breakdown": "Розподіл",
       "carriedOver": "Перенесено",
       "autoCovered": "Автопокрито",
+      "upcomingExpenses": "Найближчі витрати",
+      "safeToSpend": "Можна витратити",
       "pace": "Темп витрат",
       "spent": "Витрачено",
       "elapsed": "Часу минуло",
