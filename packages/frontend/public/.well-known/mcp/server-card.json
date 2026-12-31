@@ -474,7 +474,7 @@
     {
       "name": "list_recurring_payment_match_suggestions",
       "toolset": "subscriptions",
-      "description": "List past transactions (the last 12 months, at most 100, newest first) that a recurring payment’s matching rules would match but that are not linked to it yet."
+      "description": "List past transactions (at most 100, newest first) that a recurring payment’s matching rules would match but that are not linked to it yet."
     },
     {
       "name": "pay_recurring_payment_period",

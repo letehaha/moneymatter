@@ -385,14 +385,23 @@ describe('Subscriptions', () => {
   });
 
   describe('Suggest historical matches', () => {
-    it('suggests transactions matching rules', async () => {
+    it('suggests same-currency and cross-currency matches, newest first, with no date cutoff', async () => {
       const account = await helpers.createAccount({ raw: true });
 
-      // Use a relative date so the test stays within the suggester's 12-month
-      // history window regardless of when CI runs
       const recentTime = subMonths(new Date(), 6).toISOString();
 
-      await helpers.createTransaction({
+      const [oldNetflixTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 1500,
+          note: 'NETFLIX subscription',
+          transactionType: TRANSACTION_TYPES.expense,
+          time: subMonths(new Date(), 60).toISOString(),
+        }),
+        raw: true,
+      });
+
+      const [recentNetflixTx] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
           accountId: account.id,
           amount: 1500,
@@ -414,7 +423,7 @@ describe('Subscriptions', () => {
         raw: true,
       });
 
-      const sub = await helpers.createSubscription({
+      const netflixSub = await helpers.createSubscription({
         name: 'Netflix',
         expectedAmount: 15,
         expectedCurrencyCode: 'USD',
@@ -426,26 +435,18 @@ describe('Subscriptions', () => {
         raw: true,
       });
 
-      const suggestions = await helpers.getSuggestedMatches({ id: sub.id, raw: true });
-      expect(suggestions.length).toBeGreaterThanOrEqual(1);
-      expect(suggestions.every((s: { note: string | null }) => s.note?.toLowerCase().includes('netflix'))).toBe(true);
-    });
+      const netflixSuggestions = await helpers.getSuggestedMatches({ id: netflixSub.id, raw: true });
+      expect(netflixSuggestions.map((s: { id: string }) => s.id)).toEqual([recentNetflixTx!.id, oldNetflixTx!.id]);
 
-    it('suggests cross-currency transactions matching amount rules after conversion', async () => {
       // Test exchange rate in seeded data: 1 USD ≈ 41.43 UAH
       const UAH_PER_USD = 41.429899;
+      const { account: uahAccount } = await helpers.createAccountWithNewCurrency({ currency: 'UAH' });
 
-      // Create an account in UAH (different from the subscription's rule currency)
-      const { account } = await helpers.createAccountWithNewCurrency({ currency: 'UAH' });
-
-      // Transaction: $9.99 equivalent in UAH = ~413.89 UAH
-      const uahAmount = Math.round(999 * UAH_PER_USD) / 100; // Convert USD cents to UAH decimal
-      // Use a relative date so the test stays within the suggester's 12-month
-      // history window regardless of when CI runs
-      const recentTime = subMonths(new Date(), 6).toISOString();
-      const [tx] = await helpers.createTransaction({
+      // $9.99 in UAH, matched against a USD amount rule after conversion
+      const uahAmount = Math.round(999 * UAH_PER_USD) / 100;
+      const [appleTx] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
-          accountId: account.id,
+          accountId: uahAccount.id,
           amount: uahAmount,
           note: 'APPLE.COM/BILL',
           transactionType: TRANSACTION_TYPES.expense,
@@ -454,9 +455,7 @@ describe('Subscriptions', () => {
         raw: true,
       });
 
-      // Create subscription with amount rule in USD ($9-$11)
-      // The transaction is in UAH but should match after conversion
-      const sub = await helpers.createSubscription({
+      const appleSub = await helpers.createSubscription({
         name: 'Apple TV',
         expectedAmount: 9.99,
         expectedCurrencyCode: 'USD',
@@ -471,12 +470,8 @@ describe('Subscriptions', () => {
         raw: true,
       });
 
-      // The historical match suggestions should include the UAH transaction
-      // after converting its amount to USD and seeing it falls within $9-$11
-      const suggestions = await helpers.getSuggestedMatches({ id: sub.id, raw: true });
-      const suggestedIds = suggestions.map((s: { id: string }) => s.id);
-
-      expect(suggestedIds).toContain(tx.id);
+      const appleSuggestions = await helpers.getSuggestedMatches({ id: appleSub.id, raw: true });
+      expect(appleSuggestions.map((s: { id: string }) => s.id)).toContain(appleTx!.id);
     });
   });
 

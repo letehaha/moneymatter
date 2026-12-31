@@ -9,7 +9,7 @@ export const listRecurringPaymentMatchSuggestionsTool = defineTool({
   toolset: 'subscriptions',
   access: 'read',
   description:
-    'List past transactions (the last 12 months, at most 100, newest first) that a recurring payment’s matching rules would match but that are not linked to it yet. Returns an empty list when the recurring payment has no usable rules. Link the right ones with link_transactions_to_recurring_payment. Reads only.',
+    'List past transactions (at most 100, newest first) that a recurring payment’s matching rules would match but that are not linked to it yet. Returns an empty list when the recurring payment has no usable rules. Link the right ones with link_transactions_to_recurring_payment. Reads only.',
   input: {
     subscriptionId: recordId().describe('ID of the recurring payment whose matching rules to run'),
   },
