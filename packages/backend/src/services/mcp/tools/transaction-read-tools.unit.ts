@@ -16,6 +16,7 @@ import { getTransactions } from '@services/transactions/get-transactions';
 import { getTransactionsSummary, resolveBulkTargetIds } from '@services/transactions/matching-transactions';
 import { attachPaymentParts } from '@services/transactions/payment-legs';
 import { updateTransaction } from '@services/transactions/update-transaction';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { getTransactionVentureLink } from '@services/venture/linking/get-transaction-venture-link.service';
 import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-tools';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ import { z } from 'zod';
 // Block the real services, whose import chains build queues at module scope and would open
 // Redis connections in a unit test. The serializers pass the already API-shaped fakes through.
 jest.mock('@services/transactions/get-transactions', () => ({ getTransactions: jest.fn() }));
+jest.mock('@services/user-settings/get-user-timezone', () => ({ getUserTimezone: jest.fn() }));
 jest.mock('@services/transactions/get-by-ids', () => ({ getTransactionsByIds: jest.fn() }));
 jest.mock('@services/sharing/auth/get-accessible-account-ids.service', () => ({
   getAccessibleAccountIdsForUser: jest.fn(async () => ['acc-1']),
@@ -129,6 +131,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   lockCheck.mockResolvedValue(false);
   payeeNames.mockResolvedValue(new Map());
+  jest.mocked(getUserTimezone).mockResolvedValue('UTC');
 });
 
 describe('search_transactions', () => {
@@ -153,6 +156,33 @@ describe('search_transactions', () => {
         endDate: '2027-01-01T00:00:00.000Z',
       }),
     );
+  });
+
+  it('reads a plain-date range as whole days in the user timezone, and passes datetimes as given', async () => {
+    searchService.mockResolvedValue([] as never);
+    jest.mocked(getUserTimezone).mockResolvedValue('Europe/Kyiv');
+
+    await call({ tool, args: { startDate: '2026-11-30', endDate: '2026-11-30' } });
+    await call({ tool, args: { startDate: '2026-11-30T00:00:00Z', endDate: '2026-11-30T12:00:00Z' } });
+
+    expect(searchService.mock.calls[0]![0]).toMatchObject({
+      startDate: '2026-11-29T22:00:00.000Z',
+      endDate: '2026-11-30T21:59:59.999Z',
+    });
+    expect(searchService.mock.calls[1]![0]).toMatchObject({
+      startDate: '2026-11-30T00:00:00Z',
+      endDate: '2026-11-30T12:00:00Z',
+    });
+
+    await call({ tool, args: { startDate: '2026-11-01T00:00:00Z', endDate: '2026-11-30' } });
+    expect(searchService.mock.calls[2]![0]).toMatchObject({
+      startDate: '2026-11-01T00:00:00Z',
+      endDate: '2026-11-30T21:59:59.999Z',
+    });
+
+    expect(schema.safeParse({ endDate: '2026-02-31' }).success).toBe(false);
+    expect(schema.safeParse({ startDate: '2026-13-01' }).success).toBe(false);
+    expect(schema.safeParse({ startDate: '2026-02-28', endDate: '2026-11-30T12:00:00Z' }).success).toBe(true);
   });
 
   it('passes linkedAssetId to the transactions query and rejects one that is not an id', async () => {

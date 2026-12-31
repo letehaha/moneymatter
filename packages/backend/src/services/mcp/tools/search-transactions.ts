@@ -1,12 +1,19 @@
 import { AMOUNT_FILTER_CURRENCY, SORT_DIRECTIONS, TRANSACTION_TYPES } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
+import { DATE_ONLY, zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import { toServiceFilters } from '@controllers/transactions.controller/transaction-filters';
 import { serializeTransactions } from '@root/serializers/transactions.serializer';
 import { getTransactions } from '@services/transactions/get-transactions';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
 import { presentTransactions } from './transaction-output';
+
+const dateInput = () =>
+  z
+    .string()
+    .refine((value) => !DATE_ONLY.test(value) || z.iso.date().safeParse(value).success, 'Invalid calendar date');
 
 export const searchTransactionsTool = defineTool({
   name: 'search_transactions',
@@ -15,12 +22,13 @@ export const searchTransactionsTool = defineTool({
   description:
     'Search and filter transactions. Returns transaction amount (original + base currency), category, account, payee (payeeId and payee { id, name }), note, date, type, and tags. Filter by payee with payeeIds (get_payees resolves a name to an id) and by planned state with isPlanned. Use date filters to limit results. Default: last 30 days, 50 items; future plans need a later endDate. Category/tag filters match split parts; matchedAmount is the matching part.',
   input: {
-    startDate: z.string().optional().describe('Start date (ISO 8601). Default: 30 days ago'),
-    endDate: z
-      .string()
+    startDate: dateInput()
+      .optional()
+      .describe('Start date (ISO 8601). A plain YYYY-MM-DD starts that day in your timezone. Default: 30 days ago'),
+    endDate: dateInput()
       .optional()
       .describe(
-        'End date (ISO 8601). Default: now, which hides planned (future-dated) transactions. Set it to a future date to see upcoming plans',
+        'End date (ISO 8601). A plain YYYY-MM-DD includes that whole day in your timezone. Default: now, which hides planned (future-dated) transactions. Set it to a future date to see upcoming plans',
       ),
     accountIds: z.array(recordId()).optional().describe('Filter by account IDs'),
     categoryIds: z.array(recordId()).optional().describe('Filter by category IDs'),
@@ -60,8 +68,12 @@ export const searchTransactionsTool = defineTool({
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const limit = Math.min(args.limit ?? 50, 500);
 
-    const startDate = args.startDate ?? thirtyDaysAgo.toISOString();
-    const endDate = args.endDate ?? now.toISOString();
+    const timezone = await getUserTimezone({ userId });
+    const toBound = ({ value, bound }: { value?: string; bound: typeof zonedDayStart }) =>
+      value && DATE_ONLY.test(value) ? bound({ day: value, timezone }).toISOString() : value;
+
+    const startDate = toBound({ value: args.startDate, bound: zonedDayStart }) ?? thirtyDaysAgo.toISOString();
+    const endDate = toBound({ value: args.endDate, bound: zonedDayEnd }) ?? now.toISOString();
 
     const filterParams = {
       ...toServiceFilters({

@@ -89,7 +89,7 @@ export const zonedDayEnd = ({ day, timezone }: { day: string; timezone: string }
   return new Date(zonedDayStart({ day: nextDay, timezone }).getTime() - 1);
 };
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+export const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The instant for a value that carries a `YYYY-MM-DD` date but no time. It falls on that date both
