@@ -6,6 +6,7 @@ import DocsLink from '@/components/common/docs-link.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import ResponsiveMenu from '@/components/common/responsive-menu.vue';
+import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -25,18 +26,24 @@ import type {
 } from '@bt/shared/types';
 import {
   ArchiveIcon,
+  ArrowRightIcon,
+  ArrowRightLeftIcon,
   CheckIcon,
+  CircleMinusIcon,
   ChevronDownIcon,
   EllipsisIcon,
   ListPlusIcon,
   MoonIcon,
   PencilIcon,
+  PencilLineIcon,
   PlusIcon,
+  RotateCcwIcon,
   SparklesIcon,
   StickyNoteIcon,
   TargetIcon,
   Trash2Icon,
   XIcon,
+  ZapIcon,
 } from '@lucide/vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref } from 'vue';
@@ -46,10 +53,12 @@ import { useCollapsedGroups } from '../composables/use-collapsed-groups';
 import type { RowBarMode } from '../composables/use-grid-display-options';
 import { useGoalText } from '../composables/use-goal-text';
 import {
+  ACTIVITY_CELL_CLASS,
   GRID_ROW_CLASS,
   type GoalPeriodUnit,
   amountToneClass,
   availablePillClass,
+  carryHintOf,
   goalCaption,
   goalStatusDisplay,
   groupLines,
@@ -57,6 +66,7 @@ import {
   linesInGridOrder,
   movableLines,
   periodProgress,
+  spentSummaryOf,
   sumLineTotals,
 } from '../helpers';
 import ArchivedLinesDialog from './archived-lines-dialog.vue';
@@ -136,11 +146,6 @@ const [DefineGoalButton, GoalButton] = createReusableTemplate<{
 }>({ inheritAttrs: false });
 const [DefineLineName, LineName] = createReusableTemplate<{
   line: BudgetPlanPeriodViewLine;
-  /** The narrow card shows the auto-cover badge in its caption row, where it cannot squeeze the name. */
-  card?: boolean;
-}>({ inheritAttrs: false });
-const [DefineAutoCoverBadge, AutoCoverBadge] = createReusableTemplate<{
-  line: BudgetPlanPeriodViewLine;
 }>({ inheritAttrs: false });
 const [DefineMobileCaption, MobileCaption] = createReusableTemplate<{
   line: BudgetPlanPeriodViewLine;
@@ -196,6 +201,36 @@ const availableClass = ({ line }: { line: BudgetPlanPeriodViewLine }) =>
   });
 
 const daysLeft = computed(() => periodProgress(props.view.period).daysLeft);
+
+const carryHints = computed(
+  () =>
+    new Map(
+      props.view.lines.flatMap((line) => {
+        const hint = carryHintOf({ line, planCarryPolicy: props.planCarryPolicy });
+        if (!hint) return [];
+        const text = [
+          hint.carriedDeficit &&
+            t('budgetPlans.grid.carriedDeficit', { amount: formatShortBaseCurrency({ amount: hint.carriedDeficit }) }),
+          hint.differsFromPlan && t(`budgetPlans.settings.carryDescription.${line.carryPolicy}`),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return [[line.lineId, { ...hint, text }] as const];
+      }),
+    ),
+);
+
+// Words fit a wide table; a narrow table and the mobile cards (no `budget-grid` container) get icons.
+const LINE_TAG_CLASS =
+  'hidden rounded-full px-1.5 py-0.5 text-xs font-medium whitespace-nowrap @3xl/budget-grid:inline';
+const LINE_ICON_CLASS = 'size-3.5 @3xl/budget-grid:hidden';
+const CARRY_POLICY_ICONS = { none: RotateCcwIcon, floor: ArrowRightIcon, signed: ArrowRightLeftIcon } as const;
+
+const ROW_CONTROL_SELECTOR = 'button, a, input, [role="checkbox"]';
+const selectFromRow = ({ event, line }: { event: MouseEvent; line: BudgetPlanPeriodViewLine }) => {
+  if ((event.target as HTMLElement).closest(ROW_CONTROL_SELECTOR)) return;
+  emit('select', line.lineId);
+};
 
 const isGoalEditorOpen = ref(false);
 const goalLineId = ref<string | null>(null);
@@ -382,7 +417,7 @@ const archiveSelected = () => {
           "
           :class="
             cn(
-              'w-full cursor-text justify-end px-2.5 tabular-nums',
+              'hover:border-input w-full cursor-text justify-end border-transparent px-2.5 tabular-nums shadow-none [--color-input-background:var(--muted)]',
               line.assigned === 0 ? 'text-muted-foreground hover:text-muted-foreground' : 'hover:text-foreground',
               compact && 'w-auto min-w-24',
             )
@@ -440,57 +475,111 @@ const archiveSelected = () => {
       <span class="flex min-w-0 items-center justify-between gap-2">
         <span class="min-w-0"><LineName :line="line" /></span>
         <GoalStatus v-if="display" :display="display" />
-        <BudgetLineSpentText v-else :line="line" class="min-w-0 truncate text-xs leading-4" />
+        <BudgetLineSpentText
+          v-else
+          :line="line"
+          brief
+          :class="
+            cn(
+              'text-xs leading-4',
+              spentSummaryOf({ line }).kind === 'overspent' ? 'shrink-0' : 'min-w-0 shrink-[100] truncate',
+            )
+          "
+        />
       </span>
       <BudgetLineBars :line="line" :goal="display" :mode="rowBars" />
       <BudgetLinePaceHint v-if="paceHint" :line="line" :days-left="daysLeft" />
     </DefineNameCell>
 
-    <DefineAutoCoverBadge v-slot="{ line }">
-      <span class="text-muted-foreground bg-muted shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums">
-        {{
-          line.autoAssigned > 0
-            ? $t('budgetPlans.grid.autoCoverAmountBadge', {
-                amount: formatShortBaseCurrency({ amount: line.autoAssigned }),
-              })
-            : $t('budgetPlans.grid.autoCoverBadge')
-        }}
-      </span>
-    </DefineAutoCoverBadge>
-
     <DefineMobileCaption v-slot="{ line, display }">
-      <span class="text-muted-foreground mt-1 flex min-w-0 items-center justify-between gap-2 text-xs leading-4">
-        <BudgetLineSpentText :line="line" class="truncate" />
-        <AutoCoverBadge v-if="line.autoCover" :line="line" />
+      <span class="text-muted-foreground mt-1 flex min-w-0 items-center text-xs leading-4">
         <GoalStatus v-if="display" :display="display" />
+        <BudgetLineSpentText v-else :line="line" brief class="truncate" />
       </span>
     </DefineMobileCaption>
 
-    <DefineLineName v-slot="{ line, card }">
+    <DefineLineName v-slot="{ line }">
       <span class="flex items-center gap-2 leading-5">
         <span class="min-w-0 truncate text-sm font-semibold">{{ line.name }}</span>
-        <DesktopOnlyTooltip v-if="line.note" content-class-name="max-w-xs break-words whitespace-pre-wrap">
-          <span role="img" class="inline-flex shrink-0" :aria-label="$t('budgetPlans.panel.note.gridIcon')">
-            <StickyNoteIcon class="text-muted-foreground size-3.5" />
-          </span>
-          <template #content>{{ line.note }}</template>
-        </DesktopOnlyTooltip>
-        <span
-          v-if="!view.pool && line.assignedSource === 'override'"
-          class="text-primary-text bg-primary/10 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-        >
-          {{ $t('budgetPlans.grid.overrideBadge') }}
+        <span class="flex shrink-0 items-center gap-1.5 empty:hidden" @click.stop>
+          <ResponsiveTooltip v-if="line.note" content-class-name="max-w-xs break-words whitespace-pre-wrap">
+            <span role="img" class="inline-flex" :aria-label="$t('budgetPlans.panel.note.gridIcon')">
+              <StickyNoteIcon class="text-muted-foreground size-3.5" />
+            </span>
+            <template #content>{{ line.note }}</template>
+          </ResponsiveTooltip>
+          <ResponsiveTooltip
+            v-if="!view.pool && line.assignedSource === 'override'"
+            :content="$t('budgetPlans.grid.overrideTooltip')"
+          >
+            <span role="img" class="inline-flex" :aria-label="$t('budgetPlans.grid.overrideTooltip')">
+              <span :class="cn(LINE_TAG_CLASS, 'text-primary-text bg-primary/10')">
+                {{ $t('budgetPlans.grid.overrideBadge') }}
+              </span>
+              <PencilLineIcon :class="cn(LINE_ICON_CLASS, 'text-primary-text')" />
+            </span>
+          </ResponsiveTooltip>
+          <ResponsiveTooltip v-if="carryHints.get(line.lineId)" content-class-name="max-w-xs">
+            <span role="img" class="inline-flex" :aria-label="carryHints.get(line.lineId)?.text">
+              <template v-if="carryHints.get(line.lineId)?.differsFromPlan">
+                <span :class="cn(LINE_TAG_CLASS, 'text-muted-foreground bg-muted')">
+                  {{ $t(`budgetPlans.grid.carryBadge.${line.carryPolicy}`) }}
+                </span>
+                <component
+                  :is="CARRY_POLICY_ICONS[line.carryPolicy]"
+                  :class="cn(LINE_ICON_CLASS, 'text-muted-foreground')"
+                />
+              </template>
+              <template v-else>
+                <span :class="cn(LINE_TAG_CLASS, 'text-app-expense-color bg-app-expense-color/15')">
+                  {{
+                    $t('budgetPlans.grid.carriedDeficitBadge', {
+                      amount: formatShortBaseCurrency({ amount: carryHints.get(line.lineId)?.carriedDeficit ?? 0 }),
+                    })
+                  }}
+                </span>
+                <CircleMinusIcon :class="cn(LINE_ICON_CLASS, 'text-app-expense-color')" />
+              </template>
+            </span>
+            <template #content>{{ carryHints.get(line.lineId)?.text }}</template>
+          </ResponsiveTooltip>
+          <ResponsiveTooltip
+            v-if="line.autoCover"
+            :content="
+              line.autoAssigned > 0
+                ? $t('budgetPlans.grid.autoCoverAmountTooltip', {
+                    amount: formatShortBaseCurrency({ amount: line.autoAssigned }),
+                  })
+                : $t('budgetPlans.grid.autoCoverTooltip')
+            "
+          >
+            <span
+              role="img"
+              class="inline-flex"
+              :aria-label="
+                line.autoAssigned > 0
+                  ? $t('budgetPlans.grid.autoCoverAmountTooltip', {
+                      amount: formatShortBaseCurrency({ amount: line.autoAssigned }),
+                    })
+                  : $t('budgetPlans.grid.autoCoverTooltip')
+              "
+            >
+              <span :class="cn(LINE_TAG_CLASS, 'text-muted-foreground bg-muted tabular-nums')">
+                {{
+                  line.autoAssigned > 0
+                    ? $t('budgetPlans.grid.autoCoverAmountBadge', {
+                        amount: formatShortBaseCurrency({ amount: line.autoAssigned }),
+                      })
+                    : $t('budgetPlans.grid.autoCoverBadge')
+                }}
+              </span>
+              <ZapIcon :class="cn(LINE_ICON_CLASS, 'text-muted-foreground')" />
+            </span>
+          </ResponsiveTooltip>
         </span>
-        <span
-          v-if="planCarryPolicy && line.carryPolicy !== planCarryPolicy"
-          class="text-muted-foreground bg-muted rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-        >
-          {{ $t(`budgetPlans.grid.carryBadge.${line.carryPolicy}`) }}
-        </span>
-        <AutoCoverBadge v-if="line.autoCover && !card" :line="line" />
         <span
           v-if="archivedLineIds.has(line.lineId)"
-          class="text-muted-foreground bg-muted rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+          class="text-muted-foreground bg-muted rounded-full px-1.5 py-0.5 text-xs font-medium"
         >
           {{ $t('budgetPlans.grid.archivedBadge') }}
         </span>
@@ -633,10 +722,11 @@ const archiveSelected = () => {
         :class="
           cn(
             GRID_ROW_CLASS,
-            'group/line border-border hover:bg-hover border-t py-1 select-none',
+            'group/line border-border hover:bg-hover cursor-pointer border-t py-1 select-none',
             selectedSet.has(line.lineId) && 'bg-accent hover:bg-accent',
           )
         "
+        @click="(event: MouseEvent) => selectFromRow({ event, line })"
       >
         <Checkbox
           :model-value="selectedSet.has(line.lineId)"
@@ -653,7 +743,7 @@ const archiveSelected = () => {
 
         <AssignTrigger :line="line" />
 
-        <span class="text-muted-foreground text-right text-sm tabular-nums">{{
+        <span :class="cn('text-muted-foreground text-right text-sm tabular-nums', ACTIVITY_CELL_CLASS)">{{
           formatShortBaseCurrency({ amount: line.activity })
         }}</span>
         <span class="text-right">
@@ -683,7 +773,7 @@ const archiveSelected = () => {
         />
         <SelectTrigger :line="line" :toggle="selectMode">
           <span class="flex min-w-0 items-center gap-3">
-            <span class="min-w-0 flex-1"><LineName :line="line" card /></span>
+            <span class="min-w-0 flex-1"><LineName :line="line" /></span>
             <span :class="cn(MOBILE_ASSIGNED_CLASS, 'text-muted-foreground text-sm')">
               {{ formatShortBaseCurrency({ amount: line.assigned }) }}
             </span>
@@ -750,12 +840,12 @@ const archiveSelected = () => {
     </div>
 
     <template v-else>
-      <div v-if="!narrow" class="relative">
+      <div v-if="!narrow" class="@container/budget-grid relative">
         <div
           :class="
             cn(
               GRID_ROW_CLASS,
-              'text-muted-foreground bg-card border-border sticky top-[calc(var(--header-height)+2.75rem+var(--strip-h,0))] z-10 -mb-px border-b py-2 text-[11px] font-medium tracking-wide uppercase',
+              'text-muted-foreground bg-card border-border sticky top-[calc(var(--header-height)+2.75rem+var(--strip-h,0))] z-10 -mb-px h-10 border-b text-xs font-medium tracking-wide uppercase',
             )
           "
         >
@@ -768,7 +858,7 @@ const archiveSelected = () => {
           />
           <GroupsHeader />
           <span class="text-right">{{ $t('budgetPlans.grid.assigned') }}</span>
-          <span class="text-right">{{ $t('budgetPlans.grid.activity') }}</span>
+          <span :class="cn('text-right', ACTIVITY_CELL_CLASS)">{{ $t('budgetPlans.grid.activity') }}</span>
           <span class="text-right">{{ $t('budgetPlans.grid.available') }}</span>
           <span />
         </div>
@@ -807,9 +897,14 @@ const archiveSelected = () => {
 
         <LineRow v-for="line in sections.ungrouped" :key="line.lineId" :line="line" />
 
-        <template v-for="section in sections.groups" :key="section.group.id">
+        <div v-for="section in sections.groups" :key="section.group.id">
           <div
-            :class="cn(GRID_ROW_CLASS, 'border-border bg-table-header border-t py-1.5 text-sm font-medium')"
+            :class="
+              cn(
+                GRID_ROW_CLASS,
+                'border-border bg-table-header sticky top-[calc(var(--header-height)+2.75rem+var(--strip-h,0)+2.5rem)] z-1 border-t py-1.5 text-sm font-medium',
+              )
+            "
             @contextmenu.prevent="openMenuKey = `group-row-${section.group.id}`"
           >
             <Checkbox
@@ -836,7 +931,7 @@ const archiveSelected = () => {
             <span class="text-right tabular-nums">{{
               formatShortBaseCurrency({ amount: section.totals.assigned + section.totals.autoAssigned })
             }}</span>
-            <span class="text-muted-foreground text-right tabular-nums">{{
+            <span :class="cn('text-muted-foreground text-right tabular-nums', ACTIVITY_CELL_CLASS)">{{
               formatShortBaseCurrency({ amount: section.totals.activity })
             }}</span>
             <span :class="cn('text-right tabular-nums', amountToneClass({ amount: section.totals.available }))">
@@ -848,30 +943,30 @@ const archiveSelected = () => {
           <template v-if="!collapsedIds.has(section.group.id)">
             <LineRow v-for="line in section.lines" :key="line.lineId" :line="line" />
           </template>
-        </template>
+        </div>
 
-        <div :class="cn(GRID_ROW_CLASS, 'border-border border-t py-2.5 text-sm font-medium')">
-          <span />
-          <div class="flex min-w-0 items-center gap-2">
-            <span class="text-muted-foreground truncate">
-              {{
-                $t('budgetPlans.grid.totalWithLines', {
-                  count: view.lines.length,
-                })
-              }}
+        <div class="bg-card sticky bottom-0 z-10">
+          <div :class="cn(GRID_ROW_CLASS, 'border-border border-t py-2.5 text-sm font-medium')">
+            <span />
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="truncate">{{ $t('budgetPlans.grid.total') }}</span>
+              <span class="text-muted-foreground truncate font-normal">
+                {{ $t('budgetPlans.lineCount', { count: view.lines.length }, view.lines.length) }}
+              </span>
+              <ArchivedTrigger />
+            </div>
+            <span class="text-right tabular-nums">{{
+              formatShortBaseCurrency({ amount: view.header.totalAssigned })
+            }}</span>
+            <span :class="cn('text-muted-foreground text-right tabular-nums', ACTIVITY_CELL_CLASS)">{{
+              formatShortBaseCurrency({ amount: view.header.totalActivity })
+            }}</span>
+            <span :class="cn('text-right tabular-nums', amountToneClass({ amount: view.header.totalAvailable }))">
+              {{ formatShortBaseCurrency({ amount: view.header.totalAvailable }) }}
             </span>
-            <ArchivedTrigger />
+            <span />
           </div>
-          <span class="text-right tabular-nums">{{
-            formatShortBaseCurrency({ amount: view.header.totalAssigned })
-          }}</span>
-          <span class="text-muted-foreground text-right tabular-nums">{{
-            formatShortBaseCurrency({ amount: view.header.totalActivity })
-          }}</span>
-          <span :class="cn('text-right tabular-nums', amountToneClass({ amount: view.header.totalAvailable }))">
-            {{ formatShortBaseCurrency({ amount: view.header.totalAvailable }) }}
-          </span>
-          <span />
+          <slot name="footer" />
         </div>
       </div>
 
@@ -936,6 +1031,10 @@ const archiveSelected = () => {
           <ArchivedTrigger />
         </div>
 
+        <div :class="cn(!selectMode && 'bg-card sticky bottom-0 z-10')">
+          <slot name="footer" />
+        </div>
+
         <div
           v-if="selectMode"
           class="border-border bg-card sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t px-3 py-2"
@@ -963,6 +1062,7 @@ const archiveSelected = () => {
         </div>
       </div>
     </template>
+    <slot v-if="!view.lines.length && !view.groups.length" name="footer" />
 
     <ResponsiveDialog v-model:open="isSuggestOpen">
       <template #title>{{ $t('budgetPlans.suggest.title') }}</template>

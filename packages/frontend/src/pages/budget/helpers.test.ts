@@ -16,6 +16,7 @@ import {
   availableAfterAssign,
   availablePillClass,
   buildAssignmentPayload,
+  carryHintOf,
   buildCreatePlanPayload,
   buildLayoutPayload,
   buildGoalPayload,
@@ -421,6 +422,35 @@ describe('availablePillClass', () => {
 
   it('keeps a positive amount green when not ahead', () => {
     expect(availablePillClass({ amount: 50, ahead: false })).not.toContain('text-warning-text');
+  });
+});
+
+describe('carryHintOf', () => {
+  it('hides when the line follows the plan and nothing overspent carried in', () => {
+    expect(carryHintOf({ line: { carryPolicy: 'signed', carriedIn: 40 }, planCarryPolicy: 'signed' })).toBeNull();
+    expect(carryHintOf({ line: { carryPolicy: 'floor', carriedIn: 0 }, planCarryPolicy: undefined })).toBeNull();
+  });
+
+  it('shows the line policy when it differs from the plan', () => {
+    expect(carryHintOf({ line: { carryPolicy: 'none', carriedIn: 0 }, planCarryPolicy: 'signed' })).toEqual({
+      differsFromPlan: true,
+      carriedDeficit: 0,
+    });
+    expect(carryHintOf({ line: { carryPolicy: 'floor', carriedIn: 0 }, planCarryPolicy: 'signed' })).toEqual({
+      differsFromPlan: true,
+      carriedDeficit: 0,
+    });
+  });
+
+  it('shows a carried-in deficit, with or without a differing policy', () => {
+    expect(carryHintOf({ line: { carryPolicy: 'signed', carriedIn: -287.83 }, planCarryPolicy: 'signed' })).toEqual({
+      differsFromPlan: false,
+      carriedDeficit: 287.83,
+    });
+    expect(carryHintOf({ line: { carryPolicy: 'signed', carriedIn: -50 }, planCarryPolicy: 'floor' })).toEqual({
+      differsFromPlan: true,
+      carriedDeficit: 50,
+    });
   });
 });
 

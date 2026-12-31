@@ -319,7 +319,11 @@ export const amountToneClass = ({ amount }: { amount: number }): string =>
     amount === 0 && 'text-muted-foreground',
   );
 
-export const GRID_ROW_CLASS = 'grid grid-cols-[1.25rem_minmax(0,1fr)_repeat(3,7rem)_2.5rem] items-center gap-2 px-3';
+/** Rows sit inside a `@container/budget-grid`; below `@3xl` the Activity column is dropped. */
+export const GRID_ROW_CLASS =
+  'grid grid-cols-[1.25rem_minmax(0,1fr)_repeat(2,7rem)_2.5rem] items-center gap-2 px-3 @3xl/budget-grid:grid-cols-[1.25rem_minmax(0,1fr)_repeat(3,7rem)_2.5rem]';
+export const ACTIVITY_CELL_CLASS = 'hidden @3xl/budget-grid:block';
+export const WITHOUT_ACTIVITY_CELL_CLASS = '@3xl/budget-grid:hidden';
 
 /** An underfunded goal outranks the amount's sign. */
 export const availablePillClass = ({
@@ -339,6 +343,20 @@ export const availablePillClass = ({
     !underfunded && amount < 0 && 'bg-app-expense-color/15 text-app-expense-color',
     !underfunded && amount === 0 && 'bg-muted text-muted-foreground',
   );
+
+/** A carry hint shows when the line's rollover differs from the plan's, or when overspending carried in. */
+export const carryHintOf = ({
+  line,
+  planCarryPolicy,
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'carryPolicy' | 'carriedIn'>;
+  planCarryPolicy?: BudgetPlanCarryPolicy;
+}) => {
+  const differsFromPlan = !!planCarryPolicy && line.carryPolicy !== planCarryPolicy;
+  const carriedDeficit = Math.max(0, -line.carriedIn);
+  if (!differsFromPlan && !carriedDeficit) return null;
+  return { differsFromPlan, carriedDeficit };
+};
 
 export const defaultAssignmentScope = ({
   line,
@@ -813,7 +831,7 @@ export const spendingPace = ({
   };
 };
 
-/** `day` counts today as elapsed and is clamped to the period, so it reads as "Day 12 of 30". */
+/** `day` counts today as elapsed and is clamped to the period. */
 export const periodProgress = ({
   startDate,
   endDate,

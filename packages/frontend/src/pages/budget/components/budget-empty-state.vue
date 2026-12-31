@@ -14,7 +14,7 @@ import {
   PlusIcon,
 } from '@lucide/vue';
 
-import { GRID_ROW_CLASS, amountToneClass, availablePillClass } from '../helpers';
+import { ACTIVITY_CELL_CLASS, GRID_ROW_CLASS, amountToneClass, availablePillClass } from '../helpers';
 import BudgetLineBars from './budget-line-bars.vue';
 import BudgetLineSpentText from './budget-line-spent-text.vue';
 
@@ -102,14 +102,15 @@ const CHECKBOX_CLASS = 'border-muted-foreground/50 size-[18px] rounded-[4px] bor
         aria-hidden="true"
         class="border-border bg-card fields-plain pointer-events-none hidden min-h-[640px] grid-cols-[minmax(0,1fr)_330px] overflow-clip rounded-lg border [mask-image:linear-gradient(to_bottom,black_30%,transparent_95%)] opacity-60 select-none @3xl/budget-empty:grid"
       >
-        <div class="min-w-0">
+        <div class="@container/budget-grid min-w-0">
           <dl class="border-border divide-border flex divide-x border-b px-4 py-2">
             <div v-for="(amount, key) in totals" :key="key" class="flex-1 px-4 first:pl-0">
               <dt class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
-                {{ $t(`budgetPlans.tiles.${key}`) }}
-                <template v-if="key === 'overspent'">
-                  · {{ $t('budgetPlans.tiles.overspentLines', { count: overspentLineCount }) }}</template
-                >
+                {{
+                  key === 'overspent'
+                    ? $t('budgetPlans.tiles.overspentWithLines', { count: overspentLineCount }, overspentLineCount)
+                    : $t(`budgetPlans.tiles.${key}`)
+                }}
               </dt>
               <dd :class="cn('text-lg font-bold tabular-nums', TONED_TOTALS.has(key) && amountToneClass({ amount }))">
                 {{ formatBaseCurrency(amount) }}
@@ -127,7 +128,7 @@ const CHECKBOX_CLASS = 'border-muted-foreground/50 size-[18px] rounded-[4px] bor
               <PlusIcon class="size-3.5" />
             </span>
             <span class="text-right">{{ $t('budgetPlans.grid.assigned') }}</span>
-            <span class="text-right">{{ $t('budgetPlans.grid.activity') }}</span>
+            <span :class="cn('text-right', ACTIVITY_CELL_CLASS)">{{ $t('budgetPlans.grid.activity') }}</span>
             <span class="text-right">{{ $t('budgetPlans.grid.available') }}</span>
             <span />
           </div>
@@ -141,7 +142,9 @@ const CHECKBOX_CLASS = 'border-muted-foreground/50 size-[18px] rounded-[4px] bor
                 <PlusIcon class="size-3.5" />
               </span>
               <span class="text-right tabular-nums">{{ formatBaseCurrency(group.assigned) }}</span>
-              <span class="text-muted-foreground text-right tabular-nums">{{ formatBaseCurrency(-group.spent) }}</span>
+              <span :class="cn('text-muted-foreground text-right tabular-nums', ACTIVITY_CELL_CLASS)">{{
+                formatBaseCurrency(-group.spent)
+              }}</span>
               <span :class="cn('text-right tabular-nums', amountToneClass({ amount: group.available }))">
                 {{ formatBaseCurrency(group.available) }}
               </span>
@@ -155,7 +158,7 @@ const CHECKBOX_CLASS = 'border-muted-foreground/50 size-[18px] rounded-[4px] bor
                   {{ $t(`budgetPlans.empty.example.lines.${line.key}`) }}
                 </span>
                 <span class="text-muted-foreground flex justify-end text-xs leading-4">
-                  <BudgetLineSpentText :line="line" />
+                  <BudgetLineSpentText :line="line" brief />
                 </span>
                 <BudgetLineBars :line="line" mode="spending" />
               </span>
@@ -164,7 +167,7 @@ const CHECKBOX_CLASS = 'border-muted-foreground/50 size-[18px] rounded-[4px] bor
               >
                 {{ formatBaseCurrency(line.assigned) }}
               </span>
-              <span class="text-muted-foreground text-right text-sm tabular-nums">
+              <span :class="cn('text-muted-foreground text-right text-sm tabular-nums', ACTIVITY_CELL_CLASS)">
                 {{ formatBaseCurrency(-line.spent) }}
               </span>
               <span class="text-right">
@@ -178,11 +181,16 @@ const CHECKBOX_CLASS = 'border-muted-foreground/50 size-[18px] rounded-[4px] bor
 
           <div :class="cn(GRID_ROW_CLASS, 'border-border border-t py-2.5 text-sm font-medium')">
             <span />
-            <span class="text-muted-foreground">{{
-              $t('budgetPlans.grid.totalWithLines', { count: exampleLines.length })
-            }}</span>
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="truncate">{{ $t('budgetPlans.grid.total') }}</span>
+              <span class="text-muted-foreground truncate font-normal">
+                {{ $t('budgetPlans.lineCount', { count: exampleLines.length }, exampleLines.length) }}
+              </span>
+            </span>
             <span class="text-right tabular-nums">{{ formatBaseCurrency(totals.assigned) }}</span>
-            <span class="text-muted-foreground text-right tabular-nums">{{ formatBaseCurrency(-totals.spent) }}</span>
+            <span :class="cn('text-muted-foreground text-right tabular-nums', ACTIVITY_CELL_CLASS)">{{
+              formatBaseCurrency(-totals.spent)
+            }}</span>
             <span :class="cn('text-right tabular-nums', amountToneClass({ amount: totals.available }))">
               {{ formatBaseCurrency(totals.available) }}
             </span>

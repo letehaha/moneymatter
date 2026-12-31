@@ -235,7 +235,8 @@
       "next": "Наступний період",
       "current": "Поточний",
       "pickerTitle": "Виберіть період",
-      "dayOf": "День {day} з {totalDays}"
+      "lastDay": "Останній день",
+      "daysLeft": "Залишився {n} день | Залишилося {n} дні | Залишилося {n} днів"
     },
     "tiles": {
       "budgetStatus": "Стан бюджету",
@@ -248,6 +249,7 @@
       "available": "Доступно",
       "overspent": "Перевитрата",
       "overspentLines": "{count} стаття | {count} статті | {count} статей",
+      "overspentWithLines": "Перевитрата ({count} стаття) | Перевитрата ({count} статті) | Перевитрата ({count} статей)",
       "spentTransactions": "Транзакції, враховані у «Витрачено»",
       "overspentTransactions": "Транзакції у статтях з перевитратою",
       "overspentTransactionsHint": "«Перевитрата» також враховує заплановані суми й залишки, перенесені з попередніх періодів.",
@@ -276,6 +278,11 @@
         "signed": "переносить залишок і перевитрату",
         "none": "починає з нуля"
       },
+      "overrideTooltip": "Заплановану суму змінено лише для цього періоду",
+      "autoCoverTooltip": "Автопокриття увімкнено",
+      "autoCoverAmountTooltip": "Автопокриття додало {amount}",
+      "carriedDeficit": "З попереднього періоду перенесено перевитрату {amount}.",
+      "carriedDeficitBadge": "перенесено {amount}",
       "lineActions": "Дії зі статтею",
       "editLine": "Редагувати статтю",
       "archiveLine": "Архівувати статтю",
@@ -302,10 +309,10 @@
       "addSuggested": "Додати рекомендовані статті",
       "suggestedAdded": "Додано {count} статтю | Додано {count} статті | Додано {count} статей",
       "noSuggestions": "Немає що запропонувати: рекомендовані категорії вже мають статті.",
-      "totalWithLines": "Разом · {count} стаття | Разом · {count} статті | Разом · {count} статей",
+      "total": "Разом",
       "assignAmountFor": "Заплановано для {name}: {amount}. Змінити",
       "archivedBadge": "заархівовано",
-      "spentAmount": "витрачено {amount}",
+      "spentAmount": "Витрачено {amount}",
       "percentUsed": "{percent}% використано",
       "overBy": "Перевищено на {amount}",
       "notFunded": "Не профінансовано"

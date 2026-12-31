@@ -411,8 +411,11 @@ const openLineDialog = ({
 
       <DefineProgressLabel>
         <span v-if="progress" class="text-muted-foreground min-w-0 truncate text-sm">
-          {{ $t('budgetPlans.period.dayOf', progress) }} ·
-          {{ $t('budgetPlans.panel.daysLeft', { n: progress.daysLeft }) }}
+          {{
+            progress.daysLeft === 0
+              ? $t('budgetPlans.period.lastDay')
+              : $t('budgetPlans.period.daysLeft', { n: progress.daysLeft }, progress.daysLeft)
+          }}
         </span>
       </DefineProgressLabel>
 
@@ -703,75 +706,93 @@ const openLineDialog = ({
               @toggle-many="(lineIds) => (selection.toggleMany({ lineIds }), !selectMode && openPanelIfHidden())"
               @clear-selection="selection.clear()"
               @open-panel="isPanelSheetOpen = true"
-            />
-
-            <Collapsible v-slot="{ open }" class="border-border border-t">
-              <div class="flex min-w-0 flex-wrap items-center gap-1 px-2 py-1">
-                <Button v-if="!isNarrow" variant="secondary" size="sm" @click="openLineDialog({})">
-                  <PlusIcon class="size-4" />
-                  {{ $t('budgetPlans.grid.addLine') }}
-                </Button>
-                <CollapsibleTrigger v-if="view.unbudgeted.length" as-child>
-                  <Button variant="ghost" size="sm" class="min-w-0 font-normal">
-                    <InfoIcon class="text-muted-foreground size-4 shrink-0" />
-                    <span class="truncate">
-                      {{
-                        $t('budgetPlans.unbudgeted.summary', {
-                          amount: formatBaseCurrency(unbudgetedTotal),
-                          count: view.unbudgeted.length,
-                        })
-                      }}
-                    </span>
-                    <ChevronDownIcon
-                      :class="cn('text-muted-foreground size-4 shrink-0 transition-transform', open && 'rotate-180')"
-                    />
-                  </Button>
-                </CollapsibleTrigger>
-              </div>
-              <CollapsibleContent>
-                <div
-                  v-for="entry in view.unbudgeted"
-                  :key="entry.categoryId"
-                  class="border-border flex items-center gap-3 border-t py-1 pr-2 pl-3 text-sm"
+            >
+              <template #footer>
+                <Collapsible
+                  v-if="!isNarrow || view.unbudgeted.length"
+                  v-slot="{ open }"
+                  class="border-border border-t"
                 >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    class="min-w-0 flex-1 gap-3 font-normal"
-                    aria-haspopup="dialog"
-                    @click="openUnbudgeted({ categoryId: entry.categoryId })"
-                  >
-                    <span
-                      class="size-2 shrink-0 rounded-full"
-                      :style="{
-                        background: categoriesMap[entry.categoryId]?.color,
-                      }"
-                    />
-                    <span class="min-w-0 flex-1 truncate text-left">{{ categoriesMap[entry.categoryId]?.name }}</span>
-                    <span class="text-muted-foreground tabular-nums underline decoration-dotted underline-offset-2">
-                      {{ formatBaseCurrency(Math.abs(entry.activity)) }}
-                    </span>
-                  </Button>
-                  <Button variant="secondary" size="sm" @click="openLineDialog({ categoryIds: [entry.categoryId] })">
-                    <PlusIcon class="size-4" />
-                    {{ $t('budgetPlans.grid.addLine') }}
-                  </Button>
-                  <DesktopOnlyTooltip :content="$t('budgetPlans.unbudgeted.ignore')" :disabled="!isNarrow">
-                    <Button
-                      variant="secondary"
-                      :size="isNarrow ? 'icon-sm' : 'sm'"
-                      :class="isNarrow && 'size-9'"
-                      :disabled="!plan || isIgnoringCategory"
-                      :aria-label="$t('budgetPlans.unbudgeted.ignore')"
-                      @click="ignoreCategory({ categoryId: entry.categoryId })"
-                    >
-                      <EyeOffIcon class="size-4" />
-                      <template v-if="!isNarrow">{{ $t('budgetPlans.unbudgeted.ignore') }}</template>
+                  <div class="flex min-w-0 flex-wrap items-center gap-1 px-2 py-1">
+                    <Button v-if="!isNarrow" variant="secondary" size="sm" @click="openLineDialog({})">
+                      <PlusIcon class="size-4" />
+                      {{ $t('budgetPlans.grid.addLine') }}
                     </Button>
-                  </DesktopOnlyTooltip>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
+                    <CollapsibleTrigger v-if="view.unbudgeted.length" as-child>
+                      <Button variant="ghost" size="sm" class="min-w-0 font-normal">
+                        <InfoIcon class="text-muted-foreground size-4 shrink-0" />
+                        <span class="truncate">
+                          {{
+                            $t('budgetPlans.unbudgeted.summary', {
+                              amount: formatBaseCurrency(unbudgetedTotal),
+                              count: view.unbudgeted.length,
+                            })
+                          }}
+                        </span>
+                        <ChevronDownIcon
+                          :class="
+                            cn('text-muted-foreground size-4 shrink-0 transition-transform', open && 'rotate-180')
+                          "
+                        />
+                      </Button>
+                    </CollapsibleTrigger>
+                  </div>
+                  <CollapsibleContent>
+                    <ScrollArea viewport-class="max-h-64">
+                      <div
+                        v-for="entry in view.unbudgeted"
+                        :key="entry.categoryId"
+                        class="border-border flex items-center gap-3 border-t py-1 pr-2 pl-3 text-sm"
+                      >
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          class="min-w-0 flex-1 gap-3 font-normal"
+                          aria-haspopup="dialog"
+                          @click="openUnbudgeted({ categoryId: entry.categoryId })"
+                        >
+                          <span
+                            class="size-2 shrink-0 rounded-full"
+                            :style="{
+                              background: categoriesMap[entry.categoryId]?.color,
+                            }"
+                          />
+                          <span class="min-w-0 flex-1 truncate text-left">{{
+                            categoriesMap[entry.categoryId]?.name
+                          }}</span>
+                          <span
+                            class="text-muted-foreground tabular-nums underline decoration-dotted underline-offset-2"
+                          >
+                            {{ formatBaseCurrency(Math.abs(entry.activity)) }}
+                          </span>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          @click="openLineDialog({ categoryIds: [entry.categoryId] })"
+                        >
+                          <PlusIcon class="size-4" />
+                          {{ $t('budgetPlans.grid.addLine') }}
+                        </Button>
+                        <DesktopOnlyTooltip :content="$t('budgetPlans.unbudgeted.ignore')" :disabled="!isNarrow">
+                          <Button
+                            variant="secondary"
+                            :size="isNarrow ? 'icon-sm' : 'sm'"
+                            :class="isNarrow && 'size-9'"
+                            :disabled="!plan || isIgnoringCategory"
+                            :aria-label="$t('budgetPlans.unbudgeted.ignore')"
+                            @click="ignoreCategory({ categoryId: entry.categoryId })"
+                          >
+                            <EyeOffIcon class="size-4" />
+                            <template v-if="!isNarrow">{{ $t('budgetPlans.unbudgeted.ignore') }}</template>
+                          </Button>
+                        </DesktopOnlyTooltip>
+                      </div>
+                    </ScrollArea>
+                  </CollapsibleContent>
+                </Collapsible>
+              </template>
+            </BudgetLinesGrid>
           </div>
         </div>
 

@@ -235,7 +235,8 @@
       "next": "Next period",
       "current": "Current",
       "pickerTitle": "Select period",
-      "dayOf": "Day {day} of {totalDays}"
+      "lastDay": "Last day",
+      "daysLeft": "{n} day left | {n} days left"
     },
     "tiles": {
       "budgetStatus": "Budget status",
@@ -248,6 +249,7 @@
       "available": "Available",
       "overspent": "Overspent",
       "overspentLines": "{count} line | {count} lines",
+      "overspentWithLines": "Overspent ({count} line) | Overspent ({count} lines)",
       "spentTransactions": "Transactions included in Spent",
       "overspentTransactions": "Transactions on overspent lines",
       "overspentTransactionsHint": "Overspent also includes assignments and amounts carried in from earlier periods.",
@@ -276,6 +278,11 @@
         "signed": "carries surplus & deficit",
         "none": "starts fresh"
       },
+      "overrideTooltip": "Assigned amount changed for this period only",
+      "autoCoverTooltip": "Auto-cover is on",
+      "autoCoverAmountTooltip": "Auto-cover added {amount}",
+      "carriedDeficit": "{amount} of overspending carried in from the last period.",
+      "carriedDeficitBadge": "{amount} carried in",
       "lineActions": "Line actions",
       "editLine": "Edit line",
       "archiveLine": "Archive line",
@@ -302,10 +309,10 @@
       "addSuggested": "Add suggested lines",
       "suggestedAdded": "Added {count} line | Added {count} lines",
       "noSuggestions": "Nothing to suggest: the suggested categories already have lines.",
-      "totalWithLines": "Total · {count} line | Total · {count} lines",
+      "total": "Total",
       "assignAmountFor": "Assigned for {name}: {amount}. Change",
       "archivedBadge": "archived",
-      "spentAmount": "spent {amount}",
+      "spentAmount": "Spent {amount}",
       "percentUsed": "{percent}% used",
       "overBy": "Over by {amount}",
       "notFunded": "Not funded"

@@ -74,13 +74,29 @@ const statusStats = computed(() =>
             </Button>
           </DesktopOnlyTooltip>
         </div>
-        <p
-          :class="
-            cn('text-2xl leading-tight font-bold tabular-nums', amountToneClass({ amount: view.pool.readyToAssign }))
-          "
-        >
-          {{ formatBaseCurrency(view.pool.readyToAssign) }}
-        </p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <p
+            :class="
+              cn('text-2xl leading-tight font-bold tabular-nums', amountToneClass({ amount: view.pool.readyToAssign }))
+            "
+          >
+            {{ formatBaseCurrency(view.pool.readyToAssign) }}
+          </p>
+          <div v-if="!isPast" class="flex flex-wrap items-center gap-2">
+            <PoolActionsPopover :plan-id="planId" :view="view" mode="fix" :visible="canFixPool" />
+            <PoolActionsPopover
+              v-if="view.lines.length"
+              :plan-id="planId"
+              :view="view"
+              mode="assign"
+              :prominent="zeroSumNow && view.pool.readyToAssign > 0"
+            />
+            <Button v-else size="sm" @click="emit('add-line')">
+              <PlusIcon class="size-4" />
+              {{ $t('budgetPlans.pool.addLine') }}
+            </Button>
+          </div>
+        </div>
         <p v-if="view.pool.readyToAssign < 0" class="text-app-expense-color text-xs font-medium">
           {{
             $t('budgetPlans.pool.overAssigned', {
@@ -96,20 +112,6 @@ const statusStats = computed(() =>
           {{ $t('budgetPlans.pool.allAssigned') }}
         </p>
         <p v-else class="text-muted-foreground text-xs">{{ $t('budgetPlans.pool.notInLine') }}</p>
-        <div v-if="!isPast" class="mt-1.5 flex flex-wrap items-center gap-2">
-          <PoolActionsPopover :plan-id="planId" :view="view" mode="fix" :visible="canFixPool" />
-          <PoolActionsPopover
-            v-if="view.lines.length"
-            :plan-id="planId"
-            :view="view"
-            mode="assign"
-            :prominent="zeroSumNow && view.pool.readyToAssign > 0"
-          />
-          <Button v-else size="sm" @click="emit('add-line')">
-            <PlusIcon class="size-4" />
-            {{ $t('budgetPlans.pool.addLine') }}
-          </Button>
-        </div>
 
         <PoolCalculationDialog
           v-model:open="isCalculationOpen"
@@ -132,10 +134,15 @@ const statusStats = computed(() =>
             class="relative col-span-2 grid grid-cols-subgrid items-baseline @lg/budget-plan:odd:pr-3"
           >
             <dt class="text-muted-foreground">
-              {{ $t(stat.labelKey) }}
-              <span v-if="stat.key === 'overspent'">
-                · {{ $t('budgetPlans.tiles.overspentLines', { count: stats.overspentLineCount }) }}
-              </span>
+              {{
+                stat.key === 'overspent'
+                  ? $t(
+                      'budgetPlans.tiles.overspentWithLines',
+                      { count: stats.overspentLineCount },
+                      stats.overspentLineCount,
+                    )
+                  : $t(stat.labelKey)
+              }}
             </dt>
             <dd
               :class="
