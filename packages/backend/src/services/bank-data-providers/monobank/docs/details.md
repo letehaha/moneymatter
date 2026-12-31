@@ -78,7 +78,7 @@ POST /bank-data-providers/monobank/connect
 2. If no transactions exist, start from 31 days ago
 3. Queue job to fetch transactions (newest first)
 4. Job fetches next 31-day chunk
-5. Updates account balance from **most recent transaction** in batch
+5. Updates account balance from the **most recent stored transaction**. Rows booked in the same second are ordered by their balance chain (each row starts from the balance the previous one left). A group the chain can't order (e.g. a zero-sum pair with nothing before it) keeps API order, and the balance pick falls back to `createdAt` with a warning
 6. If more history exists, queue another job
 7. Repeat until all history loaded
 

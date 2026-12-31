@@ -447,42 +447,45 @@ describe('Monobank Data Provider E2E', () => {
       expect(transactions.length).toBe(MOCK_AMOUNT * accountIds.length);
     });
 
-    it('stores the fiscal receipt id as externalReference', async () => {
+    it('stores receipt ids, leaves repeat-MCC rows uncategorized, and takes the balance from the end of a same-second chain', async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const pairAt = now - 60;
+
       const { account } = await helpers.monobank.mockTransactions({
         transactions: [
-          { amount: -1000, description: 'WITH RECEIPT', receiptId: 'AAAA-BBBB-CCCC-DDDD' },
-          { amount: -2000, description: 'WITH INVOICE', invoiceId: '2103.в.27' },
-          { amount: -3000, description: 'WITH NEITHER' },
+          {
+            time: pairAt,
+            amount: -1321488,
+            balance: 4712341,
+            description: 'WITH RECEIPT',
+            receiptId: 'AAAA-BBBB-CCCC-DDDD',
+          },
+          { time: pairAt, amount: 1321488, balance: 6033829, description: 'WITH INVOICE', invoiceId: '2103.в.27' },
+          { time: pairAt - 60, amount: -1000, balance: 4712341, description: 'WITH NEITHER', mcc: 5814 },
         ],
       });
+      expect((await helpers.getAccount({ id: account.id, raw: true })).currentBalance).toBe(47123.41);
+
+      // Listed and so created in the wrong order: only the stored row before the pair can resolve it.
+      await helpers.monobank.mockTransactions({
+        transactions: [
+          { time: now, amount: -50000, balance: 4712341, description: 'CAFE TWO', mcc: 5814 },
+          { time: now, amount: 50000, balance: 4762341 },
+        ],
+      });
+      expect((await helpers.getAccount({ id: account.id, raw: true })).currentBalance).toBe(47123.41);
 
       let rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
-      for (let attempt = 0; attempt < 10 && rows.length < 3; attempt += 1) {
+      for (let attempt = 0; attempt < 10 && rows.length < 5; attempt += 1) {
         await helpers.sleep(300);
         rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
       }
-      expect(rows).toHaveLength(3);
+      expect(rows).toHaveLength(5);
 
       const byNote = (note: string) => rows.find((row) => row.note === note)!;
       expect(byNote('WITH RECEIPT').externalReference).toBe('AAAA-BBBB-CCCC-DDDD');
       expect(byNote('WITH INVOICE').externalReference).toBe('2103.в.27');
       expect(byNote('WITH NEITHER').externalReference).toBeNull();
-    }, 30000);
-
-    it('leaves repeat-MCC transactions uncategorized so AI can pick them up', async () => {
-      const { account } = await helpers.monobank.mockTransactions({
-        transactions: [{ amount: -1000, description: 'CAFE ONE', mcc: 5814 }],
-      });
-      await helpers.monobank.mockTransactions({
-        transactions: [{ amount: -2000, description: 'CAFE TWO', mcc: 5814 }],
-      });
-
-      let rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
-      for (let attempt = 0; attempt < 10 && rows.length < 2; attempt += 1) {
-        await helpers.sleep(300);
-        rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
-      }
-      expect(rows).toHaveLength(2);
       for (const row of rows) expect(row.categorizationMeta).toBeNull();
     }, 30000);
 

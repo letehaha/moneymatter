@@ -44,7 +44,7 @@ const bookingDayKey = ({ bookingDate }: { bookingDate: string | null }) => {
   const day = bookingDate ? parseBookingDay({ bookingDate }) : null;
   return day && format(day, 'yyyy-MM-dd');
 };
-const signed = ({ amount, transactionType }: { amount: Money; transactionType: TRANSACTION_TYPES }) =>
+export const signed = ({ amount, transactionType }: { amount: Money; transactionType: TRANSACTION_TYPES }) =>
   transactionType === TRANSACTION_TYPES.income ? amount : amount.negate();
 
 /** Σ signed live bank rows with `time` from `from` on; `upTo` keeps those until its `moment` or exactly at `dateOnlyTime`. */

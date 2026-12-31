@@ -12,12 +12,12 @@ import { SentryTraceData, withQueueProcessSpan, withQueuePublishSpan } from '@js
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { namespace } from '@models/connection';
-import { findOneTransaction } from '@models/transactions-query';
+import { findOneTransaction, findTransactions } from '@models/transactions-query';
 import * as Users from '@models/users.model';
 import { redisClient } from '@root/redis-client';
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { isLinkedToBank, lockLinkedBankAccount } from '@services/accounts/lock-account-row';
-import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
+import { signed, stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { getLinkDayStart, isBeforeSeamStart } from '@services/accounts/seam';
 import { runWithBalanceRevalueBatch } from '@services/balances/revalue-balance-history.service';
 import { withTransaction } from '@services/common/with-transaction';
@@ -28,13 +28,14 @@ import { Job, Queue, UnrecoverableError, Worker } from 'bullmq';
 import crypto from 'crypto';
 import IORedis from 'ioredis';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { Op } from 'sequelize';
+import { Op, Order } from 'sequelize';
 
 import { SyncStatus, getAccountSyncStatus, setAccountSyncStatus } from '../sync/sync-status-tracker';
 import { linkAndEmitSyncedTransactions } from '../utils/link-and-emit-synced-transactions';
 import { notifyPlannedConfirmations } from '../utils/notify-planned-confirmations';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
 import { MonobankAccountNotFoundError, MonobankApiClient, MonobankGeoBlockedError } from './api-client';
+import { orderByBalanceChain } from './order-by-balance-chain';
 
 interface TransactionSyncJobData extends SentryTraceData {
   userId: number;
@@ -226,10 +227,9 @@ function buildJobProcessor({ queueName, queue }: { queueName: string; queue: Que
             // matcher entirely.
             const matchPlanned = job.data.matchPlanned === true && (await accountHasPlannedRows({ accountId }));
 
-            // Sort transactions by date (ascending) so the last transaction for each day
-            // This is important for Balances.handleTransactionChange() which uses the
-            // balance from the last-processed transaction for each date.
-            transactions.sort((a, b) => a.time - b.time);
+            // Balances.handleTransactionChange() keeps the balance of the last row created
+            // for each day, so rows go in booking order.
+            sortInBookingOrder({ transactions });
 
             for (let i = 0; i < transactions.length; i++) {
               const result = await createMonobankTransaction({
@@ -268,32 +268,13 @@ function buildJobProcessor({ queueName, queue }: { queueName: string; queue: Que
               { replacements: { lastSyncedAt: new Date().toISOString(), accountId } },
             );
 
-            // Update account balance to reflect the current state from Monobank.
-            // Monobank API returns transactions in chronological order (oldest to newest),
-            // and each transaction includes the account balance AFTER that transaction.
-            // The most recent stored transaction's `externalData.balance` is the
-            // authoritative current balance, regardless of which batch finished last.
+            // Each transaction carries the account balance AFTER it, so the newest stored
+            // row's balance is the current one, regardless of which batch finished last.
             // `writeBankBalanceWithHistory` writes the row, refCurrentBalance, and the
             // Balances snapshot for today via a race-safe upsert — concurrent batches
             // serialize at the unique (accountId, date) index.
             if (transactions.length > 0) {
-              const newestTransactionInDb = await findOneTransaction({
-                planned: 'exclude',
-                access: { creator: userId },
-                balanceAdjustments: 'include',
-                // A manual row carries no bank balance.
-                where: { accountId, accountType: { [Op.ne]: ACCOUNT_TYPES.system } },
-                // When two transactions share the same `time`, prefer the one
-                // created most recently. Without ['createdAt', 'DESC'] the
-                // database can return an older row – after a re-sync that
-                // means we'd save its outdated balance
-                order: [
-                  ['time', 'DESC'],
-                  ['createdAt', 'DESC'],
-                ],
-                attributes: ['externalData', 'time'],
-                raw: true,
-              });
+              const newestTransactionInDb = await findNewestBankRow({ accountId, userId });
 
               // A bank row from before the link carries a past balance, never today's.
               const linkDayStart = getLinkDayStart({ externalData: account.externalData });
@@ -556,6 +537,61 @@ async function recoverExistingQueues(): Promise<void> {
       // ignore — short-lived scan client
     });
   }
+}
+
+/**
+ * By time, and rows of one second by their balance chain: Monobank lists them in no order that
+ * says which came last.
+ */
+function sortInBookingOrder({ transactions }: { transactions: ExternalMonobankTransactionResponse[] }): void {
+  transactions.sort((a, b) => a.time - b.time);
+  // A group left unordered ends on an unknown balance, so it anchors nothing.
+  let anchorBalance: number | undefined;
+  for (let start = 0; start < transactions.length; ) {
+    let end = start + 1;
+    while (end < transactions.length && transactions[end]!.time === transactions[start]!.time) end++;
+    const ordered = orderByBalanceChain({ rows: transactions.slice(start, end), anchorBalance });
+    if (ordered) transactions.splice(start, ordered.length, ...ordered);
+    anchorBalance = ordered?.at(-1)?.balance;
+    start = end;
+  }
+}
+
+/** The stored bank row whose balance is the account's latest. */
+async function findNewestBankRow({ accountId, userId }: { accountId: string; userId: number }) {
+  const policy = { planned: 'exclude', access: { creator: userId }, balanceAdjustments: 'include' } as const;
+  // A manual row carries no bank balance.
+  const where = { accountId, accountType: { [Op.ne]: ACCOUNT_TYPES.system } };
+  const order: Order = [
+    ['time', 'DESC'],
+    ['createdAt', 'DESC'],
+  ];
+
+  const newest = await findOneTransaction({ ...policy, where, order });
+  if (!newest) return null;
+
+  const tied = await findTransactions({ ...policy, completeness: 'all', where: { ...where, time: newest.time } });
+  if (tied.length < 2) return newest;
+
+  const before = await findOneTransaction({ ...policy, where: { ...where, time: { [Op.lt]: newest.time } }, order });
+  const ordered = orderByBalanceChain({
+    rows: tied
+      .filter((row) => row.externalData?.balance !== undefined)
+      .map((row) => ({
+        row,
+        amount: signed(row).toCents(),
+        balance: row.externalData.balance!,
+      })),
+    anchorBalance: before?.externalData?.balance,
+  });
+  if (!ordered) {
+    logger.warn('[Monobank transactions sync]: same-second rows form no balance chain, balance may be stale', {
+      accountId,
+      time: newest.time,
+      transactionIds: tied.map((row) => row.id),
+    });
+  }
+  return ordered?.at(-1)?.row ?? newest;
 }
 
 /**
