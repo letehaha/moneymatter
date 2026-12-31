@@ -14,6 +14,7 @@ import axios, { AxiosInstance } from 'axios';
 import { SimplefinAccountSet, SimplefinGetAccountsParams } from './types';
 
 // The bridge answers a full /accounts call only after polling every institution, which can exceed 30s.
+// Bounds the whole getAccounts call, not-ready retries included.
 const ACCOUNTS_REQUEST_TIMEOUT_MS = 300_000;
 const CLAIM_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -22,6 +23,19 @@ const SIMPLEFIN_PROTOCOL_VERSION = 2;
 
 /** Convert a JS Date to the UNIX epoch SECONDS that SimpleFIN expects. */
 const toEpochSeconds = (date: Date): number => Math.floor(date.getTime() / 1000);
+
+const MAX_NOT_READY_RETRIES = 6;
+
+/**
+ * The bridge answers 307 when a slow /accounts call is not ready yet. Only a same-origin 307 counts,
+ * as the Access URL is user-supplied (SSRF); the original URL is re-requested so its query survives.
+ */
+const isNotReadyRedirect = ({ error, baseURL }: { error: unknown; baseURL: string }): boolean => {
+  if (!axios.isAxiosError(error) || error.response?.status !== 307) return false;
+
+  const location = error.response.headers.location;
+  return typeof location === 'string' && URL.parse(location, baseURL)?.origin === new URL(baseURL).origin;
+};
 
 /**
  * SimpleFIN Bridge API client.
@@ -148,13 +162,25 @@ export class SimplefinApiClient {
     if (params.accountId) query['account'] = params.accountId;
     if (params.balancesOnly) query['balances-only'] = 1;
 
-    await assertSafeOutboundUrl({ url: this.baseURL });
+    const deadline = Date.now() + ACCOUNTS_REQUEST_TIMEOUT_MS;
 
-    try {
-      const response = await this.client.get<SimplefinAccountSet>('/accounts', { params: query });
-      return response.data;
-    } catch (error) {
-      this.handleApiError(error, 'getAccounts');
+    for (let attempt = 1; ; attempt++) {
+      // Checked on every attempt: a retry minutes later could resolve to a rebound address.
+      await assertSafeOutboundUrl({ url: this.baseURL });
+
+      try {
+        const response = await this.client.get<SimplefinAccountSet>('/accounts', {
+          params: query,
+          timeout: Math.max(deadline - Date.now(), 1_000),
+        });
+        return response.data;
+      } catch (error) {
+        const canRetry = attempt <= MAX_NOT_READY_RETRIES && Date.now() < deadline;
+        if (!canRetry || !isNotReadyRedirect({ error, baseURL: this.baseURL })) {
+          this.handleApiError(error, 'getAccounts');
+        }
+        logger.info(`[SimplefinApiClient] getAccounts not ready (attempt ${attempt}), retrying`);
+      }
     }
   }
 
@@ -170,7 +196,8 @@ export class SimplefinApiClient {
 
       // The Access URL host is user-supplied, so the client message stays fixed:
       // axios text would reveal which internal hosts resolve or refuse connections.
-      if (!status || status >= 500) {
+      // A 307 here is a bridge that stayed not ready, or one redirecting off its origin.
+      if (!status || status === 307 || status >= 500) {
         throw new ServiceUnavailableError({ message: t({ key: 'bankDataProviders.simplefinUnreachable' }) });
       }
 
@@ -183,7 +210,7 @@ export class SimplefinApiClient {
         throw new TooManyRequests({ message: t({ key: 'bankDataProviders.simplefin.rateLimited' }) });
       } else if (status === 404) {
         throw new NotFoundError({ message: t({ key: 'bankDataProviders.simplefin.accountNotFound' }) });
-      } else if (status >= 400) {
+      } else {
         throw new BadRequestError({
           message: t({
             key: 'bankDataProviders.apiError',

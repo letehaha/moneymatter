@@ -71,13 +71,22 @@ export const getSimplefinAccountsNetworkErrorMock = () => http.get(SIMPLEFIN_ACC
  * embedded transactions to the requested `start-date`..`end-date` range
  * (start inclusive, end exclusive — matching the protocol) so multi-window
  * paging can be exercised end-to-end.
+ *
+ * The first `redirects` authorized requests get `redirectStatus` (the bridge's "not ready" 307 by
+ * default) pointing at `redirectLocation`, or at the request's own path and query as the bridge sends.
  */
 export const createSimplefinAccountsRecorder = ({
   account1Transactions = [],
   windowed = false,
+  redirects = 0,
+  redirectStatus = 307,
+  redirectLocation,
 }: {
   account1Transactions?: SimplefinTransaction[];
   windowed?: boolean;
+  redirects?: number;
+  redirectStatus?: number;
+  redirectLocation?: string;
 } = {}): { handler: ReturnType<typeof http.get>; requests: URL[] } => {
   const requests: URL[] = [];
 
@@ -87,6 +96,12 @@ export const createSimplefinAccountsRecorder = ({
 
     if (!isAuthorized(request)) {
       return new HttpResponse(null, { status: 403, statusText: 'Forbidden' });
+    }
+    if (requests.length <= redirects) {
+      return new HttpResponse('Response not ready yet', {
+        status: redirectStatus,
+        headers: { Location: redirectLocation ?? `${url.pathname}${url.search}` },
+      });
     }
 
     let transactions = account1Transactions;

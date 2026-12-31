@@ -42,6 +42,7 @@ import {
   getSimplefinRotatedAccountsMock,
 } from '@tests/mocks/simplefin/mock-api';
 import { addDays, addMinutes, subDays, subHours } from 'date-fns';
+import { HttpResponse, http } from 'msw';
 import { Op } from 'sequelize';
 
 import { SyncStatus } from '../sync/sync-status-tracker';
@@ -142,6 +143,8 @@ const waitForCompletedSync = async ({ accountId }: { accountId: string }): Promi
   const { accounts } = await helpers.bankDataProviders.getAccountsSyncStatus({ raw: true });
   expect(accounts.find((account) => account.accountId === accountId)?.status).toBe(SyncStatus.COMPLETED);
 };
+
+const messageOf = (res: { body: { response: unknown } }): string => (res.body.response as { message: string }).message;
 
 const isBridgeWarning = ([message]: unknown[]) => message === '[SimpleFIN] Bridge warning';
 
@@ -1086,6 +1089,8 @@ describe('SimpleFIN Data Provider E2E', () => {
   });
 
   describe('Bridge unavailable (no HTTP response, 5xx or throttled)', () => {
+    const UNREACHABLE_MESSAGE = 'SimpleFIN is temporarily unreachable. Please try again later.';
+
     it('returns 503 with a fixed message when refreshing with an Access URL, leaving the connection untouched', async () => {
       const connectionId = await connectSimplefin();
       const accountId = await importFirstAccount(connectionId);
@@ -1104,7 +1109,7 @@ describe('SimpleFIN Data Provider E2E', () => {
       expect(result.statusCode).toBe(ERROR_CODES.ServiceUnavailable);
       const error = result.body.response as unknown as { code: string; message: string };
       expect(error.code).toBe(API_ERROR_CODES.serviceUnavailable);
-      expect(error.message).toBe('SimpleFIN is temporarily unreachable. Please try again later.');
+      expect(error.message).toBe(UNREACHABLE_MESSAGE);
 
       const { connection } = await helpers.bankDataProviders.getConnectionDetails({ connectionId, raw: true });
       expect(connection.isActive).toBe(false);
@@ -1138,7 +1143,7 @@ describe('SimpleFIN Data Provider E2E', () => {
       expect(accounts.length).toBeGreaterThan(0);
     });
 
-    it('creates the connection from a claimed setup token when the probe gets no response', async () => {
+    it('creates the connection when the probe gets no response, and re-requests only on a same-origin 307', async () => {
       global.mswMockServer.use(getSimplefinAccountsNetworkErrorMock());
 
       const result = await helpers.bankDataProviders.connectProvider({
@@ -1151,6 +1156,51 @@ describe('SimpleFIN Data Provider E2E', () => {
       global.mswMockServer.use(getSimplefinAccountsMock({ response: getMockedSimplefinAccountSet() }));
       const { accounts } = await helpers.bankDataProviders.listExternalAccounts({ connectionId, raw: true });
       expect(accounts.length).toBeGreaterThan(0);
+
+      const listAccounts = () => helpers.bankDataProviders.listExternalAccounts({ connectionId });
+
+      const ready = createSimplefinAccountsRecorder({ redirects: 2, redirectLocation: '/simplefin/accounts' });
+      global.mswMockServer.use(ready.handler);
+      const readyResult = await listAccounts();
+      expect(readyResult.statusCode).toBe(200);
+      expect(ready.requests).toHaveLength(3);
+      expect(ready.requests[2]!.search).toBe(ready.requests[0]!.search);
+
+      const neverReady = createSimplefinAccountsRecorder({ redirects: Number.POSITIVE_INFINITY });
+      global.mswMockServer.use(neverReady.handler);
+      const exhausted = await listAccounts();
+      expect(exhausted.statusCode).toBe(ERROR_CODES.ServiceUnavailable);
+      expect(messageOf(exhausted)).toBe(UNREACHABLE_MESSAGE);
+      expect(neverReady.requests).toHaveLength(7);
+
+      const foreignRequests: URL[] = [];
+      const recordForeign = ({ request }: { request: Request }) => {
+        foreignRequests.push(new URL(request.url));
+        return HttpResponse.json(getMockedSimplefinAccountSet());
+      };
+      global.mswMockServer.use(
+        http.get('https://internal.example/simplefin/accounts', recordForeign),
+        http.get('http://beta-bridge.simplefin.org/simplefin/accounts', recordForeign),
+      );
+
+      for (const redirectLocation of [
+        'https://internal.example/simplefin/accounts',
+        'http://beta-bridge.simplefin.org/simplefin/accounts',
+      ]) {
+        const offOrigin = createSimplefinAccountsRecorder({ redirects: Number.POSITIVE_INFINITY, redirectLocation });
+        global.mswMockServer.use(offOrigin.handler);
+        const refused = await listAccounts();
+        expect(refused.statusCode).toBe(ERROR_CODES.ServiceUnavailable);
+        expect(messageOf(refused)).toBe(UNREACHABLE_MESSAGE);
+        expect(offOrigin.requests).toHaveLength(1);
+      }
+      expect(foreignRequests).toHaveLength(0);
+
+      const permanent = createSimplefinAccountsRecorder({ redirects: Number.POSITIVE_INFINITY, redirectStatus: 302 });
+      global.mswMockServer.use(permanent.handler);
+      const notFollowed = await listAccounts();
+      expect(notFollowed.statusCode).toBe(ERROR_CODES.BadRequest);
+      expect(permanent.requests).toHaveLength(1);
     });
 
     it.each([503, 429])(
