@@ -10,6 +10,7 @@ import { useFeedbackAttention } from '@/composable/use-feedback-attention';
 import { useResizableWidth } from '@/composable/use-resizable-width';
 import { useSupportButton } from '@/composable/use-support-button';
 import { HeartIcon, PanelLeftIcon } from '@lucide/vue';
+import { unrefElement } from '@vueuse/core';
 
 import AccountsView from './accounts-view/index.vue';
 import HideAmountsButton from './hide-amounts-button.vue';
@@ -28,6 +29,30 @@ const { width, startResize, resetWidth } = useResizableWidth({
   defaultWidth: 300,
   edge: 'right',
 });
+// Matches the `min-h-25` floor on the accounts block.
+const ACCOUNTS_MIN_HEIGHT = 100;
+const NAV_MIN_HEIGHT = 64;
+// Not reactive, so a saved height is never re-clamped against the DOM as measured at mount.
+const els: { navScroll?: HTMLElement | null; nav?: HTMLElement | null; accounts?: HTMLElement | null } = {};
+
+// Until the first drag the nav keeps its natural height. The max is the height it renders at, and CSS keeps the
+// accounts floor when the window shrinks.
+const {
+  width: navHeight,
+  isDefault: isNavHeightAuto,
+  startResize: startNavResize,
+  resetWidth: resetNavHeight,
+} = useResizableWidth({
+  storageKey: 'sidebar:nav-height',
+  minWidth: NAV_MIN_HEIGHT,
+  maxWidth: () =>
+    els.navScroll && els.nav && els.accounts
+      ? Math.min(els.nav.offsetHeight, els.navScroll.offsetHeight + els.accounts.offsetHeight - ACCOUNTS_MIN_HEIGHT)
+      : Infinity,
+  defaultWidth: Infinity,
+  edge: 'bottom',
+});
+
 const { isPulsing: isFeedbackPulsing, onClick: onFeedbackClick } = useFeedbackAttention();
 const { isSupportButtonVisible, openSupport } = useSupportButton();
 </script>
@@ -54,15 +79,28 @@ const { isSupportButtonVisible, openSupport } = useSupportButton();
     </CardHeader>
     <CardContent class="flex max-h-[calc(100%-56px)] grow flex-col gap-3 px-3 pt-0 pb-3 sm:p-3 sm:pt-0">
       <!-- Scrolls when many pages sit at the top level, so the footer never leaves the screen. -->
-      <ScrollArea class="-mx-1 flex min-h-0 flex-col" viewport-class="min-h-0 px-1">
-        <nav class="relative isolate grid gap-0.5">
+      <ScrollArea
+        :ref="(el) => (els.navScroll = unrefElement(el as HTMLElement))"
+        class="-mx-1 flex min-h-0 flex-col"
+        viewport-class="min-h-0 px-1"
+        :style="!mobileView && !isNavHeightAuto ? { maxHeight: `${navHeight}px` } : undefined"
+      >
+        <nav :ref="(el) => (els.nav = unrefElement(el as HTMLElement))" class="relative isolate grid gap-0.5">
           <NavigationLinks />
         </nav>
       </ScrollArea>
 
-      <div class="bg-border/50 mx-1 h-px shrink-0" />
+      <div class="bg-border/50 relative mx-1 h-px shrink-0">
+        <ResizeHandle
+          v-if="!mobileView"
+          edge="bottom"
+          :label="$t('sidebar.resizeNavigation')"
+          @start="startNavResize"
+          @reset="resetNavHeight"
+        />
+      </div>
 
-      <AccountsView />
+      <AccountsView :ref="(el) => (els.accounts = unrefElement(el as HTMLElement))" />
 
       <div v-if="!mobileView" class="bg-border/50 mx-1 h-px shrink-0" />
 

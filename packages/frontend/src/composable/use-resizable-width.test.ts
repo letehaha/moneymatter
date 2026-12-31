@@ -7,11 +7,19 @@ const STORAGE_KEY = 'test:width';
 const setup = ({ edge }: { edge: 'left' | 'right' }) =>
   useResizableWidth({ storageKey: STORAGE_KEY, minWidth: 100, maxWidth: 400, defaultWidth: 200, edge });
 
-const drag = ({ resizable, deltaX }: { resizable: ReturnType<typeof setup>; deltaX: number }) => {
+const drag = ({
+  resizable,
+  deltaX = 0,
+  deltaY = 0,
+}: {
+  resizable: ReturnType<typeof useResizableWidth>;
+  deltaX?: number;
+  deltaY?: number;
+}) => {
   const handle = document.createElement('div');
   handle.setPointerCapture = () => {};
-  resizable.startResize({ currentTarget: handle, clientX: 500, pointerId: 1 } as unknown as PointerEvent);
-  window.dispatchEvent(new MouseEvent('pointermove', { clientX: 500 + deltaX }));
+  resizable.startResize({ currentTarget: handle, clientX: 500, clientY: 500, pointerId: 1 } as unknown as PointerEvent);
+  window.dispatchEvent(new MouseEvent('pointermove', { clientX: 500 + deltaX, clientY: 500 + deltaY }));
 };
 
 const release = () => window.dispatchEvent(new MouseEvent('pointerup'));
@@ -42,10 +50,7 @@ describe('useResizableWidth', () => {
       defaultWidth: 200,
       edge: 'bottom',
     });
-    const handle = document.createElement('div');
-    handle.setPointerCapture = () => {};
-    resizable.startResize({ currentTarget: handle, clientX: 0, clientY: 300, pointerId: 1 } as unknown as PointerEvent);
-    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 999, clientY: 340 }));
+    drag({ resizable, deltaX: 499, deltaY: 40 });
     release();
     expect(resizable.width.value).toBe(240);
   });
@@ -105,5 +110,38 @@ describe('useResizableWidth', () => {
 
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: 900 }));
     expect(resizable.width.value).toBe(210);
+  });
+
+  it('keeps an infinite default as "auto", drags from the current max, and returns to auto at the max', () => {
+    let max = Infinity;
+    const resizable = useResizableWidth({
+      storageKey: STORAGE_KEY,
+      minWidth: 50,
+      maxWidth: () => max,
+      defaultWidth: Infinity,
+      edge: 'bottom',
+    });
+    expect(resizable.isDefault.value).toBe(true);
+    expect(resizable.width.value).toBe(Infinity);
+
+    max = 300;
+    drag({ resizable, deltaY: -60 });
+    release();
+    expect(resizable.width.value).toBe(240);
+    expect(resizable.isDefault.value).toBe(false);
+
+    max = 150;
+    drag({ resizable, deltaY: -10 });
+    release();
+    expect(resizable.width.value).toBe(140);
+
+    drag({ resizable, deltaY: 1000 });
+    release();
+    expect(resizable.isDefault.value).toBe(true);
+
+    drag({ resizable, deltaY: -10 });
+    release();
+    resizable.resetWidth();
+    expect(resizable.isDefault.value).toBe(true);
   });
 });
