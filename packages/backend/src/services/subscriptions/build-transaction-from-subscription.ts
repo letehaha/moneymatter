@@ -120,6 +120,7 @@ export async function buildTransactionFromSubscription({
     // default tags. Pass undefined to leave that rule in charge.
     tagIds: tagIds.length > 0 ? tagIds : undefined,
     time: effectiveTime,
-    note: subscription.name,
+    // Capped at the transaction API's 1000-char note limit so the row stays editable.
+    note: [subscription.name, subscription.notes?.trim()].filter(Boolean).join(' | ').slice(0, 1000),
   };
 }

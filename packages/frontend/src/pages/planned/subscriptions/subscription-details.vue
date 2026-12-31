@@ -43,6 +43,7 @@ import { format, parseISO } from 'date-fns';
 import {
   CalendarClockIcon,
   CheckIcon,
+  ChevronLeftIcon,
   CirclePauseIcon,
   EditIcon,
   EllipsisVerticalIcon,
@@ -515,27 +516,39 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
   <div v-else-if="subscription" class="mr-auto w-full max-w-5xl">
     <!-- Header -->
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-3">
-          <BrandLogo v-bind="toEntityLogoDisplayProps(subscription)" :name="subscription.name" class="size-10" />
-          <h1 class="text-2xl font-semibold tracking-tight">{{ subscription.name }}</h1>
-          <SubscriptionTypeBadge :type="subscription.type" size="md" />
-          <span
-            v-if="isCompleted"
-            class="bg-success-text/10 text-success-text inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs"
-          >
-            <CheckIcon class="size-3" />
-            {{ $t('planned.subscriptions.completed') }}
-          </span>
-          <span
-            v-else-if="!subscription.isActive"
-            class="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs"
-          >
-            <CirclePauseIcon class="size-3" />
-            {{ $t('planned.subscriptions.paused') }}
-          </span>
+      <div class="flex min-w-0 flex-1 items-start gap-3">
+        <DesktopOnlyTooltip :content="$t('planned.subscriptions.backToList')">
+          <Button as-child variant="ghost" size="icon-sm" class="mt-1 -ml-2 shrink-0">
+            <router-link
+              :to="{ name: ROUTES_NAMES.plannedSubscriptions }"
+              :aria-label="$t('planned.subscriptions.backToList')"
+            >
+              <ChevronLeftIcon class="size-4" />
+            </router-link>
+          </Button>
+        </DesktopOnlyTooltip>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-3">
+            <BrandLogo v-bind="toEntityLogoDisplayProps(subscription)" :name="subscription.name" class="size-10" />
+            <h1 class="text-2xl font-semibold tracking-tight">{{ subscription.name }}</h1>
+            <SubscriptionTypeBadge :type="subscription.type" size="md" />
+            <span
+              v-if="isCompleted"
+              class="bg-success-text/10 text-success-text inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs"
+            >
+              <CheckIcon class="size-3" />
+              {{ $t('planned.subscriptions.completed') }}
+            </span>
+            <span
+              v-else-if="!subscription.isActive"
+              class="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs"
+            >
+              <CirclePauseIcon class="size-3" />
+              {{ $t('planned.subscriptions.paused') }}
+            </span>
+          </div>
+          <p v-if="subscription.notes" class="text-muted-foreground mt-1 text-sm">{{ subscription.notes }}</p>
         </div>
-        <p v-if="subscription.notes" class="text-muted-foreground mt-1 text-sm">{{ subscription.notes }}</p>
       </div>
 
       <!-- Desktop actions -->

@@ -53,6 +53,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
       const account = await helpers.createAccount({ raw: true });
       const expenseSub = await helpers.createSubscription({
         name: 'Netflix',
+        notes: '  Family plan  ',
         frequency: SUBSCRIPTION_FREQUENCIES.monthly,
         startDate: futureDate({ monthsAhead: 1, day: 1 }),
         dueDate: futureDate({ monthsAhead: 1, day: 1 }),
@@ -64,6 +65,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
       });
       const incomeSub = await helpers.createSubscription({
         name: 'Paycheck',
+        notes: '   ',
         transactionType: TRANSACTION_TYPES.income,
         frequency: SUBSCRIPTION_FREQUENCIES.monthly,
         startDate: futureDate({ monthsAhead: 1, day: 1 }),
@@ -101,6 +103,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
       expect(expenseTx!.transactionType).toBe(TRANSACTION_TYPES.expense);
       expect(expenseTx!.accountId).toBe(account.id);
       expect(expenseTx!.amount).toBe(10);
+      expect(expenseTx!.note).toBe('Netflix | Family plan');
 
       const incomeDetail = await helpers.getSubscriptionById({ id: incomeSub.id, raw: true });
       const incomePeriod = incomeDetail.periods.find((p) => p.status === SUBSCRIPTION_PERIOD_STATUSES.upcoming);
@@ -122,6 +125,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
       expect(incomeTx!.transactionType).toBe(TRANSACTION_TYPES.income);
       expect(incomeTx!.accountId).toBe(account.id);
       expect(incomeTx!.amount).toBe(2500);
+      expect(incomeTx!.note).toBe('Paycheck');
     }, 60_000);
   });
 
@@ -165,6 +169,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
       const account = await helpers.createAccount({ raw: true });
       const sub = await helpers.createSubscription({
         name: 'Power Bill',
+        notes: 'x'.repeat(5000),
         frequency: SUBSCRIPTION_FREQUENCIES.monthly,
         startDate: futureDate({ monthsAhead: 1, day: 1 }),
         dueDate: futureDate({ monthsAhead: 1, day: 1 }),
@@ -188,6 +193,7 @@ describe('POST /subscriptions/:id/periods/:periodId/pay', () => {
 
       const tx = await helpers.getTransactionById({ id: period.transactionId!, raw: true });
       expect(tx!.amount).toBe(425.5);
+      expect(tx!.note).toBe(`Power Bill | ${'x'.repeat(1000 - 'Power Bill | '.length)}`);
     });
   });
 
