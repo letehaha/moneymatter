@@ -1,4 +1,5 @@
 import { FEATURES, PLAN_FEATURES, SEATS_BY_PLAN, STRIPE_PRICE_IDS, SUBSCRIPTION_STATUSES } from '@bt/shared/types';
+import { IOS_APP_ORIGIN } from '@common/const/ios-app-origin';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as posthog from '@js/utils/posthog';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
@@ -120,7 +121,7 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
 
     const iosHeaders: Record<string, string>[] = [
       { 'x-app-platform': 'ios', 'x-app-build': 'dev' },
-      { 'expo-origin': 'moneymatter://' },
+      { 'expo-origin': IOS_APP_ORIGIN },
     ];
     for (const headers of iosHeaders) {
       const ios = await helpers.getUserInfo({ raw: true, headers });
@@ -129,6 +130,12 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
         sub: { tier: 'plus', billingCycle: 'year' },
       });
     }
+
+    const android = await helpers.getUserInfo({
+      raw: true,
+      headers: { 'x-app-platform': 'android', 'expo-origin': IOS_APP_ORIGIN },
+    });
+    expect(android.entitlements!.subscriptions[0]).toMatchObject({ tier: 'premium', billingCycle: 'year' });
 
     process.env.PREMIUM_ENABLED = 'true';
     try {

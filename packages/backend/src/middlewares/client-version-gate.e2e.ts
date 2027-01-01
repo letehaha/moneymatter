@@ -6,7 +6,11 @@ import type { ErrorResponse } from '@tests/helpers/common';
 
 const MIN_BUILD = '2611011200';
 
-const iosHeaders = ({ build }: { build: string }) => ({ 'x-app-platform': 'ios', 'x-app-build': build });
+const iosHeaders = ({ build }: { build: string }) => ({
+  'x-app-platform': 'ios',
+  'x-app-build': build,
+  'expo-origin': IOS_APP_ORIGIN,
+});
 const LEGACY_IOS_HEADERS = { 'expo-origin': IOS_APP_ORIGIN };
 
 const getUser = ({ headers }: { headers: Record<string, string> }) =>
@@ -63,13 +67,17 @@ describe('iOS client version gate', () => {
       expect(res.body.response.code).toBe(API_ERROR_CODES.clientUpdateRequired);
     });
 
-    it('serves an equal or newer build', async () => {
+    it('serves current, debug, web and Android clients', async () => {
       expect((await getUser({ headers: iosHeaders({ build: MIN_BUILD }) })).statusCode).toBe(200);
       expect((await getUser({ headers: iosHeaders({ build: '2611011201' }) })).statusCode).toBe(200);
-    });
-
-    it('serves a debug build', async () => {
       expect((await getUser({ headers: iosHeaders({ build: 'dev' }) })).statusCode).toBe(200);
+      expect((await getUser({ headers: {} })).statusCode).toBe(200);
+
+      // The Android app sends the iOS expo-origin too.
+      const android = { 'x-app-platform': 'android', 'expo-origin': IOS_APP_ORIGIN };
+      expect((await getUser({ headers: android })).statusCode).toBe(200);
+      expect((await getUser({ headers: { ...android, 'x-app-build': '2610311200' } })).statusCode).toBe(200);
+      expect((await getSession({ headers: android })).statusCode).toBe(200);
     });
 
     it('answers 426 to a legacy build that sends only expo-origin', async () => {
@@ -105,10 +113,6 @@ describe('iOS client version gate', () => {
 
       expect(res.statusCode).toBe(426);
       expect(res.body.response.code).toBe(API_ERROR_CODES.clientUpdateRequired);
-    });
-
-    it('serves a web request without iOS headers', async () => {
-      expect((await getUser({ headers: {} })).statusCode).toBe(200);
     });
 
     it('gates /auth routes too', async () => {

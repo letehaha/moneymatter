@@ -6,6 +6,7 @@ import {
   APP_STORE_BUNDLE_ID,
   checkAppleNonce,
   getAppCallbackOrigins,
+  getPasskeyOrigins,
   resolveNativeAppleAudience,
   resolveServerAuthority,
   stampServerOnAppRedirect,
@@ -100,6 +101,37 @@ describe('getAppCallbackOrigins', () => {
 
   it('trusts both schemes on self-host', () => {
     expect(getAppCallbackOrigins({ selfHost: true })).toEqual(['moneymatter://', 'moneymatter-selfhost://']);
+  });
+});
+
+describe('getPasskeyOrigins', () => {
+  const WEB = 'https://moneymatter.app';
+  const RELEASE = `android:apk-key-hash:${Buffer.alloc(32, 1).toString('base64url')}`;
+  const DEBUG = `android:apk-key-hash:${Buffer.from('fbff'.repeat(16), 'hex').toString('base64url')}`;
+
+  it('accepts only the web origin when unset or empty', () => {
+    expect(getPasskeyOrigins({ webOrigin: WEB, androidOrigins: undefined })).toEqual([WEB]);
+    expect(getPasskeyOrigins({ webOrigin: WEB, androidOrigins: ' , ' })).toEqual([WEB]);
+  });
+
+  it('appends each Android origin, trimmed', () => {
+    expect(getPasskeyOrigins({ webOrigin: WEB, androidOrigins: ` ${RELEASE} ,${DEBUG},` })).toEqual([
+      WEB,
+      RELEASE,
+      DEBUG,
+    ]);
+  });
+
+  it.each([
+    ['padded base64', `${RELEASE}=`],
+    ['colon hex fingerprint', `android:apk-key-hash:${'AB:'.repeat(31)}AB`],
+    ['bare hash', RELEASE.replace('android:apk-key-hash:', '')],
+    ['standard base64 alphabet', `android:apk-key-hash:${'+'.repeat(43)}`],
+    ['hex digest', `android:apk-key-hash:${'ab'.repeat(32)}`],
+    ['truncated hash', RELEASE.slice(0, -1)],
+    ['non-canonical last char', `${RELEASE.slice(0, -1)}F`],
+  ])('rejects a %s', (_label, entry) => {
+    expect(() => getPasskeyOrigins({ webOrigin: WEB, androidOrigins: `${RELEASE},${entry}` })).toThrow(entry);
   });
 });
 

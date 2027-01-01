@@ -20,9 +20,11 @@ The app sends on every request:
 
 Builds shipped before `x-app-build` send only `expo-origin`: a legacy build, build unknown, oldest. Don't gate on `User-Agent`.
 
+The Android app sends the same `expo-origin` with `x-app-platform: android`, so `expo-origin` alone never means iOS: a non-empty `x-app-platform` decides the platform, and `expo-origin` counts only when `x-app-platform` is absent. Detect iOS with `isIosClient` (`common/lib/ios-client.ts`), never by reading `expo-origin` directly.
+
 `middlewares/client-version-gate.ts`, mounted in `setup-routes.ts` after `/health` and ahead of every `/auth` handler:
 
-- parses `x-app-build` into a number (1 to 15 digits), `dev`, or `null` for a legacy, missing or malformed build. Requests without either iOS header (web, webhooks) pass untouched. It stores nothing: a gate that needs the build later parses it the same way (or adds a field to `requestContext` then);
+- parses `x-app-build` into a number (1 to 15 digits), `dev`, or `null` for a legacy, missing or malformed build. Requests `isIosClient` doesn't match (web, webhooks, Android) pass untouched. It stores nothing: a gate that needs the build later parses it the same way (or adds a field to `requestContext` then);
 - when `IOS_MIN_SUPPORTED_BUILD` is set, answers `426` with code `CLIENT_UPDATE_REQUIRED` to a numeric build below it and to `null`. The app shows a blocking "update required" screen on `426`. Unset or empty means no gate, the default. A value that is not a build number blocks nothing and logs an error once per process.
 
 Legacy builds can't render that screen. Once the minimum is set they get `426` on every call and just show errors, so set it only when retiring them on purpose.

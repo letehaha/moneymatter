@@ -63,6 +63,34 @@ export function getNativeAppleAudience(): string | null {
 export const getAppCallbackOrigins = ({ selfHost }: { selfHost: boolean }): string[] =>
   selfHost ? [IOS_APP_ORIGIN, IOS_SELF_HOST_APP_ORIGIN] : [IOS_APP_ORIGIN];
 
+// SHA-256 of the APK signing certificate, canonical base64url without padding (the last char carries 4 data bits).
+const ANDROID_APK_ORIGIN = /^android:apk-key-hash:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
+
+/**
+ * Origins a passkey's `clientDataJSON` may report: the web app, plus each Android signing
+ * certificate in `androidOrigins` (comma-separated). Throws on a malformed entry; a well-formed
+ * hash of the wrong certificate still fails Android sign-in with only a generic 400.
+ */
+export function getPasskeyOrigins({
+  webOrigin,
+  androidOrigins,
+}: {
+  webOrigin: string;
+  androidOrigins: string | undefined;
+}): string[] {
+  const android = (androidOrigins ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const invalid = android.filter((o) => !ANDROID_APK_ORIGIN.test(o));
+  if (invalid.length) {
+    throw new Error(
+      `AUTH_ANDROID_ORIGINS entries must look like android:apk-key-hash:<43 base64url chars>, got: ${invalid.join(', ')}`,
+    );
+  }
+  return [webOrigin, ...android];
+}
+
 const readNonceClaim = ({ token }: { token: unknown }): unknown => {
   if (typeof token !== 'string') return undefined;
   try {

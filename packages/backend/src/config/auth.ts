@@ -10,7 +10,12 @@ import { nativeAppPlugin } from '@config/auth-hooks/native-app-plugin';
 import { createSessionHooks } from '@config/auth-hooks/session-hooks';
 import { markEmailCodeNotSent, twoFactorGuardPlugin } from '@config/auth-hooks/two-factor-guard-plugin';
 import { isSelfHost } from '@config/is-self-host';
-import { getAppCallbackOrigins, getNativeAppleAudience, resolveServerAuthority } from '@config/native-app-auth';
+import {
+  getAppCallbackOrigins,
+  getNativeAppleAudience,
+  getPasskeyOrigins,
+  resolveServerAuthority,
+} from '@config/native-app-auth';
 import { oidcConfig } from '@config/oidc';
 import { shouldUseSecureCookies } from '@config/should-use-secure-cookies';
 import { isAuthApiError } from '@controllers/helpers/error-handler';
@@ -134,7 +139,7 @@ export const auth = betterAuth({
       .map((o) => o.trim())
       .filter(Boolean),
     ...DEV_TRUSTED_ORIGINS,
-    // Native iOS app: callback schemes, and the `expo-origin` value its cookie-bearing requests must send.
+    // Native iOS and Android apps: callback schemes, and the `expo-origin` value their cookie-bearing requests must send.
     // Kept out of ALLOWED_ORIGINS, which also feeds browser CORS.
     ...getAppCallbackOrigins({ selfHost: isSelfHost() }),
     // Apple posts the OAuth callback (response_mode=form_post) from its own origin.
@@ -354,7 +359,10 @@ export const auth = betterAuth({
     passkey({
       rpID: process.env.AUTH_RP_ID || 'localhost',
       rpName: process.env.AUTH_RP_NAME || 'MoneyMatter',
-      origin: process.env.AUTH_ORIGIN || 'https://localhost:8100',
+      origin: getPasskeyOrigins({
+        webOrigin: process.env.AUTH_ORIGIN || 'https://localhost:8100',
+        androidOrigins: process.env.AUTH_ANDROID_ORIGINS,
+      }),
       schema: {
         passkey: {
           modelName: 'ba_passkey',
