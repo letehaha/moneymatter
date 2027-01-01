@@ -44,7 +44,7 @@
       },
       "pendingBankTransactions": {
         "label": "Import pending bank transactions",
-        "description": "Import transactions your bank reports before it has booked them. They're marked as pending, don't change the account balance, and can lack the merchant name and final details. Once the bank books or cancels them, they're updated or removed.",
+        "description": "Import Enable Banking transactions before the bank books them. They're marked as pending, don't change the account balance, and can lack the merchant name and final details. Once the bank books or cancels them, they're updated or removed. Other providers aren't affected: SimpleFIN and Lunch Flow always import booked transactions only, and Monobank imports every transaction as a regular one.",
         "descriptionSelfHost": "Store Enable Banking transactions before the bank books them. They're marked as pending, never change the account balance, and often lack merchant details until booked. Other providers aren't affected: SimpleFIN and LunchFlow always import booked transactions only, and Monobank imports every transaction as a regular one.",
         "successNotification": "Pending transactions setting updated",
         "errorNotification": "Failed to update pending transactions setting"

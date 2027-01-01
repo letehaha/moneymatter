@@ -36,6 +36,7 @@
     "expand": "Mostra barra laterale",
     "hideAmounts": "Nascondi importi",
     "resize": "Ridimensionare la barra laterale",
+    "resizeNavigation": "Ridimensionare la navigazione",
     "manage": {
       "title": "Personalizzare la barra laterale",
       "description": "Trascinare le pagine per riordinarle o per spostarle dentro e fuori dai gruppi.",
