@@ -22,6 +22,7 @@
           : 'settings.general.pendingBankTransactions.description',
       )
     "
+    docs-path="/settings/general-settings/#import-pending-bank-transactions"
   >
     <Switch
       :model-value="importPendingBankTransactions"
