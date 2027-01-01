@@ -459,7 +459,7 @@
       "sold": "Verkauft",
       "buy": "Kaufen",
       "sell": "Verkaufen",
-      "tradeAmount": "Anzahl",
+      "tradeAmount": "Betrag",
       "close": "Schlusskurs",
       "averageCostLabel": "Einstandspreis {price}",
       "unrealizedCaption": "nicht realisiert",

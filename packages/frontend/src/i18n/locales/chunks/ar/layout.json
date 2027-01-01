@@ -36,6 +36,7 @@
     "expand": "توسيع الشريط الجانبي",
     "hideAmounts": "Hide amounts",
     "resize": "Resize sidebar",
+    "resizeNavigation": "Resize navigation",
     "manage": {
       "title": "Customize sidebar",
       "description": "Drag pages to reorder them or to move them in and out of groups.",

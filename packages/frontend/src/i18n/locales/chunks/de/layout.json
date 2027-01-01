@@ -36,6 +36,7 @@
     "expand": "Seitenleiste aufklappen",
     "hideAmounts": "Beträge ausblenden",
     "resize": "Seitenleiste anpassen",
+    "resizeNavigation": "Navigation in der Größe ändern",
     "manage": {
       "title": "Seitenleiste anpassen",
       "description": "Ziehe Seiten, um sie neu anzuordnen oder in und aus Gruppen zu verschieben.",

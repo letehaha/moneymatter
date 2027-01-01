@@ -36,6 +36,7 @@
     "expand": "Otvoriť bočný panel",
     "hideAmounts": "Skryť sumy",
     "resize": "Zmeniť veľkosť bočného panela",
+    "resizeNavigation": "Resize navigation",
     "manage": {
       "title": "Prispôsobiť bočný panel",
       "description": "Presúvaním stránok zmeníte ich poradie alebo ich pridáte do skupín a vyberiete z nich.",
