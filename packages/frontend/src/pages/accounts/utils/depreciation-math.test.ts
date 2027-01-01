@@ -208,22 +208,24 @@ describe('buildDepreciationTimeline', () => {
       }
     });
 
-    it('floor is based on original purchase (not override), so post-override clamps to the same minimum', () => {
+    it('re-anchors the floor at the override, so the projection can go below the purchase floor', () => {
       const salvageFloorPct = 10;
-      const floor = purchaseValue * (salvageFloorPct / 100);
+      const purchaseFloor = purchaseValue * (salvageFloorPct / 100);
+      const override = { value: purchaseValue * 0.4, date: addYears(purchaseDate, 5) };
+      const overrideFloor = override.value * (salvageFloorPct / 100);
 
       const timeline = buildDepreciationTimeline({
         ...baseParams,
         salvageFloorPct,
         purchase: { value: purchaseValue, date: purchaseDate },
-        // Override much later — post-override segment should still respect the original floor.
-        override: { value: purchaseValue * 0.4, date: addYears(purchaseDate, 5) },
+        override,
         monthsHorizon: 30 * 12,
       });
 
-      for (const point of timeline) {
-        expect(point.value).toBeGreaterThanOrEqual(floor);
-      }
+      const last = timeline[timeline.length - 1]!;
+      // The backend re-anchors at the override, so the floor follows its value.
+      expect(last.value).toBeGreaterThanOrEqual(overrideFloor - 1e-6);
+      expect(last.value).toBeLessThan(purchaseFloor);
     });
   });
 

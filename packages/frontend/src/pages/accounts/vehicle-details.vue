@@ -395,7 +395,7 @@ const overrideAnchor = computed<{ value: number; date: Date } | null>(() => {
 const salvageFloorValue = computed(() =>
   vehicle.value
     ? getSalvageFloorValue({
-        anchorValue: vehicle.value.purchasePrice,
+        anchorValue: overrideAnchor.value?.value ?? vehicle.value.purchasePrice,
         salvageFloorPct: vehicle.value.salvageFloorPct,
       })
     : 0,
