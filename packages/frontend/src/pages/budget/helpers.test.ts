@@ -78,6 +78,9 @@ import {
   trendPaddingStarts,
   trendBars,
   sumLineTotals,
+  carriedShortfallCaption,
+  carriedShortfallPeriods,
+  overspentCarryIns,
   sumOverspent,
   takeBackCandidates,
   takeBackLimit,
@@ -464,6 +467,195 @@ describe('sumOverspent', () => {
 
   it('returns a zero total when nothing is overspent', () => {
     expect(sumOverspent({ lines: [{ available: 0 }, { available: 12 }] })).toEqual({ total: 0, lineCount: 0 });
+  });
+});
+
+describe('overspentCarryIns', () => {
+  it('keeps overspent lines that carried a shortfall in, the largest shortfall first', () => {
+    const lines = [
+      { lineId: 'carried-and-spent', available: -457.84, carriedIn: -7.84 },
+      { lineId: 'carried-only', available: -439.32, carriedIn: -439.32 },
+      { lineId: 'spent-only', available: -40, carriedIn: 0 },
+      { lineId: 'covered', available: 12, carriedIn: -30 },
+      { lineId: 'exactly-covered', available: 0, carriedIn: -30 },
+      { lineId: 'positive-carry', available: -5, carriedIn: 20 },
+    ];
+    expect(overspentCarryIns({ lines }).map((line) => line.lineId)).toEqual(['carried-only', 'carried-and-spent']);
+  });
+});
+
+describe('carriedShortfallPeriods', () => {
+  const trendPeriod = ({
+    periodId,
+    startDate,
+    endDate,
+    lines,
+  }: {
+    periodId: string;
+    startDate: string;
+    endDate: string;
+    lines: { lineId: string; assigned: number; activity: number; available: number }[];
+  }) => ({ periodId, startDate, endDate, assigned: 0, activity: 0, carriedIn: 0, available: 0, lines });
+  const periods = [
+    trendPeriod({
+      periodId: 'oct',
+      startDate: '2026-10-01',
+      endDate: '2026-11-01',
+      lines: [
+        { lineId: 'else', assigned: 0, activity: 0, available: 0 },
+        { lineId: 'phone', assigned: 50, activity: -146.22, available: -96.22 },
+      ],
+    }),
+    trendPeriod({
+      periodId: 'nov',
+      startDate: '2026-11-01',
+      endDate: '2026-12-01',
+      lines: [
+        { lineId: 'else', assigned: 0, activity: -316.17, available: -316.17 },
+        { lineId: 'phone', assigned: 113.14, activity: -16.92, available: 0 },
+      ],
+    }),
+    trendPeriod({
+      periodId: 'dec',
+      startDate: '2026-12-01',
+      endDate: '2027-01-01',
+      lines: [
+        { lineId: 'else', assigned: 0, activity: -123.15, available: -439.32 },
+        { lineId: 'phone', assigned: 50, activity: -57.84, available: -7.84 },
+      ],
+    }),
+    trendPeriod({ periodId: 'jan', startDate: '2027-01-01', endDate: '2027-02-01', lines: [] }),
+  ];
+  const idsOf = ({ lineId }: { lineId: string }) =>
+    carriedShortfallPeriods({ periods, lineId, periodId: 'jan', decimals: 2 }).map((period) => period.periodId);
+
+  it('walks back through every period that added to the shortfall', () => {
+    expect(idsOf({ lineId: 'else' })).toEqual(['nov', 'dec']);
+  });
+
+  it('stops at a period that ended covered', () => {
+    expect(idsOf({ lineId: 'phone' })).toEqual(['dec']);
+  });
+
+  it('skips a period that stayed overspent only by what it carried in', () => {
+    const carriedThrough = [
+      trendPeriod({
+        periodId: 'a',
+        startDate: '2026-10-01',
+        endDate: '2026-11-01',
+        lines: [{ lineId: 'x', assigned: 0, activity: -100, available: -100 }],
+      }),
+      trendPeriod({
+        periodId: 'b',
+        startDate: '2026-11-01',
+        endDate: '2026-12-01',
+        lines: [{ lineId: 'x', assigned: 40, activity: -10, available: -70 }],
+      }),
+      trendPeriod({ periodId: 'c', startDate: '2026-12-01', endDate: '2027-01-01', lines: [] }),
+    ];
+    expect(
+      carriedShortfallPeriods({ periods: carriedThrough, lineId: 'x', periodId: 'c', decimals: 2 }).map(
+        (period) => period.periodId,
+      ),
+    ).toEqual(['a']);
+  });
+
+  const walk = ({ lines }: { lines: { assigned: number; activity: number; available: number }[] }) =>
+    carriedShortfallPeriods({
+      periods: [
+        ...lines.map((line, index) =>
+          trendPeriod({
+            periodId: `p${index}`,
+            startDate: `2026-0${index + 1}-01`,
+            endDate: `2026-0${index + 2}-01`,
+            lines: [{ lineId: 'x', ...line }],
+          }),
+        ),
+        trendPeriod({ periodId: 'now', startDate: '2026-09-01', endDate: '2026-10-01', lines: [] }),
+      ],
+      lineId: 'x',
+      periodId: 'now',
+      decimals: 2,
+    }).map((period) => period.periodId);
+
+  it('does not walk across a period that ended covered', () => {
+    expect(
+      walk({
+        lines: [
+          { assigned: 0, activity: -80, available: -80 },
+          { assigned: 0, activity: -5, available: 0 },
+          { assigned: 0, activity: -20, available: -25 },
+        ],
+      }),
+    ).toEqual(['p2']);
+  });
+
+  it('reads a carry-in lost to float noise as none', () => {
+    expect(
+      walk({
+        lines: [
+          { assigned: 0, activity: -50, available: -50 },
+          { assigned: 0.1, activity: -0.3, available: -0.2 },
+        ],
+      }),
+    ).toEqual(['p1']);
+  });
+
+  it('gives nothing when the shortfall started before the fetched window', () => {
+    expect(walk({ lines: [{ assigned: 0, activity: -10, available: -60 }] })).toEqual([]);
+  });
+
+  it('returns nothing when the period is not in the list', () => {
+    expect(carriedShortfallPeriods({ periods, lineId: 'else', periodId: 'missing', decimals: 2 })).toEqual([]);
+  });
+});
+
+describe('carriedShortfallCaption', () => {
+  it('names one or two calendar months, writing a shared year once', () => {
+    expect(carriedShortfallCaption({ periods: [{ startDate: '2026-12-01', endDate: '2027-01-01' }] })).toEqual({
+      key: 'budgetPlans.tiles.carriedInOne',
+      params: { period: 'Dec 2026' },
+    });
+    expect(
+      carriedShortfallCaption({
+        periods: [
+          { startDate: '2026-11-01', endDate: '2026-12-01' },
+          { startDate: '2026-12-01', endDate: '2027-01-01' },
+        ],
+      }),
+    ).toEqual({ key: 'budgetPlans.tiles.carriedInTwo', params: { first: 'Nov', last: 'Dec 2026' } });
+    expect(
+      carriedShortfallCaption({
+        periods: [
+          { startDate: '2026-12-01', endDate: '2027-01-01' },
+          { startDate: '2027-01-01', endDate: '2027-02-01' },
+        ],
+      }),
+    ).toEqual({ key: 'budgetPlans.tiles.carriedInTwo', params: { first: 'Dec 2026', last: 'Jan 2027' } });
+  });
+
+  it('reads three or more periods as a range, and other cadences by their date range', () => {
+    expect(
+      carriedShortfallCaption({
+        periods: [
+          { startDate: '2026-09-01', endDate: '2026-10-01' },
+          { startDate: '2026-10-01', endDate: '2026-11-01' },
+          { startDate: '2026-12-01', endDate: '2027-01-01' },
+        ],
+      }),
+    ).toEqual({ key: 'budgetPlans.tiles.carriedInRange', params: { first: 'Sep', last: 'Dec 2026' } });
+    expect(carriedShortfallCaption({ periods: [{ startDate: '2026-12-07', endDate: '2026-12-14' }] })).toEqual({
+      key: 'budgetPlans.tiles.carriedInOne',
+      params: { period: '7 – 13 Dec 2026' },
+    });
+    expect(carriedShortfallCaption({ periods: [{ startDate: '2026-12-01', endDate: '2026-12-16' }] })).toEqual({
+      key: 'budgetPlans.tiles.carriedInOne',
+      params: { period: '1 – 15 Dec 2026' },
+    });
+  });
+
+  it('returns null without periods', () => {
+    expect(carriedShortfallCaption({ periods: [] })).toBeNull();
   });
 });
 

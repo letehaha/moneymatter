@@ -8,7 +8,14 @@ import type { BudgetPlanPeriod, BudgetPlanPeriodView } from '@bt/shared/types';
 import { CircleCheckIcon, InfoIcon, PlusIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
-import { type headerStats, amountToneClass, formatPeriodLabel, isPastPeriod } from '../helpers';
+import {
+  type headerStats,
+  amountToneClass,
+  formatPeriodLabel,
+  isPastPeriod,
+  linesInGridOrder,
+  overspentCarryIns,
+} from '../helpers';
 import PoolActionsPopover from './pool-actions-popover.vue';
 import PeriodTransactionsAmount from './period-transactions-amount.vue';
 import PoolCalculationDialog from './pool-calculation-dialog.vue';
@@ -21,7 +28,7 @@ const props = defineProps<{
   zeroSum: boolean;
 }>();
 
-const emit = defineEmits<{ 'add-line': [] }>();
+const emit = defineEmits<{ 'add-line': []; 'open-carried-line': [lineId: string] }>();
 
 const { formatBaseCurrency } = useFormatCurrency();
 const { locale } = useDateLocale();
@@ -37,6 +44,8 @@ const periodLabel = computed(() => formatPeriodLabel({ ...props.view.period, loc
 const previousPeriodLabel = computed(() =>
   props.previousPeriod ? formatPeriodLabel({ ...props.previousPeriod, locale: locale.value }) : undefined,
 );
+
+const carriedLines = computed(() => overspentCarryIns({ lines: linesInGridOrder({ view: props.view }) }));
 
 const statusStats = computed(() =>
   props.stats.stats.map((stat) => {
@@ -159,6 +168,8 @@ const statusStats = computed(() =>
                 :scope="stat.scope"
                 :amount="stat.amount"
                 :label="$t(stat.labelKey)"
+                :carried-lines="stat.scope === 'overspent' ? carriedLines : undefined"
+                @open-carried-line="(lineId) => emit('open-carried-line', lineId)"
               />
               <template v-else>{{ formatBaseCurrency(stat.amount) }}</template>
             </dd>

@@ -157,10 +157,14 @@ const selectedPeriodId = computed(() => {
 
 const selectedPeriod = computed(() => periods.value?.find((period) => period.id === selectedPeriodId.value));
 
-const previousPeriod = computed(() => {
+const periodBefore = computed(() => {
   const list = periods.value ?? [];
   const index = list.findIndex((period) => period.id === selectedPeriodId.value);
-  const previous = index > 0 ? list[index - 1] : undefined;
+  return index > 0 ? list[index - 1] : undefined;
+});
+
+const previousPeriod = computed(() => {
+  const previous = periodBefore.value;
   const poolFrom = plan.value?.plan.poolFrom;
   // Periods before the pool started have no pool balance to carry over.
   if (previous && poolFrom && previous.startDate < poolFrom) return undefined;
@@ -309,6 +313,14 @@ const openPanelIfHidden = () => {
 };
 
 const toggleLine = ({ lineId }: { lineId: string }) => {
+  selection.select({ lineId });
+  openPanelIfHidden();
+};
+
+const openCarriedLine = ({ lineId }: { lineId: string }) => {
+  if (!periodBefore.value) return;
+  selectPeriod({ periodId: periodBefore.value.id });
+  selection.clear();
   selection.select({ lineId });
   openPanelIfHidden();
 };
@@ -606,6 +618,7 @@ const openLineDialog = ({
               :previous-period="previousPeriod"
               :zero-sum="plan?.plan.zeroSum ?? false"
               @add-line="openLineDialog({})"
+              @open-carried-line="(lineId) => openCarriedLine({ lineId })"
             />
           </div>
 
@@ -634,6 +647,7 @@ const openLineDialog = ({
               :previous-period="previousPeriod"
               :zero-sum="plan?.plan.zeroSum ?? false"
               @add-line="openLineDialog({})"
+              @open-carried-line="(lineId) => openCarriedLine({ lineId })"
             />
 
             <MobileToolbar v-if="isNarrow" />

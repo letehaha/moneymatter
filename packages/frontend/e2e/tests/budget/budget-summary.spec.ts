@@ -152,7 +152,7 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
     .locator('..')
     .getByRole('button', { name: /^Overspent/ })
     .click();
-  const overspent = page.getByRole('dialog', { name: 'Transactions on overspent lines' });
+  const overspent = page.getByRole('dialog', { name: /^Overspent lines/ });
   await expect(overspent.getByText('Market checkout')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.keyboard.press('Escape');

@@ -109,6 +109,12 @@ export const periodTransactionsQuery = ({
   end: format(subDays(parseISO(period.endDate), 1), 'yyyy-MM-dd'),
 });
 
+const isCalendarMonth = ({ startDate, endDate }: { startDate: string; endDate: string }) => {
+  const start = parseISO(startDate);
+  const last = subDays(parseISO(endDate), 1);
+  return getDate(start) === 1 && isLastDayOfMonth(last) && isSameMonth(start, last);
+};
+
 /** Compact label for narrow headers: a whole calendar month drops its day range, every period drops the year when it has days. */
 export const formatPeriodShortLabel = ({
   startDate,
@@ -126,7 +132,7 @@ export const formatPeriodShortLabel = ({
   if (!isSameMonth(start, last)) {
     return `${fmt({ date: start, pattern: 'd MMM' })} – ${fmt({ date: last, pattern: 'd MMM' })}`;
   }
-  if (getDate(start) === 1 && isLastDayOfMonth(last)) return fmt({ date: last, pattern: 'LLL yyyy' });
+  if (isCalendarMonth({ startDate, endDate })) return fmt({ date: last, pattern: 'LLL yyyy' });
   return `${fmt({ date: start, pattern: 'd' })} – ${fmt({ date: last, pattern: 'd MMM' })}`;
 };
 
@@ -275,6 +281,68 @@ export const sumOverspent = ({ lines }: { lines: { available: number }[] }): { t
   return {
     total: overspent.reduce((sum, line) => sum + line.available, 0),
     lineCount: overspent.length,
+  };
+};
+
+/** Overspent lines that brought a shortfall in from earlier periods, the largest shortfall first. */
+export const overspentCarryIns = <T extends Pick<BudgetPlanPeriodViewLine, 'available' | 'carriedIn'>>({
+  lines,
+}: {
+  lines: T[];
+}): T[] => lines.filter((line) => line.available < 0 && line.carriedIn < 0).sort((a, b) => a.carriedIn - b.carriedIn);
+
+/**
+ * The earlier periods, oldest first, whose own assigned plus activity went negative and built the shortfall the line
+ * carries into `periodId`. Walks back while the line stayed overspent and kept carrying a shortfall in.
+ */
+export const carriedShortfallPeriods = ({
+  periods,
+  lineId,
+  periodId,
+  decimals,
+}: {
+  periods: BudgetPlanTrendPeriod[];
+  lineId: string;
+  periodId: string;
+  decimals: number;
+}): BudgetPlanTrendPeriod[] => {
+  const found: BudgetPlanTrendPeriod[] = [];
+  for (let index = periods.findIndex((period) => period.periodId === periodId) - 1; index >= 0; index -= 1) {
+    const period = periods[index]!;
+    const line = period.lines.find((entry) => entry.lineId === lineId);
+    if (!line || line.available >= 0) return found;
+    const own = trimAmountNoise({ value: line.assigned + line.activity, decimals });
+    if (own < 0) found.unshift(period);
+    if (trimAmountNoise({ value: line.available - own, decimals }) >= 0) return found;
+  }
+  // ponytail: a shortfall older than the fetched trends window gets no caption; fetch more periods if that bites.
+  return [];
+};
+
+/** Calendar months drop the day range, and a year both ends share is written once. Three or more read as a range. */
+export const carriedShortfallCaption = ({
+  periods,
+  locale,
+}: {
+  periods: { startDate: string; endDate: string }[];
+  locale?: Locale;
+}): { key: string; params: Record<string, string> } | null => {
+  const first = periods[0];
+  const last = periods.at(-1);
+  if (!first || !last) return null;
+  const label = ({ period, withYear }: { period: { startDate: string; endDate: string }; withYear: boolean }) =>
+    periods.every(isCalendarMonth)
+      ? format(parseISO(period.startDate), withYear ? 'LLL yyyy' : 'LLL', { locale })
+      : formatPeriodLabel({ ...period, locale });
+  const lastLabel = label({ period: last, withYear: true });
+  if (periods.length === 1) return { key: 'budgetPlans.tiles.carriedInOne', params: { period: lastLabel } };
+  const firstLabel = label({
+    period: first,
+    withYear: !isSameYear(parseISO(first.startDate), parseISO(last.startDate)),
+  });
+  return {
+    key: periods.length === 2 ? 'budgetPlans.tiles.carriedInTwo' : 'budgetPlans.tiles.carriedInRange',
+    params: { first: firstLabel, last: lastLabel },
   };
 };
 

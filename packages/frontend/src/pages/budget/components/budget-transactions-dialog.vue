@@ -32,6 +32,8 @@ const props = defineProps<{
   loadPage: (page: { limit: number; offset: number }) => Promise<TransactionPage>;
   /** Adds a footer button to the matching list on the Transactions page. */
   transactionsLink?: RouteLocationRaw;
+  /** Labels the list when the `lead` slot puts another section above it; the list then shows only once it has rows. */
+  listTitle?: string;
 }>();
 const open = defineModel<boolean>('open', { default: false });
 const { formatBaseCurrency } = useFormatCurrency();
@@ -73,6 +75,7 @@ const estimates = computed(() => {
   }
   return { beforeTransaction, trailing };
 });
+const hasRows = computed(() => transactions.value.length > 0 || estimates.value.trailing.length > 0);
 const activity = computed(() =>
   Object.fromEntries(data.value?.pages.flatMap((page) => Object.entries(page.activity ?? {})) ?? []),
 );
@@ -110,46 +113,53 @@ const retry = () => (isFetchNextPageError.value ? fetchNextPage() : refetch());
       </ul>
     </DefineEstimateRows>
 
-    <div class="grid grid-cols-1 gap-3">
-      <div v-if="isPending" class="grid gap-2" aria-hidden="true">
-        <TransactionRecordSkeleton v-for="index in SKELETON_ROWS" :key="index" />
-      </div>
-      <template v-else-if="transactions.length || estimates.trailing.length">
-        <TransactionsList
-          v-if="transactions.length"
-          :transactions="transactions"
-          :paginate="false"
-          raw-list
-          disable-grouping
-          tags-variant="rails"
-        >
-          <template #before-transaction="{ tx }">
-            <EstimateRows :items="estimates.beforeTransaction.get(tx.id)" />
-          </template>
-          <template #row-trailing="{ tx }">
-            <div v-if="activity[tx.id] !== undefined" class="shrink-0 text-right text-xs">
-              <span class="text-muted-foreground block">{{ $t('budgetPlans.tiles.budgetActivity') }}</span>
-              <span class="text-sm font-medium tabular-nums">{{ formatBaseCurrency(activity[tx.id]!) }}</span>
-            </div>
-          </template>
-        </TransactionsList>
-        <EstimateRows :items="estimates.trailing" />
-      </template>
-      <p v-else-if="!isError" class="text-muted-foreground text-sm">
-        <slot name="empty">{{ $t('budgetPlans.panel.lineTransactions.empty') }}</slot>
-      </p>
+    <div class="grid grid-cols-1 gap-6">
+      <slot name="lead" />
 
-      <Callout v-if="isError" variant="destructive">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span>{{ $t('budgetPlans.loadError') }}</span>
-          <Button size="sm" variant="outline" :disabled="isFetching" @click="retry">
-            {{ $t('common.actions.retry') }}
-          </Button>
+      <div class="grid grid-cols-1 gap-3">
+        <h3 v-if="listTitle && hasRows" class="text-muted-foreground text-sm font-medium">
+          {{ listTitle }}
+        </h3>
+        <div v-if="isPending && !listTitle" class="grid gap-2" aria-hidden="true">
+          <TransactionRecordSkeleton v-for="index in SKELETON_ROWS" :key="index" />
         </div>
-      </Callout>
-      <div v-else-if="hasNextPage" class="flex h-10 items-center justify-center">
-        <Loader2Icon v-if="isFetchingNextPage" class="text-muted-foreground size-4 animate-spin" />
-        <span v-else-if="!isFetching" ref="sentinelRef" class="size-4" />
+        <template v-else-if="hasRows">
+          <TransactionsList
+            v-if="transactions.length"
+            :transactions="transactions"
+            :paginate="false"
+            raw-list
+            disable-grouping
+            tags-variant="rails"
+          >
+            <template #before-transaction="{ tx }">
+              <EstimateRows :items="estimates.beforeTransaction.get(tx.id)" />
+            </template>
+            <template #row-trailing="{ tx }">
+              <div v-if="activity[tx.id] !== undefined" class="shrink-0 text-right text-xs">
+                <span class="text-muted-foreground block">{{ $t('budgetPlans.tiles.budgetActivity') }}</span>
+                <span class="text-sm font-medium tabular-nums">{{ formatBaseCurrency(activity[tx.id]!) }}</span>
+              </div>
+            </template>
+          </TransactionsList>
+          <EstimateRows :items="estimates.trailing" />
+        </template>
+        <p v-else-if="!isError && !listTitle" class="text-muted-foreground text-sm">
+          <slot name="empty">{{ $t('budgetPlans.panel.lineTransactions.empty') }}</slot>
+        </p>
+
+        <Callout v-if="isError" variant="destructive">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>{{ $t('budgetPlans.loadError') }}</span>
+            <Button size="sm" variant="outline" :disabled="isFetching" @click="retry">
+              {{ $t('common.actions.retry') }}
+            </Button>
+          </div>
+        </Callout>
+        <div v-else-if="hasNextPage" class="flex h-10 items-center justify-center">
+          <Loader2Icon v-if="isFetchingNextPage" class="text-muted-foreground size-4 animate-spin" />
+          <span v-else-if="!isFetching" ref="sentinelRef" class="size-4" />
+        </div>
       </div>
     </div>
 
