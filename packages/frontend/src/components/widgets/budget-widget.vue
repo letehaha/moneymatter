@@ -264,7 +264,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
         </span>
       </span>
       <BudgetLineBars :line="line" :goal="goalDisplays.get(line.lineId)" :mode="rowBars" />
-      <BudgetLineSpentText :line="line" class="mt-1 block truncate text-xs leading-4" />
+      <BudgetLineSpentText :line="line" class="mt-1 truncate text-xs leading-4" />
     </div>
   </DefineLine>
 

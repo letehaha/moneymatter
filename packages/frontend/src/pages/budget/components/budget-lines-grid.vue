@@ -472,20 +472,24 @@ const archiveSelected = () => {
     </DefineGoalStatus>
 
     <DefineNameCell v-slot="{ line, display }">
-      <span class="flex min-w-0 items-center justify-between gap-2">
+      <span class="@container/line-name flex min-w-0 items-center justify-between gap-2">
         <span class="min-w-0"><LineName :line="line" /></span>
         <GoalStatus v-if="display" :display="display" />
-        <BudgetLineSpentText
-          v-else
-          :line="line"
-          brief
-          :class="
-            cn(
-              'text-xs leading-4',
-              spentSummaryOf({ line }).kind === 'overspent' ? 'shrink-0' : 'min-w-0 shrink-[100] truncate',
-            )
-          "
-        />
+        <template v-else>
+          <span class="hidden shrink-[100] text-xs leading-4 @[450px]/line-name:flex">
+            <BudgetLineSpentText :line="line" />
+          </span>
+          <BudgetLineSpentText
+            :line="line"
+            brief
+            :class="
+              cn(
+                'text-xs leading-4 @[450px]/line-name:hidden',
+                spentSummaryOf({ line }).kind === 'overspent' ? 'shrink-0' : 'min-w-0 shrink-[100] truncate',
+              )
+            "
+          />
+        </template>
       </span>
       <BudgetLineBars :line="line" :goal="display" :mode="rowBars" />
       <BudgetLinePaceHint v-if="paceHint" :line="line" :days-left="daysLeft" />
